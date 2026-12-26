@@ -1,7 +1,6 @@
 (* A yield job to a text format, end to end (WORKER-SERVICE.md
    § Generation): the one request it makes of its model, the resource it
-   uploads, the link it commits from the source to what it made, the
-   citations it commits on what it made, and its completion. *)
+   uploads, the citations it commits on what it made, and its completion. *)
 
 open Xynolog_conformance
 open Support
@@ -73,11 +72,9 @@ let end_to_end (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "POST /resources";
       "emit mark:commit";
-      "emit mark:commit";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   Check.equal "the descriptions it read" (`List [])
@@ -96,6 +93,7 @@ let end_to_end (w : W.t) =
   Check.equal "its upload's fields"
     (`Assoc
        [
+         ("attempt", str "1");
          ("name", str "The Analytical Engine");
          ("format", str "text/markdown");
          ("storageUri", str "file://generated/analytical-engine.md");
@@ -112,20 +110,11 @@ let end_to_end (w : W.t) =
     (str (W.did w.own))
     (str upload.principal);
   let yielded = upload.resource_id in
-  (* First, on the source: a link to what was made of it, an annotation of
-     the resource as a whole, and so anchored nowhere on it. Then, on what
-     was made: each citation, linked to the resource it cites. A marked claim
-     is the words the mark wrapped, which stay where it stood, and a bare
-     mark's is the name put in its place; its annotation is a span's as a
-     detection's is: a position and a quote of its words, with no context. *)
-  let linked =
-    `Assoc
-      [
-        ("type", str "SpecificResource");
-        ("source", str yielded);
-        ("purpose", str "linking");
-      ]
-  in
+  (* On what was made, each citation, linked to the resource it cites. A
+     marked claim is the words the mark wrapped, which stay where it stood, and
+     a bare mark's is the name put in its place; its annotation is a span's as
+     a detection's is: a position and a quote of its words, with no context.
+     The link from the source is the record's to make. *)
   let cited =
     `Assoc
       [
@@ -145,30 +134,9 @@ let end_to_end (w : W.t) =
        [
          `Assoc
            [
-             ("resourceId", str case_source);
-             ("jobId", str job.id);
-             done_with job;
-             ( "annotations",
-               `List
-                 [
-                   `Assoc
-                     [
-                       ("@context", str "http://www.w3.org/ns/anno.jsonld");
-                       ("type", str "Annotation");
-                       ( "id",
-                         str
-                           (Annotation_id.derived ~body:linked case_source
-                              "linking" (str "")) );
-                       ("motivation", str "linking");
-                       ("target", `Assoc [ ("source", str case_source) ]);
-                       ("body", linked);
-                     ];
-                 ] );
-           ];
-         `Assoc
-           [
              ("resourceId", str yielded);
              ("jobId", str job.id);
+             ("attempt", `Int 1);
              done_with job;
              ( "annotations",
                `List
@@ -194,25 +162,15 @@ let end_to_end (w : W.t) =
         (code ~members:[ ("truncated", `Bool false) ] "complete-generated");
     ];
   Check.equal "its completion"
-    (identified job
-       [
-         ( "result",
-           `Assoc
-             [
-               ("resourceId", str yielded);
-               ("resourceName", str "The Analytical Engine");
-               ("truncated", `Bool false);
-               ("citations", `Int 3);
-               ("citationsDropped", `Int 1);
-             ] );
-       ])
+    (generated job ~cited:3 ~dropped:1 ~truncated:false)
     completion
 
-(* The record's answer to the job's first commit is held past the first time
-   the job says again where it stands. *)
+(* The record's answer to the job's citation is held past the first time the job
+   says again where it stands. *)
 let says_it_waits_for_the_record (w : W.t) =
   let job = markdown_job w in
-  Ollama.script w.ollama [ answer "It was never built." ];
+  Ollama.script w.ollama
+    [ answer (Printf.sprintf "[[%s: It was never built]]." case_source) ];
   let released, release = Eio.Promise.create () in
   let committed_at, committed = Eio.Promise.create () in
   w.own.hooks <-
@@ -227,7 +185,7 @@ let says_it_waits_for_the_record (w : W.t) =
     };
   let served = W.start w in
   let committed_at =
-    Run.eventually "the job's first commit" 20.0 (fun () ->
+    Run.eventually "the job's commit" 20.0 (fun () ->
         Eio.Promise.peek committed_at)
   in
   let last =
@@ -259,9 +217,7 @@ let says_it_waits_for_the_record (w : W.t) =
 
 let anchored (w : W.t) =
   let job = yield_job w.own ~source:case_source (params "yield-annotation") in
-  let annotation_id =
-    Check.at job.running [ "params"; "context"; "focus"; "annotation"; "id" ]
-  in
+  let annotation_id = Check.at job.running [ "params"; "annotationId" ] in
   let written =
     "Charles Babbage\nCharles Babbage war ein englischer Mathematiker"
   in
@@ -272,22 +228,8 @@ let anchored (w : W.t) =
   (* Asked with no temperature or length, the job takes 0.7 and 500
      tokens. *)
   expect_generations w.ollama [ generation model "yield-annotation" ];
-  let anchored members =
-    identified job (("annotationId", annotation_id) :: members)
-  in
-  Check.equal "its start"
-    (`List [ anchored [ ("yields", str "resource"); done_with job ] ])
-    (`List (W.payloads served "job:start"));
-  (* The annotation asked for the resource, so no other link is made, and
-     with nothing cited nothing is committed. *)
-  expect_sequence served
-    [
-      "emit job:claim";
-      "emit job:start";
-      "POST /resources";
-      "emit job:complete";
-      "emit job:claim";
-    ];
+  (* With nothing cited nothing is committed. *)
+  expect_sequence served yielded;
   expect_commits_count w 0;
   let upload = upload_of w in
   Check.equal "what it uploaded" (str written) (str upload.file);
@@ -295,6 +237,7 @@ let anchored (w : W.t) =
   Check.equal "its upload's fields"
     (`Assoc
        [
+         ("attempt", str "1");
          ("name", str "Charles Babbage");
          ("format", str "text/plain");
          ("storageUri", str "file://generated/babbage.txt");
@@ -307,40 +250,14 @@ let anchored (w : W.t) =
   Check.equal "what its upload says it was made with"
     (`List [ W.instrument job ])
     (`List made_with);
-  let said percentage message =
-    anchored
-      [
-        ("percentage", `Int percentage);
-        ( "progress",
-          `Assoc
-            [
-              ("percentage", `Int percentage);
-              ("message", message);
-              ("annotationId", annotation_id);
-            ] );
-      ]
-  in
   expect_progress served job
     [
-      said 5 (code "generating-resource");
-      said 95 (code "creating-resource");
-      said 100
+      report job 5 (code "generating-resource");
+      report job 95 (code "creating-resource");
+      report job 100
         (code ~members:[ ("truncated", `Bool true) ] "complete-generated");
     ];
-  Check.equal "its completion"
-    (anchored
-       [
-         ( "result",
-           `Assoc
-             [
-               ("resourceId", str upload.resource_id);
-               ("resourceName", str "Charles Babbage");
-               ("truncated", `Bool true);
-               ("citations", `Int 0);
-               ("citationsDropped", `Int 0);
-             ] );
-       ])
-    completion
+  Check.equal "its completion" (generated job ~truncated:true) completion
 
 let passage_source = "res-ws-passages"
 
@@ -432,14 +349,12 @@ let cites_passages (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "POST /resources";
-      "emit mark:commit";
       "emit browse:annotation-requested";
       "emit browse:annotation-requested";
       "emit browse:annotation-requested";
       "emit mark:commit";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   let upload = upload_of w in
@@ -477,7 +392,7 @@ let cites_passages (w : W.t) =
   in
   let passage = [ ("selector", selector) ] in
   (match batches served with
-  | `List [ _; citations ] ->
+  | `List [ citations ] ->
       Check.equal "its citations"
         (`List
            [
@@ -489,8 +404,7 @@ let cites_passages (w : W.t) =
              citation 70 81 "It was gone" [];
            ])
         citations
-  | other ->
-      failwith ("not a link and a batch of citations: " ^ Check.shown other));
+  | other -> failwith ("not one batch of citations: " ^ Check.shown other));
   ignore
     (expect_logged served "citation-passage-unread"
        (let unread =
@@ -503,7 +417,7 @@ let cites_passages (w : W.t) =
        [ [ ("resourceId", passage_source) ] ]
       : Yojson.Safe.t list);
   Check.equal "its completion"
-    (generated job upload ~cited:6 ~dropped:1 ~truncated:false)
+    (generated job ~cited:6 ~dropped:1 ~truncated:false)
     completion
 
 (* Hold that a yield job asked its model nothing, uploaded nothing, and
@@ -512,7 +426,7 @@ let made_nothing_of (w : W.t) served =
   expect_generations_count w 0;
   Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
   expect_sequence served
-    [ "emit job:claim"; "emit job:start"; "emit job:fail"; "emit job:claim" ]
+    [ "emit job:claim"; "emit job:settle"; "emit job:claim" ]
 
 let unsupported_format (w : W.t) =
   let job =
@@ -538,28 +452,38 @@ let unsupported_format (w : W.t) =
          ])
   in
   let served = W.start w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
   says "its error" error "text/html";
   (* No attempt changes what the service generates: none is spent on it
      again. *)
-  Check.equal "its failure"
-    (failed ~failure_class:"deterministic" ~will_retry:false job)
-    failure;
-  expect_shows w [];
+  Check.equal "its failure" (failed ~failure_class:"deterministic" job) failure;
   made_nothing_of w served
+
+(* The gateway refuses the upload with [status]. *)
+let upload_refused (status, failure_class) (w : W.t) =
+  let job = markdown_job w in
+  Ollama.script w.ollama [ answer "It was never built." ];
+  let mode = w.own.world.archivist.mode in
+  let words = "Something else is stored at that place" in
+  mode.refuse_uploads <- Some (status, words);
+  Fun.protect ~finally:(fun () -> mode.refuse_uploads <- None) @@ fun () ->
+  let served = W.start w in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
+  Check.equal "its failure" (failed ~failure_class job) failure;
+  says "its error" error words;
+  expect_commits_count w 0
 
 let no_object body (w : W.t) =
   let job = markdown_job w in
   Ollama.script w.ollama [ Ollama.Body body ];
   let served = W.start w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
   expect_generations w.ollama [ generation model "yield-markdown" ];
-  Check.equal "its failure" (failed ~will_retry:true job) failure;
+  Check.equal "its failure" (failed job) failure;
   says "its error" error
     (Support.error "unreadable"
        [ ("detail", detail "not-an-object" []); ("stopReason", "unknown") ]);
-  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
-  said_nothing served [ "job:complete" ]
+  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)))
 
 let over_the_window (w : W.t) =
   (* The prompt kept as yield-markdown is 394 tokens, and the job asks for
@@ -567,10 +491,8 @@ let over_the_window (w : W.t) =
   w.ollama.show <- Ollama.Context 693;
   let job = markdown_job w in
   let served = W.start w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
-  Check.equal "its failure"
-    (failed ~failure_class:"deterministic" ~will_retry:false job)
-    failure;
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
+  Check.equal "its failure" (failed ~failure_class:"deterministic" job) failure;
   says "its error" error "693";
   expect_shows w [ model ];
   made_nothing_of w served
@@ -595,8 +517,7 @@ let tests implementations =
        [
          case
            "generates from the gathered context, uploads what the model wrote \
-            less its citation marks, links it from its source, and cites its \
-            sources on it"
+            less its citation marks, and cites its sources on it"
            end_to_end;
          case
            "says again where it stands as often as the timing table states, \
@@ -607,9 +528,8 @@ let tests implementations =
             and the resource alone where there is no passage to be had"
            cites_passages;
          case
-           "names the annotation a job is anchored to on everything it says of \
-            the job, binds what it made to that annotation, and says when the \
-            model was cut off"
+           "says which annotation asked for what it made, as it uploads it, \
+            and says when the model was cut off"
            anchored;
          case
            "fails as deterministic, having asked its model nothing and \
@@ -632,3 +552,19 @@ let tests implementations =
             fill its model's window"
            fills_the_window;
        ]
+  (* The gateway refuses the upload of each of these jobs. *)
+  @ in_world ~allow_refused:true implementations "yield-refused"
+      ~category:[ "a yield job" ]
+      (List.map
+         (fun ((status, failure_class) as refusal) ->
+           case
+             (Printf.sprintf
+                "fails as %s, with the gateway's words, when its upload is \
+                 refused with %d"
+                failure_class status)
+             (upload_refused refusal))
+         [
+           (* Another file is at the place the job names, and stays there. *)
+           (409, "deterministic");
+           (503, "transient");
+         ])

@@ -27,10 +27,9 @@ let v =
                         ( "job",
                           Author.schema
                             ~description:
-                              "The job description as `job:queued` carries it \
-                               or as the queue holds it. It may be partial, as \
-                               a description a filter is compared with can be, \
-                               so it requires nothing of its parameters."
+                              "What a job says of itself: its type and its \
+                               params. It may be partial, so it requires \
+                               nothing of its parameters."
                             ~type_:[ Object ]
                             ~properties:
                               [

@@ -9,8 +9,8 @@ let v =
           so its document is kept in the launcher's state home, in \
           `stack/workers.yaml`, not in a knowledge base's repository. A \
           knowledge base's jobs are done when its Inference document gives a \
-          job an engine. A worker needs only the Gateway, and an issuer's \
-          token with the worker's role."
+          job an engine. A worker needs only the Gateway, and an account of \
+          its own at each knowledge base's issuer."
        ~type_:[ Object ]
        ~properties:
          [

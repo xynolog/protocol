@@ -94,7 +94,7 @@ let v =
                                      ~description:"Whom it is for." () );
                                  ( "job",
                                    Author.schema
-                                     ~ref_:(Author.ref Job_create_command.v)
+                                     ~ref_:(Author.ref Job_description.v)
                                      ~description:
                                        "As the `job` of a `job:ask` says it."
                                      () );

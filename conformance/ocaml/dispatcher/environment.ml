@@ -105,7 +105,7 @@ let sdk_disabled implementations _ =
       ])
     (fun w otlp ->
       ask w;
-      D.settle ~seconds:2.0 ();
+      D.pause ~seconds:2.0 ();
       Check.equal "the spans it exported" (`Int 0)
         (`Int (Dynarray.length otlp.spans));
       Check.equal "the metrics it exported" (`List []) (metric_names otlp))
@@ -178,7 +178,7 @@ let bus_log implementations _ =
                 Telemetry.bus_line "EMIT" (failure ());
               ]
           else (
-            D.settle ();
+            D.pause ();
             Check.equal "the bus log's lines" (`List [])
               (`List
                  (List.filter_map

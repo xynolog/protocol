@@ -6,14 +6,14 @@ let v =
     {
       comment =
         "Whether a job matches a filter, as every implementation must answer \
-         it: the Dispatcher choosing the next job a claim takes, and a party \
-         checking a `job:queued` against its own claim before it asks. A \
+         it: the dispatcher choosing the next job a claim is given, and a \
+         client that hears of a job deciding whether its worker takes it. A \
          filter is a partial job description (JobFilter). A job matches when \
          every field the filter states equals the job's at the same path; what \
-         the filter leaves out is not compared. `job` is the description as \
-         `job:queued` carries it or as the queue holds it: its `jobType` and \
-         its `params`. Each implementation runs every case and fails on a \
-         difference. Add a case here before changing any of them.";
+         the filter leaves out is not compared. `job` is what a job says of \
+         itself: its type and its `params`. Each implementation runs every \
+         case and fails on a difference. Add a case here before changing any \
+         of them.";
       cases =
         [
           {

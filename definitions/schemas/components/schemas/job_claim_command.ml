@@ -4,29 +4,23 @@ let v =
   Author.component "JobClaimCommand"
     (Author.schema
        ~description:
-         "Claim the NEXT pending job that matches one of `accepts` (atomic: \
-          pending → running). A job:queued is a WAKE-UP, not a reservation: \
-          the claimed job may differ from the one it names, and two claims \
-          after one wake-up both succeed on different jobs instead of racing \
-          for one. job:claimed carries the claimed job; job:claim-failed \
-          reports that nothing matching is pending."
+         "One of the sender's workers asks for the next job it takes. What it \
+          takes is in the account's registration, and a worker that is not in \
+          it is given none. A worker that holds a job is given that one again."
        ~type_:[ Object ]
        ~properties:
          [
-           ( "accepts",
-             Author.schema
-               ~description:
-                 "The jobs this claim takes. A job is handed over when it \
-                  matches any one of them."
-               ~type_:[ Array ]
-               ~items:(Author.schema ~ref_:(Author.ref Job_filter.v) ())
-               ~min_items:1 () );
            ( "_userId",
              Author.schema ~ref_:(Author.ref User_id.v)
                ~description:
-                 "Authenticated claimant's DID, injected by the /bus/emit \
-                  gateway. Clients do not set this. The dispatcher records it \
-                  as the holder on job:assigned."
+                 "The emitter's verified DID, injected by the gateway. Clients \
+                  do not set this."
                () );
+           Instrument.on_command;
+           ( "worker",
+             Author.schema
+               ~ref_:(Author.ref Job_worker_id.v)
+               ~description:"The worker's id, as the account registered it." ()
+           );
          ]
-       ~required:[ "accepts" ] ())
+       ~required:[ "worker" ] ~additional_properties:(Boolean_schema false) ())

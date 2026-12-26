@@ -14,9 +14,9 @@ let v =
          display's bytes, and the number in decimal digits, 1 for the first \
          time. Put one U+000A between each two, and none after the last. The \
          id is `job-` and the first 32 of the 64 lowercase hexadecimal digits \
-         of the SHA-256 of that text's UTF-8 bytes. A job somebody asks for \
-         has an id made at random. The Steward runs every case, and fails on a \
-         difference.";
+         of the SHA-256 of that text's UTF-8 bytes. The id of a job somebody \
+         asks for is definitions/tables/jobs/id_cases.ml's. The Steward runs \
+         every case, and fails on a difference.";
       cases =
         [
           {

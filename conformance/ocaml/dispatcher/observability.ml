@@ -39,19 +39,13 @@ let close { dw; otlp } =
 
 let bus_spans { dw = w; otlp } =
   let r = D.running w in
-  D.report_progress r.worker r.ref (`Int 50);
-  D.complete
-    ~result:(`Assoc [ ("found", `Int 0); ("persisted", `Int 0) ])
-    r.worker r.ref;
-  ignore
-    (D.until_status r.creator r.ref.job_id "the job to complete" "complete"
-      : Yojson.Safe.t);
+  D.report_progress r.held (D.percentage 50);
+  ignore (D.complete ~result:counts r.held : Yojson.Safe.t);
   let cancelled =
     D.created ~resource_id:(D.resource_id ()) r.creator "mark"
       (`Assoc [ motivation "highlighting" ])
   in
-  Check.that "the cancellation is answered"
-    (D.cancel_request r.creator (`Assoc [ ("jobId", str cancelled) ])).ok;
+  ignore (D.stopped r.creator cancelled : Yojson.Safe.t);
   List.iter
     (fun (template, channel, kind) ->
       let name = Protocol.span_name template [ ("channel", channel) ] in
@@ -73,9 +67,9 @@ let bus_spans { dw = w; otlp } =
     [
       ("bus.recv:{channel}", "job:create", consumer);
       ("bus.recv:{channel}", "job:claim", consumer);
-      ("bus.recv:{channel}", "job:complete", consumer);
+      ("bus.recv:{channel}", "job:settle", consumer);
       ("bus.emit:{channel}", "job:created", producer);
-      ("bus.emit:{channel}", "job:queued", producer);
+      ("bus.emit:{channel}", "job:append", producer);
       ("bus.emit:{channel}", "job:claimed", producer);
       ("bus.emit:{channel}", "job:announce", producer);
     ]

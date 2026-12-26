@@ -301,7 +301,7 @@ theirs.
 | `mark:entity-tag-removed` | It is removed |
 | `mark:archived` | `archived` becomes `true`. The storage-uri entry stays |
 | `mark:unarchived` | `archived` becomes `false` |
-| `job:started`, `job:assigned`, `job:cancel-accepted`, `job:released`, `job:completed`, `job:failed`, `job:cancelled` | Nothing but the three counters above |
+| `job:assigned`, `job:cancel-accepted`, `job:released`, `job:completed`, `job:failed`, `job:cancelled` | Nothing but the three counters above |
 | `frame:entity-type-added` | `entitytypes.json` gains the payload's `entityType`, once, and is sorted |
 | `frame:tag-schema-added` | `tagschemas.json` gains the payload's `schema`, in place of one with the same `id` if it holds one, and is sorted by `id` |
 | `principal:profiled` | `profiles.json` records the principal's DID, the event's `userId`, as `{name, since}`: the payload's `name` and the event's timestamp |

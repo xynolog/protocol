@@ -213,8 +213,8 @@ definitions/tables/client/refresh.ml, by its name there. An observer of
 (definitions/tables/client/surface.ml): the list of a resource's annotations,
 not the `GetAnnotationsResponse` the cache holds it in.
 
-A job's follower is reported as an observer is: each event it is given is a
-`ready` state whose value is the event, its failure a `failed` state, and
+A job's follower is reported as an observer is: each copy of the job it is given is a
+`ready` state whose value is the job, its failure a `failed` state, and
 its end a completion.
 
 It writes, as they happen:

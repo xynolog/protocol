@@ -235,8 +235,8 @@ let v =
             kind = Consumer;
             when_ = Traffic;
             meaning =
-              "A job a worker held, from the claim that handed it over to its \
-               conclusion.";
+              "A job a worker held, from the claim that handed it over to the \
+               end of its attempt.";
             attributes =
               [
                 {
@@ -727,7 +727,7 @@ let v =
             unit = None;
             when_ = Traffic;
             planes = None;
-            meaning = "The jobs a worker concluded, by how.";
+            meaning = "The attempts a worker ended, by how.";
             attributes =
               [
                 {
@@ -758,9 +758,7 @@ let v =
                   only = None;
                   values =
                     Some
-                      [
-                        String "completed"; String "failed"; String "cancelled";
-                      ];
+                      [ String "completed"; String "failed"; String "released" ];
                 };
                 { key = "xynolog.kb"; only = None; values = None };
               ];
@@ -803,9 +801,7 @@ let v =
                   only = None;
                   values =
                     Some
-                      [
-                        String "completed"; String "failed"; String "cancelled";
-                      ];
+                      [ String "completed"; String "failed"; String "released" ];
                 };
                 { key = "xynolog.kb"; only = None; values = None };
               ];

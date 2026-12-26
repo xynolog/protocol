@@ -10,7 +10,6 @@ open Case
 (* A job that ends before any work: nothing was asked of the model, nothing
    committed, and no progress was reported. *)
 let did_no_work (w : W.t) served (job : W.job) =
-  expect_shows w [];
   expect_generations_count w 0;
   expect_commits_count w 0;
   Check.equal "its progress reports" (`List [])
@@ -22,18 +21,14 @@ let declined_as_empty about (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   Check.equal "its completion"
-    (identified job
-       [
-         ("result", `Assoc [ ("declined", `Bool true); ("reason", str "empty") ]);
-       ])
+    (completed job [ ("declined", `Bool true); ("reason", str "empty") ])
     completion;
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ job.resource_id;
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   did_no_work w served job
@@ -47,10 +42,8 @@ let no_text (w : W.t) =
          [ ("resourceId", str resource_id); ("motivation", str "commenting") ])
   in
   let served = W.start w in
-  let rest, error = failure_of (settled ~channel:"job:fail" served job) in
-  Check.equal "its failure"
-    (failed ~failure_class:"deterministic" ~will_retry:false job)
-    rest;
+  let rest, error = failure_of (settled ~outcome:"failed" served job) in
+  Check.equal "its failure" (failed ~failure_class:"deterministic" job) rest;
   (* The error names the job, the resource and the media type. *)
   says "its error" error
     (Support.error "unextractable"
@@ -62,9 +55,8 @@ let no_text (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
-      "emit job:fail";
+      "emit job:settle";
       "emit job:claim";
     ];
   did_no_work w served job
@@ -79,17 +71,16 @@ let unknown_resource (w : W.t) =
          ])
   in
   let served = W.start w in
-  let failure = settled ~channel:"job:fail" served job in
+  let failure = settled ~outcome:"failed" served job in
   Check.equal "its failure"
     (identified job
-       [ ("error", str "Resource not found"); ("willRetry", `Bool true) ])
+       [ ("outcome", str "failed"); ("error", str "Resource not found") ])
     failure;
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
-      "emit job:fail";
+      "emit job:settle";
       "emit job:claim";
     ];
   did_no_work w served job
@@ -104,14 +95,12 @@ let not_served (w : W.t) =
       ~engines:[ W.entry w (List.hd W.ollama_engines) highlighting_only ]
       w
   in
-  let rest, error = failure_of (settled ~channel:"job:fail" served job) in
-  Check.equal "its failure"
-    (failed ~failure_class:"deterministic" ~will_retry:false job)
-    rest;
+  let rest, error = failure_of (settled ~outcome:"failed" served job) in
+  Check.equal "its failure" (failed ~failure_class:"deterministic" job) rest;
   says "its error" error
     (Support.error "not-served" [ ("job", mark_named "assessing") ]);
   expect_sequence served
-    [ "emit job:claim"; "emit job:start"; "emit job:fail"; "emit job:claim" ];
+    [ "emit job:claim"; "emit job:settle"; "emit job:claim" ];
   Check.equal "the descriptions it read" (`List [])
     (strs (Dynarray.to_list w.own.descriptor_reads));
   did_no_work w served job
@@ -127,10 +116,8 @@ let no_schema (w : W.t) =
          ])
   in
   let served = W.start w in
-  let rest, error = failure_of (settled ~channel:"job:fail" served job) in
-  Check.equal "its failure"
-    (failed ~failure_class:"deterministic" ~will_retry:false job)
-    rest;
+  let rest, error = failure_of (settled ~outcome:"failed" served job) in
+  Check.equal "its failure" (failed ~failure_class:"deterministic" job) rest;
   says "its error" error
     (Support.error "no-processor" [ ("job", mark_named "tagging") ]);
   expect_generations_count w 0;
@@ -155,8 +142,8 @@ let tests implementations =
           "fails, with no class, a job on a resource the record does not have"
           unknown_resource;
         case
-          "fails as deterministic a job its engine does not serve, having \
-           started it and read nothing"
+          "fails as deterministic a job its engine does not take, having read \
+           nothing"
           not_served;
         case
           "fails as deterministic a tagging job handed over without the schema \

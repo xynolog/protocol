@@ -294,7 +294,7 @@ status 1 before it serves.
 - **A payload that may have several shapes is told what is wrong with the one
   it says it has,** and not that it has none of them. Where the schema's
   `discriminator` names a member, an object says which by that member: a
-  `job:complete` is a `mark` job's or a `yield` job's by its `jobType`, and a
+  `job:create`'s `job` is a `mark` job or a `yield` job by its `jobType`, and a
   `mark` job's `params` are told apart in turn by their `motivation`, and a
   `yield` job's by what it `yields`. If the
   member is missing, that is the one fault, as a missing member's is given; if

@@ -1,8 +1,8 @@
-(* Restarts, the broker and the gateway (JOBS.md § Storage, § job:queued,
-   § job:announce, § Periodic work): the queue outlives its dispatcher, a
-   restarted dispatcher wakes workers for the pending jobs it receives and
-   says how each job it receives stands, and the dispatcher rides out its
-   broker and its gateway going away and coming back. *)
+(* Restarts, the broker and the gateway (JOBS.md § Storage, § job:announce): the
+   queue outlives its dispatcher, one that starts says how each job stands that
+   has not ended, which wakes workers for those that wait, and the dispatcher
+   rides out its broker and its gateway going away and coming back. Whoever holds
+   a job holds it through all of that. *)
 
 open Xynolog_conformance
 open Support
@@ -15,16 +15,11 @@ let admitted_again creator params =
       let answer =
         D.create ~resource_id:(D.resource_id ()) creator "mark" (`Assoc params)
       in
-      if answer.ok then Some (D.job_id_of answer) else None)
+      if answer.ok then Some (D.id_of (D.response answer [])) else None)
 
-let with_timing changes document =
-  List.fold_left
-    (fun d (name, ms) -> Edit.set_at [ "timing"; name ] (`Int ms) d)
-    document changes
-
-(* However many jobs wait, a worker is woken for the next: the broker holds
-   none back until another is settled. Nor does one whose consumer was made to,
-   as a dispatcher's before this rule was. *)
+(* However many jobs wait, a dispatcher that starts says how each stands: the
+   broker holds none back until another is settled. Nor does one whose consumer
+   was made to, by whoever made it. *)
 let any_number_waits w =
   let durable = (Protocol.tables ()).jobs_storage.consumer.durable_name
   and stream = (Protocol.tables ()).jobs_storage.stream.name in
@@ -50,10 +45,13 @@ let any_number_waits w =
     (`Int (Protocol.tables ()).jobs_storage.consumer.max_ack_pending)
     (Check.at (limit ()) [ "max_ack_pending" ]);
   let creator = D.person w "creator" in
-  for _ = 1 to 3 do
-    let job_id = mark creator [ motivation "commenting" ] in
-    ignore (D.woken w job_id : Bus_stream.frame)
-  done
+  let jobs = List.init 3 (fun _ -> mark creator [ motivation "commenting" ]) in
+  let heard = List.map (fun id -> List.length (D.announcements w id)) jobs in
+  D.crash_and_restart w;
+  List.iter2
+    (fun job_id before ->
+      ignore (D.announced_again w job_id ~before : Yojson.Safe.t))
+    jobs heard
 
 let stop (w : D.t) = ignore (Dispatcher.stop w.dispatcher : int option)
 
@@ -61,21 +59,13 @@ let stop (w : D.t) = ignore (Dispatcher.stop w.dispatcher : int option)
    acknowledgement window: the broker delivers it every job that one held as
    soon as it connects. *)
 let start_next w =
-  D.settle ~seconds:(2.0 *. D.timing w "ackWaitMs") ();
+  D.pause ~seconds:(2.0 *. D.timing w "ackWaitMs") ();
   D.restart_dispatcher w
-
-let wakes_at_once w =
-  let creator = D.person w "creator" in
-  let job_id = mark creator [ motivation "commenting" ] in
-  ignore (D.woken w job_id : Bus_stream.frame);
-  stop w;
-  start_next w;
-  ignore (D.woken ~n:2 ~timeout:5.0 w job_id : Bus_stream.frame)
 
 let announces_unfinished w =
   let r = D.running w in
   let waiting = mark r.creator [ motivation "assessing" ] in
-  let jobs = [ (r.ref.job_id, 2); (waiting, 1) ] in
+  let jobs = [ (r.held.id, 2); (waiting, 1) ] in
   List.iter
     (fun (job_id, revision) ->
       ignore
@@ -89,22 +79,18 @@ let announces_unfinished w =
   start_next w;
   List.iter2
     (fun (job_id, _) before ->
-      let again =
-        Run.eventually (job_id ^ " to be announced again") 10.0 (fun () ->
-            List.nth_opt (D.announcements w job_id) before)
-      in
       Check.equal "the job announced again, as its status is answered"
         (D.status_of r.creator job_id)
-        again)
+        (D.announced_again w job_id ~before))
     jobs heard;
-  D.complete r.worker r.ref
+  is_job "the job, whose holder ends it" "complete" (D.complete r.held)
 
 let announces_unannounced_end w =
   let r = D.running w in
-  let job_id = r.ref.job_id in
+  let job_id = r.held.id in
   let ended = revision_is 3 in
   D.refusing_announcements w (fun refused ->
-      D.complete r.worker r.ref;
+      ignore (D.complete r.held : Yojson.Safe.t);
       refused job_id "complete" (says ended);
       stop w);
   Check.that "nobody has heard of the end"
@@ -113,45 +99,78 @@ let announces_unannounced_end w =
   is_job "the job announced" "complete" (D.announced w job_id "complete" ended)
 
 let keeps_every_job w =
-  let r = D.running w in
-  D.complete
-    ~result:(`Assoc [ ("found", `Int 0); ("persisted", `Int 0) ])
-    r.worker r.ref;
-  let creator = D.person w "creator" in
-  ignore
-    (D.until_status creator r.ref.job_id "the job to complete" "complete"
-      : Yojson.Safe.t);
-  let pending = mark creator [ motivation "assessing" ] in
+  let r = D.running w and held = D.running ~job:linking w in
+  let ended = D.complete ~result:counts r.held in
+  D.checkpoint
+    ~unit_cursors:[ ("Person", cursor 9 5 4 4 0) ]
+    held.held [ "Person" ];
+  let job =
+    D.until r.creator held.held.id "the checkpoint to be written"
+      (revision_is 3)
+  in
+  let waiting = mark r.creator [ motivation "assessing" ] in
   D.restart_dispatcher w;
-  Check.equal "the finished job's status" (str "complete")
-    (Check.at (D.status_of creator r.ref.job_id) [ "status" ]);
-  Check.equal "the job a claim hands out after the restart" (str pending)
-    (str
-       (D.id_of
-          (D.claimed (D.worker w "after-restart") [ D.marks "assessing" ])))
+  Check.equal "the job that had ended" ended (D.status_of r.creator r.held.id);
+  Check.equal "the job that is held" job (D.status_of r.creator held.held.id);
+  Check.equal "the job a claim is given" (str waiting)
+    (str (D.claimed (D.worker w "after-restart") [ D.marks "assessing" ]).id)
 
-let dead_dispatcher_recovered w =
+(* Whoever holds a job does so though the dispatcher that gave it out died: they
+   are given it again, say how far they are, and end it. *)
+let holds_through_a_crash w =
   let r = D.running w in
-  D.crash_and_restart
-    ~change:(with_timing [ ("tickMs", 300); ("staleRunningMs", 1_000) ])
-    w;
+  D.crash_and_restart w;
+  Check.equal "the job, which its holder is given again" r.held.job
+    (D.taken r.held.holder r.held.id).job;
+  D.report_progress r.held (D.percentage 50);
   ignore
-    (D.until_status ~timeout:15.0 r.creator r.ref.job_id
-       "the sweep to re-queue the job" "pending"
+    (D.announced w r.held.id "with its progress" (fun job ->
+         Protocol.at job [ "progress" ] = Some (D.percentage 50))
       : Yojson.Safe.t);
-  let retried = D.claimed (D.worker w "recovery") [ D.marks "highlighting" ] in
-  Check.matching "the retried job's metadata"
-    [ ("id", str r.ref.job_id); ("retryCount", `Int 1) ]
-    (Check.at retried [ "metadata" ]);
-  D.restart_dispatcher
-    ~change:
-      (with_timing
-         [
-           ("tickMs", List.assoc "tickMs" Dispatcher.quiet_timing);
-           ( "staleRunningMs",
-             List.assoc "staleRunningMs" Dispatcher.quiet_timing );
-         ])
-    w
+  let ended = D.complete ~result:counts r.held in
+  is_job "the job" "complete" ended;
+  log_is w ended [ "job:assigned"; "job:completed" ]
+
+(* The end is in the log, and the dispatcher died before it had it in the
+   queue. *)
+let ends_what_the_last_wrote w =
+  let r = D.running w in
+  D.meeting w
+    (fun _ -> D.Unheard)
+    (fun () ->
+      let settled, settling = Eio.Promise.create () in
+      Eio.Fiber.first
+        (fun () ->
+          ignore (D.settle r.held "completed" [] : D.answer);
+          failwith "the end was answered, and the dispatcher lives")
+        (fun () ->
+          Run.eventually "the end to be in the log" 10.0 (fun () ->
+              if List.length (event_types w r.held.job) = 2 then Some ()
+              else None);
+          Eio.Promise.resolve settling ());
+      Eio.Promise.await settled;
+      Dispatcher.crash w.dispatcher);
+  D.restart_dispatcher w;
+  is_job "the job, by the queue" "running" (D.status_of r.creator r.held.id);
+  let ended = D.complete r.held in
+  is_job "the job, once its holder says the end again" "complete" ended;
+  log_is w ended [ "job:assigned"; "job:completed" ]
+
+(* Nothing of it is made again from the log: whoever held a job is told that there
+   is none, who follows it that the queue has let go of it, and a worker that it
+   has to register. *)
+let lost_with_its_broker w =
+  let r = D.running w in
+  let c = D.worker w "registered" in
+  let worker = Fresh.uuid () in
+  ignore
+    (D.registered c [ D.entry ~id:worker [ D.marks "commenting" ] ]
+      : Yojson.Safe.t list);
+  D.with_a_new_queue w;
+  refused "job:settle" "job-not-found" (D.settle r.held "completed" []);
+  Run.eventually "the queue to be heard to let go of the job" 10.0 (fun () ->
+      if D.times_let_go w r.held.id > 0 then Some () else None);
+  refused "job:claim" "not-registered" (D.claim_by c worker)
 
 let broker_restart w =
   Nats.restart w.D.broker;
@@ -165,19 +184,17 @@ let broker_restart w =
         ("categories", `List [ str "Rule" ]);
       ]
   in
-  Check.equal "the job a claim hands out" (str job_id)
-    (str (D.id_of (D.claimed worker [ D.marks "tagging" ])))
+  Check.equal "the job a claim is given" (str job_id)
+    (str (D.claimed worker [ D.marks "tagging" ]).id)
 
 let broker_outage w =
   Nats.down w.D.broker;
-  D.settle ~seconds:30.0 ();
+  D.pause ~seconds:30.0 ();
   Nats.up w.broker;
   let creator = D.person w "creator" in
   let job_id = admitted_again creator [ motivation "commenting" ] in
-  Check.equal "the job a claim hands out" (str job_id)
-    (str
-       (D.id_of
-          (D.claimed (D.worker w "after-outage") [ D.marks "commenting" ])))
+  Check.equal "the job a claim is given" (str job_id)
+    (str (D.claimed (D.worker w "after-outage") [ D.marks "commenting" ]).id)
 
 let original = { Nats.user = "dispatcher"; password = "original" }
 
@@ -196,56 +213,59 @@ let other_credentials w =
       (str answer.channel)
   in
   refused ();
-  D.settle ~seconds:2.0 ();
+  D.pause ~seconds:2.0 ();
   refused ();
   (* A dispatcher started with the broker's credentials serves again. *)
   Nats.restart ~credentials:original w.broker;
   D.restart_dispatcher w;
   ignore (mark creator highlighting : string)
 
-(* Nothing but the sweep changes a job while the dispatcher hears nobody. *)
+(* Nobody can say anything of a job while the dispatcher hears nobody, and
+   nothing becomes of one meanwhile. *)
 let gateway_outage w =
-  let r = D.running ~job:D.Yield w in
-  let back = ref Ptime.epoch in
-  D.without_gateway w (fun () ->
-      D.settle ~seconds:(2.0 *. D.timing w "staleRunningMs") ();
-      back := Ptime_clock.now ());
-  let job = D.announced w r.ref.job_id "failed" (revision_is 3) in
-  is_job "the job announced" "failed" job;
-  Check.that "the job ended while the gateway was away"
-    (Ptime.is_earlier (moment job [ "completedAt" ]) ~than:!back)
+  let r = D.running w in
+  D.without_gateway w (fun () -> D.pause ~seconds:3.0 ());
+  Check.equal "the job, which its holder has still" r.held.job
+    (D.status_of r.creator r.held.id);
+  let ended = D.complete ~result:counts r.held in
+  Check.equal "the job, as its end is announced" ended
+    (D.announced w r.held.id "complete" (revision_is 3))
 
 let tests implementations =
-  (* The acknowledgement window is short so the broker hands a stopped
-     dispatcher's deliveries to the next within the case; the tick is long,
-     so a wake-up inside the case is never the tick's. *)
+  (* The acknowledgement window is short so that the broker hands a stopped
+     dispatcher's deliveries to the next within the case. *)
   with_dispatcher implementations ~proxied:true
     ~timing:[ ("ackWaitMs", 1_000) ]
     "a restarted dispatcher"
     [
-      case
-        "wakes workers for the pending jobs it receives at once, not at its \
-         first tick"
-        wakes_at_once;
       case "announces again each job that has not ended" announces_unfinished;
       case
         "announces the end of a job that the one before it wrote and could not \
          announce"
         announces_unannounced_end;
       case
-        "keeps every job: a pending job is claimable, and a finished one still \
-         reads back"
+        "keeps every job: one that waits is given out, one that is held is its \
+         holder's, with what was finished of it, and one that ended reads back"
         keeps_every_job;
+      case "leaves a job with its holder, though the one that gave it out died"
+        holds_through_a_crash;
       case
-        "recovers a job whose dispatcher died while it ran, through the \
-         dead-worker sweep of the next"
-        dead_dispatcher_recovered;
+        "ends a job by the end that the one before it had recorded, once its \
+         holder says it again"
+        ends_what_the_last_wrote;
     ]
+  @ with_dispatcher implementations "a queue that is lost with its broker"
+      [
+        case
+          "is not made again: whoever held a job is told that there is none, \
+           whoever follows it hears so, and each worker has to register"
+          lost_with_its_broker;
+      ]
   @ with_dispatcher implementations "how many jobs may wait"
       [
         case
-          "wakes a worker for each, however many wait, also on a broker whose \
-           consumer was made to hold them back"
+          "are any number: one that starts announces each that waits, also on \
+           a broker whose consumer was made to hold them back"
           any_number_waits;
       ]
   @ with_dispatcher implementations "the queue's broker restarting"
@@ -268,12 +288,11 @@ let tests implementations =
           other_credentials;
       ]
   @ with_dispatcher implementations ~proxied:true
-      ~timing:
-        [ ("ackWaitMs", 1_000); ("tickMs", 300); ("staleRunningMs", 1_000) ]
+      ~timing:[ ("ackWaitMs", 1_000) ]
       "the dispatcher's gateway going away"
       [
         case
-          "is ridden out: a job that ends meanwhile is announced once the \
-           gateway is back"
+          "is ridden out: a job is its holder's still once the gateway is \
+           back, and its end is announced"
           gateway_outage;
       ]

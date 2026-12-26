@@ -1,7 +1,8 @@
-(* The Archivist on the bus, as a Steward meets it (STEWARD.md § When it
-   looks): the resources a case says the record has, answered by the three reads
-   the Steward makes of them, and each event a case records,
-   told to everyone as the Archivist tells it.
+(* The Archivist on the bus, as the dispatcher's program meets it: the resources
+   a case says the record has, answered by the three reads the Steward makes of
+   them (STEWARD.md § When it looks); each event a case records, told to everyone
+   as the Archivist tells it; and what becomes of a job, which the dispatcher has
+   appended to the log of its resource (ARCHIVIST.md § A job).
 
    It keeps of a resource what says whether it has its text and what became of
    jobs for one: its display, what it has anchored texts of, whether it is
@@ -21,12 +22,32 @@ type resource = {
   mutable log : Yojson.Safe.t list;  (** Its events, the latest first. *)
 }
 
-type t = (string, resource) Hashtbl.t
+type t = {
+  resources : (string, resource) Hashtbl.t;
+  others : (string, resource) Hashtbl.t;
+      (** Each resource that a job is on and no case said the record has. No
+          read tells of one, and its log has what became of its jobs. *)
+  missing : (string, unit) Hashtbl.t;
+      (** The ids of which a case says that the record has no such resource. *)
+  made : (string, Yojson.Safe.t) Hashtbl.t;
+      (** What a case says was made for a job, by the job's id. *)
+}
 
 let resource_read = "browse:resource-requested"
 let resources_read = "browse:resources-requested"
 let events_read = "browse:events-requested"
-let make () : t = Hashtbl.create 16
+let append_request = "job:append"
+
+let make () =
+  {
+    resources = Hashtbl.create 16;
+    others = Hashtbl.create 64;
+    missing = Hashtbl.create 4;
+    made = Hashtbl.create 16;
+  }
+
+(* Leave the record with no resource. What became of jobs it still knows. *)
+let empty t = Hashtbl.reset t.resources
 let sha256 bytes = Digestif.SHA256.(to_hex (digest_string bytes))
 let now () = Ptime.to_rfc3339 ~frac_s:3 ~tz_offset_s:0 (Ptime_clock.now ())
 
@@ -72,15 +93,16 @@ let descriptor r =
                r.read_from) );
     ]
 
-(* The next event of [r]'s log, of [type_], appended at [at]. *)
-let append ?at r type_ payload =
+(* The next event of [r]'s log, of [type_], appended at [at], by whoever is
+   behind [r] unless it is said to be [by] another. *)
+let append ?at ?by r type_ payload =
   let event =
     `Assoc
       [
         ("id", `String (Fresh.uuid ()));
         ("type", `String type_);
         ("timestamp", `String (match at with Some at -> at | None -> now ()));
-        ("userId", `String r.creator);
+        ("userId", `String (Option.value by ~default:r.creator));
         ("resourceId", `String r.id);
         ("version", `Int 1);
         ("payload", `Assoc payload);
@@ -125,20 +147,24 @@ let unarchived r =
 
 let agent did = `Assoc [ ("@id", `String did); ("@type", `String "Person") ]
 
+(* A resource of which nothing is recorded yet. *)
+let blank ~media_type ~created ~archived ~creator id =
+  let display = { media_type; checksum = sha256 ("the bytes of " ^ id) } in
+  { id; creator; created; display; read_from = []; archived; log = [] }
+
 (* The first event of a resource's log, and the resource: uploaded by
    [creator], made by the job [made_by] for them, or a copy of [copied_from]
    they made. It has a text of its bytes where it [has_text]. *)
-let put (t : t) ?(media_type = "application/pdf") ?created ?(has_text = false)
+let put t ?(media_type = "application/pdf") ?created ?(has_text = false)
     ?(archived = false) ?made_by ?copied_from ~creator id =
   let created = match created with Some at -> at | None -> now () in
-  let display = { media_type; checksum = sha256 ("the bytes of " ^ id) } in
-  let read_from = if has_text then [ display.checksum ] else [] in
-  let r = { id; creator; created; display; read_from; archived; log = [] } in
+  let r = blank ~media_type ~created ~archived ~creator id in
+  if has_text then r.read_from <- [ r.display.checksum ];
   let given =
     [
       ("name", `String "A resource of the record");
       ("format", `String media_type);
-      ("contentChecksum", `String display.checksum);
+      ("contentChecksum", `String r.display.checksum);
       ("generator", agent creator);
       ("creator", agent creator);
       ("wasAttributedTo", `List [ agent creator ]);
@@ -155,7 +181,7 @@ let put (t : t) ?(media_type = "application/pdf") ?created ?(has_text = false)
           | Some job_id -> ("jobId", `String job_id) :: given
           | None -> given)
   in
-  Hashtbl.replace t id r;
+  Hashtbl.replace t.resources id r;
   (r, event)
 
 let result channel response =
@@ -173,14 +199,23 @@ let id_in payload =
 
 let filteri keep items = List.filteri (fun nth _ -> keep nth) items
 
+let not_found channel =
+  Some
+    ( (Protocol.operation_for channel).failure,
+      `Assoc
+        [
+          ("message", `String "Resource not found");
+          ("code", `String "not-found");
+        ] )
+
 (* The reply to a read of the record, as ARCHIVIST.md § Browse has it. *)
-let answer (t : t) (frame : Bus_stream.frame) =
+let answer t (frame : Bus_stream.frame) =
   let channel = frame.channel and payload = frame.payload in
   if channel = resources_read then
     let offset = int_of payload "offset" ~absent:0
     and limit = int_of payload "limit" ~absent:50 in
     let matching =
-      Hashtbl.fold (fun _ r found -> r :: found) t []
+      Hashtbl.fold (fun _ r found -> r :: found) t.resources []
       |> List.filter (fun r ->
           match Protocol.at payload [ "archived" ] with
           | Some (`Bool archived) -> r.archived = archived
@@ -200,15 +235,8 @@ let answer (t : t) (frame : Bus_stream.frame) =
         ("limit", `Int limit);
       ]
   else
-    match Hashtbl.find_opt t (id_in payload) with
-    | None ->
-        Some
-          ( (Protocol.operation_for channel).failure,
-            `Assoc
-              [
-                ("message", `String "Resource not found");
-                ("code", `String "not-found");
-              ] )
+    match Hashtbl.find_opt t.resources (id_in payload) with
+    | None -> not_found channel
     | Some r when channel = resource_read ->
         result channel
           [
@@ -239,3 +267,100 @@ let answer (t : t) (frame : Bus_stream.frame) =
             ("total", `Int (List.length matching));
             ("resourceId", `String r.id);
           ]
+
+(* ── A job (ARCHIVIST.md § A job) ───────────────────────────────────── *)
+
+let text_at json path =
+  match Protocol.at json path with
+  | Some (`String text) -> text
+  | _ ->
+      failwith (Check.shown json ^ " has no text at " ^ String.concat "." path)
+
+(* The resource whose log has a job's events. *)
+let resource_of_a_job t id =
+  match (Hashtbl.find_opt t.resources id, Hashtbl.find_opt t.others id) with
+  | Some r, _ | None, Some r -> r
+  | None, None ->
+      let r =
+        blank ~media_type:"text/plain" ~created:(now ()) ~archived:false
+          ~creator:"did:web:record.example:users:somebody" id
+      in
+      Hashtbl.replace t.others id r;
+      r
+
+(* The events of the job [job_id] in [r]'s log, in its order. *)
+let events_of r job_id =
+  List.filter
+    (fun event ->
+      String.starts_with ~prefix:"job:" (text_at event [ "type" ])
+      && Protocol.at event [ "payload"; "jobId" ] = Some (`String job_id))
+    (List.rev r.log)
+
+(* Those of its last attempt, or what became of it with nobody having it. *)
+let of_the_last_attempt events =
+  List.fold_left
+    (fun last event ->
+      if text_at event [ "type" ] = "job:assigned" then [ event ]
+      else last @ [ event ])
+    [] events
+
+(* What was made for the job that [event] is of, by the record: what a case says
+   was, and of a job that annotates and of which none says it, no annotation. *)
+let made_for t event =
+  match
+    ( Hashtbl.find_opt t.made (text_at event [ "payload"; "jobId" ]),
+      text_at event [ "payload"; "jobType" ] )
+  with
+  | Some made, _ -> Some made
+  | None, "mark" -> Some (`Assoc [ ("annotations", `Int 0) ])
+  | None, _ -> None
+
+(* The making of a job's resource is an event of the job too. *)
+let making = function
+  | Some made when Protocol.at made [ "resourceId" ] <> None -> 1
+  | _ -> 0
+
+(* The ends of an attempt that say what was made. *)
+let says_what_was_made type_ =
+  List.mem type_ [ "job:completed"; "job:failed"; "job:cancelled" ]
+
+(* What a [job:append] of [payload] does: the event it appended, if it did, and
+   the reply. *)
+let appended t payload =
+  let id = id_in payload and job_id = text_at payload [ "jobId" ] in
+  if Hashtbl.mem t.missing id then (None, not_found append_request)
+  else
+    let r = resource_of_a_job t id in
+    let made () =
+      match (Hashtbl.find_opt t.made job_id, events_of r job_id) with
+      | (Some _ as made), _ -> made
+      | None, first :: _ -> made_for t first
+      | None, [] -> None
+    in
+    let count () = List.length (events_of r job_id) + making (made ()) in
+    let known = int_of payload "after" ~absent:(-1) in
+    let event =
+      match Protocol.at payload [ "event" ] with
+      | Some event when known = count () ->
+          let type_ = text_at event [ "type" ] in
+          let said =
+            match Protocol.at event [ "payload" ] with
+            | Some (`Assoc said) -> List.remove_assoc "made" said
+            | _ -> failwith (Check.shown event ^ " says nothing of its job")
+          in
+          let made =
+            match made_for t event with
+            | Some made when says_what_was_made type_ -> [ ("made", made) ]
+            | _ -> []
+          in
+          Some
+            (append r type_ ~by:(text_at payload [ "_userId" ]) (said @ made))
+      | _ -> None
+    in
+    ( event,
+      result append_request
+        ([
+           ("count", `Int (count ()));
+           ("events", `List (of_the_last_attempt (events_of r job_id)));
+         ]
+        @ match made () with Some made -> [ ("made", made) ] | None -> []) )

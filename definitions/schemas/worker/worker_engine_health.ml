@@ -17,19 +17,22 @@ let v =
                () );
            ( "jobs",
              Author.schema
-               ~description:"The jobs it claims, as its claims state them."
+               ~description:
+                 "The jobs it takes, as it is listed with them where it claims."
                ~type_:[ Array ]
                ~items:(Author.schema ~ref_:(Author.ref Job_filter.v) ())
                ~min_items:1 () );
            ( "lastQueuedEventAt",
              Author.schema
-               ~description:"When a `job:queued` last reached it, or null."
+               ~description:
+                 "When it last heard of a job that waits, one it takes or not, \
+                  or null."
                ~type_:[ String; Null ] ~format:Date_time () );
            ( "lastClaimAt",
              Author.schema
                ~description:
-                 "When it was last handed a job, or null. A claim answered \
-                  with none pending is not one."
+                 "When it was last given a job, or null. A claim answered with \
+                  none pending is not one."
                ~type_:[ String; Null ] ~format:Date_time () );
            ( "lastFinishedAt",
              Author.schema

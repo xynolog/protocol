@@ -152,9 +152,9 @@ let agent t ?(roles = [ Protocol.service_role () ]) ?called name =
   ( Issuer.service t.issuer ~roles ?called client,
     Protocol.agent_did t.kb.domain (Issuer.subject_of client) )
 
-(* A worker's token, and its DID, as an agent's. *)
-let worker t ?called name =
-  agent t ~roles:(Protocol.worker_roles ()) ?called name
+(* The same of an account that is no service's, as a worker's is: it holds no
+   role. *)
+let worker t ?called name = agent t ~roles:[] ?called name
 
 (* Open a stream without waiting for it to catch up: a replay case reads
    what comes first. Fails unless the gateway answers 200. *)

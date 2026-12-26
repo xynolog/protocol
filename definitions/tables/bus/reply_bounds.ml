@@ -64,7 +64,15 @@ let v =
                 Grows { grows = "with the knowledge base's engines" } );
             ] );
           ( "browse:profiles-requested",
-            [ ("response.profiles", By { by = "dids" }) ] );
+            [
+              ( "response.profiles",
+                Grows
+                  {
+                    grows =
+                      "with whom the knowledge base knows by name, where the \
+                       request states no `dids`";
+                  } );
+            ] );
           ( "browse:directory-requested",
             [
               ( "response.entries",
@@ -94,13 +102,6 @@ let v =
                   { grows = "with the engines the service holds a client for" }
               );
             ] );
-          ( "job:limits-requested",
-            [
-              ( "response.limits",
-                Grows
-                  { grows = "with the engines the service holds a client for" }
-              );
-            ] );
           ( "match:limits-requested",
             [
               ( "response.limits",
@@ -118,13 +119,11 @@ let v =
                 Grows { grows = "with the tag schema's tags" } );
               ( "response.progress.completedItems",
                 Grows { grows = "with the items the job has finished" } );
-              ( "response.progress.requestParams",
-                Grows { grows = "with the job's parameters" } );
               ( "response.result.byCategory",
                 Grows { grows = "with the tagging job's categories" } );
             ] );
           ("job:list-requested", [ ("response.jobs", By { by = "limit" }) ]);
-          ( "job:claim",
+          ( "job:create",
             [
               ( "response.metadata.completedUnits",
                 Grows { grows = "with the units the job has finished" } );
@@ -134,8 +133,94 @@ let v =
                 Grows { grows = "with the tag schema's tags" } );
               ( "response.progress.completedItems",
                 Grows { grows = "with the items the job has finished" } );
-              ( "response.progress.requestParams",
-                Grows { grows = "with the job's parameters" } );
+              ( "response.result.byCategory",
+                Grows { grows = "with the tagging job's categories" } );
+            ] );
+          ( "job:ask",
+            [
+              ( "response.metadata.completedUnits",
+                Grows { grows = "with the units the job has finished" } );
+              ( "response.metadata.unitCursors",
+                Grows { grows = "with the units the job has begun" } );
+              ( "response.params.schema.tags",
+                Grows { grows = "with the tag schema's tags" } );
+              ( "response.progress.completedItems",
+                Grows { grows = "with the items the job has finished" } );
+              ( "response.result.byCategory",
+                Grows { grows = "with the tagging job's categories" } );
+            ] );
+          ( "job:claim",
+            [
+              ( "response.job.metadata.completedUnits",
+                Grows { grows = "with the units the job has finished" } );
+              ( "response.job.metadata.unitCursors",
+                Grows { grows = "with the units the job has begun" } );
+              ( "response.job.params.schema.tags",
+                Grows { grows = "with the tag schema's tags" } );
+              ( "response.job.progress.completedItems",
+                Grows { grows = "with the items the job has finished" } );
+              ( "response.context.semanticContext.excludedEntityTypes",
+                Never
+                  {
+                    never =
+                      "since a job's context is gathered around an annotation, \
+                       which excludes no entity type";
+                  } );
+            ] );
+          ( "job:take",
+            [
+              ( "response.job.metadata.completedUnits",
+                Grows { grows = "with the units the job has finished" } );
+              ( "response.job.metadata.unitCursors",
+                Grows { grows = "with the units the job has begun" } );
+              ( "response.job.params.schema.tags",
+                Grows { grows = "with the tag schema's tags" } );
+              ( "response.job.progress.completedItems",
+                Grows { grows = "with the items the job has finished" } );
+              ( "response.job.result.byCategory",
+                Grows { grows = "with the tagging job's categories" } );
+              ( "response.context.semanticContext.excludedEntityTypes",
+                Never
+                  {
+                    never =
+                      "since a job's context is gathered around an annotation, \
+                       which excludes no entity type";
+                  } );
+            ] );
+          ( "job:settle",
+            [
+              ( "response.job.metadata.completedUnits",
+                Grows { grows = "with the units the job has finished" } );
+              ( "response.job.metadata.unitCursors",
+                Grows { grows = "with the units the job has begun" } );
+              ( "response.job.params.schema.tags",
+                Grows { grows = "with the tag schema's tags" } );
+              ( "response.job.progress.completedItems",
+                Grows { grows = "with the items the job has finished" } );
+              ( "response.job.result.byCategory",
+                Grows { grows = "with the tagging job's categories" } );
+            ] );
+          ( "job:cancel-requested",
+            [
+              ( "response.job.metadata.completedUnits",
+                Grows { grows = "with the units the job has finished" } );
+              ( "response.job.metadata.unitCursors",
+                Grows { grows = "with the units the job has begun" } );
+              ( "response.job.params.schema.tags",
+                Grows { grows = "with the tag schema's tags" } );
+              ( "response.job.progress.completedItems",
+                Grows { grows = "with the items the job has finished" } );
+              ( "response.job.result.byCategory",
+                Grows { grows = "with the tagging job's categories" } );
+            ] );
+          ( "job:register-workers",
+            [
+              ("response.held", Grows { grows = "with the account's workers" });
+            ] );
+          ( "job:workers-requested",
+            [
+              ( "response.accounts",
+                Grows { grows = "with the accounts that take jobs" } );
             ] );
           ( "mark:commit",
             [ ("response.annotationIds", By { by = "annotations" }) ] );

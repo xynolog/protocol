@@ -1,7 +1,6 @@
 (* Progress and checkpoints (JOBS.md § job:report-progress, § job:checkpoint,
-   § Checkpoints). The job's status shows its progress; its checkpoint is
-   not exposed, so a checkpoint is read the way a worker reads it: off the
-   claim of the attempt that follows a failure. *)
+   § Checkpoints): what the holder of a job says of the attempt they hold, while
+   it is open. Neither has a reply. *)
 
 open Xynolog_conformance
 open Support
@@ -18,24 +17,12 @@ let cursor_at ?(size = 10) next =
       ("errors", `Int (next mod 2));
     ]
 
-(* End the attempt and claim the next: the claim carries the checkpoint as
-   the record holds it. Its metadata. *)
-let retried w (r : D.running) =
-  D.settle ();
-  D.fail r.worker r.ref "interrupted";
-  let creator = D.person w "creator" in
-  ignore
-    (D.until_status creator r.ref.job_id "the job to be re-queued" "pending"
-      : Yojson.Safe.t);
-  Check.at (D.claimed r.worker [ D.filter_of r.job ]) [ "metadata" ]
+(* The job, written once more than [job] was. *)
+let written_after reader job =
+  D.until reader (D.id_of job) "the job to be written once more"
+    (revision_is (revision_of job + 1))
 
 (* ── job:report-progress ──────────────────────────────────────────── *)
-
-let percentage_is n s =
-  match Protocol.at s [ "progress"; "percentage" ] with
-  | Some (`Int p) -> p = n
-  | Some (`Float p) -> p = float_of_int n
-  | _ -> false
 
 let whole w =
   let r =
@@ -59,196 +46,171 @@ let whole w =
         ("total", `Int 2);
       ]
   in
-  D.report_progress ~progress r.worker r.ref (`Int 40);
-  Check.equal "the job's progress" progress
-    (Check.at
-       (D.until r.creator r.ref.job_id "the progress to show" (percentage_is 40))
-       [ "progress" ])
+  D.report_progress r.held progress;
+  let job = written_after r.creator r.held.job in
+  is_job "the job" "running" job;
+  Check.equal "its progress" progress (Check.at job [ "progress" ]);
+  Check.that "its holder was heard of since they took it"
+    (Ptime.is_later (moment job [ "heardAt" ])
+       ~than:(moment r.held.job [ "heardAt" ]));
+  Check.equal "when they took it"
+    (Check.at r.held.job [ "startedAt" ])
+    (Check.at job [ "startedAt" ])
 
-let bare w =
+let replaces_the_last w =
   let r = D.running w in
-  D.report_progress r.worker r.ref (`Int 70);
-  Check.equal "the job's progress"
-    (`Assoc [ ("percentage", `Int 70) ])
-    (Check.at
-       (D.until r.creator r.ref.job_id "the progress to show" (fun s ->
-            Protocol.at s [ "progress" ] <> Some (`Assoc [])
-            && Protocol.at s [ "progress" ] <> None))
-       [ "progress" ])
+  D.report_progress r.held
+    (`Assoc
+       [ ("percentage", `Int 10); ("processed", `Int 1); ("total", `Int 9) ]);
+  let job = written_after r.creator r.held.job in
+  D.report_progress r.held (D.percentage 70);
+  Check.equal "the job's progress, the later whole" (D.percentage 70)
+    (Check.at (written_after r.creator job) [ "progress" ])
 
-let not_running_progress w =
-  let creator = D.person w "creator" in
-  let worker = D.worker w "premature" in
-  let resource_id = D.resource_id () in
-  let job_id =
-    D.created ~resource_id creator "mark" (`Assoc [ motivation "commenting" ])
-  in
-  D.report_progress worker { job_id; job_type = "mark"; resource_id } (`Int 90);
-  D.settle ();
-  lacks "the status" (D.status_of creator job_id) [ "progress" ];
-  Check.equal "the claim's progress" (`Assoc [])
-    (Check.at (D.claimed worker [ D.marks "commenting" ]) [ "progress" ])
+(* What [says] says of a job, by the holder of an attempt and for one, counts
+   where they hold that attempt and it is open, and nowhere else. *)
+let of_the_open_attempt_alone (says : ?by:D.client -> D.held -> unit) w =
+  let r = D.running w in
+  let another = D.worker w "another" in
+  says ~by:another r.held;
+  says ~by:r.creator r.held;
+  unchanged w r.creator r.held.job;
+  ignore (D.release r.held : Yojson.Safe.t);
+  let back = D.status_of r.creator r.held.id in
+  says r.held;
+  unchanged w r.creator back;
+  let second = D.taken ~last_attempt:1 r.held.holder r.held.id in
+  says r.held;
+  says { second with attempt = 3 };
+  unchanged w r.creator second.job;
+  says second;
+  let ended = D.complete second in
+  says second;
+  unchanged w r.creator ended
 
 (* ── job:checkpoint ───────────────────────────────────────────────── *)
 
+(* A linking job in a worker's hands. *)
+let linked w = D.running ~job:linking w
+
+(* What the job says once [stated] was: each of a unit's cursors, and the units
+   finished, in the checkpoints it is made of. *)
+let after (r : D.running) stated =
+  List.fold_left
+    (fun job (unit_cursors, completed_units) ->
+      D.checkpoint ?unit_cursors r.held completed_units;
+      written_after r.creator job)
+    r.held.job stated
+
+let finished job =
+  sorted
+    (Option.value ~default:(`List [])
+       (Protocol.at job [ "metadata"; "completedUnits" ]))
+
+let cursors job = Protocol.at job [ "metadata"; "unitCursors" ]
+
 let finished_units w =
-  let r = D.running ~job:linking w in
-  D.checkpoint r.worker r.ref.job_id [ "Person" ];
-  let metadata = retried w r in
-  Check.equal "the retry's finished units" (units [ "Person" ])
-    (Check.at metadata [ "completedUnits" ]);
-  lacks "the retry's metadata" metadata [ "unitCursors" ]
+  let r = linked w in
+  let job = after r [ (None, [ "Person" ]) ] in
+  Check.equal "the units that are finished" (units [ "Person" ]) (finished job);
+  member_is "the cursors, of which none was stated" None (cursors job);
+  Check.that "its holder was heard of since they took it"
+    (Ptime.is_later (moment job [ "heardAt" ])
+       ~than:(moment r.held.job [ "heardAt" ]))
 
 let unions w =
-  let r = D.running ~job:linking w in
-  D.checkpoint r.worker r.ref.job_id [ "Person" ];
-  D.settle ();
-  D.checkpoint r.worker r.ref.job_id [ "Place"; "Person" ];
-  Check.equal "the retry's finished units"
+  let job =
+    after (linked w) [ (None, [ "Person" ]); (None, [ "Place"; "Person" ]) ]
+  in
+  Check.equal "the units that are finished"
     (units [ "Person"; "Place" ])
-    (sorted (Check.at (retried w r) [ "completedUnits" ]))
+    (finished job)
 
 let cursor_unfinished w =
-  let r = D.running ~job:linking w in
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at 2) ]
-    r.worker r.ref.job_id [];
-  let metadata = retried w r in
-  Check.equal "the retry's cursors"
-    (`Assoc [ ("Person", cursor_at 2) ])
-    (Check.at metadata [ "unitCursors" ]);
-  Check.equal "the retry's finished units" (`List [])
-    (Option.value ~default:(`List [])
-       (Protocol.at metadata [ "completedUnits" ]))
+  let job = after (linked w) [ (Some [ ("Person", cursor_at 2) ], []) ] in
+  member_is "how far each unit got"
+    (Some (`Assoc [ ("Person", cursor_at 2) ]))
+    (cursors job);
+  Check.equal "the units that are finished" (`List []) (finished job)
 
 let advances w =
-  let r = D.running ~job:linking w in
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at 2) ]
-    r.worker r.ref.job_id [];
-  D.settle ();
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at ~size:12 5) ]
-    r.worker r.ref.job_id [];
-  D.settle ();
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at ~size:99 3) ]
-    r.worker r.ref.job_id [];
-  Check.equal "the retry's cursors"
-    (`Assoc [ ("Person", cursor_at ~size:12 5) ])
-    (Check.at (retried w r) [ "unitCursors" ])
+  let job =
+    after (linked w)
+      [
+        (Some [ ("Person", cursor_at 2) ], []);
+        (Some [ ("Person", cursor_at ~size:12 5) ], []);
+        (Some [ ("Person", cursor_at ~size:99 3) ], []);
+      ]
+  in
+  member_is "how far the unit got"
+    (Some (`Assoc [ ("Person", cursor_at ~size:12 5) ]))
+    (cursors job)
 
 let per_unit w =
-  let r = D.running ~job:linking w in
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at 2) ]
-    r.worker r.ref.job_id [];
-  D.settle ();
-  D.checkpoint ~unit_cursors:[ ("Place", cursor_at 7) ] r.worker r.ref.job_id [];
-  Check.equal "the retry's cursors"
-    (`Assoc [ ("Person", cursor_at 2); ("Place", cursor_at 7) ])
-    (Check.at (retried w r) [ "unitCursors" ])
+  let job =
+    after (linked w)
+      [
+        (Some [ ("Person", cursor_at 2) ], []);
+        (Some [ ("Place", cursor_at 7) ], []);
+      ]
+  in
+  member_is "how far each unit got"
+    (Some (`Assoc [ ("Person", cursor_at 2); ("Place", cursor_at 7) ]))
+    (cursors job)
 
 let finished_cursor_merged w =
-  let r = D.running ~job:linking w in
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at 2); ("Place", cursor_at 4) ]
-    r.worker r.ref.job_id [];
-  D.settle ();
-  D.checkpoint r.worker r.ref.job_id [ "Person" ];
-  D.settle ();
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at 9) ]
-    r.worker r.ref.job_id [];
-  D.settle ();
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at ~size:99 5) ]
-    r.worker r.ref.job_id [];
-  let metadata = retried w r in
-  Check.equal "the retry's finished units" (units [ "Person" ])
-    (Check.at metadata [ "completedUnits" ]);
-  Check.equal "the retry's cursors"
-    (`Assoc [ ("Person", cursor_at 9); ("Place", cursor_at 4) ])
-    (Check.at metadata [ "unitCursors" ])
-
-let only_cursor_kept w =
-  let r = D.running ~job:linking w in
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at 2) ]
-    r.worker r.ref.job_id [];
-  D.settle ();
-  D.checkpoint r.worker r.ref.job_id [ "Person" ];
-  let metadata = retried w r in
-  Check.equal "the retry's finished units" (units [ "Person" ])
-    (Check.at metadata [ "completedUnits" ]);
-  Check.equal "the retry's cursors"
-    (`Assoc [ ("Person", cursor_at 2) ])
-    (Check.at metadata [ "unitCursors" ])
-
-let next_claimant w =
-  let r = D.running ~job:linking w in
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at 4) ]
-    r.worker r.ref.job_id [];
-  D.settle ();
-  D.checkpoint
-    ~unit_cursors:[ ("Person", cursor_at 9) ]
-    r.worker r.ref.job_id [ "Person" ];
-  D.settle ();
-  D.checkpoint
-    ~unit_cursors:[ ("Place", cursor_at 3) ]
-    r.worker r.ref.job_id [ "Person" ];
-  D.settle ();
-  D.fail r.worker r.ref "interrupted";
-  ignore
-    (D.until_status r.creator r.ref.job_id "the job to be re-queued" "pending"
-      : Yojson.Safe.t);
-  let next = D.worker w "next-claimant" in
-  let metadata =
-    Check.at (D.claimed next [ D.filter_of r.job ]) [ "metadata" ]
+  let job =
+    after (linked w)
+      [
+        (Some [ ("Person", cursor_at 2); ("Place", cursor_at 4) ], []);
+        (None, [ "Person" ]);
+        (Some [ ("Person", cursor_at 9) ], []);
+        (Some [ ("Person", cursor_at ~size:99 5) ], []);
+      ]
   in
-  Check.equal "the retry's finished units" (units [ "Person" ])
-    (Check.at metadata [ "completedUnits" ]);
-  Check.equal "the retry's cursors"
-    (`Assoc [ ("Person", cursor_at 9); ("Place", cursor_at 3) ])
-    (Check.at metadata [ "unitCursors" ])
+  Check.equal "the units that are finished" (units [ "Person" ]) (finished job);
+  member_is "how far each unit got"
+    (Some (`Assoc [ ("Person", cursor_at 9); ("Place", cursor_at 4) ]))
+    (cursors job)
 
-let not_running_checkpoint w =
-  let creator = D.person w "creator" in
-  let worker = D.worker w "premature" in
-  let job_id =
-    D.created ~resource_id:(D.resource_id ()) creator "mark"
-      (`Assoc
-         [
-           motivation "linking";
-           ("entityTypes", `List [ str "Person"; str "Place" ]);
-         ])
+(* Kept through the end of the attempt, for whoever has the job next. *)
+let next_holder w =
+  let r = linked w in
+  let job =
+    after r
+      [
+        (Some [ ("Person", cursor_at 4) ], []);
+        (Some [ ("Person", cursor_at 9) ], [ "Person" ]);
+        (Some [ ("Place", cursor_at 3) ], [ "Person" ]);
+      ]
   in
-  D.checkpoint
-    ~unit_cursors:[ ("Place", cursor_at 1) ]
-    worker job_id [ "Person" ];
-  D.settle ();
-  let metadata =
-    Check.at (D.claimed worker [ D.marks "linking" ]) [ "metadata" ]
-  in
-  lacks "the claim's metadata" metadata [ "completedUnits" ];
-  lacks "the claim's metadata" metadata [ "unitCursors" ]
+  ignore (D.fail r.held "interrupted" : Yojson.Safe.t);
+  let next = D.claimed (D.worker w "next") [ D.marks "linking" ] in
+  Check.equal "the job claimed" (str (D.id_of job)) (str next.id);
+  Check.equal "the units that are finished" (units [ "Person" ])
+    (finished next.job);
+  member_is "how far each unit got"
+    (Some (`Assoc [ ("Person", cursor_at 9); ("Place", cursor_at 3) ]))
+    (cursors next.job)
 
 let tests implementations =
   with_dispatcher implementations "job:report-progress"
     [
-      case "records the progress a worker reports, whole" whole;
-      case "records a bare percentage when the report carries no progress" bare;
       case
-        "ignores progress for a job that is not running: its claim starts with \
-         none"
-        not_running_progress;
+        "has the job say how far its holder is, whole, and when they were last \
+         heard of"
+        whole;
+      case "takes the place of the last, whole" replaces_the_last;
+      case
+        "counts from the attempt's holder alone, for the attempt that is open"
+        (of_the_open_attempt_alone (fun ?by held ->
+             D.report_progress ?by held (D.percentage 90)));
     ]
   @ with_dispatcher implementations "job:checkpoint"
       [
         case
-          "records finished units, and a retry resumes with them; with no \
-           cursor stated, the record has none"
+          "has the job say which units are finished, and no cursor where none \
+           was stated"
           finished_units;
         case "unions successive checkpoints" unions;
         case
@@ -264,14 +226,9 @@ let tests implementations =
           "keeps the cursor of a unit that finishes, and merges a later cursor \
            for it as any other: one further replaces it, one behind does not"
           finished_cursor_merged;
+        case "is there for whoever holds the job next" next_holder;
         case
-          "keeps the cursor of a finished unit when it is the only cursor the \
-           record has"
-          only_cursor_kept;
-        case
-          "records a unit named finished with its cursor in one checkpoint, \
-           keeps that cursor across a later checkpoint, and hands it to the \
-           next claimant"
-          next_claimant;
-        case "has no effect on a job that is not running" not_running_checkpoint;
+          "counts from the attempt's holder alone, for the attempt that is open"
+          (of_the_open_attempt_alone (fun ?by held ->
+               D.checkpoint ?by held [ "highlighting" ]));
       ]

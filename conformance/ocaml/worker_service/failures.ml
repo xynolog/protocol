@@ -1,8 +1,7 @@
-(* How a failure becomes a job:fail (WORKER-SERVICE.md
-   § Failures): a provider that refuses, a connection that ends, an answer
-   that cannot be read, an answer cut off, and a commit the record refuses;
-   the class each is given, whether the job says it will be retried, and the
-   checkpoint it carries. *)
+(* How a job fails (WORKER-SERVICE.md § Failures): a provider that refuses, a
+   connection that ends, an answer that cannot be read, an answer cut off, and
+   a commit the record refuses; the class each is given, and the checkpoint the
+   failure carries. Whether the job is tried again is the dispatcher's to say. *)
 
 open Xynolog_conformance
 open Support
@@ -14,26 +13,25 @@ let run_failing ?metadata (w : W.t) name replies =
   let job = highlighting_job ?metadata w.own name in
   Ollama.script w.ollama replies;
   let served = W.start w in
-  let failure = settled ~channel:"job:fail" served job in
+  let failure = settled ~outcome:"failed" served job in
   (* A job that failed before it made anything says it loaded and began, and
      no more. *)
   expect_progress served job
     [ report job 10 (code "loading"); report job 30 (code "analyzing") ];
-  said_nothing served [ "job:complete" ];
   (job, failure, served)
 
-(* A failure of [failure_class], of a job that made nothing: its identity,
-   its class, and whether it will be retried. Its error, which is text. *)
-let classed job failure failure_class will_retry =
+(* A failure of [failure_class], of a job that made nothing: its identity and
+   its class. Its error, which is text. *)
+let classed job failure failure_class =
   let rest, error = failure_of failure in
-  Check.equal "its failure" (failed ~failure_class ~will_retry job) rest;
+  Check.equal "its failure" (failed ~failure_class job) rest;
   error
 
-(* A failure of no class, of a job that made nothing: its identity, and
-   whether it will be retried. Its error, which is text. *)
-let unclassed job failure will_retry =
+(* A failure of no class, of a job that made nothing: its identity. Its error,
+   which is text. *)
+let unclassed job failure =
   let rest, error = failure_of failure in
-  Check.equal "its failure" (failed ~will_retry job) rest;
+  Check.equal "its failure" (failed job) rest;
   error
 
 let overloaded = Ollama.Fails (500, {|{"error":"overloaded"}|})
@@ -43,7 +41,7 @@ let refused_transient (w : W.t) =
     run_failing w "refused"
       [ Ollama.Fails (500, {|{"error":"the model is still loading"}|}) ]
   in
-  let error = classed job failure "transient" true in
+  let error = classed job failure "transient" in
   (* The error says what the provider said: its status and its body. *)
   says "its error" error "500";
   says "its error" error "the model is still loading";
@@ -56,34 +54,49 @@ let refused_as_its_fault (w : W.t) =
     run_failing w "refused-400"
       [ Ollama.Fails (400, {|{"error":"invalid options"}|}) ]
   in
-  let error = classed job failure "deterministic" false in
+  let error = classed job failure "deterministic" in
   says "its error" error "400";
   says "its error" error "invalid options";
   (* Asked once: a request refused as its own fault is not sent again. *)
   expect_generations_count w 1
 
-let spent (w : W.t) =
+(* Of a job that has been tried before: what it says names the attempt it is
+   in. *)
+let tried_before (w : W.t) =
   let job, failure, _ =
-    run_failing w "spent" [ overloaded ]
-      ~metadata:[ ("retryCount", `Int 3); ("maxRetries", `Int 3) ]
+    run_failing w "tried-before" [ overloaded ]
+      ~metadata:[ ("retryCount", `Int 3) ]
   in
-  Check.equal "its attempt" (`Int 4) (`Int (job.retry_count + 1));
-  ignore (classed job failure "transient" false : string)
+  Check.equal "the attempt its failure names" (`Int 4)
+    (member "attempt" failure);
+  ignore (classed job failure "transient" : string)
 
 let dropped (w : W.t) =
   let job, failure, _ = run_failing w "dropped" [ Ollama.Drop ] in
-  says "its error"
-    (unclassed job failure true)
+  says "its error" (unclassed job failure)
     (Support.error "generation-unanswered"
        [ ("model", model); ("called", called K.Ollama) ]);
   expect_generations_count w 1
 
-let limits_refused (status, failure_class, will_retry) (w : W.t) =
+(* Run a highlighting job on an engine that could not learn its model's limits
+   when the stream opened, and cannot now: it asks again, once, and asks for no
+   generation. Return the job and its failure. *)
+let run_unlearned (w : W.t) name =
+  let served = W.start ~document:writing_everything w in
+  failed_to_learn served;
+  let job = highlighting_job w.own name in
+  W.announce w.own job;
+  let failure = settled ~outcome:"failed" served job in
+  expect_progress served job
+    [ report job 10 (code "loading"); report job 30 (code "analyzing") ];
+  expect_shows w [ model; model ];
+  expect_generations_count w 0;
+  (job, failure)
+
+let limits_refused (status, failure_class) (w : W.t) =
   w.ollama.show <- Ollama.Refuses status;
-  let job, failure, _ =
-    run_failing w ("no-limits-" ^ string_of_int status) []
-  in
-  let error = classed job failure failure_class will_retry in
+  let job, failure = run_unlearned w ("no-limits-" ^ string_of_int status) in
+  let error = classed job failure failure_class in
   (* The error says what was being learned, and the status it was refused
      with. What the provider said is the stand-in's own, and left out: the
      rest of the error stands before it. *)
@@ -94,33 +107,27 @@ let limits_refused (status, failure_class, will_retry) (w : W.t) =
          ("source", Support.said "limits-from-ollama" []);
          ("status", string_of_int status);
          ("message", "");
-       ]);
-  expect_generations_count w 0
+       ])
 
 let no_limits_stated (w : W.t) =
   (* An answer, and no refusal: there is no status to class it by. *)
   w.ollama.show <- Ollama.Context 0;
-  let job, failure, _ = run_failing w "no-limits-stated" [] in
-  says "its error"
-    (unclassed job failure true)
+  let job, failure = run_unlearned w "no-limits-stated" in
+  says "its error" (unclassed job failure)
     (Support.error "limits-unstated"
-       [ ("model", model); ("source", Support.said "limits-from-ollama" []) ]);
-  expect_generations_count w 0
+       [ ("model", model); ("source", Support.said "limits-from-ollama" []) ])
 
 let limits_dropped (w : W.t) =
   w.ollama.show <- Ollama.Drops;
-  let job, failure, _ = run_failing w "no-limits-dropped" [] in
-  ignore (unclassed job failure true : string);
-  Check.equal "how often it asked of its model's limits" (`Int 1)
-    (`Int (Dynarray.length w.ollama.shows));
-  expect_generations_count w 0
+  let job, failure = run_unlearned w "no-limits-dropped" in
+  ignore (unclassed job failure : string)
 
 let window_too_small (w : W.t) =
   (* 461 tokens, less the 267 of the prompt around the text, leave 194: a
      third is 64, one overlap, and a piece of it reads nothing new. *)
   w.ollama.show <- Ollama.Context 461;
   let job, failure, served = run_failing w "window-too-small" [] in
-  let error = classed job failure "deterministic" false in
+  let error = classed job failure "deterministic" in
   says "its error" error "461";
   (* It learned its model's window, and asked the model nothing. *)
   expect_shows w [ model ];
@@ -132,7 +139,7 @@ let unreadable response (w : W.t) =
     run_failing w "unreadable"
       [ answer response; answer response; answer response ]
   in
-  ignore (unclassed job failure true : string);
+  ignore (unclassed job failure : string);
   (* A text that fits one piece is still asked about in halves of its own
      size, two levels down: 98 tokens, its first paragraph of 30, and the
      first 15 of that. *)
@@ -150,11 +157,11 @@ let cut_off_twice (w : W.t) =
   let job = highlighting_job w.own "truncated" in
   Ollama.script w.ollama [ cut_off first_program; cut_off first_program ];
   let served = W.start w in
-  let failure = settled ~channel:"job:fail" served job in
+  let failure = settled ~outcome:"failed" served job in
   (* Asked a second time, the same: once, and no more. *)
   let request = generation model "highlighting" in
   expect_generations w.ollama [ request; request ];
-  ignore (classed job failure "deterministic" false : string);
+  ignore (classed job failure "deterministic" : string);
   (* What a cut-off answer did carry is not committed. *)
   expect_commits_count w 0
 
@@ -168,22 +175,21 @@ let cut_off_once (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   expect_generations_count w 2;
-  Check.equal "its completion"
-    (completed job [ ("found", `Int 2); ("persisted", `Int 2) ])
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 2) ]) completion
 
 let failed_partway (w : W.t) =
   w.ollama.show <- Ollama.Context small_context_length;
   let job = highlighting_job ~about:long_text w.own "failed-partway" in
   Ollama.script w.ollama [ finding [ 103; 205 ]; overloaded ];
   let served = W.start w in
-  let rest, error = failure_of (settled ~channel:"job:fail" served job) in
+  let rest, error = failure_of (settled ~outcome:"failed" served job) in
   expect_commits_count w 1;
   (* The first piece is on the record, and a later attempt begins after
      it. *)
   Check.equal "its failure"
     (identified job
        [
+         ("outcome", str "failed");
          ( "unitCursors",
            `Assoc
              [
@@ -192,19 +198,17 @@ let failed_partway (w : W.t) =
                    ~emitted:2 ~errors:0 );
              ] );
          ("failureClass", str "transient");
-         ("willRetry", `Bool true);
        ])
     rest;
   says "its error" error "500";
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ job.resource_id;
       "emit mark:commit";
       "emit job:checkpoint";
-      "emit job:fail";
+      "emit job:settle";
       "emit job:claim";
     ]
 
@@ -213,11 +217,12 @@ let failed_after_a_unit (w : W.t) =
   Ollama.script w.ollama
     [ proposed [ mention "Ada Lovelace" "Person" ]; counting 1; overloaded ];
   let served = W.start w in
-  let rest, error = failure_of (settled ~channel:"job:fail" served job) in
+  let rest, error = failure_of (settled ~outcome:"failed" served job) in
   expect_commits_count w 1;
   Check.equal "its failure"
     (identified job
        [
+         ("outcome", str "failed");
          ("completedUnits", strs [ "Person" ]);
          ( "unitCursors",
            `Assoc
@@ -227,7 +232,6 @@ let failed_after_a_unit (w : W.t) =
                    ~emitted:1 ~errors:0 );
              ] );
          ("failureClass", str "transient");
-         ("willRetry", `Bool true);
        ])
     rest;
   says "its error" error "500"
@@ -238,9 +242,9 @@ let commit_refused (w : W.t) =
   Ollama.script w.ollama [ answer first_program ];
   w.own.hooks <- { w.own.hooks with commit = Some (fun _ -> Some reason) };
   let served = W.start w in
-  let failure = settled ~channel:"job:fail" served job in
+  let failure = settled ~outcome:"failed" served job in
   Check.equal "its failure"
-    (identified job [ ("error", str reason); ("willRetry", `Bool true) ])
+    (identified job [ ("outcome", str "failed"); ("error", str reason) ])
     failure;
   (* The batch was not established, so its unit's cursor was not said. *)
   said_nothing served [ "job:checkpoint" ]
@@ -249,23 +253,22 @@ let tests implementations =
   in_world implementations "failures" ~category:[ "a job that fails" ]
     ([
        case
-         "fails as transient, and says it will be retried, when its provider \
-          refuses the request with a status the job rule retries"
+         "fails as transient when its provider refuses the request with a \
+          status the job rule retries"
          refused_transient;
        case
-         "fails as deterministic, and says it will not be retried, when its \
-          provider refuses the request as the request's own fault"
+         "fails as deterministic when its provider refuses the request as the \
+          request's own fault"
          refused_as_its_fault;
-       case
-         "says a failure will not be retried when the job has no attempt left"
-         spent;
+       case "names the attempt that failed, of a job that has been tried before"
+         tried_before;
        case
          "fails, with no class, when the connection to its provider ends \
           unanswered"
          dropped;
      ]
     @ List.map
-        (fun ((status, _, _) as refusal) ->
+        (fun ((status, _) as refusal) ->
           case
             (Printf.sprintf
                "fails in the class of the status, when its provider refuses \
@@ -275,8 +278,8 @@ let tests implementations =
         [
           (* A wrong key, for one: refused again however often it is
              asked. *)
-          (401, "deterministic", false);
-          (503, "transient", true);
+          (401, "deterministic");
+          (503, "transient");
         ]
     @ [
         case
@@ -309,8 +312,8 @@ let tests implementations =
         ]
     @ [
         case
-          "fails as deterministic, and says it will not be retried, when an \
-           answer over the smallest piece is cut off twice"
+          "fails as deterministic when an answer over the smallest piece is \
+           cut off twice"
           cut_off_twice;
         case
           "completes when the second asking of a cut-off piece is answered \

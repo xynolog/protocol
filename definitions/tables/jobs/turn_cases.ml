@@ -7,8 +7,9 @@ let at hour = Printf.sprintf "2026-06-03T%02d:00:00.000Z" hour
 (* [stated] where [so], and absent where not. *)
 let when_ so = if so then Some () else None
 
-let job ?(status = Pending) ?(rule = false) ?(replaces = false)
-    ?(stop_asked = false) ?yields job_type resource_id hour id =
+let job ?(status = Pending) ?(rule = false) ?asked_of ?(by_hand = false) ?makes
+    ?(replaces = false) ?(stop_asked = false) ?yields job_type resource_id hour
+    id =
   {
     id;
     job_type;
@@ -17,20 +18,23 @@ let job ?(status = Pending) ?(rule = false) ?(replaces = false)
     status;
     created = at hour;
     rule = when_ rule;
+    asked_of;
+    by_hand = when_ by_hand;
+    makes;
     replaces = when_ replaces;
     stop_asked = when_ stop_asked;
   }
 
 (* A job that annotates [resource_id], one that makes its text, and one that
    makes another resource from it. *)
-let mark ?status resource_id = job ?status Mark resource_id
+let mark ?status ?asked_of resource_id = job ?status ?asked_of Mark resource_id
 
-let text ?status ?rule ?replaces ?stop_asked resource_id =
-  job ?status ?rule ?replaces ?stop_asked ~yields:Anchored_text Yield
-    resource_id
+let text ?status ?rule ?asked_of ?by_hand ?replaces ?stop_asked resource_id =
+  job ?status ?rule ?asked_of ?by_hand ?replaces ?stop_asked
+    ~yields:Anchored_text Yield resource_id
 
-let generation ?status resource_id =
-  job ?status ~yields:Resource Yield resource_id
+let generation ?status ?asked_of ?by_hand ?makes resource_id =
+  job ?status ?asked_of ?by_hand ?makes ~yields:Resource Yield resource_id
 
 let v =
   Author.table "jobs" "turn-cases" ~stamp
@@ -40,13 +44,18 @@ let v =
          first, as every queue must answer it (JOBS.md § In what order, § What \
          a claim passes over). A claim is given the first of these that it \
          matches. The queue works it out from its own records alone, at each \
-         claim, and writes nothing of it. A `mark` job is passed over while \
-         the job for its resource's text that was asked for last is `pending` \
-         or `running`, and was not asked to stop. One that states a `replaces` \
-         is no such job. What people asked for comes first, the oldest first; \
-         then what rules asked for, the newest first; and a job that another \
-         waits for stands where the first that waits for it does, where that \
-         is before its own place. A dispatcher runs every case, and fails on a \
+         claim, and writes nothing of it. A job asked of somebody else by name \
+         has no turn. A `mark` job is passed over while the job for its \
+         resource's text that was asked for last is `pending`, or `running` in \
+         a worker's hands, and was not asked to stop. The job that makes the \
+         resource is such a job, where the file it makes has no text of its \
+         own. One that states a `replaces`, or was asked of somebody by name, \
+         is none. What was asked of the claiming account by name comes first, \
+         the oldest first; then what people asked for, the oldest first; then \
+         what rules asked for, the newest first; and a job that another waits \
+         for stands where the first that waits for it does, where that is \
+         before its own place. For that a job asked of somebody else stands as \
+         one asked of nobody. A dispatcher runs every case, and fails on a \
          difference.";
       cases =
         [
@@ -277,6 +286,130 @@ let v =
                 generation "res-9" 3 "job-c";
                 mark "res-2" 4 "job-d";
                 text "res-1" 5 "job-e";
+              ];
+            turns = [ "job-a"; "job-e"; "job-c" ];
+          };
+          {
+            why =
+              "what was asked of the claiming account by name comes before \
+               what was asked of nobody, the oldest first, and what was asked \
+               of somebody else has no turn";
+            queue =
+              [
+                mark "res-1" 1 "job-a";
+                mark "res-1" 2 "job-b" ~asked_of:Another;
+                generation "res-1" 4 "job-d" ~asked_of:Claimant;
+                mark "res-1" 3 "job-c" ~asked_of:Claimant;
+              ];
+            turns = [ "job-c"; "job-d"; "job-a" ];
+          };
+          {
+            why =
+              "a text that was asked of somebody by name holds nothing back, \
+               whoever that is: they may take days";
+            queue =
+              [
+                text "res-1" 5 "job-e" ~asked_of:Another;
+                mark "res-1" 1 "job-a";
+                text "res-2" 6 "job-f" ~asked_of:Claimant ~status:Running;
+                mark "res-2" 2 "job-b";
+              ];
+            turns = [ "job-a"; "job-b" ];
+          };
+          {
+            why =
+              "and is not the last asked for: the one before it holds the job \
+               back still";
+            queue =
+              [
+                text "res-1" 5 "job-e" ~status:Running;
+                text "res-1" 6 "job-f" ~asked_of:Another;
+                mark "res-1" 1 "job-a";
+              ];
+            turns = [];
+          };
+          {
+            why =
+              "a text that somebody took by its id holds nothing back either, \
+               though it is the last";
+            queue =
+              [
+                text "res-1" 5 "job-e" ~status:Running;
+                text "res-1" 6 "job-f" ~status:Running ~by_hand:true;
+                mark "res-1" 1 "job-a";
+              ];
+            turns = [ "job-a" ];
+          };
+          {
+            why =
+              "a mark job on a resource whose maker is still at work waits, \
+               where the file it makes has no text of its own";
+            queue =
+              [
+                generation "res-9" 1 "job-e" ~makes:"res-1" ~status:Running;
+                mark "res-1" 2 "job-a";
+                generation "res-9" 1 "job-f" ~status:Running;
+                mark "res-2" 3 "job-b";
+              ];
+            turns = [ "job-b" ];
+          };
+          {
+            why = "and so while its maker's job was given back and waits";
+            queue =
+              [
+                generation "res-9" 3 "job-e" ~makes:"res-1";
+                mark "res-1" 2 "job-a";
+                mark "res-2" 1 "job-b";
+              ];
+            turns = [ "job-b"; "job-e" ];
+          };
+          {
+            why = "but not while a person makes it, who makes no text of it";
+            queue =
+              [
+                generation "res-9" 1 "job-e" ~makes:"res-1" ~status:Running
+                  ~by_hand:true;
+                mark "res-1" 3 "job-a";
+                generation "res-9" 2 "job-f" ~makes:"res-2" ~status:Running
+                  ~asked_of:Another;
+                mark "res-2" 4 "job-b";
+              ];
+            turns = [ "job-a"; "job-b" ];
+          };
+          {
+            why =
+              "a text asked for after its resource was made is the last, and \
+               the maker holds nothing back then";
+            queue =
+              [
+                generation "res-9" 1 "job-e" ~makes:"res-1" ~status:Running;
+                text "res-1" 5 "job-f" ~rule:true ~status:Complete;
+                mark "res-1" 6 "job-a";
+              ];
+            turns = [ "job-a" ];
+          };
+          {
+            why =
+              "a text that a job asked of the claiming account waits for \
+               stands where that does";
+            queue =
+              [
+                mark "res-9" 1 "job-a";
+                mark "res-1" 3 "job-c" ~asked_of:Claimant;
+                text "res-1" 5 "job-e" ~rule:true;
+              ];
+            turns = [ "job-e"; "job-a" ];
+          };
+          {
+            why =
+              "and one that a job asked of somebody else waits for stands \
+               where that would if it were asked of nobody";
+            queue =
+              [
+                mark "res-9" 1 "job-a";
+                mark "res-1" 2 "job-b" ~asked_of:Another;
+                mark "res-9" 3 "job-c";
+                text "res-1" 5 "job-e" ~rule:true;
               ];
             turns = [ "job-a"; "job-e"; "job-c" ];
           };

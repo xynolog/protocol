@@ -1,46 +1,56 @@
-(* Stopping (WORKER-SERVICE.md § Stopping): what a worker does
-   on SIGTERM, idle and while it holds a job; the one refusal of a claim that
-   refuses the knowledge base it was made at; and the exit once every
-   knowledge base it serves has refused it, one having been confirmed first
-   (§ Knowledge bases). *)
+(* Stopping (WORKER-SERVICE.md § Stopping): what a worker does on SIGTERM, idle
+   and while it holds a job; and that it goes on after a claim that is
+   refused. *)
 
 open Xynolog_conformance
 open Support
 open Case
 
-(* How the dispatcher refuses a claim from an account that is no worker's. *)
-let unauthorized () = Some (Some "unauthorized", "This agent is not a worker")
-let refusing (kb : W.kb) refuse = kb.hooks <- { kb.hooks with claim = refuse }
+let claimed ?(times = 1) (w : W.t) =
+  Run.eventually (Printf.sprintf "claim %d" times) 15.0 (fun () ->
+      if Dynarray.length w.own.claims >= times then Some () else None)
 
-let claimed_at what (kbs : W.kb list) =
-  Run.eventually what 15.0 (fun () ->
-      if List.for_all (fun (kb : W.kb) -> Dynarray.length kb.claims >= 1) kbs
-      then Some ()
-      else None)
-
-(* Its exit code once it has exited of its own accord. *)
-let exited (served : W.served) =
-  match
-    Eio.Time.with_timeout (Run.clock ()) 30.0 (fun () ->
-        Ok (Eio.Promise.await served.worker.process.exited))
-  with
-  | Ok code -> exit_code code
-  | Error `Timeout -> failwith "the worker did not exit within 30 s"
-
-let says_nothing_on_stderr (served : W.served) =
-  Check.equal "what it wrote on stderr" (`List [])
-    (strs (Worker_service.stderr served.worker))
+(* What a service stopped by SIGTERM said there after [said] things: that its
+   workers take no job, once, and nothing else. *)
+let takes_none_now (w : W.t) served said =
+  Check.equal "what it said on the bus after SIGTERM"
+    (strs [ "job:register-workers" ])
+    (strs
+       (List.map
+          (fun (e : W.emitted) -> e.channel)
+          (List.filteri (fun at _ -> at >= said) (W.emits served))));
+  let ids registration =
+    List.filter_map
+      (fun worker ->
+        match member "id" worker with
+        | `Null -> None
+        | id -> Some (id, `Assoc (List.remove_assoc "id" (W.members_of worker))))
+      (Check.list registration [ "workers" ])
+  in
+  let before, last =
+    match List.rev (Dynarray.to_list w.own.registrations) with
+    | last :: before :: _ -> (before, last)
+    | _ -> failwith "it said once or never who works there"
+  in
+  Check.equal "the workers it lists as ones that take a job" (`List [])
+    (`List (List.map fst (ids last)));
+  (* They are there to be seen all the same, as they were. *)
+  Check.equal "the workers it lists"
+    (`List (List.map snd (ids before)))
+    (member "workers" last)
 
 let idle (w : W.t) =
+  let told, tell = Eio.Promise.create () in
+  w.ollama.show <- Once (told, w.ollama.show);
   let served = W.start w in
-  claimed_at "the worker to have claimed" [ w.own ];
+  claimed w;
+  (* It lists its workers again once its model's limits are known, and the
+     claim that earns is the last of what it says. *)
+  Eio.Promise.resolve tell ();
+  claimed ~times:2 w;
   let said = List.length (W.emits served) in
   Check.equal "its exit code" (`Int 0) (stopped served);
-  Check.equal "what it said on the bus after SIGTERM" (`List [])
-    (`List
-       (List.map
-          (fun (e : W.emitted) -> str e.channel)
-          (List.filteri (fun at _ -> at >= said) (W.emits served))));
+  takes_none_now w served said;
   Check.that "it answers /health no more"
     (Option.is_none (Worker_service.http served.worker "GET" "/health"))
 
@@ -52,105 +62,70 @@ let holding (w : W.t) =
   let served = W.start w in
   Ollama.asked w.ollama 1;
   stopped_holding served job;
-  said_nothing served [ "job:complete" ];
-  (* Having failed the job, it claims no other. *)
+  (* Having given the job back, it claims no other. *)
   Check.equal "its claims" (`Int 1)
     (`Int (List.length (W.emits ~channel:"job:claim" served)))
 
-let refused_alone (w : W.t) =
+(* The upload of what the job made is under way when the service is told to
+   stop: the resource is on the record whatever the service does, so it waits
+   for the answer and says that the job is done. *)
+let uploading (w : W.t) =
+  let job = yield_job w.own ~source:case_source (params "yield-markdown") in
+  Ollama.script w.ollama
+    [ answer (Printf.sprintf "[[%s: It was never built]]." case_source) ];
+  let sent, send = Eio.Promise.create () in
+  let answered, answer_it = Eio.Promise.create () in
+  w.own.world.archivist.mode.once_uploaded <-
+    Some
+      (fun _ ->
+        Eio.Promise.resolve send ();
+        Eio.Promise.await answered);
   let served = W.start w in
-  claimed_at "the worker to have claimed" [ w.own ];
-  (* The next claim is refused as the dispatcher refuses one from an account
-     that is no worker's: its grant is gone, and will not come back. *)
-  refusing w.own (Some unauthorized);
-  let job = highlighting_job w.own "unauthorized" in
-  W.announce w.own job;
-  Check.equal "its exit code" (`Int 1) (exited served);
-  ignore (Worker_service.stop served.worker : int option);
-  said_nothing served [ "job:start" ];
-  logs_refusal served w.own;
-  (* The knowledge base was confirmed first, so the service had started:
-     everything it wrote is its log. *)
-  says_nothing_on_stderr served
-
-let refused_one_then_the_other (w : W.t) =
-  let second = W.second w in
-  let served =
-    W.start
-      ~serving:
-        [
-          ( second,
-            [
-              W.entry w (List.hd W.ollama_engines)
-                (Dispatcher_world.every_job_of_a_model ());
-            ],
-            None );
-        ]
-      w
+  Eio.Promise.await sent;
+  let code, () =
+    Eio.Fiber.pair
+      (fun () -> stopped served)
+      (fun () ->
+        Run.eventually "it to have said that it takes no more" 15.0 (fun () ->
+            Option.bind (Dynarray.find_last w.own.registrations)
+              (fun registration ->
+                if
+                  List.for_all
+                    (fun worker -> member "id" worker = `Null)
+                    (Check.list registration [ "workers" ])
+                then Some ()
+                else None));
+        Eio.Promise.resolve answer_it ())
   in
-  claimed_at "the worker to have claimed at both" [ w.own; second ];
-  refusing second (Some unauthorized);
-  W.announce second (highlighting_job second "unauthorized-there");
-  let there = W.at served second in
-  Client_proxy.until ~timeout:15.0 there.proxy "its stream there to end"
-    (fun () ->
-      if List.for_all (fun (s : W.opened) -> s.closed) (W.streams there) then
-        Some ()
-      else None);
-  Run.eventually "the refusal in its log" 15.0 (fun () ->
-      if kb_logged served "refused" <> [] then Some () else None);
-  logs_refusal served second;
-  let state kb =
-    `Assoc
-      (List.filter_map
-         (fun name -> Option.map (fun v -> (name, v)) (Protocol.at kb [ name ]))
-         [ "domain"; "state"; "did" ])
-  in
-  Check.equal "the knowledge bases its health names"
+  Check.equal "its exit code" (`Int 0) code;
+  ignore (upload_of w : Archivist_standin.upload);
+  (* What it wrote cites its source once, and there was no time to say so. *)
+  expect_commits_count w 0;
+  Check.equal "what it said of how its attempt ended"
     (`List
        [
          `Assoc
-           [
-             ("domain", str (W.domain w.own));
-             ("state", str "working");
-             ("did", str (W.did w.own));
-           ];
-         `Assoc [ ("domain", str (W.domain second)); ("state", str "refused") ];
+           (done_with job
+           :: W.members_of (generated job ~dropped:1 ~truncated:false));
        ])
-    (`List (List.map state (knowledge_bases_of (health served.worker))));
-  (* The other knowledge base's work goes on, and the refused one is claimed
-     at no more. *)
-  let claimed_there = Dynarray.length second.claims in
-  let job = highlighting_job w.own "still-here" in
-  Ollama.script w.ollama [ answer "[]" ];
-  W.announce w.own job;
-  ignore (settled served job : Yojson.Safe.t);
-  Check.equal "its claims at the refused one" (`Int claimed_there)
-    (`Int (Dynarray.length second.claims));
-  (* The last knowledge base not refused refuses it: it exits. *)
-  refusing w.own (Some unauthorized);
-  W.announce w.own (highlighting_job w.own "unauthorized-here");
-  Check.equal "its exit code" (`Int 1) (exited served);
-  ignore (Worker_service.stop served.worker : int option);
-  Check.equal "the knowledge bases its log says refused it"
-    (strs [ W.domain second; W.domain w.own ])
-    (`List
-       (List.map
-          (fun line -> member "domain" line)
-          (kb_logged served "refused")));
-  says_nothing_on_stderr served
+    (`List (W.payloads served "job:settle"))
 
 let refused_otherwise (w : W.t) =
   let served = W.start w in
-  claimed_at "the worker to have claimed" [ w.own ];
-  refusing w.own
-    (Some
-       (fun () -> Some (Some "peer-unavailable", "The queue cannot be reached")));
+  claimed w;
+  w.own.hooks <-
+    {
+      w.own.hooks with
+      claim =
+        Some
+          (fun () ->
+            Some (Some "peer-unavailable", "The queue cannot be reached"));
+    };
   let job = highlighting_job w.own "refused-claim" in
   W.announce w.own job;
-  Run.eventually "the refused claim" 15.0 (fun () ->
-      if Dynarray.length w.own.claims >= 2 then Some () else None);
-  (* It is still up, and the next announcement is claimed and run. *)
+  Run.eventually "the refusal in its log" 15.0 (fun () ->
+      if kb_logged served "claim-declined" <> [] then Some () else None);
+  (* It is still up, and claims again. *)
   Check.equal "the state of its knowledge base" (str "working")
     (member "state" (List.hd (knowledge_bases_of (health served.worker))));
   w.own.hooks <- W.no_hooks;
@@ -162,22 +137,17 @@ let tests implementations =
   in_world implementations "stop" ~category:[ "a worker that stops" ]
     [
       case
-        "exits 0 on SIGTERM when it holds nothing, having said nothing more on \
-         the bus, and answers /health no more"
+        "exits 0 on SIGTERM when it holds nothing, having said that its \
+         workers take no job now, and nothing more, and answers /health no \
+         more"
         idle;
       case
-        "fails the job it holds before it exits 0 on SIGTERM, saying that the \
-         worker stopped and whether the job will be retried"
+        "gives back the job it holds before it exits 0 on SIGTERM, having said \
+         first that it takes no other"
         holding;
       case
-        "refuses its one knowledge base when a claim there is refused as \
-         unauthorized, and exits 1, saying so in its log and nothing on stderr"
-        refused_alone;
-      case
-        "refuses only the knowledge base a claim was refused at as \
-         unauthorized, goes on at the other, and exits 1 once that one refuses \
-         it too"
-        refused_one_then_the_other;
-      case "goes on claiming after a claim refused for any other reason"
-        refused_otherwise;
+        "finishes a job whose upload is under way when it is told to stop, and \
+         exits 0"
+        uploading;
+      case "goes on claiming after a claim that is refused" refused_otherwise;
     ]

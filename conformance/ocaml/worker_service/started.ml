@@ -1,9 +1,9 @@
 (* A worker that has started at the one knowledge base it
    serves (WORKER-SERVICE.md § The agent, § Health): the one sign-in it makes
    as its account there, the stream it asks which knowledge base it is on and
-   the one stream of its own it opens, the name its issuer gives it, the
-   filters each engine claims with once the knowledge base is confirmed, the
-   engine a job is run on and who it is attributed to, and what GET /health
+   the one stream of its own it opens, the name its issuer gives it, what it
+   lists each engine as taking once the knowledge base is confirmed, the engine
+   a job is run on and who it is attributed to, and what GET /health
    answers. *)
 
 open Xynolog_conformance
@@ -18,18 +18,21 @@ let replies operation =
   let op = Protocol.operation_for operation in
   [ op.result; op.failure ]
 
-(* The reply channels of the operations a worker awaits, and the two
-   broadcasts it reads. *)
+(* What its own stream names: the reply channels of what a worker awaits, and
+   of what the service asks itself, and the one broadcast it reads. *)
 let named_by_a_worker () =
-  List.sort compare
-    (List.concat_map replies
-       [
-         "job:claim";
-         "mark:commit";
-         "browse:annotation-requested";
-         "browse:resource-requested";
-       ]
-    @ [ "job:queued"; "job:cancel-requested" ])
+  List.concat_map replies
+    [
+      "job:register-workers";
+      "job:claim";
+      "job:settle";
+      "job:status-requested";
+      "job:list-requested";
+      "mark:commit";
+      "browse:annotation-requested";
+      "browse:resource-requested";
+    ]
+  @ [ "job:announce" ]
 
 let instant = function `String s -> is_instant s | _ -> false
 
@@ -48,8 +51,7 @@ let two_engines (w : W.t) =
         [ W.entry w first (first_jobs ()); W.entry w second (second_jobs ()) ]
       w
   in
-  (* Each engine claims once the stream is open, and is told nothing is
-     pending. *)
+  (* Each engine claims once it is listed, and is told nothing is pending. *)
   Run.eventually "both engines to have claimed" 15.0 (fun () ->
       if Dynarray.length w.own.claims >= 2 then Some () else None);
   served
@@ -62,8 +64,6 @@ let sorted_by key items =
   let order item = Yojson.Safe.to_string (Check.canonical (key item)) in
   List.sort (fun a b -> compare (order a) (order b)) items
 
-(* Claims in a fixed order of their own: by the filters they carry. *)
-let by_filters = sorted_by (member "accepts")
 let by_model = sorted_by (member "model")
 
 let signed_in_as served =
@@ -108,10 +108,7 @@ let opens_its_streams (w : W.t) =
   in
   Check.equal "the streams it opened"
     (`List
-       [
-         stream (replies "browse:kb-requested");
-         stream (named_by_a_worker () @ [ "job:limits-requested" ]);
-       ])
+       [ stream (replies "browse:kb-requested"); stream (named_by_a_worker ()) ])
     (`List
        (List.map
           (fun (s : W.opened) ->
@@ -126,75 +123,87 @@ let opens_its_streams (w : W.t) =
     (`List [ `Bool true; `Bool false ])
     (`List (List.map (fun (s : W.opened) -> `Bool s.closed) (W.streams served)))
 
-let claims_with_its_filters (w : W.t) =
+(* The ids its engines claim by, in their order, as it lists them at [kb]. *)
+let ids_at (kb : W.kb) =
+  match Dynarray.find_last kb.registrations with
+  | Some registration ->
+      List.map
+        (fun worker -> text_of (member "id" worker))
+        (Check.list registration [ "workers" ])
+  | None -> failwith "it said nothing of who works there"
+
+let claims_for_each_engine (w : W.t) =
   let served = two_engines w in
+  Check.equal "its engines, as it lists them"
+    (`List
+       [
+         listed ~engine:first (first_jobs ());
+         listed ~engine:second (second_jobs ());
+       ])
+    (`List
+       (List.map
+          (fun worker ->
+            `Assoc (List.remove_assoc "limits" (W.members_of worker)))
+          (Yojson.Safe.Util.to_list
+             (workers_in (Option.get (Dynarray.find_last w.own.registrations))))));
   let did = str (W.did w.own) in
-  let claims = Dynarray.to_list w.own.claims in
+  (* On the wire a claim is the id of the engine it is for and nothing else,
+     said to no scope, by the one agent. *)
   Check.equal "its claims"
     (`List
-       (by_filters
+       (sorted_by (member "payload")
           (List.map
-             (fun jobs ->
-               `Assoc
-                 [ ("by", did); ("accepts", `List jobs); ("answered", `Null) ])
-             [ first_jobs (); second_jobs () ])))
-    (`List
-       (by_filters
-          (List.map
-             (fun (c : W.claim) ->
-               `Assoc
-                 [
-                   ("by", c.claimed_by);
-                   ("accepts", `List c.accepts);
-                   ("answered", by_of c.answered);
-                 ])
-             claims)));
-  (* On the wire a claim is its filters and nothing else, said to no
-     scope. *)
-  Check.equal "its claims on the wire"
-    (`List
-       (by_filters
-          (List.map
-             (fun jobs ->
+             (fun id ->
                `Assoc
                  [
                    ("by", did);
-                   ("accepts", `List jobs);
-                   ("payload", `Assoc [ ("accepts", `List jobs) ]);
+                   ("payload", `Assoc [ ("worker", str id) ]);
                    ("scope", `Null);
                  ])
-             [ first_jobs (); second_jobs () ])))
+             (ids_at w.own))))
     (`List
-       (by_filters
-          (List.map
-             (fun (e : W.emitted) ->
-               `Assoc
-                 [
-                   ("by", by_of e.emitted_by);
-                   ("accepts", member "accepts" e.payload);
-                   ("payload", e.payload);
-                   ("scope", scope_of e.scope);
-                 ])
-             (W.emits ~channel:"job:claim" served))))
+       (sorted_by (member "payload")
+          (List.sort_uniq compare
+             (List.map
+                (fun (e : W.emitted) ->
+                  `Assoc
+                    [
+                      ("by", by_of e.emitted_by);
+                      ("payload", e.payload);
+                      ("scope", scope_of e.scope);
+                    ])
+                (W.emits ~channel:"job:claim" served)))));
+  Check.equal "what its claims were given" (`List [])
+    (strs
+       (List.filter_map
+          (fun (c : W.claim) -> c.answered)
+          (Dynarray.to_list w.own.claims)))
 
-(* An engine that reads files beside one with a model: it claims the text of
+(* An engine that reads files beside one with a model: it takes the text of
    each type it reads, and nothing else, and its health says so. *)
-let claims_what_it_reads (w : W.t) =
+let lists_what_it_reads (w : W.t) =
   let pdf = "application/pdf" in
   let served =
     W.start ~engines:[ W.entry w first (first_jobs ()); W.reader [ pdf ] ] w
   in
-  Run.eventually "both engines to have claimed" 15.0 (fun () ->
-      if Dynarray.length w.own.claims >= 2 then Some () else None);
   let texts = [ Dispatcher_world.texts pdf ] in
-  let accepting jobs = `Assoc [ ("accepts", `List jobs) ] in
-  Check.equal "its claims"
-    (`List (by_filters [ accepting (first_jobs ()); accepting texts ]))
+  Check.equal "its engines, as it lists them"
     (`List
-       (by_filters
-          (List.map
-             (fun (c : W.claim) -> accepting c.accepts)
-             (Dynarray.to_list w.own.claims))));
+       [
+         listed ~engine:first ~limits:(shared context_length) (first_jobs ());
+         listed texts;
+       ])
+    (workers_in (with_every_limit w.own));
+  Run.eventually "both engines to have claimed" 15.0 (fun () ->
+      if
+        List.for_all
+          (fun id ->
+            List.exists
+              (fun (c : W.claim) -> c.worker = id)
+              (Dynarray.to_list w.own.claims))
+          (ids_at w.own)
+      then Some ()
+      else None);
   Check.equal "its engines' health"
     (`List
        [ idle_engine first (`List (first_jobs ())); idle_reader (`List texts) ])
@@ -395,27 +404,20 @@ let runs_on_its_engine (w : W.t) =
   in
   ignore (settled ~engine:first served highlights : Yojson.Safe.t);
   ignore (settled ~engine:second served comments : Yojson.Safe.t);
-  (* Each claim was answered with the job its filters take, and every claim
+  (* Each engine's claim was answered with the job it takes, and every claim
      was the one agent's. *)
+  let ids = ids_at w.own in
+  let given at (job : W.job) =
+    `Assoc
+      [
+        ("by", did); ("worker", str (List.nth ids at)); ("answered", str job.id);
+      ]
+  in
   Check.equal "the claims answered"
     (`List
-       (by_filters
-          [
-            `Assoc
-              [
-                ("by", did);
-                ("accepts", `List highlighting_only);
-                ("answered", str highlights.id);
-              ];
-            `Assoc
-              [
-                ("by", did);
-                ("accepts", `List [ Dispatcher_world.marks "commenting" ]);
-                ("answered", str comments.id);
-              ];
-          ]))
+       (sorted_by (member "worker") [ given 0 highlights; given 1 comments ]))
     (`List
-       (by_filters
+       (sorted_by (member "worker")
           (List.filter_map
              (fun (c : W.claim) ->
                Option.map
@@ -423,7 +425,7 @@ let runs_on_its_engine (w : W.t) =
                    `Assoc
                      [
                        ("by", c.claimed_by);
-                       ("accepts", `List c.accepts);
+                       ("worker", str c.worker);
                        ("answered", str id);
                      ])
                  c.answered)
@@ -473,12 +475,6 @@ let runs_on_its_engine (w : W.t) =
         (`List
            (List.sort_uniq compare
               (List.map (fun (e : W.emitted) -> by_of e.emitted_by) said)));
-      Check.equal ("the start of " ^ job.id)
-        (`List [ identified job [ done_with ~engine job ] ])
-        (`List
-           (List.filter
-              (fun p -> member "jobId" p = str job.id)
-              (W.payloads served "job:start")));
       let commits = commits_of job in
       Check.equal
         ("who committed for " ^ job.id)
@@ -522,16 +518,16 @@ let tests implementations =
       case
         "asks which knowledge base it is on a stream naming that answer alone, \
          and then opens one stream of its own, naming what a worker reads and \
-         the request it answers"
+         the answers to what it asks"
         opens_its_streams;
       case
-        "claims for each engine with its own filters and no others, as a \
-         worker, all as the one agent"
-        claims_with_its_filters;
+        "lists each engine as taking the jobs its document gives it and no \
+         others, and claims for each, all as the one agent"
+        claims_for_each_engine;
       case
-        "claims, for an engine that reads files, the text of each type it \
+        "lists an engine that reads files as taking the text of each type it \
          reads and no other job, and says so in GET /health"
-        claims_what_it_reads;
+        lists_what_it_reads;
       case "claims once the knowledge base is confirmed, and not before"
         claims_once_confirmed;
       case

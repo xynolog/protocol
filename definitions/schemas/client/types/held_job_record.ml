@@ -4,10 +4,11 @@ let v =
   Author.schema_file "client/types" "HeldJobRecord"
     (Author.schema ~title:"HeldJobRecord"
        ~description:
-         "The job a worker holds, as its claim hands it: read from the \
-          `JobRunning` that `job:claimed` carries, its metadata's id, type, \
-          units, cursors and retries, and its params with the resource they \
-          name. A unit the job has not reached is no member of \
+         "The job a worker holds, as its claim hands it: read from the job \
+          that `job:claimed` carries, its attempt, its metadata's id, type, \
+          units, cursors and retries, and its params, with the resource they \
+          name and with the `context` that stands beside a job that yields a \
+          resource. A unit the job has not reached is no member of \
           `completedUnits` and no key of `unitCursors`."
        ~type_:[ Object ]
        ~properties:
@@ -16,6 +17,9 @@ let v =
            ("jobType", Author.schema ~ref_:(Author.ref Job_type.v) ());
            ("resourceId", Author.schema ~ref_:(Author.ref Resource_id.v) ());
            ("params", Author.schema ~ref_:(Author.ref Job_params.v) ());
+           Job_attempt.member
+             "The attempt in which the worker holds it. Everything it says or \
+              writes for the job names it.";
            ( "completedUnits",
              Author.schema
                ~ref_:(Author.ref_at Job_metadata.v "/properties/completedUnits")
@@ -39,6 +43,7 @@ let v =
            "jobType";
            "resourceId";
            "params";
+           "attempt";
            "completedUnits";
            "unitCursors";
            "retryCount";

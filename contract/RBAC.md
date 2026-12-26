@@ -40,7 +40,7 @@ Each decision about an emit is made where its answer can be known:
 
 - **What a channel requires is Protocol's,** the same in every deployment, because it follows from what the channel is. An event of the record says the record changed, and a reply answers a request, so only a service emits either. A request asks, so any principal may send one, but for `job:ask`: it asks in the name of somebody who did not, so only a service may. What a principal is called is its issuer's to say, so the gateway publishes `principal:profile` from the token, and nobody emits it.
 - **Who holds a role is the deployment's,** granted at its issuer.
-- **Whether a request is granted is the service's that answers it,** as the dispatcher decides a `job:claim`.
+- **Whether a request is granted is the service's that answers it,** as the dispatcher decides who is given a job.
 
 A 403 holds no `Idempotency-Key`: once the principal holds the role, the same emit under the same key is carried out.
 

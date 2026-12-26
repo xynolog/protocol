@@ -24,13 +24,12 @@ let each_category (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ resource_id;
       "emit mark:commit";
       "emit job:checkpoint";
       "emit job:checkpoint";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   Check.equal "what it committed"
@@ -88,11 +87,7 @@ let each_category (w : W.t) =
     ];
   Check.equal "its completion"
     (completed job
-       [
-         ("found", `Int 1);
-         ("persisted", `Int 1);
-         ("byCategory", `Assoc [ ("Claim", `Int 1) ]);
-       ])
+       [ ("found", `Int 1); ("byCategory", `Assoc [ ("Claim", `Int 1) ]) ])
     completion
 
 let at_the_boundary (w : W.t) =
@@ -109,7 +104,6 @@ let at_the_boundary (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ resource_id;
       "emit mark:commit";
@@ -120,7 +114,7 @@ let at_the_boundary (w : W.t) =
       "emit job:checkpoint";
       "emit mark:commit";
       "emit job:checkpoint";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   Check.equal "the sizes of its batches"
@@ -170,7 +164,6 @@ let at_the_boundary (w : W.t) =
     (completed job
        [
          ("found", `Int 4);
-         ("persisted", `Int 4);
          ("byCategory", `Assoc [ ("Claim", `Int 2); ("Evidence", `Int 2) ]);
        ])
     completion

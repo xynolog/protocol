@@ -35,9 +35,12 @@ let v =
            String_literal "job:ask";
            String_literal "job:status-requested";
            String_literal "job:list-requested";
-           String_literal "job:limits-requested";
-           String_literal "job:cancel-requested";
+           String_literal "job:take";
            String_literal "job:claim";
+           String_literal "job:settle";
+           String_literal "job:cancel-requested";
+           String_literal "job:register-workers";
+           String_literal "job:workers-requested";
            String_literal "job:append";
            String_literal "conversation:start-run";
            String_literal "conversation:call-tools";

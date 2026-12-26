@@ -1,243 +1,46 @@
-open Xynolog_protocol_schema
-open Xynolog_protocol.Corpus.Case
+open Definitions_examples
+open A_follower
+
+let resource = generation_of
+let waiting = A_job.pending ~verb:Yield ~resource ~asker ~revision:1 1
+let running = A_job.running ~verb:Yield ~resource ~asker
 
 let v =
-  Author.case Places.Live "job-stalled"
-    {
-      about =
-        "a generation that runs and says nothing: its follower gives up on it \
-         once its stall deadline has passed with nothing heard, asks for that \
-         job to be cancelled, by its id and no other, and ends as stalled \
-         under the code every SDK reports it by; the deadline the caller \
-         stated is not sent to the knowledge base";
-      source =
-        "contract/JOBS.md § Following a job; \
-         definitions/tables/errors/codes.ml job";
-      planes = None;
-      tier = Some Parity;
-      telemetry = None;
-      steps =
-        [
-          Let
-            {
-              let_ =
+  case "job-stalled"
+    ~about:
+      "a generation that runs and says nothing: its follower gives up on it \
+       once its stall deadline has passed with nothing heard, asks for that \
+       job to be stopped, by its id and no other, and ends as stalled, under \
+       the code every SDK reports it by; the deadline the caller stated is not \
+       sent to the knowledge base"
+    ~source:
+      "contract/JOBS.md § Following a job; definitions/tables/errors/codes.ml \
+       job"
+    ~lets:[ what_is_to_be_made ]
+    ~listening:[ "job:status-requested"; "job:cancel-requested" ]
+    (generation ~stall_deadline:2000
+    @ [
+        queued waiting;
+        announced (running 1 ~revision:2 ~percentage:(`Int 10));
+        given (running 1 ~revision:2 ~percentage:(`Int 10));
+        Bus_fetch
+          {
+            fetch = "job:cancel-requested";
+            payload = Some (`Assoc [ ("jobId", `String "job-1") ]);
+            as_ = "k1";
+          };
+        failed_as "job.stalled";
+        emitted ~correlation:"k1" "job:cancel-ok"
+          [
+            ( "response",
+              `Assoc
                 [
-                  ( "params",
-                    `Assoc
-                      [
-                        ("yields", `String "resource");
-                        ("title", `String "A summary");
-                        ("storageUri", `String "file://a-summary.md");
-                        ( "context",
-                          `Assoc
-                            [
-                              ( "focus",
-                                `Assoc
-                                  [
-                                    ("kind", `String "resource");
-                                    ( "resource",
-                                      `Assoc
-                                        [
-                                          ( "@context",
-                                            `String "https://schema.org/" );
-                                          ("@id", `String "res-one");
-                                          ("name", `String "one");
-                                          ("representations", `List []);
-                                        ] );
-                                  ] );
-                              ( "graph",
-                                `Assoc
-                                  [ ("nodes", `List []); ("edges", `List []) ]
-                              );
-                              ("metadata", `Assoc []);
-                            ] );
-                      ] );
-                ];
-            };
-          Backend
-            {
-              backend = Listen;
-              with_ =
-                Some
-                  [
-                    ( "channels",
-                      `List
-                        [
-                          `String "job:create";
-                          `String "job:status-requested";
-                          `String "job:cancel-requested";
-                        ] );
-                  ];
-              turned_away = None;
-            };
-          Driver
-            {
-              driver = "open";
-              with_ =
-                Some
-                  [
-                    ( "timing",
-                      `Assoc
-                        [
-                          ("busRequestTimeoutMs", `Int 5000);
-                          ("invalidationWindowMs", `Int 100);
-                          ("reconnectMs", `Int 50);
-                          ("lazyRemoveMs", `Int 50);
-                          ("lingerMs", `Int 50);
-                        ] );
-                  ];
-              returns = None;
-              fails = None;
-              as_ = None;
-            };
-          State { state = Open };
-          Driver
-            {
-              driver = "yieldDelegate";
-              with_ =
-                Some
-                  [
-                    ("observer", `String "job");
-                    ("params", `Assoc [ ("$var", `String "params") ]);
-                    ("stallDeadlineMs", `Int 2000);
-                  ];
-              returns = None;
-              fails = None;
-              as_ = None;
-            };
-          Bus_fetch
-            {
-              fetch = "job:create";
-              payload =
-                Some
-                  (`Assoc
-                     [
-                       ("jobType", `String "yield");
-                       ("params", `Assoc [ ("$var", `String "params") ]);
-                     ]);
-              as_ = "c1";
-            };
-          Backend
-            {
-              backend = Emit;
-              with_ =
-                Some
-                  [
-                    ("channel", `String "job:created");
-                    ("correlationId", `Assoc [ ("$var", `String "c1") ]);
-                    ( "payload",
-                      `Assoc
-                        [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ]
-                    );
-                  ];
-              turned_away = None;
-            };
-          Backend
-            {
-              backend = Emit;
-              with_ =
-                Some
-                  [
-                    ("channel", `String "job:announce");
-                    ( "payload",
-                      `Assoc
-                        [
-                          ("jobId", `String "job-1");
-                          ( "job",
-                            `Assoc
-                              [
-                                ("status", `String "running");
-                                ( "metadata",
-                                  `Assoc
-                                    [
-                                      ("id", `String "job-1");
-                                      ("type", `String "yield");
-                                      ( "userId",
-                                        `Assoc [ ("$var", `String "client") ] );
-                                      ( "created",
-                                        `String "2026-01-01T00:00:00.000Z" );
-                                      ("revision", `Int 2);
-                                      ("retryCount", `Int 0);
-                                      ("maxRetries", `Int 0);
-                                    ] );
-                                ( "params",
-                                  `Assoc
-                                    [
-                                      ("resourceId", `String "res-one");
-                                      ("title", `String "A summary");
-                                    ] );
-                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
-                                ("progress", `Assoc []);
-                              ] );
-                        ] );
-                  ];
-              turned_away = None;
-            };
-          Backend
-            {
-              backend = Emit;
-              with_ =
-                Some
-                  [
-                    ("channel", `String "job:report-progress");
-                    ( "payload",
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-one");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 10);
-                          ("progress", `Assoc [ ("percentage", `Int 10) ]);
-                        ] );
-                  ];
-              turned_away = None;
-            };
-          Reaches
-            {
-              reaches = "job";
-              state =
-                `Assoc
-                  [
-                    ("status", `String "ready");
-                    ( "value",
-                      `Assoc
-                        [
-                          ("kind", `String "progress");
-                          ("data", `Assoc [ ("percentage", `Int 10) ]);
-                        ] );
-                  ];
-            };
-          Bus_fetch
-            {
-              fetch = "job:cancel-requested";
-              payload = Some (`Assoc [ ("jobId", `String "job-1") ]);
-              as_ = "k1";
-            };
-          Reaches
-            {
-              reaches = "job";
-              state =
-                `Assoc
-                  [
-                    ("status", `String "failed");
-                    ("error", `Assoc [ ("code", `String "job.stalled") ]);
-                  ];
-            };
-          Backend
-            {
-              backend = Emit;
-              with_ =
-                Some
-                  [
-                    ("channel", `String "job:cancel-ok");
-                    ("correlationId", `Assoc [ ("$var", `String "k1") ]);
-                    ( "payload",
-                      `Assoc
-                        [ ("response", `Assoc [ ("cancelled", `Bool true) ]) ]
-                    );
-                  ];
-              turned_away = None;
-            };
-          Quiet { quiet = 300 };
-        ];
-    }
+                  ("accepted", `Bool true);
+                  ( "job",
+                    snd
+                      (running 1 ~revision:3 ~percentage:(`Int 10)
+                         ~stop_asked:true) );
+                ] );
+          ];
+        asks_nothing;
+      ])

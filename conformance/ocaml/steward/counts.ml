@@ -61,8 +61,7 @@ let by_outcome { w; otlp } =
   in
   fails_for_good w (ask ());
   for _ = 1 to 2 do
-    Check.that "the cancellation is answered true"
-      (D.cancelled (D.cancel_request owner (named (ask ()))))
+    ignore (D.stopped owner (ask ()) : Yojson.Safe.t)
   done;
   for _ = 1 to 3 do
     ignore (ask () : string)

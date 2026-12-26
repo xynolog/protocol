@@ -4,10 +4,10 @@ let v =
   Author.component "MarkDelegateTimeoutEvent"
     (Author.schema
        ~description:
-         "The payload of `mark:delegate-timeout`, a client-local signal: a \
-          delegated job went silent past its deadline, with no progress, no \
-          completion and no `job:fail`. A real job failure arrives as \
-          `job:fail` and never produces this."
+         "The payload of `mark:delegate-timeout`, a client-local signal: no \
+          change of a delegated job was announced for longer than \
+          definitions/tables/client/timing.ml's `delegateSilenceMs`. A job \
+          that failed is announced, and never produces this."
        ~type_:[ Object ]
        ~properties:
          [

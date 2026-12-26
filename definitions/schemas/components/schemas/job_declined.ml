@@ -14,9 +14,9 @@ let v =
           vocabulary the Smelter reports on `smelt:settled`, MINUS \
           `no-extractor`: a media type that can never yield text (a zip, an \
           image) is a bad request rather than a decline, so a worker asked to \
-          detect over one throws and the job reports `job:fail`. Everything \
-          here is a resource-specific outcome — the same media type would have \
-          succeeded on a different document."
+          detect over one throws and the job fails. Everything here is a \
+          resource-specific outcome — the same media type would have succeeded \
+          on a different document."
        ~type_:[ Object ]
        ~properties:
          [

@@ -34,7 +34,7 @@ ask for nothing twice, since [the id says what is asked for](#the-id-of-a-job).
 
 **It reads the program's document,** a
 [`DispatcherConfig`](../definitions/schemas/dispatcher/dispatcher_config.ml), and two members of its
-`timing`: `tickMs`, how soon it asks again for what it could not read or ask for, and `retentionSweepMs`,
+`timing`: `askAgainMs`, how soon it asks again for what it could not read or ask for, and `retentionSweepMs`,
 how often it looks at everything.
 
 ## The rules
@@ -106,7 +106,7 @@ bytes have no text.
 for `creator(r)`, and its `rule` says that they did not ask for it. Both are on the job's record, on its
 `job:assigned` and on its `job:cancelled`, so the resource's log keeps them.
 
-An ask that isn't answered with the job is sent again at the next tick, if the thing is lacking still. So a
+An ask that isn't answered with the job is sent again after `askAgainMs`, if the thing is lacking still. So a
 queue that is away is asked once it is back.
 
 *Held by `steward/texts`, `definitions/tables/steward/rule_cases.ml`.*
@@ -136,8 +136,8 @@ end of a job there, and not from the event the record keeps of it, which can com
 written the end. Until the list is whole it asks for nothing.
 
 **The reads** of the record are requests to the Archivist over the bus: `browse:resources-requested`,
-`browse:resource-requested` and `browse:events-requested`. What could not be read is read again at the next
-tick, and until then nothing is asked for on a guess. It asks nobody again and again: between two looks at
+`browse:resource-requested` and `browse:events-requested`. What could not be read is read again after
+`askAgainMs`, and until then nothing is asked for on a guess. It asks nobody again and again: between two looks at
 everything it reads a resource only when it was told of it.
 
 *Held by `steward/texts`, `steward/looks`.*
@@ -149,11 +149,12 @@ The first of these that holds of a case says what the Steward does:
 1. **The left side of the rule isn't so, or the right side is.** Nothing.
 2. **A job that makes it so is open,** whoever asked for it: one for the text of these bytes, whose
    `contentChecksum` is `c`'s. A job is open as [the queue takes it](./JOBS.md#what-a-claim-passes-over):
-   `pending` or `running`, and not asked to stop. **Or the job that made the resource is,** the one its
-   `yield:created` cites in `jobId`, while the display has the bytes that event says, since a job that makes
-   a resource gives it its text ([WORKER-SERVICE.md](WORKER-SERVICE.md#giving-a-resource-its-text)). The
-   Steward waits for that job, and looks again once it is open no longer: when it has ended, however it
-   ended, or was asked to stop.
+   `pending`, or `running` in the hands of a worker, asked of nobody by name, and not asked to stop. **Or the
+   job that made the resource is,** the one its `yield:created` cites in `jobId`, while the display has the
+   bytes that event says, since a worker that makes a resource gives it its text
+   ([WORKER-SERVICE.md](WORKER-SERVICE.md#giving-a-resource-its-text)). The Steward waits for that job, and
+   looks again once it is open no longer: when it has ended, however it ended, was asked to stop, or was taken
+   by its id.
 3. **The rule has asked before, for the same thing.** The Steward goes through the rule's jobs for it, by
    [their ids](#the-id-of-a-job), from number 1 up. How one stands is as the queue has it, or, where the
    queue has it no longer, as the resource's log tells:
@@ -161,22 +162,22 @@ The first of these that holds of a case says what the Steward does:
    | That job | Then |
    |---|---|
    | nothing is known of it | it is asked for |
-   | completed as `other-content` or `content-unrecorded`, and an event of the log has given the display these bytes since the job last started | the next number, at once. The file was another one when the worker looked, so nobody has read these bytes. This is no failure, and is not counted as one |
+   | open, and a person took it by its id | nothing, until it has ended or was asked to stop: the text has been asked for |
+   | completed as `other-content` or `content-unrecorded`, and an event of the log has given the display these bytes since the job was last taken | the next number, at once. The file was another one when the worker looked, so nobody has read these bytes. This is no failure, and is not counted as one |
    | completed otherwise, and left no text; was cancelled, or was asked to stop; or failed as `deterministic` or `withheld` | the text is not asked for again, for these bytes |
    | failed as `transient`, or with no class | the next number, once the `everyMs` of the rule's `retry` has passed since it ended. After `count` such failures the text is not asked for again, for these bytes |
-   | a worker had it, the log has no last end of it, and the queue does not have it | the next number, at once. The queue was lost while the worker had the job. The Archivist takes a job's text from the worker its log first names and no other, so the job cannot be given to a second under the same id. This is no failure, and is not counted as one |
+   | somebody had it, the log has no last end of it, and the queue does not have it | the next number, at once. The queue was lost while they had the job, or before it was given out again. This is no failure, and is not counted as one |
 
-One that was asked to stop counts as cancelled, since the worker that has it may never end it. If it is put
-back all the same, as [a retry still does](./JOBS.md#known-defects), it is open again and is waited for.
+One that was asked to stop counts as cancelled, since whoever has it may never end it, and
+[nobody is given it](./JOBS.md#cancellation) after that.
 
 A job that was still waiting when the queue was lost is one nothing is known of, and is asked for again under
-the same id. So is one that was cancelled as it waited, where the record
-[missed its end](./JOBS.md#known-defects), once the queue has let go of it. New bytes are a new thing: a job
+the same id. New bytes are a new thing: a job
 for the bytes before them is not waited for, and what became of one says nothing. Bytes that the display had
 before, and has again, have the text they had.
 
 **An event gives the display its bytes** when it is a `yield:updated` whose `contentChecksum` is theirs, or
-adds a display whose `checksum` is. It is held against the job's last `job:started`, and not against its end,
+adds a display whose `checksum` is. It is held against the job's last `job:assigned`, and not against its end,
 since the bytes can come back between the worker's look and the job's end. The log alone tells of both. Each
 new ask needs such an event after the start of the job before it. So a file that somebody changed by hand,
 which no event tells of, is not asked for again.
@@ -198,7 +199,7 @@ resource's id and the checksum of its display's bytes, and the number, `1` for t
 - once the queue has let go of a job, the resource's log still says how the job of that id ended;
 - no event says what it was asked for, or needs to.
 
-A job somebody asks for has an id made at random.
+A job somebody asks for has [an id of another kind](./JOBS.md#jobcreate), so the two never meet.
 
 ## When a rule pauses
 

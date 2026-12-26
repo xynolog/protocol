@@ -58,7 +58,7 @@ Every channel is `verb:action` or `verb:action-state`. The prefix is one of the 
 | `match:` | `match:search-requested`, `match:search-results`, `match:resources-requested` | Reading: candidates for a reference, and resources by text |
 | `gather:` | `gather:requested`, `gather:complete`, `gather:referenced-by-requested` | Reading: assembled context, and what refers to a resource |
 | `beckon:` | `beckon:focus`, `beckon:sparkle` | Directing attention |
-| `job:` | `job:create`, `job:report-progress`, `job:complete` | Delegated work ([JOBS.md](JOBS.md)) |
+| `job:` | `job:create`, `job:take`, `job:announce` | Delegated work ([JOBS.md](JOBS.md)) |
 | `conversation:` | `conversation:start-run`, `conversation:run-started`, `conversation:tools-called` | A model run over a conversation: what it was given, the tools it called, and how it ended |
 | `principal:`, `session:` | `principal:profiled`, `session:joined` | What a principal is called; who is connected |
 | `smelt:`, `weave:` | `smelt:settled`, `weave:applied` | The vector and graph projections reporting what they have applied |
@@ -97,8 +97,9 @@ per-schema accident:
 
 | union | discriminant |
 |---|---|
-| `JobCreateCommand`, `JobCompleteCommand`, `JobFilter`, `JobQueuedEvent` | `jobType` — `mark` / `yield` |
-| `JobConclusion` | `outcome` — `cancelled` / `failed` |
+| `Job` | `status` — `pending` / `running` / `complete` / `failed` / `cancelled` |
+| `JobDescription`, `JobFilter` | `jobType` — `mark` / `yield` |
+| `JobSettleCommand` | `outcome` — `completed` / `failed` / `released` |
 | `MarkJobParams` | `motivation` — one named schema for each of the five |
 | `YieldJobParams`, `YieldJobRequest` | `yields` — `resource` / `anchored-text` |
 | `JobProgressMessage` | `code` — one named schema per code |
@@ -126,9 +127,7 @@ four: a `mark` job's counts, the resource a `yield` job made, what became of the
 text one was to add, or a decline. The record says which job it answers, and the four share
 no member, so each is told from the others by what it alone carries: `found`, `resourceId`,
 `anchoredText` or `declined`. In TypeScript that
-is `'found' in result`. A completion is narrower. `job:complete` is told apart by
-`jobType` and carries its verb's result, a `MarkJobResult` or a `YieldJobResult`: its
-verb's own result or a decline, and the decline is the one with `declined`.
+is `'found' in result`.
 
 ## Identity: `_userId` is gateway-stamped
 
@@ -143,7 +142,7 @@ payload.insert("_userId".to_owned(), json!(principal.did));
 
 In the schema, `_userId` is **optional** with the canonical description "Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this." Handlers reading the channel can rely on `_userId` being present for any payload that came through the gateway — and treat its absence as a malformed event: the Stower refuses a `yield:create` that carries none.
 
-The underscore prefix is the convention's marker — anything starting with `_` on a payload is gateway plumbing, not consumer-supplied data. The `stamps` of [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml) name that member, and its `trace` the other, which carries a relayed frame's trace. This applies uniformly across every command schema that needs auth context: `MarkCommitCommand`, `MarkArchiveCommand`, `YieldCreateCommand`, `YieldCloneCreateCommand`, `JobCompleteCommand`, etc.
+The underscore prefix is the convention's marker — anything starting with `_` on a payload is gateway plumbing, not consumer-supplied data. The `stamps` of [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml) name that member, and its `trace` the other, which carries a relayed frame's trace. This applies uniformly across every command schema that needs auth context: `MarkCommitCommand`, `MarkArchiveCommand`, `YieldCreateCommand`, `YieldCloneCreateCommand`, `JobSettleCommand`, etc.
 
 **What the emitter used is the emitter's to say.** A command that is somebody's act may carry an `instrument`, a list of what it was done with: a model and its settings, an application, a pen ([`Instrument`](../definitions/schemas/components/schemas/instrument.ml)). It has no underscore, because it is no stamp: the gateway relays it as it came, and nothing checks it. Each channel that can be an act says in the registry's `instrument` whether its payload takes one, or why it does not. The event records it beside `userId`, and the two are never mixed ([ARCHIVIST.md § What it was done with](./ARCHIVIST.md#what-it-was-done-with)).
 
@@ -214,7 +213,7 @@ Which discipline a channel has is declared, not computed: the registry gives eac
 
 **A channel has one audience.** A channel delivered on both the global subscription and a scoped one would arrive twice, with different ids, and be duplicated on the client's bus. One declaration per channel makes that unrepresentable, and an invariant test (`BRIDGED_CHANNELS ∩ RESOURCE_SCOPED_CHANNELS === ∅`) backstops it.
 
-`job:complete`, `job:fail`, `job:conclude` and `job:announce` are delivered to everyone and carry no scope. The caller that dispatched a job filters by the job's id, and a viewer filters the same stream by the resource's, so a client that is both receives each once.
+`job:announce` is delivered to everyone and carries no scope. The caller that asked for a job filters by the job's id, and a viewer filters the same stream by the resource's, so a client that is both receives each once.
 
 Per-caller progress and search results are *not* scoped — they're correlation-shaped replies that publish globally and the caller filters by `correlationId`. Resource scoping is for genuine multi-participant fan-out: events that *every* viewer of a resource should see.
 
@@ -392,7 +391,7 @@ classifies its channels with no hand edit. Consume them through
 `event`), `audience` (`everyone` | `scoped` | `declared`), `inProcess`,
 `effect`, and which channels are events of the record. A channel that names no
 class refuses to generate — there is no default, because a silent fallthrough
-can classify a channel such as `job:queued` as in-process and starve every
+can classify a channel such as `job:announce` as in-process and starve every
 worker. Declare the axis; read the attribute.
 
 **There is no progress class.** An operation declares a `result` and a
@@ -420,16 +419,12 @@ thing itself, and outlives any single exchange.
 The job lifecycle is the only case of the second, and the reason there is no
 progress class: an operation's reply arrives once, and work that reports as it
 goes is a job rather than a longer request. `job:create` is an
-operation — one request, one correlated `job:created` reply carrying a
-`jobId` — and that exchange is over. What the worker reports after it
-(`job:report-progress`, `job:complete`, `job:fail`), what the dispatcher
-concludes itself (`job:conclude`), and how it says each job stands
-(`job:announce`), is a **global broadcast carrying no
-`correlationId`**, which consumers filter by domain key: a
-dispatching caller by the job's id (it awaited one job), a resource viewer by
-the resource's (it wants anything happening to what it shows). (`job:start`
-carries no `correlationId` either, but is `audience: declared`: it reaches the
-Stower, whose `job:started` reaches the resource's viewers.) So job progress
+operation — one request, one correlated `job:created` reply carrying the
+job — and that exchange is over. How the job stands from then on
+(`job:announce`) is a **global broadcast carrying no
+`correlationId`**, which consumers filter by domain key: whoever asked for the
+job by the job's id (it awaited one job), a resource viewer by
+the resource's (it wants anything happening to what it shows). So how a job goes
 is not an operation reply that the `delivery` axis failed to classify. It is a
 different mechanism, deliberately, and `delivery` does not describe it. The
 job lifecycle itself is specified in [JOBS.md](JOBS.md).

@@ -191,35 +191,28 @@ let v =
               "beckon:hover";
               "beckon:focus";
               "beckon:sparkle";
-              "job:started";
               "job:assigned";
               "job:cancel-accepted";
               "job:released";
               "job:completed";
               "job:failed";
               "job:cancelled";
-              "job:start";
-              "job:assign";
               "job:append";
               "job:append-ok";
               "job:append-failed";
               "job:report-progress";
-              "job:complete";
-              "job:fail";
               "job:checkpoint";
-              "job:queued";
-              "job:cancel-requested";
-              "job:cancel";
-              "job:conclude";
               "job:announce";
-              "job:limits-requested";
-              "job:limits-result";
-              "job:limits-failed";
               "job:status-requested";
               "job:list-requested";
               "job:create";
               "job:ask";
+              "job:take";
               "job:claim";
+              "job:settle";
+              "job:cancel-requested";
+              "job:register-workers";
+              "job:workers-requested";
               "job:status-result";
               "job:status-failed";
               "job:list-result";
@@ -228,10 +221,18 @@ let v =
               "job:create-failed";
               "job:ask-ok";
               "job:ask-failed";
+              "job:take-ok";
+              "job:take-failed";
               "job:claimed";
               "job:claim-failed";
+              "job:settle-ok";
+              "job:settle-failed";
               "job:cancel-ok";
               "job:cancel-failed";
+              "job:register-workers-ok";
+              "job:register-workers-failed";
+              "job:workers-result";
+              "job:workers-failed";
               "conversation:run-started";
               "conversation:tools-called";
               "conversation:tool-returned";
@@ -419,35 +420,28 @@ let v =
               "beckon:hover";
               "beckon:focus";
               "beckon:sparkle";
-              "job:started";
               "job:assigned";
               "job:cancel-accepted";
               "job:released";
               "job:completed";
               "job:failed";
               "job:cancelled";
-              "job:start";
-              "job:assign";
               "job:append";
               "job:append-ok";
               "job:append-failed";
               "job:report-progress";
-              "job:complete";
-              "job:fail";
               "job:checkpoint";
-              "job:queued";
-              "job:cancel-requested";
-              "job:cancel";
-              "job:conclude";
               "job:announce";
-              "job:limits-requested";
-              "job:limits-result";
-              "job:limits-failed";
               "job:status-requested";
               "job:list-requested";
               "job:create";
               "job:ask";
+              "job:take";
               "job:claim";
+              "job:settle";
+              "job:cancel-requested";
+              "job:register-workers";
+              "job:workers-requested";
               "job:status-result";
               "job:status-failed";
               "job:list-result";
@@ -456,10 +450,18 @@ let v =
               "job:create-failed";
               "job:ask-ok";
               "job:ask-failed";
+              "job:take-ok";
+              "job:take-failed";
               "job:claimed";
               "job:claim-failed";
+              "job:settle-ok";
+              "job:settle-failed";
               "job:cancel-ok";
               "job:cancel-failed";
+              "job:register-workers-ok";
+              "job:register-workers-failed";
+              "job:workers-result";
+              "job:workers-failed";
               "conversation:run-started";
               "conversation:tools-called";
               "conversation:tool-returned";
@@ -610,8 +612,8 @@ let v =
                             [
                               String
                                 "Generation lifecycle flows through the \
-                                 unified job:* family (job:start, \
-                                 job:report-progress, job:complete, job:fail).";
+                                 unified job:* family (job:create, \
+                                 job:announce).";
                             ];
                         };
                       String;
@@ -948,9 +950,9 @@ let v =
                             [
                               String
                                 "Annotation-job lifecycle flows through the \
-                                 unified job:* family (job:start, \
-                                 job:report-progress, job:complete, job:fail). \
-                                 UI consumers filter by jobType.";
+                                 unified job:* family (job:create, \
+                                 job:announce). UI consumers filter by \
+                                 jobType.";
                             ];
                         };
                       String;
@@ -1231,13 +1233,11 @@ let v =
                           comment =
                             [
                               String
-                                "Client-local: a delegated job went silent \
-                                 past its deadline (no progress, no \
-                                 completion, no job:fail). Emitted by \
+                                "Client-local: no change of a delegated job \
+                                 was announced past its deadline. Emitted by \
                                  mark-state-unit so the outcome-notification \
-                                 layer can tell the user; a real job failure \
-                                 arrives as job:fail instead and never \
-                                 produces this.";
+                                 layer can tell the user; a job that failed is \
+                                 announced, and never produces this.";
                             ];
                         };
                     ];
@@ -2301,9 +2301,9 @@ let v =
             };
           Stored_event
             {
-              channel = "job:started";
-              event = "job:started";
-              payload = "JobStartedPayload";
+              channel = "job:assigned";
+              event = "job:assigned";
+              payload = "JobAssignedPayload";
               enriched = None;
               stream = resource;
               validate = None;
@@ -2328,21 +2328,6 @@ let v =
                     ];
                   trailing = "";
                 };
-              schema_docs =
-                {
-                  lead = [ String; Section { section = "JOB FLOW" } ];
-                  trailing = "StoredEvent";
-                };
-            };
-          Stored_event
-            {
-              channel = "job:assigned";
-              event = "job:assigned";
-              payload = "JobAssignedPayload";
-              enriched = None;
-              stream = resource;
-              validate = None;
-              docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
           Stored_event
@@ -2402,30 +2387,14 @@ let v =
             };
           Schema
             {
-              channel = "job:start";
-              schema = "JobStartCommand";
-              validate = Some "JobStartCommand";
+              channel = "job:append";
+              schema = "JobAppendCommand";
+              validate = Some "JobAppendCommand";
               docs =
                 {
                   lead = [ String; Comment { comment = [ String "Commands" ] } ];
                   trailing = "";
                 };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
-              channel = "job:assign";
-              schema = "JobAssignCommand";
-              validate = Some "JobAssignCommand";
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
-              channel = "job:append";
-              schema = "JobAppendCommand";
-              validate = Some "JobAppendCommand";
-              docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
           Schema
@@ -2454,22 +2423,6 @@ let v =
             };
           Schema
             {
-              channel = "job:complete";
-              schema = "JobCompleteCommand";
-              validate = Some "JobCompleteCommand";
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
-              channel = "job:fail";
-              schema = "JobFailCommand";
-              validate = Some "JobFailCommand";
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
               channel = "job:checkpoint";
               schema = "JobCheckpointCommand";
               validate = Some "JobCheckpointCommand";
@@ -2478,65 +2431,9 @@ let v =
             };
           Schema
             {
-              channel = "job:queued";
-              schema = "JobQueuedEvent";
-              validate = Some "JobQueuedEvent";
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
-              channel = "job:cancel-requested";
-              schema = "JobCancelRequest";
-              validate = Some "JobCancelRequest";
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
-              channel = "job:cancel";
-              schema = "JobCancelCommand";
-              validate = Some "JobCancelCommand";
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
-              channel = "job:conclude";
-              schema = "JobConclusion";
-              validate = Some "JobConclusion";
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
               channel = "job:announce";
               schema = "JobAnnouncement";
               validate = Some "JobAnnouncement";
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
-              channel = "job:limits-requested";
-              schema = "InferenceLimitsRequest";
-              validate = Some "InferenceLimitsRequest";
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
-              channel = "job:limits-result";
-              schema = "InferenceLimitsResult";
-              validate = Some "InferenceLimitsResult";
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Schema
-            {
-              channel = "job:limits-failed";
-              schema = "CommandError";
-              validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -2574,9 +2471,49 @@ let v =
             };
           Schema
             {
+              channel = "job:take";
+              schema = "JobTakeCommand";
+              validate = Some "JobTakeCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
               channel = "job:claim";
               schema = "JobClaimCommand";
               validate = Some "JobClaimCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:settle";
+              schema = "JobSettleCommand";
+              validate = Some "JobSettleCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:cancel-requested";
+              schema = "JobCancelRequest";
+              validate = Some "JobCancelRequest";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:register-workers";
+              schema = "JobRegisterWorkersCommand";
+              validate = Some "JobRegisterWorkersCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:workers-requested";
+              schema = "JobWorkersRequest";
+              validate = Some "JobWorkersRequest";
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -2650,9 +2587,25 @@ let v =
             };
           Schema
             {
+              channel = "job:take-ok";
+              schema = "JobTakeResult";
+              validate = Some "JobTakeResult";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:take-failed";
+              schema = "CommandError";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
               channel = "job:claimed";
               schema = "JobClaimedResult";
-              validate = None;
+              validate = Some "JobClaimedResult";
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -2664,11 +2617,27 @@ let v =
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
-          Envelope
+          Schema
+            {
+              channel = "job:settle-ok";
+              schema = "JobSettleResult";
+              validate = Some "JobSettleResult";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:settle-failed";
+              schema = "CommandError";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
             {
               channel = "job:cancel-ok";
               schema = "JobCancelResult";
-              validate = None;
+              validate = Some "JobCancelResult";
               docs =
                 {
                   lead =
@@ -2678,11 +2647,10 @@ let v =
                           comment =
                             [
                               String
-                                "confirmed-write reply to a cancellation: \
-                                 whether the queue acted on the job it named \
-                                 (a pending job is cancelled; a running one is \
-                                 left to its worker). Failure surfaces a queue \
-                                 error rather than being swallowed.";
+                                "whether the job is stopped or is to be: one \
+                                 that waited is cancelled, and one that is \
+                                 held is asked of its holder. The job beside \
+                                 it says which.";
                             ];
                         };
                     ];
@@ -2695,6 +2663,38 @@ let v =
               channel = "job:cancel-failed";
               schema = "CommandError";
               validate = Some "CommandError";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:register-workers-ok";
+              schema = "JobRegisterWorkersResult";
+              validate = Some "JobRegisterWorkersResult";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:register-workers-failed";
+              schema = "CommandError";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:workers-result";
+              schema = "JobWorkersResult";
+              validate = Some "JobWorkersResult";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:workers-failed";
+              schema = "CommandError";
+              validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -3303,10 +3303,24 @@ let v =
             docs = { lead = []; trailing = "" };
           };
           {
-            request = "job:limits-requested";
-            result = "job:limits-result";
-            failure = "job:limits-failed";
-            answered_by = Worker;
+            request = "job:take";
+            result = "job:take-ok";
+            failure = "job:take-failed";
+            answered_by = Dispatcher;
+            docs = { lead = []; trailing = "" };
+          };
+          {
+            request = "job:claim";
+            result = "job:claimed";
+            failure = "job:claim-failed";
+            answered_by = Dispatcher;
+            docs = { lead = []; trailing = "" };
+          };
+          {
+            request = "job:settle";
+            result = "job:settle-ok";
+            failure = "job:settle-failed";
+            answered_by = Dispatcher;
             docs = { lead = []; trailing = "" };
           };
           {
@@ -3317,26 +3331,18 @@ let v =
             docs = { lead = []; trailing = "" };
           };
           {
-            request = "job:claim";
-            result = "job:claimed";
-            failure = "job:claim-failed";
+            request = "job:register-workers";
+            result = "job:register-workers-ok";
+            failure = "job:register-workers-failed";
             answered_by = Dispatcher;
-            docs =
-              {
-                lead =
-                  [
-                    Comment
-                      {
-                        comment =
-                          [
-                            String
-                              "worker-side: the worker claims a queued job \
-                               (not an SDK call)";
-                          ];
-                      };
-                  ];
-                trailing = "";
-              };
+            docs = { lead = []; trailing = "" };
+          };
+          {
+            request = "job:workers-requested";
+            result = "job:workers-result";
+            failure = "job:workers-failed";
+            answered_by = Dispatcher;
+            docs = { lead = []; trailing = "" };
           };
           {
             request = "job:append";
@@ -3660,7 +3666,7 @@ let v =
                  absent from every class (operations, outboundCommands, \
                  bridgedBroadcasts, here) refuses to generate. There is no \
                  fallthrough: one would silently classify a wire channel such \
-                 as `job:queued` as in-process and starve every worker.";
+                 as `job:announce` as in-process and starve every worker.";
             ];
           channels =
             [
@@ -3715,20 +3721,13 @@ let v =
             ];
           command =
             [
+              "job:report-progress";
               "job:checkpoint";
-              "job:cancel";
-              "job:start";
-              "job:assign";
               "mark:update-body";
               "principal:profile";
             ];
           event =
             [
-              "job:report-progress";
-              "job:complete";
-              "job:fail";
-              "job:queued";
-              "job:conclude";
               "job:announce";
               "smelt:settled";
               "frame:entity-type-added";
@@ -3755,7 +3754,6 @@ let v =
               "mark:entity-tag-removed";
               "mark:archived";
               "mark:unarchived";
-              "job:started";
               "job:assigned";
               "job:cancel-accepted";
               "job:released";
@@ -3796,10 +3794,6 @@ let v =
             ];
           everyone =
             [
-              "job:report-progress";
-              "job:complete";
-              "job:fail";
-              "job:conclude";
               "job:announce";
               "smelt:settled";
               "frame:entity-type-added";
@@ -3832,7 +3826,6 @@ let v =
               "mark:entity-tag-removed";
               "mark:archived";
               "mark:unarchived";
-              "job:started";
               "job:assigned";
               "job:cancel-accepted";
               "job:released";
@@ -3842,11 +3835,8 @@ let v =
             ];
           declared =
             [
-              "job:queued";
+              "job:report-progress";
               "job:checkpoint";
-              "job:cancel";
-              "job:start";
-              "job:assign";
               "mark:update-body";
               "weave:applied";
               "mark:body-update-failed";
@@ -3895,13 +3885,14 @@ let v =
               "frame:add-tag-schema";
               "job:append";
               "job:ask";
-              "job:assign";
-              "job:cancel";
               "job:cancel-requested";
               "job:checkpoint";
               "job:claim";
               "job:create";
-              "job:start";
+              "job:register-workers";
+              "job:report-progress";
+              "job:settle";
+              "job:take";
               "mark:archive";
               "mark:commit";
               "mark:create-request";
@@ -3937,9 +3928,9 @@ let v =
               "gather:requested";
               "gather:resource-requested";
               "gather:summary-requested";
-              "job:limits-requested";
               "job:status-requested";
               "job:list-requested";
+              "job:workers-requested";
               "match:limits-requested";
               "match:resources-requested";
               "match:search-requested";
@@ -3967,12 +3958,9 @@ let v =
                 "Two classes are derived, not listed: an operation's result \
                  and failure need the role `replies` names, since a service \
                  answers a request, and an inProcess channel is emitted by \
-                 nobody, since it never crosses. The one exception is an \
-                 operation a worker answers, `job:limits-requested`: a worker \
-                 holds no service's role, so `xynolog-worker` lists both its \
-                 replies. Every other channel names exactly one member, and \
-                 the compiler refuses one that names none — there is no \
-                 default.";
+                 nobody, since it never crosses. Every other channel names \
+                 exactly one member, and the compiler refuses one that names \
+                 none — there is no default.";
             ];
           anyone =
             [
@@ -4018,12 +4006,17 @@ let v =
               "browse:resource-viewed";
               "beckon:focus";
               "beckon:sparkle";
-              "job:cancel-requested";
-              "job:limits-requested";
               "job:status-requested";
               "job:list-requested";
               "job:create";
+              "job:take";
               "job:claim";
+              "job:settle";
+              "job:cancel-requested";
+              "job:register-workers";
+              "job:workers-requested";
+              "job:report-progress";
+              "job:checkpoint";
               "conversation:start-run";
               "conversation:call-tools";
               "conversation:return-tool";
@@ -4032,20 +4025,6 @@ let v =
             ];
           roles =
             [
-              {
-                role = "xynolog-worker";
-                channels =
-                  [
-                    "job:start";
-                    "job:report-progress";
-                    "job:complete";
-                    "job:fail";
-                    "job:checkpoint";
-                    "job:cancel";
-                    "job:limits-result";
-                    "job:limits-failed";
-                  ];
-              };
               {
                 role = "xynolog-service";
                 channels =
@@ -4068,7 +4047,6 @@ let v =
                     "frame:entity-type-added";
                     "frame:tag-schema-added";
                     "principal:profiled";
-                    "job:started";
                     "job:assigned";
                     "job:cancel-accepted";
                     "job:released";
@@ -4083,9 +4061,6 @@ let v =
                     "conversation:run-ended";
                     "job:append";
                     "job:ask";
-                    "job:assign";
-                    "job:queued";
-                    "job:conclude";
                     "job:announce";
                     "weave:applied";
                     "smelt:settled";
@@ -4137,9 +4112,10 @@ let v =
               "conversation:start-run";
               "frame:add-entity-type";
               "frame:add-tag-schema";
-              "job:complete";
-              "job:fail";
-              "job:start";
+              "job:cancel-requested";
+              "job:claim";
+              "job:settle";
+              "job:take";
               "mark:archive";
               "mark:commit";
               "mark:create-request";
@@ -4157,19 +4133,16 @@ let v =
             [
               {
                 why =
-                  "It moves a job in the dispatcher's queue, and no event \
-                   records it. What the log holds of a job, it holds by the \
-                   worker's `job:start`, `job:complete` and `job:fail`, which \
-                   each take one, and by the dispatcher's `job:assign` and \
-                   `job:conclude`.";
+                  "It asks for work or tells the dispatcher of it, and no \
+                   event records it. What the log holds of a job, it holds by \
+                   whoever took it, ended their attempt or asked for a stop, \
+                   and each of those requests takes one.";
                 channels =
                   [
                     "job:ask";
-                    "job:cancel";
-                    "job:cancel-requested";
                     "job:checkpoint";
-                    "job:claim";
                     "job:create";
+                    "job:register-workers";
                     "job:report-progress";
                   ];
               };
@@ -4177,9 +4150,9 @@ let v =
                 why =
                   "It is the dispatcher's account of what became of a job. The \
                    dispatcher does none of the job's work, and whom it is for, \
-                   who held it and who cancelled it is in the payload.";
-                channels =
-                  [ "job:announce"; "job:append"; "job:assign"; "job:conclude" ];
+                   who held it, who asked for it to stop and what they each \
+                   used is in the payload.";
+                channels = [ "job:announce"; "job:append" ];
               };
               {
                 why =

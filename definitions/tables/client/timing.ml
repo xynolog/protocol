@@ -354,12 +354,14 @@ let v =
             record = Some Client;
             member = None;
             docs =
-              "How long a client waits before it asks again about its jobs, \
-               after an ask that failed and may yet be answered (`follow` in \
+              "How long a client waits before it asks the queue again, after a \
+               request that failed and may yet be answered (`follow` in \
                definitions/tables/retry/rules.ml): a job's follower for the \
-               job's status, and one that follows every job for the list of \
-               them. A client is told of every change of a job, and asks on no \
-               other clock (contract/JOBS.md § Following a job).";
+               job's status, one that follows every job for the list of them, \
+               and one that takes jobs to claim, to say who works there or to \
+               end an attempt. A client is told of every change of a job, and \
+               asks on no other clock (contract/JOBS.md § Following a job, \
+               contract/WORKER-CONTRACT.md).";
           };
           {
             name = "generationStallFloorMs";
@@ -401,12 +403,12 @@ let v =
             record = None;
             member = None;
             docs =
-              "How long a delegated job a client's state is following may say \
-               nothing before that state says the job has gone quiet \
-               (`mark:delegate-timeout`). Not a deadline on the job: the job \
-               goes on, the state keeps following it, and a completion that \
-               arrives later still ends it. Above `inferenceHeartbeatMs`, so \
-               reaching it means silence and not a long call.";
+              "How long nothing may be announced of a delegated job a client's \
+               state is following before that state says the job has gone \
+               quiet (`mark:delegate-timeout`). Not a deadline on the job: the \
+               job goes on, the state keeps following it, and a completion \
+               that arrives later still ends it. Above `inferenceHeartbeatMs`, \
+               so reaching it means silence and not a long call.";
           };
           {
             name = "jobClaimTimeoutMs";
@@ -414,12 +416,14 @@ let v =
             record = None;
             member = Some "ClaimOptions.jobClaimTimeoutMs";
             docs =
-              "How long a party that takes jobs waits for the answer to one \
-               claim (`job:claim`), from the call and its emit included, as \
-               `busRequestTimeoutMs` is for any request. A claim is answered \
-               at once, with a job or with nothing pending; one still \
-               unanswered here is given up and reported as a refusal, and the \
-               party asks again at its next idle moment.";
+              "How long a party that takes jobs waits for the queue's answer: \
+               to a claim (`job:claim`), to what it says of its workers \
+               (`job:register-workers`) and to the end of an attempt \
+               (`job:settle`). It is from the call, its emit included, as \
+               `busRequestTimeoutMs` is for any request. The dispatcher \
+               answers sooner, also where the record does not answer it. One \
+               still unanswered here is given up, and made again after \
+               `jobAskAgainMs`.";
           };
           {
             name = "heldJobStallMs";
@@ -428,10 +432,10 @@ let v =
             member = Some "ClaimOptions.heldJobStallMs";
             docs =
               "How long a held job may show no activity (its claim, a progress \
-               report, its settle) before whoever holds it calls it stalled. \
-               Not a limit on how long a job runs: one that keeps reporting is \
-               never stalled. The dispatcher's own sweep of running jobs is \
-               the backstop for a holder too wedged to notice.";
+               report, a checkpoint, a commit) before the program that holds \
+               it calls it stalled. Not a limit on how long a job runs: one \
+               that keeps reporting is never stalled. It is a program's watch \
+               over its own work: the dispatcher has none.";
           };
           {
             name = "heldJobStallCheckMs";
@@ -583,11 +587,11 @@ let v =
             member = None;
             docs =
               "How long a service asked for its engines' limits waits for what \
-               a provider says of one (WORKER-SERVICE.md M4, LIBRARIAN.md § \
-               Limits). An engine not heard of by then is left out of the \
-               answer, so that one provider that is slow or gone does not keep \
-               back what the others said. Whoever asks is choosing a model, \
-               and is told of the rest at once.";
+               a provider says of one (LIBRARIAN.md § Limits). An engine not \
+               heard of by then is left out of the answer, so that one \
+               provider that is slow or gone does not keep back what the \
+               others said. Whoever asks is choosing a model, and is told of \
+               the rest at once.";
           };
           {
             name = "inferenceSchemaTimeoutMs";

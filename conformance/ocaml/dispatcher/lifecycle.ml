@@ -1,5 +1,6 @@
-(* A job's life, end to end (JOBS.md § The job record, § Channels): admitted,
-   workers woken for it, claimed and recorded, completed, and read back. *)
+(* A job's life, end to end (JOBS.md § The job record, § The state machine):
+   asked for, claimed, done and read back, each step recorded in the log of its
+   resource before it is so. *)
 
 open Xynolog_conformance
 open Support
@@ -10,67 +11,72 @@ let end_to_end w =
   let worker = D.worker w "highlighter" in
   let resource_id = D.resource_id () in
   let params = [ motivation "highlighting"; ("density", `Int 3) ] in
-  let job_id = D.created ~resource_id creator "mark" (`Assoc params) in
+  let asked = D.asked_for ~resource_id creator "mark" (`Assoc params) in
+  let job_id = D.id_of asked in
   Check.equal "the job id's refusals as a JobId" (`List [])
-    (`List
-       (List.map (fun r -> `String r) (Protocol.against "JobId" (str job_id))));
-  let wake_up = D.woken w job_id in
-  Check.matching "the wake-up"
+    (`List (List.map str (Protocol.against "JobId" (str job_id))));
+  is_job "the job asked for" "pending" asked;
+  Check.matching "its metadata"
     [
-      ("jobId", str job_id);
-      ("jobType", str "mark");
-      ("resourceId", str resource_id);
-      ("userId", str creator.did);
-      ("params", `Assoc params);
-    ]
-    wake_up.payload;
-  let job = D.claimed worker [ D.marks "highlighting" ] in
-  Check.matching "the job's metadata"
-    [
-      ("id", str job_id);
       ("type", str "mark");
       ("userId", str creator.did);
-      ("revision", `Int 2);
+      ("revision", `Int 1);
       ("retryCount", `Int 0);
       ("maxRetries", max_retries "mark");
     ]
-    (Check.at job [ "metadata" ]);
-  Check.equal "the job's params"
+    (Check.at asked [ "metadata" ]);
+  Check.equal "its params"
     (`Assoc (("resourceId", str resource_id) :: params))
-    (Check.at job [ "params" ]);
-  Check.equal "the job's status" (str "running") (Check.at job [ "status" ]);
-  Check.equal "the job's progress" (`Assoc []) (Check.at job [ "progress" ]);
-  let assignment = D.assigned w job_id in
-  Check.matching "the assignment"
+    (Check.at asked [ "params" ]);
+  log_is w asked [];
+  Check.equal "the job, as it is announced" asked
+    (D.announced w job_id "as it was asked for" (revision_is 1));
+  let held = D.claimed worker [ D.marks "highlighting" ] in
+  is_job "the job claimed" "running" held.job;
+  Check.matching "it"
+    [
+      ( "metadata",
+        Edit.set_at [ "revision" ] (`Int 2) (Check.at asked [ "metadata" ]) );
+      ("params", Check.at asked [ "params" ]);
+      ("attempt", `Int 1);
+      ("holder", str worker.did);
+      ("progress", `Assoc []);
+    ]
+    held.job;
+  last_event w asked "job:assigned"
     [
       ("jobId", str job_id);
       ("jobType", str "mark");
-      ("resourceId", str resource_id);
+      ("attempt", `Int 1);
       ("holder", str worker.did);
       ("requester", str creator.did);
-    ]
-    assignment.payload;
-  Check.that "the assignment carries no correlationId"
-    (assignment.correlation_id = None);
-  let result = `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ] in
-  D.complete ~result worker (D.ref_of job);
-  let status = D.until_status creator job_id "the job to complete" "complete" in
-  Check.matching "the status"
+    ];
+  D.makes w job_id (annotations 3);
+  let ended = D.complete ~result:counts held in
+  is_job "the job done" "complete" ended;
+  Check.matching "it"
     [
       ( "metadata",
-        Edit.set_at [ "revision" ] (`Int 3) (Check.at job [ "metadata" ]) );
-      ("params", Check.at job [ "params" ]);
-      ("startedAt", Check.at job [ "startedAt" ]);
-      ("result", result);
+        Edit.set_at [ "revision" ] (`Int 3) (Check.at asked [ "metadata" ]) );
+      ("params", Check.at asked [ "params" ]);
+      ("attempt", `Int 1);
+      ("holder", str worker.did);
+      ("startedAt", Check.at held.job [ "startedAt" ]);
+      ("made", annotations 3);
+      ("result", counts);
     ]
-    status;
-  has "the status" status [ "completedAt" ]
+    ended;
+  log_is w asked [ "job:assigned"; "job:completed" ];
+  Check.equal "the job, as its status is answered" ended
+    (D.status_of creator job_id);
+  Check.equal "the job, as its end is announced" ended
+    (D.announced w job_id "complete" (revision_is 3))
 
 let tests implementations =
-  with_dispatcher implementations "a job from admission to completion"
+  with_dispatcher implementations "a job from its asking to its end"
     [
       case
-        "is admitted, has workers woken for it, is claimed, recorded as \
-         assigned, completed and read back, each write counted"
+        "is asked for, claimed, done and read back, each write counted, and \
+         its holder and its end are in the log of its resource"
         end_to_end;
     ]

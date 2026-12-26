@@ -258,8 +258,8 @@ let v =
                     ( "payload",
                       `Assoc
                         [
-                          ("message", `String "not yours to ask");
-                          ("code", `String "unauthorized");
+                          ("message", `String "register first");
+                          ("code", `String "not-registered");
                         ] );
                   ];
               turned_away = None;
@@ -268,7 +268,7 @@ let v =
             {
               settles = "asked3";
               returns = None;
-              fails = Some (`Assoc [ ("code", `String "bus.unauthorized") ]);
+              fails = Some (`Assoc [ ("code", `String "bus.not-registered") ]);
               abandoned = None;
             };
           Driver

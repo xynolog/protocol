@@ -70,27 +70,17 @@ let v =
            ( "timing",
              Author.schema
                ~description:
-                 "The queue's clocks, in milliseconds. The launcher writes the \
-                  values a deployment runs with; a test harness shrinks them."
+                 "The queue's clocks, in milliseconds. None of them is on how \
+                  long a job is held. The launcher writes the values a \
+                  deployment runs with; a test harness shrinks them."
                ~type_:[ Object ]
                ~properties:
                  [
-                   ( "tickMs",
+                   ( "askAgainMs",
                      Author.schema
                        ~description:
-                         "How often the queue wakes workers again for its \
-                          pending jobs and sweeps for dead workers, and how \
-                          soon the Steward asks again for what it could not \
-                          read or ask for. Waking workers again is insurance \
-                          against a lost wake-up, not dispatch."
-                       ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
-                       () );
-                   ( "staleRunningMs",
-                     Author.schema
-                       ~description:
-                         "How long a running job may go without progress, a \
-                          checkpoint or a claim before its worker is presumed \
-                          dead."
+                         "How soon the Steward asks again for what it could \
+                          not read or ask for."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "ackWaitMs",
@@ -136,8 +126,7 @@ let v =
                  ]
                ~required:
                  [
-                   "tickMs";
-                   "staleRunningMs";
+                   "askAgainMs";
                    "ackWaitMs";
                    "retentionMs";
                    "retentionSweepMs";

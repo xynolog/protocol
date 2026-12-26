@@ -95,17 +95,53 @@ let member_is what expected actual =
       (Printf.sprintf "%s:\nexpected %s\nreceived %s" what
          (shown_member expected) (shown_member actual))
 
-(* Fail unless [answer] declines: nothing is pending that the claim takes. *)
-let declined what answer =
-  member_is what (Some (str (D.code_word None_pending))) (D.code_of answer)
+(* What the dispatcher's refusal [name]
+   (definitions/tables/dispatcher/messages.ml) carries: its words, filled from
+   [fill], and its code where it has one. *)
+let refused_as ?fill name =
+  [ ("message", str (D.refusal_text ?fill name)) ]
+  @
+  match (D.refusal name).code with
+  | Some code -> [ ("code", str (D.code_word code)) ]
+  | None -> []
 
-(* Wait for [job_id]'s job:conclude, and fail unless it is what the
-   registry says job:conclude carries and holds [expected]. *)
-let concluded w job_id expected =
-  let frame = D.concluded w job_id in
-  member_is "what job:conclude's schema says against it" None
-    (Option.map str (Protocol.against_channel "job:conclude" frame.payload));
-  Check.matching "the job's conclusion" expected frame.payload
+(* Fail unless [answer], to [operation], is the refusal [name]. *)
+let refused ?fill operation name (answer : D.answer) =
+  Check.equal
+    (Printf.sprintf "the channel %s is answered on" operation)
+    (str (Protocol.operation_for operation).failure)
+    (str answer.channel);
+  let without_who = function
+    | `Assoc members -> `Assoc (List.remove_assoc "_userId" members)
+    | other -> other
+  in
+  Check.equal
+    ("the refusal of " ^ operation)
+    (`Assoc (refused_as ?fill name))
+    (without_who answer.payload)
+
+(* Fail unless [answer] declines: nothing waits that the claim takes. *)
+let declined (answer : D.answer) = refused "job:claim" "none-pending" answer
+
+(* The types of the events that the log of [job]'s resource has of it, in its
+   order. *)
+let event_types w job = List.map fst (D.log_of w job)
+
+let log_is w job types =
+  Check.equal
+    ("the log's events of " ^ D.id_of job)
+    (units types)
+    (units (event_types w job))
+
+(* The last of them is a [type_], and says [expected] among what it says. *)
+let last_event w job type_ expected =
+  match List.rev (D.log_of w job) with
+  | (last, said) :: _ ->
+      Check.equal
+        ("the log's last event of " ^ D.id_of job)
+        (str type_) (str last);
+      Check.matching ("the " ^ type_) expected said
+  | [] -> failwith ("the log has no event of " ^ D.id_of job)
 
 (* The gateway refused [payload] on [channel] at its door. *)
 let refused_at_door c channel payload =

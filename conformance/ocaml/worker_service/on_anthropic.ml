@@ -4,7 +4,8 @@
    its first generation, the request each kind of generation is, how many
    times a request the provider refuses or drops is made, what a job fails as
    then, the answer it takes as a stream, the tokens it counts, and what a
-   cancellation and a stop do to a request that is under way. *)
+   stop of the job and a stop of the worker do to a request that is under
+   way. *)
 
 open Xynolog_conformance
 open Support
@@ -15,10 +16,19 @@ let claude = List.hd W.anthropic_engines
 
 (* Start a worker with one engine, the Anthropic one, serving every job a model
    does. *)
-let started ?env (w : W.t) =
+let started ?env ?document (w : W.t) =
   W.start
     ~engines:[ W.entry w claude (Dispatcher_world.every_job_of_a_model ()) ]
-    ?env w
+    ?env ?document w
+
+(* A worker whose engine could not learn its model's ceilings when the stream
+   opened, and then [job], announced to it. *)
+let started_unlearned (w : W.t) name =
+  let served = started ~document:writing_everything w in
+  failed_to_learn served;
+  let job = highlighting_job w.own name in
+  W.announce w.own job;
+  (served, job)
 
 (* An answer of the model: its text, and the tokens the provider says it
    read and wrote. *)
@@ -39,7 +49,7 @@ let highlighting () = message claude.model "highlighting"
 
 (* Every job of these cases is done on that engine. *)
 let done_with job = done_with ~engine:claude job
-let settled ?channel served job = settled ~engine:claude ?channel served job
+let settled ?outcome served job = settled ~engine:claude ?outcome served job
 
 (* A yield job focused on [case_source], queued, asking as the case [asked]
    of definitions/tables/worker/prompt_cases.ml does. *)
@@ -179,8 +189,7 @@ let asks_once_then_each (w : W.t) =
        ])
     (List.hd (W.payloads served "job:checkpoint"));
   Check.equal "its completion"
-    (completed first
-       [ ("found", `Int 3); ("persisted", `Int 2); ("errors", `Int 1) ])
+    (completed first [ ("found", `Int 3); ("errors", `Int 1) ])
     completion
 
 let budget (max_input_tokens, max_output_tokens, size) (w : W.t) =
@@ -220,8 +229,7 @@ let no_temperature (w : W.t) =
   ignore (settled served mark : Yojson.Safe.t);
   ignore (settled served made : Yojson.Safe.t);
   expect_messages w.anthropic
-    [ highlighting (); message claude.model "yield-markdown" ];
-  said_nothing served [ "job:fail" ]
+    [ highlighting (); message claude.model "yield-markdown" ]
 
 let no_schema (w : W.t) =
   let facts = { W.anthropic_model with Anthropic.structured_outputs = false } in
@@ -230,13 +238,10 @@ let no_schema (w : W.t) =
   let made = yield_job w.own "anthropic-no-schema-yield" "yield-markdown" in
   Anthropic.script w.anthropic [ said "It was never built." ];
   let served = started w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served mark) in
+  let failure, error = failure_of (settled ~outcome:"failed" served mark) in
   ignore (settled served made : Yojson.Safe.t);
-  (* No attempt changes what the model can do: the job says it will not be
-     retried, whatever budget it has left. *)
-  Check.equal "its failure"
-    (failed ~failure_class:"deterministic" ~will_retry:false mark)
-    failure;
+  (* No attempt changes what the model can do. *)
+  Check.equal "its failure" (failed ~failure_class:"deterministic" mark) failure;
   says "its error" error
     (Support.error "no-structured-outputs" [ ("model", claude.model) ]);
   expect_progress served mark (early_reports mark);
@@ -246,11 +251,7 @@ let no_schema (w : W.t) =
     (`Int (Dynarray.length w.anthropic.described));
   expect_messages w.anthropic [ message ~facts claude.model "yield-markdown" ];
   expect_sequence served (all_but_last (made_nothing mark) @ yielded);
-  Check.equal "what it committed to" (strs [ case_source ])
-    (strs
-       (List.map
-          (fun (c : W.commit) -> c.committed_to)
-          (Dynarray.to_list w.own.commits)))
+  expect_commits_count w 0
 
 (* [text] with its one [from] replaced by [into]. *)
 let replaced ~from ~into text =
@@ -515,9 +516,7 @@ let linking_four_at_once (w : W.t) =
               ];
           ]))
     (by_text (batches served));
-  Check.equal "its completion"
-    (completed job [ ("found", `Int 2); ("persisted", `Int 2) ])
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 2) ]) completion
 
 let refused_thrice (status, kind, words) (w : W.t) =
   let job =
@@ -526,7 +525,7 @@ let refused_thrice (status, kind, words) (w : W.t) =
   let refusal = refused status kind words in
   Anthropic.script w.anthropic [ refusal; refusal; refusal ];
   let served = started w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
   (* The same request, three times: the first asking, and two more. *)
   expect_messages w.anthropic
     [ highlighting (); highlighting (); highlighting () ];
@@ -539,9 +538,7 @@ let refused_thrice (status, kind, words) (w : W.t) =
   Check.that
     (Printf.sprintf "it waited %g ms before its third asking" (at 2 -. at 1))
     (at 2 -. at 1 >= 745.0);
-  Check.equal "its failure"
-    (failed ~failure_class:"transient" ~will_retry:true job)
-    failure;
+  Check.equal "its failure" (failed ~failure_class:"transient" job) failure;
   (* The error says what the provider said the last time: its status and
      its body. *)
   says "its error" error (string_of_int status);
@@ -554,11 +551,9 @@ let refused_as_its_fault (w : W.t) =
   Anthropic.script w.anthropic
     [ refused 400 "invalid_request_error" "max_tokens: the model writes fewer" ];
   let served = started w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
   expect_messages w.anthropic [ highlighting () ];
-  Check.equal "its failure"
-    (failed ~failure_class:"deterministic" ~will_retry:false job)
-    failure;
+  Check.equal "its failure" (failed ~failure_class:"deterministic" job) failure;
   says "its error" error "400";
   says "its error" error "max_tokens: the model writes fewer";
   expect_sequence served (made_nothing job)
@@ -583,10 +578,7 @@ let refused_then_answered (w : W.t) =
   Check.that
     (Printf.sprintf "it waited %g ms before asking again" waited)
     (waited >= 1990.0);
-  Check.equal "its completion"
-    (completed job [ ("found", `Int 1); ("persisted", `Int 1) ])
-    completion;
-  said_nothing served [ "job:fail" ]
+  Check.equal "its completion" (completed job [ ("found", `Int 1) ]) completion
 
 let told_to_wait (w : W.t) =
   let job = highlighting_job w.own "anthropic-told-to-wait" in
@@ -599,13 +591,11 @@ let told_to_wait (w : W.t) =
         429 "rate_limit_error" over_its_rate;
     ];
   let served = started w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
   expect_messages w.anthropic [ highlighting () ];
   (* The refusal's own class: the provider said not now, and nothing about
      the request was judged. *)
-  Check.equal "its failure"
-    (failed ~failure_class:"transient" ~will_retry:true job)
-    failure;
+  Check.equal "its failure" (failed ~failure_class:"transient" job) failure;
   (* What the provider said, and the wait it stated, which the worker did not
      wait. *)
   says "its error" error "429";
@@ -616,18 +606,17 @@ let told_to_wait (w : W.t) =
 let unlearned_told_to_wait (w : W.t) =
   w.anthropic.models_refusal <-
     Some { Anthropic.status = 429; headers = [ ("retry-after-ms", "121000") ] };
-  let job = highlighting_job w.own "anthropic-unlearned-told-to-wait" in
-  let served = started w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
-  Check.equal "its failure"
-    (failed ~failure_class:"transient" ~will_retry:true job)
-    failure;
+  let served, job = started_unlearned w "anthropic-unlearned-told-to-wait" in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
+  Check.equal "its failure" (failed ~failure_class:"transient" job) failure;
   says "its error" error claude.model;
   says "its error" error "429";
   says "its error" error (wait "milliseconds" [ ("milliseconds", "121000") ]);
-  (* Asked once, and nothing else was: no generation. *)
+  (* Asked once when the stream opened and once for the job, and nothing else
+     was: no generation. *)
   Check.equal "what it asked its provider"
-    (strs [ "GET /v1/models/" ^ claude.model ])
+    (strs
+       [ "GET /v1/models/" ^ claude.model; "GET /v1/models/" ^ claude.model ])
     (strs (anthropic_requests w));
   expect_sequence served (made_nothing job)
 
@@ -641,28 +630,26 @@ let dropped (w : W.t) =
   Anthropic.script w.anthropic
     [ Anthropic.Drop; Anthropic.Drop; Anthropic.Drop ];
   let served = started w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
   expect_messages w.anthropic
     [ highlighting (); highlighting (); highlighting () ];
-  Check.equal "its failure" (failed ~will_retry:true job) failure;
+  Check.equal "its failure" (failed job) failure;
   says "its error" error (unanswered ());
   expect_sequence served (made_nothing job)
 
 let unlearned (status, failure_class, askings) (w : W.t) =
   w.anthropic.models_refusal <- Some { Anthropic.status; headers = [] };
-  let job =
-    highlighting_job w.own ("anthropic-unlearned-" ^ string_of_int status)
+  let served, job =
+    started_unlearned w ("anthropic-unlearned-" ^ string_of_int status)
   in
-  let served = started w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
   (* The class is the status's, as a refused generation's is, and the error
      says the status. *)
-  Check.equal "its failure"
-    (failed ~failure_class ~will_retry:(failure_class = "transient") job)
-    failure;
+  Check.equal "its failure" (failed ~failure_class job) failure;
   says "its error" error claude.model;
   says "its error" error (string_of_int status);
-  Check.equal "how often it asked of its model" (`Int askings)
+  Check.equal "how often it asked of its model"
+    (`Int (2 * askings))
     (`Int (Dynarray.length w.anthropic.described));
   Check.equal "the generations it asked for" (`Int 0)
     (`Int (Dynarray.length w.anthropic.generations));
@@ -674,7 +661,7 @@ let unlearned (status, failure_class, askings) (w : W.t) =
   W.announce w.own next;
   ignore (settled served next : Yojson.Safe.t);
   Check.equal "how often it asked of its model"
-    (`Int (askings + 1))
+    (`Int ((2 * askings) + 1))
     (`Int (Dynarray.length w.anthropic.described));
   expect_messages w.anthropic [ highlighting () ]
 
@@ -685,11 +672,9 @@ let cut_off_twice (w : W.t) =
   in
   Anthropic.script w.anthropic [ cut_off; cut_off ];
   let served = started w in
-  let failure, _ = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, _ = failure_of (settled ~outcome:"failed" served job) in
   expect_messages w.anthropic [ highlighting (); highlighting () ];
-  Check.equal "its failure"
-    (failed ~failure_class:"deterministic" ~will_retry:false job)
-    failure;
+  Check.equal "its failure" (failed ~failure_class:"deterministic" job) failure;
   (* What a cut-off answer did carry is not committed. *)
   expect_commits_count w 0
 
@@ -732,11 +717,9 @@ let yield_own_length (w : W.t) =
   Check.equal "what its upload says it was made with"
     (`List [ W.instrument ~engine:claude whole ])
     (`List (snd (fields_of first [ "instrument" ])));
-  Check.equal "its completion"
-    (generated whole first ~truncated:false)
-    completion;
+  Check.equal "its completion" (generated whole ~truncated:false) completion;
   Check.equal "its completion of the one cut off"
-    (generated cut_off second ~truncated:true)
+    (generated cut_off ~truncated:true)
     truncated;
   expect_sequence served (all_but_last yielded @ yielded)
 
@@ -744,26 +727,24 @@ let yield_empty (w : W.t) =
   let job = yield_job w.own "anthropic-yield-empty" "yield-markdown" in
   Anthropic.script w.anthropic [ said "" ];
   let served = started w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
   expect_messages w.anthropic [ message claude.model "yield-markdown" ];
-  Check.equal "its failure" (failed ~will_retry:true job) failure;
+  Check.equal "its failure" (failed job) failure;
   says "its error" error (detail "empty" []);
-  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
-  said_nothing served [ "job:complete" ]
+  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)))
 
 (* 300 tokens, which is asked for whole: no stream is read. *)
 let yield_no_object body (w : W.t) =
   let job = yield_job w.own "anthropic-yield-no-object" "yield-markdown" in
   Anthropic.script w.anthropic [ Anthropic.Body body ];
   let served = started w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
   expect_messages w.anthropic [ message claude.model "yield-markdown" ];
-  Check.equal "its failure" (failed ~will_retry:true job) failure;
+  Check.equal "its failure" (failed job) failure;
   says "its error" error
     (Support.error "unreadable"
        [ ("detail", detail "not-an-object" []); ("stopReason", "unknown") ]);
-  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
-  said_nothing served [ "job:complete" ]
+  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)))
 
 let withheld (w : W.t) =
   let mark = highlighting_job w.own "anthropic-withheld" in
@@ -779,18 +760,18 @@ let withheld (w : W.t) =
     ];
   let served = started w in
   let mark_failure, mark_error =
-    failure_of (settled ~channel:"job:fail" served mark)
+    failure_of (settled ~outcome:"failed" served mark)
   in
   let yield_failure, yield_error =
-    failure_of (settled ~channel:"job:fail" served generation)
+    failure_of (settled ~outcome:"failed" served generation)
   in
   expect_messages w.anthropic
     [ highlighting (); message claude.model "yield-markdown" ];
   Check.equal "the mark job's failure"
-    (failed ~failure_class:"withheld" ~will_retry:false mark)
+    (failed ~failure_class:"withheld" mark)
     mark_failure;
   Check.equal "the yield job's failure"
-    (failed ~failure_class:"withheld" ~will_retry:false generation)
+    (failed ~failure_class:"withheld" generation)
     yield_failure;
   List.iter
     (fun error ->
@@ -798,8 +779,7 @@ let withheld (w : W.t) =
         (Support.error "withheld" [ ("reason", "refusal"); ("why", "") ]))
     [ mark_error; yield_error ];
   expect_commits_count w 0;
-  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
-  said_nothing served [ "job:complete" ]
+  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)))
 
 (* An answer the provider withheld, saying so [category] and [explanation]:
    the message as it sends one. *)
@@ -838,10 +818,8 @@ let withheld_for_a_reason (w : W.t) =
     ];
   let served = started w in
   let error_of job =
-    let failure, error = failure_of (settled ~channel:"job:fail" served job) in
-    Check.equal "its failure"
-      (failed ~failure_class:"withheld" ~will_retry:false job)
-      failure;
+    let failure, error = failure_of (settled ~outcome:"failed" served job) in
+    Check.equal "its failure" (failed ~failure_class:"withheld" job) failure;
     error
   in
   let withheld why =
@@ -884,10 +862,10 @@ let streamed (w : W.t) =
     (strs [ written; written ])
     (strs [ one.file; other.file ]);
   Check.equal "its completion of the one answer"
-    (generated whole one ~truncated:true)
+    (generated whole ~truncated:true)
     first;
   Check.equal "its completion of the stream"
-    (generated streamed other ~truncated:true)
+    (generated streamed ~truncated:true)
     second;
   expect_sequence served (all_but_last yielded @ yielded)
 
@@ -896,14 +874,13 @@ let stream_unfinished ?(said = unanswered) reply (w : W.t) =
   let job = yield_job w.own "anthropic-yield-unfinished" "yield-21334" in
   Anthropic.script w.anthropic [ reply ];
   let served = started w in
-  let failure, error = failure_of (settled ~channel:"job:fail" served job) in
+  let failure, error = failure_of (settled ~outcome:"failed" served job) in
   (* Once: the provider answered, and may have written most of it. *)
   expect_messages w.anthropic
     [ message ~stream:true claude.model "yield-21334" ];
-  Check.equal "its failure" (failed ~will_retry:true job) failure;
+  Check.equal "its failure" (failed job) failure;
   says "its error" error (said ());
-  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)));
-  said_nothing served [ "job:complete" ]
+  Check.equal "its uploads" (`Int 0) (`Int (List.length (uploads w)))
 
 (* The error of a generation its provider says failed, overloaded. *)
 let overloaded () =
@@ -1052,30 +1029,28 @@ let counted otlp (w : W.t) =
   Check.equal "what the time of its generation carries" ended
     (carried durations)
 
-let cancelled (w : W.t) =
+let asked_to_stop_while_asking (w : W.t) =
   let job = highlighting_job w.own "anthropic-cancelled" in
   let resource_id = job.resource_id in
   Anthropic.script w.anthropic [ Anthropic.Hold ];
   let served = started w in
   Anthropic.asked w.anthropic 1;
-  cancel_requested w.own job;
-  (* The worker has the cancellation, and still waits on its provider. *)
-  Check.that "the cancellation did not end its request"
+  asked_to_stop served w.own job;
+  (* The worker has heard of the stop, and still waits on its provider. *)
+  Check.that "the stop did not end its request"
     (not (Anthropic.abandoned (generation w 0)));
-  said_nothing served [ "job:cancel" ];
   Anthropic.release w.anthropic (fun _ ->
       said (proposing [ exact "the first program" ]));
-  let cancel = settled ~channel:"job:cancel" served job in
+  let completion = settled served job in
   expect_messages w.anthropic [ highlighting () ];
   Check.that "its request was answered, not ended"
     (not (Anthropic.abandoned (generation w 0)));
-  (* The piece it was on is committed, and the job is settled as
-     cancelled. *)
+  (* The piece it was on is committed. It was the job's last, and the job is
+     done. *)
   Check.equal "what it committed"
     (`List [ `List [ first_program resource_id ] ])
     (batches served);
-  Check.equal "its cancel" (cancel_of ~completed:[ "highlighting" ] job) cancel;
-  said_nothing served [ "job:complete" ]
+  Check.equal "its completion" (completed job [ ("found", `Int 1) ]) completion
 
 let stopped (w : W.t) =
   let job = highlighting_job w.own "anthropic-stopped" in
@@ -1194,8 +1169,7 @@ let tests implementations =
                status failure_class)
             (unlearned refusal))
         [
-          (* A wrong key is refused again: asked once, and the job is not
-             retried. *)
+          (* A wrong key is refused again however often it is asked. *)
           (401, "deterministic", 1);
           (503, "transient", 3);
         ]
@@ -1269,9 +1243,9 @@ let tests implementations =
            the tokens its provider reported for it, under its provider and its \
            model" (fun w -> counted (Lazy.force otlp) w);
         case
-          "does not end a generation that is under way when its job is \
-           cancelled: the request stays open until the model answers"
-          cancelled;
+          "does not end a generation that is under way when its job is asked \
+           to stop: the request stays open until the model answers"
+          asked_to_stop_while_asking;
         case
           "fails the job it holds and exits 0 on SIGTERM, and its request to \
            the provider ends with it"

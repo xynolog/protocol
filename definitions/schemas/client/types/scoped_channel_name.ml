@@ -20,7 +20,6 @@ let v =
            String_literal "mark:entity-tag-removed";
            String_literal "mark:archived";
            String_literal "mark:unarchived";
-           String_literal "job:started";
            String_literal "job:assigned";
            String_literal "job:cancel-accepted";
            String_literal "job:released";

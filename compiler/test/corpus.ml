@@ -30,7 +30,7 @@ let live =
   {|{"about": "a", "source": "s", "tier": "fleet", "steps": [{"observe": {"query": "resource"}, "as": "one"}, {"fetch": "browse:resource-requested", "as": "first"}, {"fetch": "GET /resources/{id}/annotations"}]}|}
 
 let held =
-  {|"jobId": "job-1", "jobType": "mark", "resourceId": {"$var": "r1"}, "params": {"$var": "_"}, "completedUnits": [], "unitCursors": {}, "retryCount": 0|}
+  {|"jobId": "job-1", "jobType": "mark", "resourceId": {"$var": "r1"}, "params": {"$var": "_"}, "attempt": 1, "completedUnits": [], "unitCursors": {}, "retryCount": 0|}
 
 let claimed row =
   Printf.sprintf
@@ -210,9 +210,9 @@ let () =
        ))
     (at Worker ^ ": /steps/1/claimed/description: is none of the oneOf");
   refused ~why:"expects a claimed row with a member the record has not" Worker
-    (claimed (held ^ {|, "maxRetries": 3, "attempt": 1|} ^ described))
+    (claimed (held ^ {|, "maxRetries": 3, "annotationId": "a"|} ^ described))
     (at Worker
-   ^ ": /steps/1/claimed/attempt: is no member of ConformanceHeldJob");
+   ^ ": /steps/1/claimed/annotationId: is no member of ConformanceHeldJob");
   refused ~why:"expects a claimed row with a value its member's schema refuses"
     Worker
     (claimed (held ^ {|, "maxRetries": -1|} ^ described))
@@ -228,13 +228,13 @@ let () =
    ^ ": /steps/0/turnedAway: marks a payload turned away on a directive that \
       is no emit: only an emit hands a client a payload");
   refused ~why:"overrides a timing a worker does not read" Worker
-    {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "jobAskAgainMs": 50}}}]}|}
+    {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "searchDebounceMs": 50}}}]}|}
     (at Worker
-   ^ ": /steps/0/with/timing/jobAskAgainMs: overrides jobAskAgainMs, which \
-      client/timing.json does not let a worker case override: only a row of \
-      the transport's record or a member of ClaimOptions");
+   ^ ": /steps/0/with/timing/searchDebounceMs: overrides searchDebounceMs, \
+      which client/timing.json does not let a worker case override: only a row \
+      of the transport's or the client's record or a member of ClaimOptions");
   accepted ~why:"overrides a timing a worker reads" Worker
-    {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "jobClaimTimeoutMs": 50}}}]}|};
+    {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "jobClaimTimeoutMs": 50, "jobAskAgainMs": 50}}}]}|};
   accepted ~why:"overrides a timing a caller may" Wire
     {|{"about": "a", "source": "s", "steps": [{"driver": "open", "with": {"timing": {"reconnectMs": 50, "emitRetry": {"attempts": 2, "initialDelayMs": 1, "maxDelayMs": 2}}}}]}|};
   if !failures > 0 then exit 1;

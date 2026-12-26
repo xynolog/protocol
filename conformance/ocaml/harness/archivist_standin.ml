@@ -235,6 +235,9 @@ type mode = {
   mutable once_read : (string -> unit) option;
       (** Told of each read of a resource's bytes, once the answer's are in
           hand: what happens to the resource while they are on their way. *)
+  mutable once_uploaded : (string -> unit) option;
+      (** Told of each resource an upload made, before the upload is answered:
+          what happens while whoever sent it waits. *)
 }
 
 type t = {
@@ -474,6 +477,7 @@ let start (issuer : Issuer.t) =
       answered_in_part = Hashtbl.create 4;
       answered_slowly = Hashtbl.create 4;
       once_read = None;
+      once_uploaded = None;
     }
   in
   let events_per_answer =
@@ -770,6 +774,9 @@ let start (issuer : Issuer.t) =
                                           Dynarray.add_last uploads recorded;
                                           Hashtbl.replace keyed (principal, key)
                                             recorded;
+                                          Option.iter
+                                            (fun told -> told resource_id)
+                                            mode.once_uploaded;
                                           if
                                             Hashtbl.mem mode.records_unanswered
                                               storage_uri

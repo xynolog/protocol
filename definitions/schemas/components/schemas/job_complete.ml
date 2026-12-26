@@ -1,27 +1,35 @@
 open Xynolog_protocol_schema
 
+let made =
+  ( "made",
+    Author.schema ~ref_:(Author.ref Job_made.v)
+      ~description:
+        "What was made for the job, by the record. Absent when a job that \
+         makes a resource or a text made none."
+      () )
+
 let v =
   Author.component "JobComplete"
-    (Author.schema ~description:"A job its worker completed." ~type_:[ Object ]
+    (Author.schema ~description:"A job that is done, by its holder's word."
+       ~type_:[ Object ]
        ~properties:
-         [
-           ( "status",
-             Author.schema ~type_:[ String ]
-               ~enum:[ String_literal "complete" ]
-               () );
-           ("metadata", Author.schema ~ref_:(Author.ref Job_metadata.v) ());
-           ("params", Author.schema ~ref_:(Author.ref Job_params.v) ());
-           ( "startedAt",
-             Author.schema
-               ~description:"When the claim that completed it was made."
-               ~type_:[ String ] () );
-           ( "completedAt",
-             Author.schema ~description:"When it completed." ~type_:[ String ]
-               () );
-           ("result", Author.schema ~ref_:(Author.ref Job_stored_result.v) ());
-         ]
+         (Job_pending.in_state "complete"
+         @ Job_running.attempted
+         @ [
+             ( "completedAt",
+               Author.schema
+                 ~description:"When it ended, as an ISO 8601 timestamp."
+                 ~type_:[ String ] () );
+             Job_running.cancel_requested;
+             made;
+             ( "result",
+               Author.schema ~ref_:(Author.ref Job_result.v)
+                 ~description:
+                   "The holder's own account of the work. Absent when they \
+                    gave none."
+                 () );
+           ])
        ~required:
-         [
-           "status"; "metadata"; "params"; "startedAt"; "completedAt"; "result";
-         ]
+         ([ "status"; "metadata"; "params" ]
+         @ Job_running.names @ [ "completedAt" ])
        ~additional_properties:(Boolean_schema false) ())

@@ -1,0 +1,7 @@
+; What tables and cases of the conformance corpus are written with, where
+; more than one of them states the same thing: no value of the index's, so no
+; file is printed of it.
+(library
+ (name definitions_examples)
+ (public_name xynolog-protocol.definitions.examples)
+ (libraries xynolog_protocol xynolog_protocol_schema))

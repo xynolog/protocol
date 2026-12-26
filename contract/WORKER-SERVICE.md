@@ -151,9 +151,10 @@ provider is reached. One of the other kind has no model: it is the programs
 the service reads a file with, and its entry's `reads` is the types of file
 whose text it gives a resource ([Giving a resource its
 text](#giving-a-resource-its-text)). An engine is no part of who the agent
-is. The service claims for each engine on its own, as
-[WORKER-CONTRACT.md](./WORKER-CONTRACT.md) has a worker claim: each engine's
-claims hold one job at a time, and the engines of one service work at once.
+is. Each engine is a **worker** in the sense of
+[WORKER-CONTRACT.md](./WORKER-CONTRACT.md), made when the service starts, with
+an id of its own at each knowledge base: it holds one job at a time, and the
+engines of one service work at once.
 The knowledge bases are apart: each has its own sign-in, stream, claims, name
 and limits, and none waits on another ([Knowledge bases](#knowledge-bases)).
 Two knowledge bases that name one engine share its provider's client.
@@ -169,15 +170,14 @@ Two knowledge bases that name one engine share its provider's client.
   ([R1](#knowledge-bases)), the service opens one stream of its own, and every
   engine of that knowledge base claims and runs its jobs over it. It names
   what a worker's stream names
-  ([WORKER-CONTRACT S1](./WORKER-CONTRACT.md#the-stream)): the reply channels
-  of `job:claim` and of `mark:commit`; and the broadcasts `job:queued` and
-  `job:cancel-requested`. It also names the reply channels of what the service
-  asks itself, `browse:resource-requested` ([J1](#what-a-job-reads)) and
-  `browse:annotation-requested` ([Y7](#generation)), and
-  `job:limits-requested` ([Limits](#limits)). It names no scope.
+  ([WORKER-CONTRACT S1](./WORKER-CONTRACT.md#the-stream)), and the reply
+  channels of what the service asks itself: `browse:resource-requested`
+  ([J1](#what-a-job-reads)), `browse:annotation-requested`
+  ([Y7](#generation)) and `job:list-requested` ([N4](#declines)). It names no
+  scope.
   *Held by `worker-service/started`.*
-- **G3.** Each engine's claims name its entry's `jobs` as their `accepts`, as
-  given, and no other filter. Those of one that reads files name a filter for
+- **G3.** Each engine is listed as a worker that `accepts` its entry's `jobs`, as
+  given, and no other filter. One that reads files is listed with a filter for
   each type of its entry's `reads`, in its order, and no other: `{"jobType":
   "yield", "params": {"yields": "anchored-text", "mediaType": <type>}}`.
   *Held by `worker-service/started`.*
@@ -189,7 +189,7 @@ Two knowledge bases that name one engine share its provider's client.
   *Held by `worker-service/started`, `worker-service/knowledge_bases`.*
 - **G5.** A knowledge base's issuer decides what the agent is called there: it
   is the `name` in the agent's token, which the gateway passes on to the record
-  when the agent first claims
+  when the agent first says something
   ([TRANSPORT-HTTP.md § POST /bus/emit](./TRANSPORT-HTTP.md#post-busemit)).
   The service says no name itself. Readers name the agent from its profile, as
   they name a person.
@@ -206,14 +206,13 @@ Two knowledge bases that name one engine share its provider's client.
   makes a resource, `maxTokens`, the length of [Y2](#generation). A job with
   neither, as a `mark` job on an Anthropic engine, states no `settings`. The
   instrument is worked out when the job is claimed, so it is the same
-  whatever comes of the job: on its `job:start`, on each `mark:commit`, on
-  the upload of its document, and on the `job:complete` or `job:fail` that
-  ends it. No other message of a job carries one. Neither does a `job:fail`
-  that the SDK sends of itself ([WORKER-CONTRACT
-  L9](./WORKER-CONTRACT.md#the-lifecycle)): when the service stops
-  ([P2](#stopping)), when a knowledge base's work ends
-  ([R3](#knowledge-bases)), and for a job whose params are not its type's
-  ([WORKER-CONTRACT R3](./WORKER-CONTRACT.md#the-claimed-record)).
+  whatever comes of the job: on each `mark:commit`, on the upload of what it
+  makes, and on the `job:settle` that ends it. No other message of a job
+  carries one. Neither does an end that the SDK says of itself
+  ([WORKER-CONTRACT L8](./WORKER-CONTRACT.md#the-attempt)): when the service
+  stops ([P2](#stopping)), of a job that an earlier run of the service was
+  doing, and of one whose params are not its type's
+  ([WORKER-CONTRACT R3](./WORKER-CONTRACT.md#the-claimed-job)).
   *Held by `worker-service/started`, `worker-service/knowledge_bases`, `worker-service/highlighting`, `worker-service/declines`, `worker-service/failures`, `worker-service/yield`, `worker-service/on_anthropic`, `worker-service/stop`, but for the `temperature` of a Google, an OpenAI or a Together engine, which no case holds.*
 
 ## Knowledge bases
@@ -228,12 +227,8 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   `browse:kb-requested`, asked again while nothing answers there
   (`bus.peer-unavailable`), as every service asks it while the Archivist is
   not there to answer. It asks on a stream of its own, which names that
-  request's replies and no request the service answers, and closes it before
-  it opens its stream there. A request reaches every stream that names its
-  channel, and fails at once only where it reaches none ([TRANSPORT-HTTP.md §
-  POST /bus/emit](./TRANSPORT-HTTP.md#post-busemit)): no
-  `job:limits-requested` reaches the service at a knowledge base before it can
-  answer one. A knowledge base whose answer's `domain` is the entry's `domain`
+  request's replies and nothing else, and closes it before
+  it opens its stream there. A knowledge base whose answer's `domain` is the entry's `domain`
   is confirmed, and is `working`; the service says so in its log, as
   [`definitions/tables/service_telemetry/messages.ml`](../definitions/tables/service_telemetry/messages.ml)
   states `confirmed`, with the entry's `domain` and the agent's DID there.
@@ -251,12 +246,11 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   issuer refuses the sign-in, and when its gateway refuses to name the agent,
   in an answer the `refresh` rule does not try again
   ([`definitions/tables/retry/rules.ml`](../definitions/tables/retry/rules.ml): the same
-  account gets the same answer); when a claim there
-  is refused as `unauthorized` ([P3](#stopping)); and as R1 says. The service
+  account gets the same answer); and as R1 says. The service
   says each refusal once in its log, as
   [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml) states `refused`, and
   nothing that carries the key or a token.
-  *Held by `worker-service/knowledge_bases`, `worker-service/stop`.*
+  *Held by `worker-service/knowledge_bases`.*
 - **R3.** Any other trouble at a knowledge base ends that knowledge base's
   work, and the service starts it again: a sign-in that gets no answer, or an
   answer the `refresh` rule tries again; a confirmation not answered
@@ -265,9 +259,13 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   drops is not trouble: it is `reconnecting`, and the SDK opens it again by
   itself ([TRANSPORT-CONTRACT § State](./TRANSPORT-CONTRACT.md#state)), on
   that same backoff, while the knowledge base keeps its work and its jobs.
-  Ending it fails a job still held there while its stream carries messages
-  ([WORKER-CONTRACT L8](./WORKER-CONTRACT.md#the-lifecycle)), and closes its
-  stream; starting it again signs in afresh. The first start again waits the
+  Ending it ends each job still held there as `failed`, `transient`:
+  `job-stalled` for one that stalled, and `base-in-trouble` for any other. It
+  closes the stream, and starting it again signs in afresh. An end that was not
+  answered before the stream closed is said on the next one, before that
+  engine claims ([WORKER-CONTRACT L7](./WORKER-CONTRACT.md#the-attempt)). A job
+  is not given back for such trouble: one that stalls whoever does it would
+  otherwise be tried for ever. The first start again waits the
   SDK's `reconnectMs`, and each further one twice the one before, up to
   `maxReconnectMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)); a
@@ -285,7 +283,7 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   1, for whatever supervises it to start it again with a document or a grant
   that has changed. When none was confirmed first, it ends as B6 says: one
   line on stderr, `none-admits`, after each refusal's own line in its log.
-  *Held by `worker-service/boot`, `worker-service/stop`.*
+  *Held by `worker-service/boot`, for a service none of whose knowledge bases was confirmed, and by `worker/src/tests/knowledge_base.rs`, for one that a knowledge base confirmed and then refused.*
 
 ## Health
 
@@ -300,7 +298,7 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   knowledge base that is `starting` or `refused` has no `did` and no
   `engines`. `engines` has one entry for each engine of that knowledge base,
   in the order of the document: its `engine` (the entry's, and none for one
-  that reads files), its `jobs`, the filters it claims with
+  that reads files), its `jobs`, the filters it is listed with
   ([G3](#the-agent)), and what a worker can say of itself
   ([WORKER-CONTRACT V1](./WORKER-CONTRACT.md#liveness)):
   `lastQueuedEventAt`, `lastClaimAt`, `lastFinishedAt` and `lastActivityAt`,
@@ -316,12 +314,11 @@ again), `working` (confirmed, its engines claiming), or `refused`.
 A Worker service holds the keys to its providers, so it is what can say what
 each of its models can take.
 
-- **M1.** On each knowledge base's stream the service answers
-  `job:limits-requested` with one `job:limits-result`, carrying the request's
-  correlation id: `limits`, an entry for each distinct engine with a model it
-  runs for that knowledge base, in the order of that knowledge base's `engines`,
-  each its `engine` and its `limits`: `contextTokens`, `maxOutputTokens` and
-  `acceptsTemperature`.
+- **M1.** An engine with a model is listed as a worker with its `engine` and,
+  once they are known, its `limits`: `contextTokens`, `maxOutputTokens` and
+  `acceptsTemperature`
+  ([WORKER-CONTRACT G1](./WORKER-CONTRACT.md#saying-who-works-here)). One that
+  reads files is listed with neither.
   *Held by `worker-service/limits`.*
 - **M2.** An Ollama model's limits are asked of its provider: `POST
   <baseUrl>/api/show` with `{"model": <model>}`. The context length is the
@@ -332,22 +329,20 @@ each of its models can take.
   `contextTokens` and `maxOutputTokens`: what goes in and what comes out share
   one window. `acceptsTemperature` is `true`.
   *Held by `worker-service/limits`.*
-- **M3.** An engine asks for its model's limits once, when they are first
-  needed, and keeps the answer. An answer it could not get is not kept: that
-  model is left out of the reply, the request is still answered, and the
-  provider is asked again the next time the limits are needed. A job that
-  needed the answer fails ([F14](#failures)). The service logs each engine it
-  leaves out so, as
+- **M3.** An engine asks for its model's limits once, when its knowledge base's
+  stream has opened, and keeps the answer. The service does not wait for it to
+  say who works there: the engine is listed without `limits`, claims, and is
+  listed again when they are known. An answer it could not get is not kept, and
+  the service logs it, as
   [`definitions/tables/worker/messages.ml`](../definitions/tables/worker/messages.ml)
-  states `limits-unlearned`, and a reply it cannot send, `limits-unsent`. A
-  service that falls behind the stream its requests come on answers none of
-  those it missed, and logs how many they were, `limits-missed`.
-  *Held by `worker-service/limits`, and by `images/packages/rust/inference/tests/limits_report.rs`, for what is logged.*
-- **M4.** A provider that has not answered within `inferenceLimitsTimeoutMs`
-  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
-  is left out of that reply, and the service logs it, `limits-late`. What the
-  provider answers later is kept, as any answer is ([M3](#limits)).
-  *Held by `images/packages/rust/inference/tests/limits_report.rs`.*
+  states `limits-unlearned`. The provider is asked again when a job needs the
+  limits and when the stream opens again, and at no other time. A job that
+  needed the answer fails ([F14](#failures)); one that needs it while the
+  provider is being asked waits for that answer, and asks nothing itself.
+  *Held by `worker-service/limits`, and by `worker/src/tests/engine.rs`, for what is logged.*
+- **M4.** What a job learns of its model's limits is kept as well, and the
+  engine is listed with it from then on.
+  *Held by `worker-service/limits`.*
 - **M5.** An Anthropic model's limits are asked of its provider in one
   request, `GET <baseUrl>/v1/models/<model>`. It carries the engine's key
   ([B4](#configuration)) as `Authorization: Bearer <key>`, and
@@ -391,9 +386,8 @@ each of its models can take.
 
 ## What a job reads
 
-- **J1.** A held job's first message is its `job:start`
-  ([WORKER-CONTRACT L1](./WORKER-CONTRACT.md#the-lifecycle)). For a `mark` job
-  the service then reads the resource's description on the bus:
+- **J1.** For a `mark` job
+  the service first reads the resource's description on the bus:
   `browse:resource-requested` with the job's `resourceId`. The resource's
   media type is the `mediaType` of the description's display, the
   representation whose `rel` is `display`, without its parameters and in lower
@@ -689,7 +683,7 @@ job is one unit for each of its `categories`.
   proposed them. Once the batch is established the service emits
   `job:checkpoint`, with the cursor of every unit the job has begun, finished
   or not: each as the job was claimed with it
-  ([WORKER-CONTRACT R2](./WORKER-CONTRACT.md#the-claimed-record)), until this
+  ([WORKER-CONTRACT R2](./WORKER-CONTRACT.md#the-claimed-job)), until this
   attempt establishes a batch of that unit, and from then where this attempt
   has taken it. A unit's cursor is `next`, the offset its next piece starts at,
   or the length of the text after its last, in code points; `size`, the size
@@ -721,23 +715,20 @@ job is one unit for each of its `categories`.
 ### Progress
 
 - **D16.** A job reports where it stands with `job:report-progress`
-  ([WORKER-CONTRACT L2](./WORKER-CONTRACT.md#the-lifecycle)): a `percentage`,
+  ([WORKER-CONTRACT L2](./WORKER-CONTRACT.md#the-attempt)): a `percentage`,
   and a `message` that is a code with its values, never a sentence. The
   service does not wait for the gateway to take a report before it goes on
   with the job's work, so the order in which reports and the messages around
   them arrive is not fixed; what is fixed is which reports are made, and how
   many times. It does wait for every report it has made to be taken before
-  it completes, fails or cancels the job, so none arrives after the job is
-  settled. A report the gateway refuses is not made again, and fails nothing.
+  it ends the job, so none arrives after the end. A report the gateway refuses is not made again, and fails nothing.
   *Held by `worker-service/highlighting`.*
 - **D17.** A highlighting, commenting or assessing job reports `loading` at
   10 and `analyzing` at 30; after each piece, `creating-annotations` at 60
   with the count of annotations made so far, and, when text remains, `analyzing` at `30
   + round(30 × next / length)`, the cursor's `next` over the text's length,
   both in code points; and at the end `complete-created` at 100 with the count
-  and the motivation. Every report repeats what the job was asked
-  with, as `requestParams`: its `instructions`, its `tone` and its `density`,
-  those it has, in that order.
+  and the motivation.
   *Held by `worker-service/highlighting`, `worker-service/chunks`, `worker-service/commenting`, `worker-service/assessing`, `worker-service/code_points`.*
 - **D18.** A linking job reports `loading` at 10, and then
   `detecting-entities`, naming the entity type, at `20 + round(60 × finished /
@@ -748,13 +739,12 @@ job is one unit for each of its `categories`.
   (`processed`, `total`, `completedItems` with each type's `foundCount` and
   `persistedCount`), and the job's `entitiesFound`, `entitiesEmitted` and,
   once any count has been made, `entitiesExpected`. It ends with
-  `complete-created` at 100. Every report carries `requestParams`: the entity
-  types, as one string. The types are every entity type of the job, and the
-  finished are those of every attempt: `total` and `requestParams` are of the
+  `complete-created` at 100. The types are every entity type of the job, and the
+  finished are those of every attempt: `total` is of the
   whole job, and a type an earlier attempt finished is among the finished
   from the first report, in `processed`, `completedItems`, `entitiesFound` and
-  `entitiesEmitted` ([U2](#resuming)). A job a cancellation has stopped
-  reports no boundary ([Q5](#cancellation)).
+  `entitiesEmitted` ([U2](#resuming)). A job that was asked to stop
+  and has stopped reports no boundary ([Q5](#cancellation)).
   *Held by `worker-service/linking`, `worker-service/resume`.*
 - **D19.** A tagging job reports `loading` at 10 and `analyzing-tags` at 30;
   for each category, `analyzing-tags` at `30 + round(30 × index / categories)`
@@ -763,8 +753,8 @@ job is one unit for each of its `categories`.
   and, when text remains, `analyzing-tags` again, at `30 + round(30 × (index +
   next / length) / categories)`, the cursor's `next` over the text's length,
   both in code points, with the category, its index and the categories
-  finished as before; and at the end `complete-created` at 100. A job a
-  cancellation has stopped reports no boundary ([Q5](#cancellation)).
+  finished as before; and at the end `complete-created` at 100. A job that
+  was asked to stop and has stopped reports no boundary ([Q5](#cancellation)).
   *Held by `worker-service/tagging`.*
 
 ## The five kinds of mark job
@@ -872,18 +862,26 @@ deterministic, so that no attempt is spent on them again.
   deterministic, `unextractable`. No bytes are read.
   *Held by `worker-service/declines`.*
 - **N4.** A `mark` job on a PDF that has no text read from its bytes
-  (`not-yet`) fails at once, with no class, `text-not-yet`, so that a later
-  attempt may find one. Put back, the job is given to nobody while another
-  that makes the text is open
-  ([JOBS.md](JOBS.md#what-a-claim-passes-over)).
+  (`not-yet`) asks the queue for its jobs, `job:list-requested`: the open ones, and those that
+  ended within the day.
+  - Where the queue has such a job wait for one of them
+    ([JOBS.md](JOBS.md#what-a-claim-passes-over)), it gives the job back:
+    `released`. The job has spent no retry, and is given out again when that one
+    is open no longer.
+  - Where there is none to wait for, it reads the description once more, and goes
+    on if the text is there by now.
+  - Otherwise it fails, with no class, so that a later attempt may find one:
+    `text-not-made`, with the `error` of the job for that text that ended last,
+    where that one failed, and `text-not-yet` otherwise.
+
   *Held by `worker-service/on_pdf`.*
 - **N5.** A `mark` job on a resource whose display was a PDF by the
   description the job read first, and has no derived text by a later one
   (`no-map`), fails with no class, `display-changed`, so that a later attempt
   reads the resource as it has become.
   *Held by `worker-service/on_pdf`.*
-- **N6.** A job its engine's filters do not take, handed over all the same, is
-  started and then failed as deterministic, `not-served`. Nothing is read for
+- **N6.** A job its engine's filters do not take, handed over all the same,
+  fails as deterministic, `not-served`. Nothing is read for
   it.
   *Held by `worker-service/declines`.*
 - **N7.** A tagging job handed over without the schema its `schemaId` names
@@ -896,17 +894,15 @@ deterministic, so that no attempt is spent on them again.
 
 ## Failures
 
-- **F1.** Anything that stops a job's work becomes its `job:fail`
-  ([WORKER-CONTRACT L4](./WORKER-CONTRACT.md#the-lifecycle)): the error as
-  text, the failure's class when the service knows one, and `willRetry` as
-  the claimed record's budget and that class make it. The class is
+- **F1.** Anything that stops a job's work ends it as `failed`
+  ([WORKER-CONTRACT L3](./WORKER-CONTRACT.md#the-attempt)): the error as
+  text, and the failure's class when the service knows one. The class is
   `transient`, `deterministic` or `withheld`, as
   [`definitions/tables/worker/failure_class_cases.ml`](../definitions/tables/worker/failure_class_cases.ml)
   gives each failure its own, and a failure the table gives none has no
   class. The service logs each failure, `job-failed`, one that stopped only
-  the settling of a job among them. A `job:fail` the gateway does not take is
-  logged too, `failure-unsent`, and is not sent again: the dispatcher's sweep
-  fails a job nothing more is heard of. After it the service claims again.
+  the ending of a job among them. An end the dispatcher refuses, or that nobody
+  answered before the stream closed, is logged too, `failure-unsent`.
   *Held by `worker-service/failures`, and by `worker/src/tests/held_job.rs`, for what is logged.*
 - **F2.** A failure carries the checkpoint the job last stated
   ([D13 and D14](#committing-and-where-a-job-stands)): the cursor of each
@@ -982,15 +978,15 @@ deterministic, so that no attempt is spent on them again.
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)).
   One not answered by then is ended, which the service logs,
   `generation-out-of-time`, and when no smaller piece is to be asked for
-  instead ([F6](#failures)) the job fails as transient. While a detection
-  awaits a generation, it reports where it stands again every
+  instead ([F6](#failures)) the job fails as transient. While a job
+  awaits a generation, it says its last report again every
   `inferenceHeartbeatMs`. On an engine of any provider but Ollama the time is
   of every asking of the one generation ([F10](#failures)) and of the waits
   between them. On a Google, an OpenAI or a Together engine nothing shorter
   bounds an answer; a connection not made within ten seconds has ended
   unanswered, and so has a request that learns a model's limits whose provider
   says nothing for a minute.
-  *Held by `worker-service/highlighting`, for the report; by `worker/jobs/tests/inference_call.rs`, on a clock it moves, for the time and for what is logged; and by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), for the ten seconds and the minute.*
+  *Held by `worker-service/highlighting` and `worker-service/yield`, for the report; by `worker/jobs/tests/inference_call.rs`, on a clock it moves, for the time and for what is logged; and by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), for the ten seconds and the minute.*
 - **F10.** An engine of any provider but Ollama asks again, within the attempt,
   for a request its provider refused with 408, 409, 429 or a status of 500 or
   more, and for one whose connection ended unanswered: the same request, twice
@@ -1044,14 +1040,12 @@ deterministic, so that no attempt is spent on them again.
   - Ollama and Together have no such answer.
 
   The request is
-  not made again, and the job says it
-  will not be retried, whatever budget it has left ([JOBS.md §
-  Retries](./JOBS.md#retries)).
+  not made again, and neither is the job tried again, whatever budget it has
+  left ([JOBS.md § Retries](./JOBS.md#retries)).
   *Held by `worker-service/on_anthropic`, and by the `answers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **F13.** A job that needs an array of objects from a model not known to hold
-  a reply to a schema fails as deterministic, with no generation asked for. No
-  attempt changes what is known of the model, so the job says it will not be
-  retried, whatever budget it has left. Its error names the model. On an
+  a reply to a schema fails as deterministic, with no generation asked for: no
+  attempt changes what is known of the model. Its error names the model. On an
   Anthropic engine that is a model that does not report
   `capabilities.structured_outputs.supported` as `true` ([D20](#the-request)),
   `no-structured-outputs`; on a Google, an OpenAI or a Together engine, one
@@ -1085,15 +1079,15 @@ deterministic, so that no attempt is spent on them again.
   ([WORKER-CONTRACT A5](./WORKER-CONTRACT.md#committing-annotations)), the job
   says its last report again every `inferenceHeartbeatMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)),
-  as a detection does while it awaits a generation ([F9](#failures)). A commit
-  can wait for as long as whoever follows the job waits for word of it, and a
-  `yield` job's last report comes before its upload and all its commits.
+  as it does while it awaits a generation ([F9](#failures)). So the job is not
+  taken for one that stalls ([P4](#stopping)), and whoever looks at it sees that
+  somebody is at it.
   *Held by `worker-service/yield`, for a `yield` job.*
 
 ## Resuming
 
 - **U1.** A job claimed with a cursor for a unit
-  ([WORKER-CONTRACT R2](./WORKER-CONTRACT.md#the-claimed-record)) takes that
+  ([WORKER-CONTRACT R2](./WORKER-CONTRACT.md#the-claimed-job)) takes that
   unit up at the cursor's `next`: nothing before it is asked about again. Its
   first piece is cut at seven tenths of the cursor's `size`, held within the
   bounds of [D7](#pieces). The unit's counts begin at the cursor's, so the
@@ -1105,60 +1099,60 @@ deterministic, so that no attempt is spent on them again.
   *Held by `worker-service/resume`.*
 - **U2.** A linking job claimed with finished entity types does not do them
   again: it asks only for the others, and counts every type. A finished type
-  is counted by the cursor the claimed record holds for it: its `found`,
+  is counted by the cursor the claimed job holds for it: its `found`,
   `emitted` and `errors` are in the job's result, and in `entitiesFound` and
   `entitiesEmitted` from the first report. The type is among the finished
   from the first report: in `processed`, and in `completedItems`, ahead of the
   types this attempt finishes and in the job's order, with its cursor's
   `found` and `emitted` as its `foundCount` and `persistedCount`. A finished
-  type the record holds no cursor for is not done again either, and counts
+  type the job holds no cursor for is not done again either, and counts
   nothing: it is in `processed`, it is not in `completedItems`, and it adds
   nothing to the job's counts. What a cursor does not carry is this attempt's
   alone: `entitiesExpected`, a type's `underReported` and the result's
   `underReportedPieces` ([K5](#the-five-kinds-of-mark-job)) are of the pieces
   this attempt asked about.
   *Held by `worker-service/resume`.*
-- **U3.** Every lifecycle message of a resumed job states its attempt: the
-  claimed record's `retryCount` and one.
+- **U3.** Everything a resumed job says states its attempt, the claimed job's
+  `attempt`.
   *Held by `worker-service/resume`.*
 
 ## Cancellation
 
-Every job stops for a cancellation that names it
-([WORKER-CONTRACT X1](./WORKER-CONTRACT.md#cancellation)): at its next
-stopping place, and not at once.
+Every job stops when somebody has asked for it to be stopped, which the job
+says ([WORKER-CONTRACT X2](./WORKER-CONTRACT.md#following-the-job-it-holds)): at
+its next stopping place, and not at once. It is then ended as `released`, and
+is cancelled ([JOBS.md § Cancellation](./JOBS.md#cancellation)). A job that is
+done by the time it hears of it is `completed`.
 
 - **Q1.** A `mark` job, of any motivation, stops after the piece it is on.
   That piece's batch is committed and checkpointed as any piece's is
   ([D13](#committing-and-where-a-job-stands), and
   [D14](#committing-and-where-a-job-stands) where it is the last piece of a
   linking job's entity type); no other piece is asked about; and the job is
-  settled with `job:cancel`. A job that is on no piece when the cancellation
-  arrives asks about none.
+  `released`. A job that is on no piece when it hears of the stop asks about
+  none.
   *Held by `worker-service/cancel`.*
-- **Q2.** `job:cancel` names, in `completedUnits`, the units the job had
+- **Q2.** The end names, in `completedUnits`, the units the job had
   finished, and states none when it had finished none. A unit it was partway
-  through is not named, and neither is an entity type the record a linking
-  job was claimed with already names as finished. A job with nothing left to
-  do but settle when the cancellation arrives is settled with `job:cancel`
-  all the same, every unit named: a job cancelled on the last piece of its
-  last unit, of whatever motivation.
+  through is not named, and neither is an entity type a linking job was
+  claimed with as finished. A job that hears of the stop on the last piece of
+  its last unit has nothing left to stop: it is `completed`.
   *Held by `worker-service/cancel`.*
-- **Q3.** A job that makes a resource stops before it uploads. When the
-  cancellation has arrived by the time its model has answered, a repair's
+- **Q3.** A job that makes a resource stops before it uploads. When it has heard
+  of the stop by the time its model has answered, a repair's
   answer ([Y12](#to-pdf)) as any other, nothing is uploaded, nothing is
-  committed, and the job is settled with `job:cancel`. Once the upload has
-  been sent the job runs to its end and is settled as it would have been.
+  committed, and the job is `released`. Once the upload has
+  been sent the job runs to its end and is `completed`.
   *Held by `worker-service/cancel`, `worker-service/yield_pdf`.*
-- **Q4.** A cancellation does not interrupt a generation that is under way:
+- **Q4.** A stop does not interrupt a generation that is under way:
   the request to the provider is not ended, and the job stops at the next of
-  the places above. So a cancelled job holds its engine, and its provider goes
-  on working on an answer nobody will use, until the model answers or the
-  bound of [F9](#failures) ends the request. A cancellation can take that long
-  to take effect, and so the service logs it as it arrives,
+  the places above. So a job that was asked to stop holds its engine, and its
+  provider goes on working on an answer nobody will use, until the model
+  answers or the bound of [F9](#failures) ends the request. A stop can take
+  that long to take effect, and so the service logs it as it hears of it,
   `cancel-requested`.
   *Held by `worker-service/cancel`, `worker-service/on_anthropic`, and by `worker/src/tests/held_job.rs`, for what is logged.*
-- **Q5.** A cancelled job reports no completion: no `complete-created` and no
+- **Q5.** A job that stopped reports no completion: no `complete-created` and no
   `complete-generated`. Once it has stopped it makes no progress report at
   all: a `mark` job, none after the checkpoint of the piece it stopped on; a
   job that makes a resource, none after its model has answered; one that gives
@@ -1166,8 +1160,8 @@ stopping place, and not at once.
   *Held by `worker-service/cancel`.*
 - **Q6.** A job that gives a resource its text stops after the page it is reading,
   and one that has not begun to read a page reads none. Nothing is added, and the
-  job is settled with `job:cancel`, which names no unit. Once the text has been
-  sent the job runs to its end and is settled as it would have been.
+  job is `released`, with no unit named. Once the text has been
+  sent the job runs to its end and is `completed`.
   *Held by `worker-service/text`.*
 
 ## Generation
@@ -1220,27 +1214,20 @@ focused on a resource or on an annotation.
   *Held by `worker-service/yield`, and by `worker/jobs/tests/citation_cases.rs` and `worker/jobs/tests/jobs/generation/text.rs`, for what is logged.*
 - **Y5.** The document is uploaded to the gateway, `POST /resources`, as the
   job's `title` in `name`, its media type in `format`, at the job's
-  `storageUri` as given, with the job's `jobId`, the `instrument` of
-  [G6](#the-agent), the job's `resourceId` as `sourceResourceId`, and, where
-  the job has them, its `prompt` as `generationPrompt`, its `language` and its
+  `storageUri` as given, with the job's `jobId` and `attempt`, the `instrument` of
+  [G6](#the-agent), the job's `resourceId` as `sourceResourceId`, the annotation
+  its context is focused on as `sourceAnnotationId`, where it is focused on one,
+  and, where the job has them, its `prompt` as `generationPrompt`, its `language` and its
   `entityTypes`. A `storageUri` whose extension is not its media type's is
   used as given all the same, and the service logs it,
   `extension-of-another-format`.
   *Held by `worker-service/yield`, and by `worker/jobs/tests/jobs/generation/text.rs`, for what is logged.*
-- **Y6.** A job focused on a resource then commits, on that resource, one
-  annotation that links it to what was made. It is an annotation of the
-  resource as a whole, as
-  [`definitions/tables/annotations/builder_cases.ml`](../definitions/tables/annotations/builder_cases.ml)
-  states one and every SDK's `annotationOfResource` builds it: `@context`,
-  `type` and `created` as [D11](#the-annotation) states them,
-  and no `modified`; `motivation` `linking`; a `target` that is
-  the source as its `source` and nothing else; and a body of `type`
-  `SpecificResource`, `source` the new resource and `purpose` `linking`. Its
-  `id` is derived as [D12](#the-annotation) derives one, from the source, its
-  motivation, its body, and the empty string as its `anchor`: it is anchored
-  nowhere on the source. A job focused on an annotation commits no such link:
-  its upload states that annotation as `sourceAnnotationId`, and every
-  lifecycle message of the job names it as `annotationId`.
+- **Y6.** The service links nothing to what it made: the record does, from the
+  annotation the job's context is focused on, or from the resource
+  ([ARCHIVIST.md § Resources](./ARCHIVIST.md#resources)). An upload that is
+  refused with `409` fails the job as deterministic, with the gateway's words:
+  another file is at that place, and stays there. One refused with another
+  status fails it in the class that status gives ([F3](#failures)).
   *Held by `worker-service/yield`.*
 - **Y7.** The citations are committed on the new resource, as one batch: each
   the annotation of a span, as [D11](#the-annotation) states one, of
@@ -1252,8 +1239,8 @@ focused on a resource or on an annotation.
   resource and `purpose` `linking`. Where the mark named an annotation too,
   `[[<id>/<annotation id>: <claim>]]`, the body has a `selector` as well: that
   of the annotation's `target`, as it is, which is the passage the model was
-  shown. The service reads those annotations after the link of
-  [Y6](#generation), where there is one, and just before it commits: for a
+  shown. The service reads those annotations once the resource is made,
+  just before it commits: for a
   PDF, once its claims are found ([Y16](#to-pdf)). It reads each annotation
   that a citation it is to make names, once, `browse:annotation-requested`
   with the cited resource's id, all of them asked together, and each has
@@ -1269,8 +1256,7 @@ focused on a resource or on an annotation.
   each other, `citation-repeated`.
   *Held by `worker-service/yield`, but for their being asked together, for an annotation not answered for in time, and for a PDF's citations of annotations: that they name their passages, and when those are read.*
 - **Y8.** A `yield` job reports `generating-resource` at 5, `creating-resource`
-  at 95 and `complete-generated`, with `truncated`, at 100. Its result is the
-  new resource's `resourceId`, the job's `title` as `resourceName`,
+  at 95 and `complete-generated`, with `truncated`, at 100. Its result is
   `truncated`, and what became of the citations the model wrote:
   `citations`, how many were committed, and `citationsDropped`, how many were
   not, for whatever reason ([Y4](#generation), [Y7](#generation),
@@ -1343,7 +1329,7 @@ error's under `errors`, and a logged one's under `logged`.
   most that is read of a PDF (`largestPdfBytes` in
   [`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml)).
   *Held by no case.*
-- **Y15.** Once the PDF is uploaded, and its link of [Y6](#generation) committed,
+- **Y15.** Once the PDF is uploaded,
   the job gives the PDF its text ([Giving a resource its
   text](#giving-a-resource-its-text)), whether or not it has a citation to make.
   It has the PDF's bytes, and reads none. The text cites the job, as whatever the
@@ -1412,8 +1398,8 @@ alone.
   and its resource is the job's `resourceId`. It ends in one of three ways: with
   the text added, with a decline added, or with nothing added and the reason
   ([W10](#giving-a-resource-its-text)).
-- **W2.** A job for a text reads the resource's description, after its
-  `job:start`, as [J1](#what-a-job-reads) has a `mark` job read one. Where that
+- **W2.** A job for a text reads the resource's description first, as
+  [J1](#what-a-job-reads) has a `mark` job read one. Where that
   leaves nothing to do, no bytes are read and the job completes, with the first of
   these that holds: `other-media-type`, where the resource has no display, or its
   media type is not the job's `mediaType`; `other-content`, where the display's `checksum` is not the job's
@@ -1478,14 +1464,14 @@ alone.
   *Held by no case.*
 - **W8.** The text, or the decline, is added at the gateway's `POST
   /resources/{id}/representations`, under the agent's token
-  ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)). The upload's `jobId` is the
+  ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)). The upload's `jobId` and `attempt` are the
   job's. Its `contentChecksum` is that of the bytes that were read. Its `replaces` is
   the checksum of the anchored text the resource had by the description, where
   it had one; a PDF the job has just made has none. Its `instrument` is what the
   text was read with: the program that opened the PDF, and the OCR engine where
   that read an image of it, each by its `name` and its `version`. A job for a
-  text states both programs so, whichever it comes to use, on its `job:start`
-  and on the `job:complete` or `job:fail` that ends it. A job that made the PDF
+  text states both programs so, whichever it comes to use, on the `job:settle`
+  that ends it. A job that made the PDF
   states its own instrument there, as [G6](#the-agent) says.
   *Held by `worker-service/text`, `worker-service/yield_pdf`.*
 - **W9.** An addition can come too late: somebody else added a text of the same
@@ -1507,8 +1493,8 @@ alone.
   display's bytes, and after each page `analyzing` at `10 + floor(85 × read /
   pages)`, of the pages read so far and all there are. It says its last report
   again every `inferenceHeartbeatMs` while the bytes or a page are being read, so
-  that a large file or a slow page is not taken for a job that died. A job that is done says so by its
-  `job:complete` alone, and one that read no bytes makes no report.
+  that a large file or a slow page is not taken for a job that stalls. A job that is done says so by its
+  end alone, and one that read no bytes makes no report.
   *Held by `worker-service/text`, but for a report that is said again.*
 - **W12.** A job for a text that was cut off begins with the first page again:
   it states no checkpoint, and reads none. It is tried once more at most
@@ -1532,10 +1518,10 @@ alone.
   attribute the row does not mark as conditional.
   *Held by `worker-service/exported`.*
 - **T2.** A job is a `job:{jobType}` span, from the claim that handed it over
-  to its settle, and is counted (`xynolog.job.outcome`) and timed
+  to its end, and is counted (`xynolog.job.outcome`) and timed
   (`xynolog.job.duration`) by its type, its motivation when it is a `mark`
   job, what it yields when it is a `yield` job, and how it ended:
-  `completed`, a declined job among them, `failed`, or `cancelled`.
+  `completed`, a declined job among them, `failed`, or `released`.
   *Held by `worker-service/exported`.*
 - **T3.** A generation is a span, `inference:structured` when it asks for an
   array of objects and `inference:text` when it does not, that names the
@@ -1590,7 +1576,7 @@ its environment ([Y20](#to-pdf), [W5](#giving-a-resource-its-text)).
   ([WORKER-CONTRACT T1](./WORKER-CONTRACT.md#traces)): the job's span
   continues the trace of the `job:claimed` that handed it over, the second
   job an engine runs is not in the trace of its first, and the claim an engine
-  makes when it settles a job is not in that job's trace.
+  makes when it has ended a job is not in that job's trace.
   *Held by `worker-service/environment`.*
 - **E3.** `OTEL_SERVICE_NAME` is the `service.name` its spans and metrics
   carry; `xynolog-worker` when unset or empty.
@@ -1653,22 +1639,26 @@ its environment ([Y20](#to-pdf), [W5](#giving-a-resource-its-text)).
 
 ## Stopping
 
-- **P1.** On `SIGTERM` or `SIGINT` a service that holds no job says nothing
-  more on the bus and exits with status 0. Its health answers no more.
+- **P1.** On `SIGTERM` or `SIGINT` a service stops each of its workers, at every
+  knowledge base at once, as [WORKER-CONTRACT § Stopping](./WORKER-CONTRACT.md#stopping)
+  has a worker stop: it says at each that none of them takes a job now, and gives
+  back what they hold. Then it exits with status 0. Its health answers no more.
   *Held by `worker-service/stop`.*
-- **P2.** A service that holds a job fails it first
-  ([WORKER-CONTRACT L8](./WORKER-CONTRACT.md#the-lifecycle)), claims no other,
-  and exits with status 0. A request to its provider that is under way ends
-  with the process, unanswered.
+- **P2.** A job that is held is given back, `released`, with the units it
+  finished, and waits for somebody again. The service waits for no model, no
+  page and no commit first, and a request to its provider that is under way
+  ends with the process, unanswered. **But a job that has sent its upload is
+  finished:** the service waits for the answer, and says `completed`. It makes no
+  text of a PDF that it made so, and no citation on anything: `citationsDropped`
+  counts them all.
   *Held by `worker-service/stop`, `worker-service/on_anthropic`.*
-- **P3.** A claim refused as `unauthorized` refuses its knowledge base
-  ([R2](#knowledge-bases)): the grant is gone, and no later claim there
-  changes that. When it was the last knowledge base not refused, the service
-  exits with status 1 ([R5](#knowledge-bases)). A claim refused for any other
-  reason refuses nothing: the service logs it, `claim-declined`, and the
-  engine claims at its next idle moment
-  ([WORKER-CONTRACT C7](./WORKER-CONTRACT.md#claiming)).
-  *Held by `worker-service/stop`, and by `worker/src/tests/engine.rs`, for what is logged.*
+- **P3.** Whoever stops the service gives it 30 seconds. What it has not said
+  by then is found when it next starts
+  ([WORKER-CONTRACT G4](./WORKER-CONTRACT.md#saying-who-works-here)). A claim, or
+  a list of its workers, that is refused refuses nothing at a knowledge base: the service
+  logs it, `claim-declined`, and goes on as
+  [WORKER-CONTRACT](./WORKER-CONTRACT.md#claiming) has a worker do.
+  *Held by `worker-service/stop`, for how long it takes, and by `worker/src/tests/engine.rs`, for what is logged.*
 - **P4.** A held job that stalls
   ([WORKER-CONTRACT V2](./WORKER-CONTRACT.md#liveness)) ends its knowledge
   base's work, which the service starts again ([R3](#knowledge-bases)).

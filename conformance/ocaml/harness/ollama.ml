@@ -28,6 +28,8 @@ type show =
       (** A model whose [model_info] is these members, in this order. *)
   | Refuses of int
   | Drops
+  | Once of unit Eio.Promise.t * show
+      (** That, once this is resolved: a provider slow to say it. *)
 
 type t = {
   server : Serve.t;
@@ -73,7 +75,14 @@ let start ?(context_length = 8192) () =
     | "POST", "/api/show" -> (
         Dynarray.add_last shows
           (Option.value ~default:`Null (Call.parsed request.body));
-        match (Lazy.force t).show with
+        let rec said = function
+          | Once (told, show) ->
+              Eio.Promise.await told;
+              said show
+          | show -> show
+        in
+        match said (Lazy.force t).show with
+        | Once _ -> assert false
         | Drops -> Serve.Dropped
         | Refuses status ->
             json status

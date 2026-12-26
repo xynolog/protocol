@@ -35,3 +35,21 @@ let cited_in_a_form description =
         ~description:(of_that_job ^ " In decimal digits.")
         ~type_:[ String ] ~pattern:"^[1-9][0-9]{0,15}$" () );
   ]
+
+(* What each way to end an attempt states: which attempt, and how it ended. *)
+let settled outcome =
+  [
+    ( "_userId",
+      Author.schema ~ref_:(Author.ref User_id.v)
+        ~description:
+          "The emitter's verified DID, injected by the gateway. Clients do not \
+           set this."
+        () );
+    Instrument.on_command;
+    ("jobId", Author.schema ~ref_:(Author.ref Job_id.v) ());
+    member "The sender's attempt, which this ends.";
+    ( "outcome",
+      Author.schema ~type_:[ String ] ~enum:[ String_literal outcome ] () );
+  ]
+
+let required_of_settled = [ "jobId"; "attempt"; "outcome" ]

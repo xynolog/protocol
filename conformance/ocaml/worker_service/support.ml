@@ -131,7 +131,7 @@ let health (worker : Worker_service.t) =
 
 let knowledge_bases_of health = Check.list health [ "knowledgeBases" ]
 
-(* What an engine that claims [jobs] says of itself in the worker's health when
+(* What an engine that takes [jobs] says of itself in the worker's health when
    it has done nothing, after [which] engine it is. *)
 let idle which jobs =
   `Assoc
@@ -158,6 +158,65 @@ let idle_engine (engine : W.engine) jobs =
     jobs
 
 let idle_reader jobs = idle [] jobs
+
+(* ── Who works there ─────────────────────────────────────────────────── *)
+
+(* A worker as it is listed, but for the id it claims by: what it takes, and
+   the engine it does it with and that engine's limits, where it has them. *)
+let listed ?engine ?limits accepts =
+  `Assoc
+    ([ ("accepts", `List accepts) ]
+    @ (match engine with
+      | Some (engine : W.engine) ->
+          [
+            ( "engine",
+              `Assoc
+                [
+                  ("provider", str engine.provider); ("model", str engine.model);
+                ] );
+          ]
+      | None -> [])
+    @ match limits with Some limits -> [ ("limits", limits) ] | None -> [])
+
+(* The workers [registration] lists, in its order, each without the id it
+   claims by: every one states one, and no two the same. *)
+let workers_in registration =
+  let workers = Check.list registration [ "workers" ] in
+  let ids = List.map (fun worker -> text_of (member "id" worker)) workers in
+  Check.equal "how many workers its ids tell apart"
+    (`Int (List.length ids))
+    (`Int (List.length (List.sort_uniq compare ids)));
+  `List
+    (List.map
+       (fun worker -> `Assoc (List.remove_assoc "id" (W.members_of worker)))
+       workers)
+
+(* The last word at [kb] of who works there, once it states the limits of every
+   engine that has a model. *)
+let with_every_limit (kb : W.kb) =
+  Run.eventually
+    ("every engine's limits to be listed at " ^ W.domain kb)
+    15.0
+    (fun () ->
+      Option.bind (Dynarray.find_last kb.registrations) (fun registration ->
+          if
+            List.for_all
+              (fun worker ->
+                member "engine" worker = `Null
+                || member "limits" worker <> `Null)
+              (Check.list registration [ "workers" ])
+          then Some registration
+          else None))
+
+(* A window of [context_tokens], as an Ollama model's is stated: one window,
+   shared by what goes in and what comes out. *)
+let shared context_tokens =
+  `Assoc
+    [
+      ("contextTokens", `Int context_tokens);
+      ("maxOutputTokens", `Int context_tokens);
+      ("acceptsTemperature", `Bool true);
+    ]
 
 (* ── What a worker asks its model ───────────────────────────────────── *)
 
@@ -417,6 +476,52 @@ let answer_by_model (w : W.t) =
                   else "Charles Babbage");
              ]))
 
+(* ── What a worker logs ─────────────────────────────────────────────── *)
+
+let messages () = (Protocol.tables ()).worker_messages
+
+(* What a worker's log says of a knowledge base it serves, as
+   definitions/tables/worker/messages.ml's [logged] row [name] states it. *)
+let kb_log name =
+  match
+    List.find_opt
+      (fun (row : M.smelter_messages_logged_item) -> row.name = name)
+      (messages ()).logged
+  with
+  | Some row -> row.message
+  | None ->
+      failwith
+        ("definitions/tables/worker/messages.ml states no logged message "
+       ^ name)
+
+(* The lines of a worker's log, written in the json form, whose message is
+   [message]: each the one JSON object it is, its facts members of it. *)
+let logged lines message =
+  List.filter_map
+    (fun line ->
+      match Yojson.Safe.from_string line with
+      | `Assoc _ as entry when member "message" entry = str message ->
+          Some entry
+      | _ -> None
+      | exception Yojson.Json_error _ -> None)
+    lines
+
+(* The lines the worker's log wrote of a knowledge base, as
+   definitions/tables/worker/messages.ml's [logged] row [name] states it. *)
+let kb_logged (served : W.served) name =
+  logged (Worker_service.stdout served.worker) (kb_log name)
+
+(* A document of a service whose log is to say everything it can. *)
+let writing_everything = Edit.set_at [ "logLevel" ] (str "debug")
+
+(* Wait until the service, [writing_everything], has failed to learn a model's
+   limits. *)
+let failed_to_learn (served : W.served) =
+  Run.eventually "it to have failed to learn its model's limits" 30.0 (fun () ->
+      match kb_logged served "limits-unlearned" with
+      | [] -> None
+      | _ :: _ -> Some ())
+
 (* ── What a worker commits ──────────────────────────────────────────── *)
 
 let is_instant text =
@@ -509,30 +614,21 @@ let marker_highlight resource_id id n start =
 
 (* ── A job's messages ───────────────────────────────────────────────── *)
 
-(* What every lifecycle message of [job] but a cancel carries. *)
+(* What everything a worker says of [job] names. *)
 let identity_members (job : W.job) =
-  [
-    ("resourceId", str job.resource_id);
-    ("jobId", str job.id);
-    ("jobType", str job.job_type);
-    ("attempt", `Int (job.retry_count + 1));
-  ]
+  [ ("jobId", str job.id); ("attempt", `Int job.attempt) ]
 
-let identity job = `Assoc (identity_members job)
-
-(* [identity] with [members] after it. *)
+(* What it says of [job], with [members] beside that. *)
 let identified job members = `Assoc (identity_members job @ members)
 
 (* What a message of [job] says the job is done with, on [engine]: a member of
-   its start, of each commit and of the message that ends it, where [settled]
-   holds it. *)
+   each commit and of its end, where [settled] holds it. *)
 let done_with ?engine job = ("instrument", W.instrument ?engine job)
 
 (* A progress report of [job]. *)
 let report ?(extra = []) job percentage message =
   identified job
     [
-      ("percentage", `Int percentage);
       ( "progress",
         `Assoc
           ([ ("percentage", `Int percentage); ("message", message) ] @ extra) );
@@ -550,28 +646,20 @@ let expect_progress served (job : W.job) expected =
 let about_job (job : W.job) (e : W.emitted) =
   member "jobId" e.payload = str job.id
 
-(* Wait until [job] is settled, by [channel], and the worker has claimed
-   again: the settle is a worker's last word on a job, and the claim after
-   it is what shows the worker went on. The settle's payload, less what it
-   says the job was done with, which [done_with] is given, as is what the job's
-   start and each of its commits say. A cancel says nothing of that, and is as
-   it came. Its start says what the job yields too, where it yields anything. *)
-let settled_with done_with ?(channel = "job:complete") served job =
-  let settle = W.emitted ~matches:(about_job job) served channel in
-  let emits = W.emits served in
-  let rec index at = function
-    | [] -> List.length emits
-    | (e : W.emitted) :: rest ->
-        if e.channel = channel && about_job job e then at
-        else index (at + 1) rest
-  in
-  let settled_at = index 0 emits in
-  Client_proxy.until ~timeout:20.0 served.W.proxy "the claim after the settle"
+(* Wait until the worker has said that its attempt at [job] ended as [outcome],
+   and has claimed again: the end is a worker's last word on a job, and the
+   claim after it is what shows the worker went on. It said that once, and no
+   other end. The end's payload, less what it says the job was done with, which
+   [done_with] is given, as is what each of its commits says. *)
+let settled_with done_with ?(outcome = "completed") served job =
+  let settle = W.emitted ~matches:(about_job job) served "job:settle" in
+  Client_proxy.until ~timeout:20.0 served.W.proxy "the claim after the end"
     (fun () ->
       if
         List.exists
-          (fun (e : W.emitted) -> e.channel = "job:claim" && e.status <> None)
-          (List.filteri (fun at _ -> at > settled_at) (W.emits served))
+          (fun (e : W.emitted) ->
+            e.status <> None && e.arrived > settle.arrived)
+          (W.emits ~channel:"job:claim" served)
       then Some ()
       else None);
   let name = "instrument" in
@@ -581,28 +669,22 @@ let settled_with done_with ?(channel = "job:complete") served job =
       (member name e.payload)
   in
   List.iter
-    (fun (e : W.emitted) ->
-      if about_job job e then (
-        if List.mem e.channel [ "job:start"; "mark:commit" ] then says e;
-        if e.channel = "job:start" then
-          Check.equal
-            (Printf.sprintf "what its start says %s yields" job.id)
-            (member "yields" (member "params" job.running))
-            (member "yields" e.payload)))
-    (W.emits served);
-  match (channel, settle.payload) with
-  | "job:cancel", cancel -> cancel
-  | _, `Assoc members ->
-      says settle;
-      `Assoc (List.remove_assoc name members)
-  | _, other -> failwith ("a settle is an object: " ^ Check.shown other)
+    (fun (e : W.emitted) -> if about_job job e then says e)
+    (W.emits ~channel:"mark:commit" served @ [ settle ]);
+  Check.equal "how often it said that its attempt was over" (`Int 1)
+    (`Int
+       (List.length
+          (List.filter (about_job job) (W.emits ~channel:"job:settle" served))));
+  Check.equal "how its attempt ended" (str outcome)
+    (member "outcome" settle.payload);
+  `Assoc (List.remove_assoc name (W.members_of settle.payload))
 
 (* [settled_with] for a job an engine with a model did, which says that it was
    done with that. *)
-let settled ?engine ?channel served job =
+let settled ?engine ?outcome served job =
   settled_with
     (fun what said -> Check.equal what (snd (done_with ?engine job)) said)
-    ?channel served job
+    ?outcome served job
 
 (* How many programs [instrument] names, each by its name and its version and
    by nothing else. *)
@@ -620,7 +702,7 @@ let programs_of instrument =
 (* [settled_with] for a job for a text. It says it is done with the two programs
    the service reads a file with, whichever it came to use, and says the same on
    every message that says it. *)
-let settled_text ?channel served job =
+let settled_text ?outcome served job =
   let first = ref None in
   settled_with
     (fun what said ->
@@ -631,52 +713,26 @@ let settled_text ?channel served job =
       match !first with
       | None -> first := Some said
       | Some before -> Check.equal what before said)
-    ?channel served job
+    ?outcome served job
 
-(* Ask for the limits on [kb]'s bus as a client does, and wait for the one
-   reply. *)
-let limits_asked kb =
-  let listener = W.listen kb [ "job:limits-result"; "job:limits-failed" ] in
-  let correlation_id = Fresh.uuid () in
-  let reply =
-    World.emit kb.W.world listener.token
-      (`Assoc
-         [
-           ("channel", str "job:limits-requested");
-           ("payload", `Assoc []);
-           ("correlationId", str correlation_id);
-           ("clientId", str listener.client_id);
-         ])
-  in
-  Check.equal "the gateway's answer to the suite's limits request" (`Int 202)
-    (`Int reply.status);
-  Bus_stream.next ~timeout:15.0 listener.stream "the limits" (fun m ->
-      match m.frame with
-      | Some f -> f.correlation_id = Some correlation_id
-      | None -> false)
+(* [job], given back with the units it finished, where it finished any. *)
+let released ?(completed = []) job =
+  identified job
+    (("outcome", str "released")
+    ::
+    (match completed with
+    | [] -> []
+    | units -> [ ("completedUnits", strs units) ]))
 
-(* The cancel of [job], naming the units it finished when it finished
-   any. *)
-let cancel_of ?completed (job : W.job) =
-  `Assoc
-    ([
-       ("resourceId", str job.resource_id);
-       ("jobId", str job.id);
-       ("jobType", str job.job_type);
-     ]
-    @
-    match completed with
-    | Some units -> [ ("completedUnits", strs units) ]
-    | None -> [])
-
-(* Ask for [job] to be cancelled, as the gateway relays a cancellation to
-   every worker, and wait until the worker has had it. Its one stream
-   carries frames in the order they were sent, so the worker's answer to a
-   request sent after the cancellation (its limits) says the cancellation
-   has arrived. *)
-let cancel_requested kb (job : W.job) =
-  W.emit kb "job:cancel-requested" (`Assoc [ ("jobId", str job.id) ]);
-  ignore (limits_asked kb : Bus_stream.message)
+(* Somebody asks for [job] to be stopped. Wait until the worker has heard of
+   it, which its log says. *)
+let asked_to_stop (served : W.served) kb (job : W.job) =
+  W.ask_to_stop kb job;
+  Run.eventually ("the worker to hear of the stop of " ^ job.id) 15.0 (fun () ->
+      List.find_opt
+        (fun line -> member "jobId" line = str job.id)
+        (kb_logged served "cancel-requested"))
+  |> ignore
 
 (* A text resource about [text], and a mark job on it, queued for the
    worker's next claim that takes it. *)
@@ -891,6 +947,7 @@ let expect_added ?replaces ~read (job : W.job)
              ("rel", str Page_anchored_text.rel);
              ("contentChecksum", str (Archivist_standin.sha256 read));
              ("jobId", str job.id);
+             ("attempt", str (string_of_int job.attempt));
            ]
           @
           match replaces with
@@ -910,24 +967,16 @@ let expect_added ?replaces ~read (job : W.job)
 let made_nothing (job : W.job) =
   [
     "emit job:claim";
-    "emit job:start";
     "emit browse:resource-requested";
     "GET /resources/" ^ job.resource_id;
-    "emit job:fail";
+    "emit job:settle";
     "emit job:claim";
   ]
 
 (* What a yield job that made a text and cited nothing asked of the gateway, in
-   order: its upload, and the link from its source. *)
+   order. The link from its source is the record's to make. *)
 let yielded =
-  [
-    "emit job:claim";
-    "emit job:start";
-    "POST /resources";
-    "emit mark:commit";
-    "emit job:complete";
-    "emit job:claim";
-  ]
+  [ "emit job:claim"; "POST /resources"; "emit job:settle"; "emit job:claim" ]
 
 let all_but_last items =
   List.filteri (fun at _ -> at < List.length items - 1) items
@@ -1030,20 +1079,16 @@ let cursor ~next ~size ~found ~emitted ~errors =
    of [cursors] stands. *)
 let checkpoint ?(completed = []) (job : W.job) cursors =
   `Assoc
-    [
-      ("jobId", str job.id);
-      ("completedUnits", strs completed);
-      ("unitCursors", `Assoc cursors);
-    ]
+    (identity_members job
+    @ [ ("completedUnits", strs completed); ("unitCursors", `Assoc cursors) ])
 
 let checkpoints served = `List (W.payloads served "job:checkpoint")
 
 (* ── What a mark job reports ────────────────────────────────────────── *)
 
 (* The report of a mark job that has made [count] so far. *)
-let creating ?extra job count =
-  report ?extra job 60
-    (code ~members:[ ("count", `Int count) ] "creating-annotations")
+let creating job count =
+  report job 60 (code ~members:[ ("count", `Int count) ] "creating-annotations")
 
 (* The report of a mark job of [motivation] that finished, having made
    [count]. *)
@@ -1053,21 +1098,9 @@ let complete_created ?extra job motivation count =
        ~members:[ ("count", `Int count); ("motivation", str motivation) ]
        "complete-created")
 
-(* The completion of a mark job of [result]. *)
-let completed job result = identified job [ ("result", `Assoc result) ]
-
-(* What a linking job of the entity types [types] echoes of what it was
-   asked with, on every report. *)
-let echoed_entity_types types =
-  ( "requestParams",
-    `List
-      [
-        `Assoc
-          [
-            ("label", str "entity-types");
-            ("value", str (String.concat ", " types));
-          ];
-      ] )
+(* The end of [job], done, with [result]. *)
+let completed job result =
+  identified job [ ("outcome", str "completed"); ("result", `Assoc result) ]
 
 (* An entity type among the finished, with what it found and recorded, and
    what a count said was missed when it said so: the pieces, what they
@@ -1110,20 +1143,15 @@ let detecting ~types job kind percentage ~processed ~found ?expected ~emitted
         | Some n -> [ ("entitiesExpected", `Int n) ]
         | None -> [])
       @ [
-          ("entitiesEmitted", `Int emitted);
-          ("completedItems", `List completed);
-          echoed_entity_types types;
+          ("entitiesEmitted", `Int emitted); ("completedItems", `List completed);
         ])
 
-(* The report of a linking job of [types] that finished, having made
-   [count]. *)
-let linking_complete ~types job ~count ~expected completed =
+(* The report of a linking job that finished, having made [count]. *)
+let linking_complete job ~count ~expected completed =
   complete_created job "linking" count
     ~extra:
       [
-        ("entitiesExpected", `Int expected);
-        ("completedItems", `List completed);
-        echoed_entity_types types;
+        ("entitiesExpected", `Int expected); ("completedItems", `List completed);
       ]
 
 (* Where a tagging job of two categories stands as it begins [category],
@@ -1162,12 +1190,13 @@ let failure_of payload =
   | other -> failwith ("a failure is an object: " ^ Check.shown other)
 
 (* A failure of [job], without its error. *)
-let failed ?failure_class ~will_retry job =
+let failed ?failure_class job =
   identified job
-    ((match failure_class with
-       | Some c -> [ ("failureClass", str c) ]
-       | None -> [])
-    @ [ ("willRetry", `Bool will_retry) ])
+    (("outcome", str "failed")
+    ::
+    (match failure_class with
+    | Some c -> [ ("failureClass", str c) ]
+    | None -> []))
 
 (* Hold that [said] carries [words]. *)
 let says what said words =
@@ -1199,46 +1228,23 @@ let fields_of (upload : Archivist_standin.upload) apart =
         | None -> failwith ("its upload has no field " ^ name))
       apart )
 
-(* The completion of a yield job that made [upload], named by the job's
-   title, and [cited] citations, having dropped [dropped]. *)
-let generated ?(cited = 0) ?(dropped = 0) (job : W.job)
-    (upload : Archivist_standin.upload) ~truncated =
-  identified job
+(* The end of a yield job that made a resource and [cited] citations, having
+   dropped [dropped]. What it made is the record's to say. *)
+let generated ?(cited = 0) ?(dropped = 0) job ~truncated =
+  completed job
     [
-      ( "result",
-        `Assoc
-          [
-            ("resourceId", str upload.resource_id);
-            ("resourceName", Check.at job.running [ "params"; "title" ]);
-            ("truncated", `Bool truncated);
-            ("citations", `Int cited);
-            ("citationsDropped", `Int dropped);
-          ] );
+      ("truncated", `Bool truncated);
+      ("citations", `Int cited);
+      ("citationsDropped", `Int dropped);
     ]
 
 (* ── What a worker says ─────────────────────────────────────────────── *)
-
-let messages () = (Protocol.tables ()).worker_messages
 
 (* What a service's words call [provider], as
    definitions/tables/inference/provider_keys.ml states it. *)
 let called provider =
   (List.assoc provider (Protocol.tables ()).inference_provider_keys.providers)
     .K.called
-
-(* What a worker's log says of a knowledge base it serves, as
-   definitions/tables/worker/messages.ml's [logged] row [name] states it. *)
-let kb_log name =
-  match
-    List.find_opt
-      (fun (row : M.smelter_messages_logged_item) -> row.name = name)
-      (messages ()).logged
-  with
-  | Some row -> row.message
-  | None ->
-      failwith
-        ("definitions/tables/worker/messages.ml states no logged message "
-       ^ name)
 
 (* What a worker's log says of a knowledge base it has confirmed, as
    definitions/tables/service_telemetry/messages.ml's [confirmed] states it for
@@ -1254,23 +1260,6 @@ let confirmed_log () =
       failwith
         "definitions/tables/service_telemetry/messages.ml states no logged \
          message confirmed"
-
-(* The lines of a worker's log, written in the json form, whose message is
-   [message]: each the one JSON object it is, its facts members of it. *)
-let logged lines message =
-  List.filter_map
-    (fun line ->
-      match Yojson.Safe.from_string line with
-      | `Assoc _ as entry when member "message" entry = str message ->
-          Some entry
-      | _ -> None
-      | exception Yojson.Json_error _ -> None)
-    lines
-
-(* The lines the worker's log wrote of a knowledge base, as
-   definitions/tables/worker/messages.ml's [logged] row [name] states it. *)
-let kb_logged (served : W.served) name =
-  logged (Worker_service.stdout served.worker) (kb_log name)
 
 (* The lines its log wrote as the [logged] row [name] states: at its level,
    each of its fields as [filled] fills it, and each fact it carries there. *)
@@ -1451,24 +1440,29 @@ let exit_code code =
 let stopped (served : W.served) = exit_code (Worker_service.stop served.worker)
 
 (* Stop the worker while it holds [job], and hold what it does: it exits 0,
-   having failed the job, with no class and as the gateway took it, saying
-   the worker stopped. *)
-let stopped_holding served job =
+   having said that it takes no more jobs and given back this one, with
+   [completed], the units it finished. *)
+let stopped_holding ?completed served (job : W.job) =
   Check.equal "its exit code" (`Int 0) (stopped served);
-  let failures = W.emits ~channel:"job:fail" served in
-  Check.equal "the gateway's answers to its failures"
-    (`List [ `Int 202 ])
+  let registrations = W.emits ~channel:"job:register-workers" served in
+  let last = List.nth registrations (List.length registrations - 1) in
+  Check.equal "the workers it lists as ones that take a job" (`List [])
     (`List
-       (List.map
-          (fun (e : W.emitted) ->
-            match e.status with Some s -> `Int s | None -> `Null)
-          failures));
-  let failure, error = failure_of (List.hd failures).payload in
-  (* No class is stated: the job's retry budget decides. Nor is what the job
-     was done with: this failure is of the worker that stops, not of the
-     job's work. *)
-  Check.equal "its failure" (failed ~will_retry:true job) failure;
-  says "its error" error "stopped"
+       (List.filter
+          (fun worker -> member "id" worker <> `Null)
+          (Check.list last.payload [ "workers" ])));
+  match W.emits ~channel:"job:settle" served with
+  | [ settle ] ->
+      Check.equal "the gateway's answer to its end" (`Int 202)
+        (match settle.status with Some s -> `Int s | None -> `Null);
+      Check.that "it said first that it takes no more"
+        (last.arrived < settle.arrived);
+      (* Nor is it said what the job was done with: the end is of the worker
+         that stops, not of the job's work. *)
+      Check.equal "its end" (released ?completed job) settle.payload
+  | settles ->
+      failwith
+        (Printf.sprintf "it ended %d attempts, not one" (List.length settles))
 
 (* ── What a worker exports ──────────────────────────────────────────── *)
 

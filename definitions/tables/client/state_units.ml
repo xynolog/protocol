@@ -5,83 +5,7 @@ open Xynolog_protocol.Tables.Client_state_units
    written with: a job as the queue has it, the frames that say one, and what
    is asked for and held. *)
 
-let moment seconds =
-  `String (Printf.sprintf "2026-10-01T00:00:%02d.000Z" seconds)
-
-let alice = `String "did:web:kb.example.org:users:alice"
-let numbered n = Printf.sprintf "job-%d" n
-
-type verb = Mark | Yield
-
-(* Job [n], a mark job unless it says otherwise, created [n] seconds in and
-   written [revision] times. [state] is what its status adds. *)
-let job ?(verb = Mark) ?id ?(resource = "res-1") ?(retries = 0) status n
-    ~revision state =
-  let id = Option.value id ~default:(numbered n) in
-  let type_, asked =
-    match verb with
-    | Mark -> ("mark", [ ("motivation", `String "highlighting") ])
-    | Yield ->
-        ( "yield",
-          [
-            ("yields", `String "resource");
-            ("title", `String "A generated resource");
-          ] )
-  in
-  ( id,
-    `Assoc
-      ([
-         ("status", `String status);
-         ( "metadata",
-           `Assoc
-             [
-               ("id", `String id);
-               ("type", `String type_);
-               ("userId", alice);
-               ("created", moment n);
-               ("revision", `Int revision);
-               ("retryCount", `Int retries);
-               ("maxRetries", `Int 1);
-             ] );
-         ("params", `Assoc (("resourceId", `String resource) :: asked));
-       ]
-      @ state) )
-
-let pending ?verb ?id ?resource ?retries n ~revision =
-  job ?verb ?id ?resource ?retries "pending" n ~revision []
-
-let running ?verb ?retries ?percentage ?(stop_asked = false) n ~revision =
-  job ?verb ?retries "running" n ~revision
-    ([
-       ("startedAt", moment 30);
-       ( "progress",
-         `Assoc
-           (match percentage with
-           | Some percentage -> [ ("percentage", `Int percentage) ]
-           | None -> []) );
-     ]
-    @ if stop_asked then [ ("cancelRequestedBy", alice) ] else [])
-
-let complete ?retries n ~revision =
-  job ?retries "complete" n ~revision
-    [
-      ("startedAt", moment 30);
-      ("completedAt", moment 40);
-      ("result", `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ]);
-    ]
-
-let failed n ~revision =
-  job ~retries:1 "failed" n ~revision
-    [
-      ("startedAt", moment 30);
-      ("completedAt", moment 40);
-      ("error", `String "the model refused");
-      ("failureClass", `String "deterministic");
-    ]
-
-let cancelled ?verb n ~revision =
-  job ?verb "cancelled" n ~revision
-    [ ("completedAt", moment 40); ("cancelledBy", alice) ]
+open Definitions_examples.A_job
 
 let announcement id stands =
   Deliver
@@ -230,14 +154,14 @@ let jobs_cases =
         page 0 ~total:3
           [
             complete 1 ~revision:5;
-            running 2 ~revision:3 ~percentage:40;
+            running 2 ~revision:3 ~percentage:(`Int 40);
             pending 3 ~revision:1;
           ];
         String;
         holds ~is_listed:true
           [
             complete 1 ~revision:5;
-            running 2 ~revision:3 ~percentage:40;
+            running 2 ~revision:3 ~percentage:(`Int 40);
             pending 3 ~revision:1;
           ];
         pages_asked [ First ];
@@ -311,9 +235,9 @@ let jobs_cases =
         announced (running 1 ~revision:2);
         String;
         holds ~is_listed:true [ running 1 ~revision:2 ];
-        announced (running 1 ~revision:3 ~percentage:40);
+        announced (running 1 ~revision:3 ~percentage:(`Int 40));
         String;
-        holds ~is_listed:true [ running 1 ~revision:3 ~percentage:40 ];
+        holds ~is_listed:true [ running 1 ~revision:3 ~percentage:(`Int 40) ];
         announced (pending 1 ~revision:4 ~retries:1);
         String;
         holds ~is_listed:true [ pending 1 ~revision:4 ~retries:1 ];
@@ -336,56 +260,19 @@ let jobs_cases =
         pages_asked [ First ];
       ];
     jobs_case
-      "takes no worker's word of a job: how it stands is the queue's to say"
-      [
-        String;
-        page 0 ~total:1 [ running 1 ~revision:2 ];
-        String;
-        Deliver
-          {
-            deliver = "job:report-progress";
-            correlation_id = None;
-            payload =
-              `Assoc
-                [
-                  ("resourceId", `String "res-1");
-                  ("jobId", `String "job-1");
-                  ("jobType", `String "mark");
-                  ("percentage", `Int 40);
-                  ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                ];
-          };
-        Deliver
-          {
-            deliver = "job:complete";
-            correlation_id = None;
-            payload =
-              `Assoc
-                [
-                  ("resourceId", `String "res-1");
-                  ("jobId", `String "job-1");
-                  ("jobType", `String "mark");
-                  ("result", `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ]);
-                ];
-          };
-        String;
-        holds ~is_listed:true [ running 1 ~revision:2 ];
-        pages_asked [ First ];
-      ];
-    jobs_case
       "keeps the later of two copies of a job, by its revision, whichever way \
        the earlier one comes after it"
       [
         String;
-        announced (running 1 ~revision:4 ~percentage:80);
-        announced (running 1 ~revision:3 ~percentage:40);
+        announced (running 1 ~revision:4 ~percentage:(`Int 80));
+        announced (running 1 ~revision:3 ~percentage:(`Int 40));
         String;
-        holds ~is_listed:false [ running 1 ~revision:4 ~percentage:80 ];
+        holds ~is_listed:false [ running 1 ~revision:4 ~percentage:(`Int 80) ];
         page 0 ~total:1 [ running 1 ~revision:2 ];
         String;
-        holds ~is_listed:true [ running 1 ~revision:4 ~percentage:80 ];
+        holds ~is_listed:true [ running 1 ~revision:4 ~percentage:(`Int 80) ];
         announced (complete 1 ~revision:6);
-        announced (running 1 ~revision:5 ~percentage:95);
+        announced (running 1 ~revision:5 ~percentage:(`Int 95));
         String;
         holds ~is_listed:true [ complete 1 ~revision:6 ];
       ];
@@ -447,13 +334,13 @@ let jobs_cases =
           ];
         announced (pending 4 ~revision:1);
         announced (complete 5 ~revision:3);
-        page 1 ~next:2 ~total:2 [ running 2 ~revision:4 ~percentage:60 ];
+        page 1 ~next:2 ~total:2 [ running 2 ~revision:4 ~percentage:(`Int 60) ];
         String;
         pages_asked [ First; First; After 2 ];
         holds ~is_listed:true
           [
             complete 1 ~revision:3;
-            running 2 ~revision:4 ~percentage:60;
+            running 2 ~revision:4 ~percentage:(`Int 60);
             pending 3 ~revision:1;
             pending 4 ~revision:1;
             complete 5 ~revision:3;
@@ -462,7 +349,7 @@ let jobs_cases =
         String;
         holds ~is_listed:true
           [
-            running 2 ~revision:4 ~percentage:60;
+            running 2 ~revision:4 ~percentage:(`Int 60);
             complete 3 ~revision:3;
             pending 4 ~revision:1;
             complete 5 ~revision:3;
@@ -607,7 +494,7 @@ let jobs_cases =
         String;
         pages_asked ~resource:"res-1" [ First ];
         announced (pending 1 ~revision:1);
-        announced (pending 2 ~resource:"res-2" ~revision:1);
+        announced (pending 2 ~resource:(`String "res-2") ~revision:1);
         String;
         holds ~is_listed:false [ pending 1 ~revision:1 ];
         page 0 ~next:1 ~total:2 [ pending 1 ~revision:1 ];
@@ -653,9 +540,9 @@ let jobs_cases =
   ]
 
 (* A unit's delegation, whose job the queue answers with job-1, and its
-   follower. Nothing else is answered but by a step. *)
+   follower. Nothing is answered but by a step. *)
 
-let followed_case unit case steps =
+let delegation_case ?(listen = None) ?(locale = "en") unit case steps =
   {
     unit;
     case;
@@ -665,60 +552,91 @@ let followed_case unit case steps =
         ( "unit",
           {
             resource_id = (if unit = "mark" then Some "res-1" else None);
-            locale = (if unit = "yield" then Some "en" else None);
+            locale = (if unit = "yield" then Some locale else None);
             delay_ms = None;
             debounce_ms = None;
             initial_query = None;
           } );
       ];
-    listen = None;
+    listen;
     steps;
   }
 
-let marks_asked =
-  Invoke
-    {
-      invoke = "requestDelegate";
-      of_ = "unit";
-      args = [ ("params", `Assoc [ ("motivation", `String "highlighting") ]) ];
-    }
+(* The parameters of a mark job for [motivation]: those it cannot be without. *)
+let motivated motivation =
+  `Assoc
+    (("motivation", `String motivation)
+    ::
+    (match motivation with
+    | "linking" -> [ ("entityTypes", `List [ `String "Person" ]) ]
+    | "tagging" ->
+        [
+          ("schemaId", `String "s1"); ("categories", `List [ `String "claim" ]);
+        ]
+    | _ -> []))
+
+let delegate ?(of_ = "unit") args =
+  Invoke { invoke = "requestDelegate"; of_; args }
+
+let marks_asked_for motivation = delegate [ ("params", motivated motivation) ]
+let marks_asked = marks_asked_for "highlighting"
+let generate args = Invoke { invoke = "generate"; of_ = "unit"; args }
+let the_generation = ("params", `Assoc [ ("$fixture", `String "generation") ])
 
 (* A generation that may say nothing for five seconds. *)
 let generation_asked =
-  Invoke
-    {
-      invoke = "generate";
-      of_ = "unit";
-      args =
-        [
-          ("params", `Assoc [ ("$fixture", `String "generation") ]);
-          ("stallDeadlineMs", `Int 5000);
-        ];
-    }
+  generate [ the_generation; ("stallDeadlineMs", `Int 5000) ]
 
-let named =
+(* The queue's answer to the [nth] job asked for. *)
+let queued ?(nth = 0) (_, job) =
   Answer
     {
       answer = "job:create";
-      nth = 0;
+      nth;
       reply = "job:created";
-      payload =
-        `Assoc [ ("response", `Assoc [ ("jobId", `String (numbered 1)) ]) ];
+      payload = `Assoc [ ("response", job) ];
     }
 
-let marks_followed = [ marks_asked; String; named; String ]
-let generation_followed = [ generation_asked; String; named; String ]
+let not_queued ?(nth = 0) message =
+  Answer
+    {
+      answer = "job:create";
+      nth;
+      reply = "job:create-failed";
+      payload = `Assoc [ ("message", `String message) ];
+    }
 
-let follows =
-  Expect { expect = [ ("unit", [ ("jobId", `String (numbered 1)) ]) ] }
+let waiting = pending 1 ~revision:1
+let generation_waiting = pending 1 ~verb:Yield ~revision:1
+let marks_followed = [ marks_asked; String; queued waiting; String ]
 
-let ended ?code () =
-  let failure =
-    match code with
-    | Some code -> `Assoc [ ("code", `String code) ]
-    | None -> `Null
-  in
-  Expect { expect = [ ("unit", [ ("jobId", `Null); ("failure", failure) ]) ] }
+let generation_followed =
+  [ generation_asked; String; queued generation_waiting; String ]
+
+let dismissed = Invoke { invoke = "dismissJob"; of_ = "unit"; args = [] }
+
+(* What the unit holds. *)
+let unit_holds members = Expect { expect = [ ("unit", members) ] }
+let shown = function Some (_, job) -> ("job", job) | None -> ("job", `Null)
+
+let because = function
+  | Some code -> ("failure", `Assoc [ ("code", `String code) ])
+  | None -> ("failure", `Null)
+
+(* A mark unit whose delegation is on its way, for [motivation], or has ended. *)
+let marks ?(motivation = "highlighting") job =
+  unit_holds
+    [ ("delegatingMotivation", `String motivation); shown job; because None ]
+
+let marks_over ?code job =
+  unit_holds [ ("delegatingMotivation", `Null); shown job; because code ]
+
+(* And a generation. *)
+let generates job =
+  unit_holds [ ("isGenerating", `Bool true); shown job; because None ]
+
+let generated ?code job =
+  unit_holds [ ("isGenerating", `Bool false); shown job; because code ]
 
 let status_asked count = Sent_count { sent = "job:status-requested"; count }
 
@@ -745,54 +663,6 @@ let status_unanswered nth =
     "nothing answers job:status-requested"
 
 let not_found nth = status_refused nth ~code:"not-found" "Job not found"
-
-(* A progress report that names no job, which no client can read. *)
-let reported_unreadably =
-  Deliver
-    {
-      deliver = "job:report-progress";
-      correlation_id = None;
-      payload =
-        `Assoc
-          [
-            ("resourceId", `String "res-1");
-            ("jobType", `String "mark");
-            ("percentage", `Int 40);
-          ];
-    }
-
-let generation_reports percentage =
-  Deliver
-    {
-      deliver = "job:report-progress";
-      correlation_id = None;
-      payload =
-        `Assoc
-          [
-            ("resourceId", `String "res-1");
-            ("jobId", `String (numbered 1));
-            ("jobType", `String "yield");
-            ("percentage", `Int percentage);
-            ("progress", `Assoc [ ("percentage", `Int percentage) ]);
-          ];
-    }
-
-let generation_set_back =
-  Deliver
-    {
-      deliver = "job:fail";
-      correlation_id = None;
-      payload =
-        `Assoc
-          [
-            ("resourceId", `String "res-1");
-            ("jobId", `String (numbered 1));
-            ("jobType", `String "yield");
-            ("error", `String "busy");
-            ("willRetry", `Bool true);
-          ];
-    }
-
 let not_given_up = Sent_count { sent = "job:cancel-requested"; count = 0 }
 
 let given_up =
@@ -804,43 +674,493 @@ let given_up =
 
 let after ms = Pass { pass = Integer ms }
 
-let followed_cases =
+(* A mark unit's notice that nothing is heard of its job. *)
+let went_quiet motivation =
+  Heard
+    {
+      heard =
+        [
+          {
+            channel = "mark:delegate-timeout";
+            correlation_id = None;
+            payload =
+              `Assoc
+                [
+                  ("resourceId", `String "res-1");
+                  ("motivation", `String motivation);
+                ];
+          };
+        ];
+    }
+
+let quiet_heard = Some [ "mark:delegate-timeout" ]
+let nothing_heard = Heard { heard = [] }
+let jobs_asked_for payloads = Sent_payloads { sent = "job:create"; payloads }
+
+(* What a delegation sends, whose key is of its client's making. *)
+let having members = `Assoc [ ("$has", `Assoc members) ]
+let is_asked_of_bob = jobs_asked_for [ having [ ("askedOf", bob) ] ]
+
+let generated_in language =
+  having
+    [
+      ( "job",
+        having
+          [
+            ("jobType", `String "yield");
+            ("params", having [ ("language", `String language) ]);
+          ] );
+    ]
+
+let in_language language =
+  generate
+    [
+      ( "params",
+        `Assoc
+          [
+            ("yields", `String "resource");
+            ("title", `String "A title");
+            ("storageUri", `String "file://generated.md");
+            ("context", `Assoc [ ("$fixture", `String "context") ]);
+            ("language", `String language);
+          ] );
+    ]
+
+let generation_done ?percentage n ~revision =
+  complete n ~verb:Yield ?percentage ~revision ~says:[ resource_made "res-new" ]
+
+let yield_cases =
+  let running = running ~verb:Yield and failed = failed ~verb:Yield in
+  let cancelled = cancelled ~verb:Yield in
   [
-    followed_case "mark"
+    delegation_case "yield" ~locale:"fr"
+      "begins idle, and generates in its locale unless a language is stated"
+      [
+        generated None;
+        generate [ the_generation ];
+        in_language "de";
+        in_language "";
+        String;
+        jobs_asked_for (List.map generated_in [ "fr"; "de"; "fr" ]);
+      ];
+    delegation_case "yield" "asks whoever it is told to"
+      [ generate [ the_generation; ("askedOf", bob) ]; String; is_asked_of_bob ];
+    delegation_case "yield"
+      "shows its job from when the queue has it, as it stands at each change, \
+       and as it ended"
+      [
+        generation_asked;
+        String;
+        generates None;
+        queued generation_waiting;
+        String;
+        generates (Some generation_waiting);
+        announced (running 1 ~revision:2);
+        String;
+        generates (Some (running 1 ~revision:2));
+        announced (running 1 ~revision:3 ~percentage:(`Int 40));
+        String;
+        generates (Some (running 1 ~revision:3 ~percentage:(`Int 40)));
+        announced (generation_done 1 ~percentage:(`Int 40) ~revision:4);
+        String;
+        generated (Some (generation_done 1 ~percentage:(`Int 40) ~revision:4));
+      ];
+    delegation_case "yield"
+      "of two copies of its job keeps the later, whichever came last"
+      (generation_followed
+      @ [
+          announced (running 1 ~revision:3 ~percentage:(`Int 40));
+          announced (running 1 ~revision:2);
+          String;
+          generates (Some (running 1 ~revision:3 ~percentage:(`Int 40)));
+        ]);
+    delegation_case "yield"
+      "says why its job failed, and holds the job and why until it is dismissed"
+      (generation_followed
+      @ [
+          announced (failed 1 ~revision:3);
+          String;
+          generated ~code:"job.failed" (Some (failed 1 ~revision:3));
+          dismissed;
+          generated None;
+        ]);
+    delegation_case "yield"
+      "says that its job was cancelled, and holds how far it came until it is \
+       dismissed"
+      (generation_followed
+      @ [
+          announced (cancelled 1 ~revision:3 ~percentage:(`Int 60));
+          String;
+          generated ~code:"job.cancelled"
+            (Some (cancelled 1 ~revision:3 ~percentage:(`Int 60)));
+          dismissed;
+          generated None;
+        ]);
+    delegation_case "yield"
+      "keeps generating while its job waits to be tried again, and shows why"
+      (generation_followed
+      @ [
+          announced (running 1 ~revision:2);
+          announced (pending 1 ~verb:Yield ~revision:3 ~retries:1);
+          String;
+          generates (Some (pending 1 ~verb:Yield ~revision:3 ~retries:1));
+          announced (running 1 ~revision:4 ~retries:1);
+          String;
+          generates (Some (running 1 ~revision:4 ~retries:1));
+        ]);
+    delegation_case "yield"
+      "shows nothing of the last job, and no more why it ended, once another \
+       is asked for"
+      (generation_followed
+      @ [
+          announced (failed 1 ~revision:3);
+          String;
+          generation_asked;
+          generates None;
+          String;
+          queued ~nth:1 (pending 2 ~verb:Yield ~revision:1);
+          String;
+          generates (Some (pending 2 ~verb:Yield ~revision:1));
+          announced (generation_done 2 ~revision:3);
+          String;
+          generated (Some (generation_done 2 ~revision:3));
+          generation_asked;
+          generates None;
+        ]);
+    delegation_case "yield"
+      "stops generating when nothing is heard of its job, and holds that"
+      (generation_followed
+      @ [
+          announced (running 1 ~revision:2);
+          after 5000;
+          generated ~code:"job.stalled" (Some (running 1 ~revision:2));
+        ]);
+    delegation_case "yield"
+      "disposed, is inert, and leaves the client's bus alone"
+      (generation_followed
+      @ [
+          Dispose { dispose = "unit" };
+          announced (running 1 ~revision:2);
+          generation_asked;
+          dismissed;
+          String;
+          Ended { ended = [ ("unit", [ "isGenerating"; "job" ]) ] };
+          generated (Some generation_waiting);
+          Sent_count { sent = "job:create"; count = 1 };
+          Bus_destroyed { bus_destroyed = false };
+        ]);
+  ]
+
+let mark_cases =
+  [
+    delegation_case "mark"
+      "delegates the job it is asked for, on its own resource"
+      (let params =
+         `Assoc
+           [
+             ("motivation", `String "commenting");
+             ("instructions", `String "the dates");
+             ("tone", `String "scholarly");
+             ("density", `Int 3);
+             ("language", `String "fr");
+           ]
+       in
+       [
+         delegate [ ("params", params) ];
+         String;
+         marks ~motivation:"commenting" None;
+         jobs_asked_for
+           [
+             having
+               [
+                 ( "job",
+                   `Assoc
+                     [
+                       ("jobType", `String "mark");
+                       ("resourceId", `String "res-1");
+                       ("params", params);
+                     ] );
+               ];
+           ];
+       ]);
+    delegation_case "mark" "asks whoever it is told to"
+      [
+        delegate [ ("params", motivated "tagging"); ("askedOf", bob) ];
+        String;
+        is_asked_of_bob;
+      ];
+    delegation_case "mark"
+      "shows its job from when the queue has it, as it stands at each change, \
+       and as it ended until it is dismissed"
+      [
+        marks_over None;
+        marks_asked;
+        String;
+        marks None;
+        queued waiting;
+        String;
+        marks (Some waiting);
+        announced (running 1 ~revision:2);
+        String;
+        marks (Some (running 1 ~revision:2));
+        announced (running 1 ~revision:3 ~percentage:(`Int 40));
+        String;
+        marks (Some (running 1 ~revision:3 ~percentage:(`Int 40)));
+        announced (complete 1 ~revision:4 ~percentage:(`Int 40));
+        String;
+        marks_over (Some (complete 1 ~revision:4 ~percentage:(`Int 40)));
+        dismissed;
+        marks_over None;
+      ];
+    delegation_case "mark"
+      "says why its job failed, and holds the job and why until it is dismissed"
+      (marks_followed
+      @ [
+          announced (failed 1 ~revision:3 ~percentage:(`Int 40));
+          String;
+          marks_over ~code:"job.failed"
+            (Some (failed 1 ~revision:3 ~percentage:(`Int 40)));
+          dismissed;
+          marks_over None;
+        ]);
+    delegation_case "mark"
+      "says that its job was cancelled, and holds how far it came until it is \
+       dismissed"
+      (marks_followed
+      @ [
+          announced (cancelled 1 ~revision:3 ~percentage:(`Int 60));
+          String;
+          marks_over ~code:"job.cancelled"
+            (Some (cancelled 1 ~revision:3 ~percentage:(`Int 60)));
+          dismissed;
+          marks_over None;
+        ]);
+    delegation_case "mark"
+      "shows nothing of the last job, and no more why it ended, once another \
+       is asked for"
+      (marks_followed
+      @ [
+          announced (failed 1 ~revision:3);
+          String;
+          marks_asked_for "commenting";
+          marks ~motivation:"commenting" None;
+          String;
+          queued ~nth:1 (pending 2 ~revision:1);
+          String;
+          marks ~motivation:"commenting" (Some (pending 2 ~revision:1));
+        ]);
+    delegation_case "mark" "says why the queue took no job"
+      [
+        marks_asked;
+        String;
+        not_queued "no such resource";
+        String;
+        marks_over ~code:"bus.rejected" None;
+      ];
+    delegation_case "mark" ~listen:quiet_heard
+      "says once that nothing is heard of its job, which it keeps following"
+      (marks_followed
+      @ [
+          passes "delegateSilenceMs" ~plus_ms:(-1000);
+          nothing_heard;
+          after 2000;
+          went_quiet "highlighting";
+          marks (Some waiting);
+          passes "delegateSilenceMs" ~times:3.;
+          nothing_heard;
+          announced (complete 1 ~revision:3);
+          String;
+          marks_over (Some (complete 1 ~revision:3));
+        ]);
+    delegation_case "mark" ~listen:quiet_heard
+      "counts its job's silence from the last change of it, and says it again \
+       only after another"
+      (marks_followed
+      @ List.concat_map
+          (fun revision ->
+            [
+              passes "delegateSilenceMs" ~plus_ms:(-10000);
+              announced (running 1 ~revision ~percentage:(`Int (revision * 10)));
+              String;
+            ])
+          [ 2; 3; 4 ]
+      @ [
+          nothing_heard;
+          passes "delegateSilenceMs" ~plus_ms:1000;
+          went_quiet "highlighting";
+          marks (Some (running 1 ~revision:4 ~percentage:(`Int 40)));
+          announced (running 1 ~revision:5 ~percentage:(`Int 50));
+          passes "delegateSilenceMs" ~plus_ms:1000;
+          went_quiet "highlighting";
+        ]);
+    delegation_case "mark" ~listen:quiet_heard
+      "counts its job's silence past an announcement it cannot read"
+      (marks_followed
+      @ [
+          passes "delegateSilenceMs" ~times:0.5;
+          announced_unreadably;
+          String;
+          nothing_heard;
+          marks (Some waiting);
+          passes "delegateSilenceMs" ~times:0.5 ~plus_ms:(-1);
+          nothing_heard;
+          after 1;
+          went_quiet "highlighting";
+        ]);
+    {
+      unit = "mark";
+      case =
+        "units of two resources on one client each answer for their own, and \
+         what is asked of one moves no other";
+      transport = { answers = Never; replies = None; delay_ms = None };
+      made =
+        List.map
+          (fun (name, resource) ->
+            ( name,
+              {
+                resource_id = Some resource;
+                locale = None;
+                delay_ms = None;
+                debounce_ms = None;
+                initial_query = None;
+              } ))
+          [ ("first", "res-a"); ("second", "res-b") ];
+      listen = None;
+      steps =
+        (let highlight =
+           ( "selector",
+             `Assoc
+               [
+                 ("type", `String "TextQuoteSelector");
+                 ("exact", `String "hello");
+               ] )
+         in
+         let first_job = pending 1 ~resource:(`String "res-a") ~revision:1 in
+         [
+           Say
+             {
+               say = "mark:requested";
+               correlation_id = None;
+               payload =
+                 `Assoc
+                   [
+                     ("source", `String "res-a");
+                     highlight;
+                     ("motivation", `String "highlighting");
+                   ];
+             };
+           String;
+           Expect
+             {
+               expect =
+                 [
+                   ( "first",
+                     [
+                       ( "pendingAnnotation",
+                         `Assoc
+                           [ highlight; ("motivation", `String "highlighting") ]
+                       );
+                     ] );
+                   ("second", [ ("pendingAnnotation", `Null) ]);
+                 ];
+             };
+           Say
+             {
+               say = "mark:submit";
+               correlation_id = None;
+               payload =
+                 `Assoc
+                   [
+                     ("source", `String "res-a");
+                     ("motivation", `String "commenting");
+                     highlight;
+                     ( "body",
+                       `List
+                         [
+                           `Assoc
+                             [
+                               ("type", `String "TextualBody");
+                               ("value", `String "a comment");
+                               ("purpose", `String "commenting");
+                             ];
+                         ] );
+                   ];
+             };
+           String;
+           Sent_payloads
+             {
+               sent = "mark:create-request";
+               payloads = [ having [ ("resourceId", `String "res-a") ] ];
+             };
+           delegate ~of_:"first" [ ("params", motivated "highlighting") ];
+           String;
+           queued first_job;
+           String;
+           Invoke { invoke = "dismissJob"; of_ = "second"; args = [] };
+           String;
+           Expect
+             {
+               expect =
+                 [
+                   ( "first",
+                     [
+                       ("delegatingMotivation", `String "highlighting");
+                       shown (Some first_job);
+                     ] );
+                   ("second", [ ("delegatingMotivation", `Null); shown None ]);
+                 ];
+             };
+         ]);
+    };
+  ]
+  @ List.map
+      (fun motivation ->
+        delegation_case "mark" ~listen:quiet_heard
+          (Printf.sprintf
+             "delegates a %s job, and says that motivation when nothing is \
+              heard of it"
+             motivation)
+          [
+            marks_asked_for motivation;
+            String;
+            marks ~motivation None;
+            jobs_asked_for
+              [
+                having [ ("job", having [ ("params", motivated motivation) ]) ];
+              ];
+            passes "delegateSilenceMs" ~plus_ms:1000;
+            went_quiet motivation;
+          ])
+      [ "highlighting"; "commenting"; "assessing"; "linking"; "tagging" ]
+
+(* A follower, whichever unit's it is. *)
+let followed_cases =
+  let follows = marks (Some waiting) in
+  let running_generation = running ~verb:Yield in
+  [
+    delegation_case "mark"
       "asks for nothing, however long its job waits, runs and says nothing"
       (marks_followed
       @ [
           after 600000;
           announced (running 1 ~revision:2);
           after 600000;
-          follows;
+          marks (Some (running 1 ~revision:2));
           status_asked 0;
         ]);
-    followed_case "mark"
-      "ends with its job's completion as it is announced, though its worker's \
-       word of it never came, and asks for nothing"
+    delegation_case "mark"
+      "ends with its own job, as that is announced, and asks for nothing"
       (marks_followed
       @ [
-          announced (running 1 ~revision:2);
           announced (complete 2 ~revision:3);
           String;
           follows;
           announced (complete 1 ~revision:3);
           String;
-          ended ();
+          marks_over (Some (complete 1 ~revision:3));
           status_asked 0;
         ]);
-    followed_case "mark"
-      "ends with its job's failure as it is announced, though its worker's \
-       word of it never came"
-      (marks_followed
-      @ [
-          announced (failed 1 ~revision:3);
-          String;
-          ended ~code:"job.failed" ();
-          status_asked 0;
-        ]);
-    followed_case "mark"
+    delegation_case "mark"
       "asks for its job's status once each time its stream opens again, and \
        ends as that says"
       (marks_followed
@@ -850,22 +1170,21 @@ let followed_cases =
           status_asked 1;
           status 0 (running 1 ~revision:2);
           after 600000;
-          follows;
+          marks (Some (running 1 ~revision:2));
           status_asked 1;
           Reopen;
           String;
           status_asked 2;
           status 1 (complete 1 ~revision:3);
           String;
-          ended ();
+          marks_over (Some (complete 1 ~revision:3));
           status_asked 2;
         ]);
-    followed_case "mark"
-      "asks once for a report it cannot read, which may be of its job, and \
-       once for such an announcement"
+    delegation_case "mark"
+      "asks once for an announcement it cannot read, which may be of its job"
       (marks_followed
       @ [
-          reported_unreadably;
+          announced_unreadably;
           String;
           status_asked 1;
           status 0 (running 1 ~revision:2);
@@ -876,19 +1195,18 @@ let followed_cases =
           status_asked 2;
           status 1 (cancelled 1 ~revision:3);
           String;
-          ended ~code:"job.cancelled" ();
+          marks_over ~code:"job.cancelled" (Some (cancelled 1 ~revision:3));
           status_asked 2;
         ]);
-    followed_case "mark"
+    delegation_case "mark"
       "asks once more, when an ask is answered, for all that had it ask \
        meanwhile"
       (marks_followed
       @ [
           Reopen;
           String;
-          reported_unreadably;
           announced_unreadably;
-          reported_unreadably;
+          announced_unreadably;
           String;
           status_asked 1;
           status 0 (running 1 ~revision:2);
@@ -896,23 +1214,23 @@ let followed_cases =
           status_asked 2;
           status 1 (running 1 ~revision:2);
           after 600000;
-          follows;
+          marks (Some (running 1 ~revision:2));
           status_asked 2;
         ]);
-    followed_case "mark"
-      "asks, once its job has an id, for what it could not read before"
+    delegation_case "mark"
+      "asks, once the queue has its job, for what it could not read before"
       [
         marks_asked;
         String;
         announced_unreadably;
-        reported_unreadably;
+        announced_unreadably;
         String;
         status_asked 0;
-        named;
+        queued waiting;
         String;
         status_asked 1;
       ];
-    followed_case "mark"
+    delegation_case "mark"
       "asks again jobAskAgainMs after an ask that failed and may yet be \
        answered, and ends when the queue has no such job"
       (marks_followed
@@ -927,11 +1245,11 @@ let followed_cases =
           status_asked 2;
           not_found 1;
           String;
-          ended ~code:"bus.not-found" ();
+          marks_over ~code:"bus.not-found" (Some waiting);
           passes "jobAskAgainMs" ~times:2.;
           status_asked 2;
         ]);
-    followed_case "mark"
+    delegation_case "mark"
       "asks at once for what comes up while it waits to ask again, and asks no \
        second time"
       (marks_followed
@@ -945,17 +1263,17 @@ let followed_cases =
           status_asked 2;
           status 1 (running 1 ~revision:2);
           passes "jobAskAgainMs" ~times:2.;
-          follows;
+          marks (Some (running 1 ~revision:2));
           status_asked 2;
         ]);
-    followed_case "mark"
+    delegation_case "mark"
       "asks at once, when an ask fails, for what had it ask meanwhile, and \
        waits before it asks again for that"
       (marks_followed
       @ [
           Reopen;
           String;
-          reported_unreadably;
+          announced_unreadably;
           String;
           status_unanswered 0;
           String;
@@ -967,7 +1285,7 @@ let followed_cases =
           follows;
           status_asked 3;
         ]);
-    followed_case "mark"
+    delegation_case "mark"
       "asks for its job's status when the queue says it has let go of the job, \
        and of no other"
       (marks_followed
@@ -980,9 +1298,9 @@ let followed_cases =
           status_asked 1;
           not_found 0;
           String;
-          ended ~code:"bus.not-found" ();
+          marks_over ~code:"bus.not-found" (Some waiting);
         ]);
-    followed_case "mark"
+    delegation_case "mark"
       "disposed while its follower waits to ask again, asks no more"
       (marks_followed
       @ [
@@ -996,93 +1314,79 @@ let followed_cases =
           String;
           status_asked 1;
         ]);
-    followed_case "yield"
+    delegation_case "yield"
       "gives up on no generation that waits its turn, and lets one that runs \
        say nothing for the whole of its deadline, from when it is announced to \
-       run and from each later word of it"
+       run and from each later change of it"
       (generation_followed
       @ [
           after 60000;
-          announced (pending 1 ~verb:Yield ~revision:1);
-          generation_reports 10;
-          after 60000;
-          follows;
+          generates (Some generation_waiting);
           not_given_up;
-          announced (running 1 ~verb:Yield ~revision:2);
+          announced (running_generation 1 ~revision:2);
           after 4999;
-          generation_reports 40;
+          announced (running_generation 1 ~revision:3 ~percentage:(`Int 40));
           after 4999;
-          announced (running 1 ~verb:Yield ~revision:3 ~percentage:40);
-          after 4999;
-          follows;
           not_given_up;
           after 1;
-          ended ~code:"job.stalled" ();
+          generated ~code:"job.stalled"
+            (Some (running_generation 1 ~revision:3 ~percentage:(`Int 40)));
           given_up;
           status_asked 0;
         ]);
-    followed_case "yield"
+    delegation_case "yield"
       "gives up on no generation that waits to be tried again, and gives the \
        attempt that follows the whole deadline"
       (generation_followed
       @ [
-          announced (running 1 ~verb:Yield ~revision:2);
+          announced (running_generation 1 ~revision:2);
           after 4000;
-          generation_set_back;
-          generation_reports 40;
-          after 60000;
           announced (pending 1 ~verb:Yield ~revision:3 ~retries:1);
           after 60000;
-          follows;
           not_given_up;
-          announced (running 1 ~verb:Yield ~revision:4 ~retries:1);
+          announced (running_generation 1 ~revision:4 ~retries:1);
           after 4999;
           not_given_up;
           after 1;
-          ended ~code:"job.stalled" ();
           given_up;
         ]);
-    followed_case "yield"
+    delegation_case "yield"
       "takes no announcement for news that is no later than what it was told"
       (generation_followed
       @ [
           announced (pending 1 ~verb:Yield ~revision:4 ~retries:1);
-          announced (running 1 ~verb:Yield ~revision:3);
+          announced (running_generation 1 ~revision:3);
           after 60000;
-          follows;
           not_given_up;
-          announced (running 1 ~verb:Yield ~revision:5 ~retries:1);
+          announced (running_generation 1 ~revision:5 ~retries:1);
           after 4000;
-          announced (running 1 ~verb:Yield ~revision:5 ~retries:1);
+          announced (running_generation 1 ~revision:5 ~retries:1);
           announced (pending 1 ~verb:Yield ~revision:4 ~retries:1);
           after 999;
           not_given_up;
           after 1;
-          ended ~code:"job.stalled" ();
           given_up;
         ]);
-    followed_case "yield"
+    delegation_case "yield"
       "counts its deadline while a status says that its generation runs, and \
        not while one says that it waits, where no announcement did"
       (generation_followed
       @ [
           Reopen;
           String;
-          status 0 (running 1 ~verb:Yield ~revision:2);
+          status 0 (running_generation 1 ~revision:2);
           after 4000;
           Reopen;
           String;
           status 1 (pending 1 ~verb:Yield ~revision:3 ~retries:1);
           after 60000;
-          follows;
           not_given_up;
           Reopen;
           String;
-          status 2 (running 1 ~verb:Yield ~revision:4 ~retries:1);
+          status 2 (running_generation 1 ~revision:4 ~retries:1);
           after 4999;
           not_given_up;
           after 1;
-          ended ~code:"job.stalled" ();
           given_up;
         ]);
   ]
@@ -1100,15 +1404,13 @@ let v =
          its `unit` (a row of `stateUnits`) and what it is (`case`); an SDK \
          that lacks the unit, as its own repository records, does not run its \
          cases. `transport` is what answers the client's requests: `answers` \
-         is `refuses` (every request is refused at once), `never` (every \
-         request reaches the gateway and is answered only by an `answer` step) \
-         or `jobs` (`job:create` is answered `{\"jobId\": \"job-1\"}`, \
-         `job:status-requested` with job-1 running, and anything else is \
-         refused at once); `replies` queues responses by operation, each given \
-         before the rule; `delayMs` holds every reply that long. The client's \
-         stream carries the replies and the broadcasts, never the requests it \
-         sent. `made` names each unit the case builds, with what it is built \
-         from: a gather, mark or beckon unit its `resourceId`, a jobs unit the \
+         is `refuses` (every request is refused at once) or `never` (every \
+         request reaches the gateway and is answered only by an `answer` \
+         step); `replies` queues responses by operation, each given before the \
+         rule; `delayMs` holds every reply that long. The client's stream \
+         carries the replies and the broadcasts, never the requests it sent. \
+         `made` names each unit the case builds, with what it is built from: a \
+         gather, mark or beckon unit its `resourceId`, a jobs unit the \
          `resourceId` of the one resource it is of, or nothing where it is of \
          the knowledge base, a yield unit its `locale`, a hover dwell its \
          `delayMs`, saying what is hovered through the client's \
@@ -1118,16 +1420,16 @@ let v =
          asked and gives its answers when a step says. The session's signals \
          are made from nothing. `listen` names channels of the client's bus \
          read from the moment the units are made. `steps` run in order. \
-         Driving: `say` publishes on the client's own bus, as a signal or a \
-         job event is; `deliver` gives the client a frame from the wire, as \
-         another participant's is; `answer` replies to the `nth` request sent \
-         on a channel, on `reply`, under that request's correlation id; \
-         `invoke` calls a method of the unit `of` names, with `args` by the \
-         method's parameter names; `\"settle\"` lets what is ready run, and \
-         what that makes ready, until nothing more is, and moves no time; \
-         `pass` settles, then moves the clock, letting what falls due run to \
-         its end as it does; `reopen` drops the client's stream and lets it \
-         open again, moving the clock by however long that client waits first, \
+         Driving: `say` publishes on the client's own bus, as a signal is; \
+         `deliver` gives the client a frame from the wire, as another \
+         participant's is; `answer` replies to the `nth` request sent on a \
+         channel, on `reply`, under that request's correlation id; `invoke` \
+         calls a method of the unit `of` names, with `args` by the method's \
+         parameter names; `\"settle\"` lets what is ready run, and what that \
+         makes ready, until nothing more is, and moves no time; `pass` \
+         settles, then moves the clock, letting what falls due run to its end \
+         as it does; `reopen` drops the client's stream and lets it open \
+         again, moving the clock by however long that client waits first, \
          which over a transport of the test's own may be no time, so no case \
          has anything fall due meanwhile; `dispose` disposes the named unit; \
          `answerSearch` gives the `nth` query the case's search was asked an \
@@ -3519,1291 +3821,6 @@ let v =
               ];
           };
           {
-            unit = "yield";
-            case =
-              "begins idle, and generates in its locale unless a language is \
-               stated";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "fr";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Null);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc
-                            [
-                              ("yields", `String "resource");
-                              ("title", `String "A title");
-                              ("storageUri", `String "file://generated.md");
-                              ( "context",
-                                `Assoc [ ("$fixture", `String "context") ] );
-                              ("language", `String "de");
-                              ("maxTokens", `Int 900);
-                            ] );
-                      ];
-                  };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc
-                            [
-                              ("yields", `String "resource");
-                              ("title", `String "A title");
-                              ("storageUri", `String "file://generated.md");
-                              ( "context",
-                                `Assoc [ ("$fixture", `String "context") ] );
-                              ("language", `String "");
-                            ] );
-                      ];
-                  };
-                String;
-                Sent_payloads
-                  {
-                    sent = "job:create";
-                    payloads =
-                      [
-                        `Assoc
-                          [
-                            ( "$has",
-                              `Assoc
-                                [
-                                  ("jobType", `String "yield");
-                                  ( "params",
-                                    `Assoc
-                                      [
-                                        ( "$has",
-                                          `Assoc [ ("language", `String "fr") ]
-                                        );
-                                      ] );
-                                ] );
-                          ];
-                        `Assoc
-                          [
-                            ( "$has",
-                              `Assoc
-                                [
-                                  ("jobType", `String "yield");
-                                  ( "params",
-                                    `Assoc
-                                      [
-                                        ("yields", `String "resource");
-                                        ("title", `String "A title");
-                                        ( "storageUri",
-                                          `String "file://generated.md" );
-                                        ( "context",
-                                          `Assoc
-                                            [ ("$fixture", `String "context") ]
-                                        );
-                                        ("language", `String "de");
-                                        ("maxTokens", `Int 900);
-                                      ] );
-                                ] );
-                          ];
-                        `Assoc
-                          [
-                            ( "$has",
-                              `Assoc
-                                [
-                                  ("jobType", `String "yield");
-                                  ( "params",
-                                    `Assoc
-                                      [
-                                        ( "$has",
-                                          `Assoc [ ("language", `String "fr") ]
-                                        );
-                                      ] );
-                                ] );
-                          ];
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "yield";
-            case =
-              "shows a run's progress, and keeps it with the outcome when the \
-               run ends";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Null);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 5);
-                          ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool true);
-                            ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 95);
-                          ("progress", `Assoc [ ("percentage", `Int 95) ]);
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool true);
-                            ("progress", `Assoc [ ("percentage", `Int 95) ]);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ( "result",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-new");
-                                ("resourceName", `String "New");
-                                ("truncated", `Bool true);
-                                ("citations", `Int 12);
-                                ("citationsDropped", `Int 1);
-                              ] );
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Assoc [ ("percentage", `Int 95) ]);
-                            ( "outcome",
-                              `Assoc
-                                [
-                                  ("resourceId", `String "res-new");
-                                  ("resourceName", `String "New");
-                                  ("truncated", `Bool true);
-                                  ("citations", `Int 12);
-                                  ("citationsDropped", `Int 1);
-                                ] );
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "yield";
-            case = "holds its job's id from the queue's answer to the job's end";
-            transport = { answers = Never; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Expect { expect = [ ("unit", [ ("jobId", `Null) ]) ] };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `Null) ]) ] };
-                Answer
-                  {
-                    answer = "job:create";
-                    nth = 0;
-                    reply = "job:created";
-                    payload =
-                      `Assoc
-                        [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("jobId", `String "job-1");
-                            ("isGenerating", `Bool false);
-                          ] );
-                      ];
-                  };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 5);
-                          ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                        ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `String "job-1") ]) ] };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ( "result",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-new");
-                                ("resourceName", `String "New");
-                                ("truncated", `Bool false);
-                                ("citations", `Int 0);
-                                ("citationsDropped", `Int 0);
-                              ] );
-                        ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `Null) ]) ] };
-              ];
-          };
-          {
-            unit = "yield";
-            case =
-              "forgets the id of a job that fails, and of the last run when \
-               another begins";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `String "job-1") ]) ] };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                Expect { expect = [ ("unit", [ ("jobId", `Null) ]) ] };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `String "job-1") ]) ] };
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("error", `String "the model refused");
-                        ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `Null) ]) ] };
-              ];
-          };
-          {
-            unit = "yield";
-            case = "has no outcome from a completion that carries no generation";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 5);
-                          ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                        ];
-                  };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "yield";
-            case =
-              "clears the progress of a run that fails, and holds why it ended";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 5);
-                          ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool true);
-                            ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Expect { expect = [ ("unit", [ ("failure", `Null) ]) ] };
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("error", `String "the model refused");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Null);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ( "failure",
-                              `Assoc
-                                [
-                                  ("code", `String "job.failed");
-                                  ("message", `String "the model refused");
-                                ] );
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "yield";
-            case =
-              "keeps a cancelled run's progress and says it was cancelled, \
-               until it is dismissed";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 40);
-                          ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                        ];
-                  };
-                String;
-                announced (cancelled ~verb:Yield 1 ~revision:3);
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ( "failure",
-                              `Assoc [ ("code", `String "job.cancelled") ] );
-                          ] );
-                      ];
-                  };
-                Invoke { invoke = "dismissProgress"; of_ = "unit"; args = [] };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Null);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Expect { expect = [ ("unit", [ ("failure", `Null) ]) ] };
-              ];
-          };
-          {
-            unit = "yield";
-            case = "begins each run without the last one's progress";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 40);
-                          ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                        ];
-                  };
-                String;
-                announced (cancelled ~verb:Yield 1 ~revision:3);
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Null);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "yield";
-            case =
-              "keeps generating through an attempt that will be tried again";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 5);
-                          ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                        ];
-                  };
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("error", `String "busy");
-                          ("willRetry", `Bool true);
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool true);
-                            ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "yield";
-            case =
-              "stops generating when a run stalls, and holds that it stalled";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                        ("stallDeadlineMs", `Int 5000);
-                      ];
-                  };
-                announced (running ~verb:Yield 1 ~revision:2);
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 5);
-                          ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool true);
-                            ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Pass { pass = Integer 6000 };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Null);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ( "failure",
-                              `Assoc [ ("code", `String "job.stalled") ] );
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "yield";
-            case =
-              "holds why a run failed until it is dismissed or another begins, \
-               and a retried attempt is no failure";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("error", `String "the model refused");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ( "failure",
-                              `Assoc [ ("code", `String "job.failed") ] );
-                          ] );
-                      ];
-                  };
-                Invoke { invoke = "dismissProgress"; of_ = "unit"; args = [] };
-                Expect { expect = [ ("unit", [ ("failure", `Null) ]) ] };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("error", `String "the model refused");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ( "failure",
-                              `Assoc [ ("code", `String "job.failed") ] );
-                          ] );
-                      ];
-                  };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                Expect { expect = [ ("unit", [ ("failure", `Null) ]) ] };
-                String;
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("error", `String "busy");
-                          ("willRetry", `Bool true);
-                        ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("failure", `Null) ]) ] };
-              ];
-          };
-          {
-            unit = "yield";
-            case = "dismissed, or begun again, clears what the last run left";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 95);
-                          ("progress", `Assoc [ ("percentage", `Int 95) ]);
-                        ];
-                  };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ( "result",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-new");
-                                ("resourceName", `String "New");
-                                ("truncated", `Bool false);
-                                ("citations", `Int 0);
-                                ("citationsDropped", `Int 0);
-                              ] );
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Assoc [ ("percentage", `Int 95) ]);
-                            ( "outcome",
-                              `Assoc
-                                [
-                                  ("resourceId", `String "res-new");
-                                  ("resourceName", `String "New");
-                                  ("truncated", `Bool false);
-                                  ("citations", `Int 0);
-                                  ("citationsDropped", `Int 0);
-                                ] );
-                          ] );
-                      ];
-                  };
-                Invoke { invoke = "dismissProgress"; of_ = "unit"; args = [] };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("isGenerating", `Bool false);
-                            ("progress", `Null);
-                            ("outcome", `Null);
-                          ] );
-                      ];
-                  };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 95);
-                          ("progress", `Assoc [ ("percentage", `Int 95) ]);
-                        ];
-                  };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ( "result",
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-new");
-                                ("resourceName", `String "New");
-                                ("truncated", `Bool false);
-                                ("citations", `Int 0);
-                                ("citationsDropped", `Int 0);
-                              ] );
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ( "outcome",
-                              `Assoc
-                                [
-                                  ("resourceId", `String "res-new");
-                                  ("resourceName", `String "New");
-                                  ("truncated", `Bool false);
-                                  ("citations", `Int 0);
-                                  ("citationsDropped", `Int 0);
-                                ] );
-                          ] );
-                      ];
-                  };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                Expect { expect = [ ("unit", [ ("outcome", `Null) ]) ] };
-              ];
-          };
-          {
-            unit = "yield";
-            case = "disposed, is inert, and leaves the client's bus alone";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = None;
-                    locale = Some "en";
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                String;
-                Dispose { dispose = "unit" };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "yield");
-                          ("percentage", `Int 5);
-                          ("progress", `Assoc [ ("percentage", `Int 5) ]);
-                        ];
-                  };
-                Invoke
-                  {
-                    invoke = "generate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ("params", `Assoc [ ("$fixture", `String "generation") ]);
-                      ];
-                  };
-                Invoke { invoke = "dismissProgress"; of_ = "unit"; args = [] };
-                String;
-                Ended { ended = [ ("unit", [ "isGenerating"; "progress" ]) ] };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [ ("isGenerating", `Bool false); ("progress", `Null) ]
-                        );
-                      ];
-                  };
-                Sent_count { sent = "job:create"; count = 1 };
-                Bus_destroyed { bus_destroyed = false };
-              ];
-          };
-          {
             unit = "mark";
             case =
               "holds the annotation a selection asks for, until it is cancelled";
@@ -4830,7 +3847,7 @@ let v =
                           [
                             ("pendingAnnotation", `Null);
                             ("delegatingMotivation", `Null);
-                            ("progress", `Null);
+                            ("job", `Null);
                           ] );
                       ];
                   };
@@ -5200,7 +4217,7 @@ let v =
             unit = "mark";
             case =
               "says a creation that failed, and keeps the annotation pending";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
+            transport = { answers = Refuses; replies = None; delay_ms = None };
             made =
               [
                 ( "unit",
@@ -5299,1966 +4316,6 @@ let v =
           };
           {
             unit = "mark";
-            case =
-              "delegates the job it is asked for, on its own resource, and \
-               shows its progress";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc
-                            [
-                              ("motivation", `String "commenting");
-                              ("instructions", `String "the dates");
-                              ("tone", `String "scholarly");
-                              ("density", `Int 3);
-                              ("language", `String "fr");
-                            ] );
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "commenting");
-                            ("progress", `Null);
-                          ] );
-                      ];
-                  };
-                Sent_payloads
-                  {
-                    sent = "job:create";
-                    payloads =
-                      [
-                        `Assoc
-                          [
-                            ("jobType", `String "mark");
-                            ("resourceId", `String "res-1");
-                            ( "params",
-                              `Assoc
-                                [
-                                  ("motivation", `String "commenting");
-                                  ("instructions", `String "the dates");
-                                  ("tone", `String "scholarly");
-                                  ("density", `Int 3);
-                                  ("language", `String "fr");
-                                ] );
-                          ];
-                      ];
-                  };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 40);
-                          ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "commenting");
-                            ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                          ] );
-                      ];
-                  };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `Null);
-                            ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                          ] );
-                      ];
-                  };
-                Invoke { invoke = "dismissProgress"; of_ = "unit"; args = [] };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `Null); ("progress", `Null);
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "holds its delegated job's id from the queue's answer to the \
-               job's end";
-            transport = { answers = Never; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Expect { expect = [ ("unit", [ ("jobId", `Null) ]) ] };
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `Null) ]) ] };
-                Answer
-                  {
-                    answer = "job:create";
-                    nth = 0;
-                    reply = "job:created";
-                    payload =
-                      `Assoc
-                        [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `String "job-1") ]) ] };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 40);
-                          ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                        ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `String "job-1") ]) ] };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                        ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `Null) ]) ] };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "forgets the id of a delegated job that fails, and of the last \
-               job when another is asked for";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `String "job-1") ]) ] };
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("error", `String "the model refused");
-                        ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `Null) ]) ] };
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("jobId", `String "job-1") ]) ] };
-              ];
-          };
-          {
-            unit = "mark";
-            case = "begins each delegated job without the last one's progress";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 40);
-                          ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                        ];
-                  };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `Null);
-                            ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                          ] );
-                      ];
-                  };
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "highlighting");
-                            ("progress", `Null);
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "clears a delegated job that fails, and says no silence of it";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = Some [ "mark:delegate-timeout" ];
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 40);
-                          ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                        ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("error", `String "the model refused");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `Null); ("progress", `Null);
-                          ] );
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = Some 2.;
-                          plus_ms = None;
-                        };
-                  };
-                Heard { heard = [] };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "keeps a cancelled job's progress and its motivation, and says \
-               it was cancelled";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 60);
-                          ("progress", `Assoc [ ("percentage", `Int 60) ]);
-                        ];
-                  };
-                String;
-                announced (cancelled 1 ~revision:3);
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `Null);
-                            ("progress", `Assoc [ ("percentage", `Int 60) ]);
-                          ] );
-                      ];
-                  };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("progressMotivation", `String "highlighting");
-                            ( "failure",
-                              `Assoc [ ("code", `String "job.cancelled") ] );
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "clears the motivation of a failed job's progress, and says why \
-               it ended";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 30);
-                          ("progress", `Assoc [ ("percentage", `Int 30) ]);
-                        ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("error", `String "the model refused");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `Null); ("progress", `Null);
-                          ] );
-                      ];
-                  };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("progressMotivation", `Null);
-                            ( "failure",
-                              `Assoc [ ("code", `String "job.failed") ] );
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "holds the motivation its progress is of until the progress is \
-               dismissed";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Expect
-                  { expect = [ ("unit", [ ("progressMotivation", `Null) ]) ] };
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [ ("progressMotivation", `String "highlighting") ] );
-                      ];
-                  };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 100);
-                          ("progress", `Assoc [ ("percentage", `Int 100) ]);
-                        ];
-                  };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `Null);
-                            ("progress", `Assoc [ ("percentage", `Int 100) ]);
-                          ] );
-                      ];
-                  };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [ ("progressMotivation", `String "highlighting") ] );
-                      ];
-                  };
-                Invoke { invoke = "dismissProgress"; of_ = "unit"; args = [] };
-                String;
-                Expect
-                  { expect = [ ("unit", [ ("progressMotivation", `Null) ]) ] };
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "commenting") ] );
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [ ("progressMotivation", `String "commenting") ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "holds why a job ended until it is dismissed or another begins, \
-               and a completion is no failure";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Expect { expect = [ ("unit", [ ("failure", `Null) ]) ] };
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("error", `String "the model refused");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ( "failure",
-                              `Assoc [ ("code", `String "job.failed") ] );
-                          ] );
-                      ];
-                  };
-                Invoke { invoke = "dismissProgress"; of_ = "unit"; args = [] };
-                String;
-                Expect { expect = [ ("unit", [ ("failure", `Null) ]) ] };
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Say
-                  {
-                    say = "job:fail";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("error", `String "the model refused");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ( "failure",
-                              `Assoc [ ("code", `String "job.failed") ] );
-                          ] );
-                      ];
-                  };
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("failure", `Null) ]) ] };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                        ];
-                  };
-                String;
-                Expect { expect = [ ("unit", [ ("failure", `Null) ]) ] };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "delegates a highlighting job, holds its motivation, and says \
-               that motivation has gone quiet";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = Some [ "mark:delegate-timeout" ];
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "highlighting");
-                            ("progress", `Null);
-                          ] );
-                      ];
-                  };
-                Sent_payloads
-                  {
-                    sent = "job:create";
-                    payloads =
-                      [
-                        `Assoc
-                          [
-                            ( "$has",
-                              `Assoc
-                                [
-                                  ( "params",
-                                    `Assoc
-                                      [ ("motivation", `String "highlighting") ]
-                                  );
-                                ] );
-                          ];
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some 1000;
-                        };
-                  };
-                Heard
-                  {
-                    heard =
-                      [
-                        {
-                          channel = "mark:delegate-timeout";
-                          correlation_id = None;
-                          payload =
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("motivation", `String "highlighting");
-                              ];
-                        };
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "delegates a commenting job, holds its motivation, and says that \
-               motivation has gone quiet";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = Some [ "mark:delegate-timeout" ];
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc
-                            [
-                              ("motivation", `String "commenting");
-                              ("tone", `String "scholarly");
-                            ] );
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "commenting");
-                            ("progress", `Null);
-                          ] );
-                      ];
-                  };
-                Sent_payloads
-                  {
-                    sent = "job:create";
-                    payloads =
-                      [
-                        `Assoc
-                          [
-                            ( "$has",
-                              `Assoc
-                                [
-                                  ( "params",
-                                    `Assoc
-                                      [
-                                        ("motivation", `String "commenting");
-                                        ("tone", `String "scholarly");
-                                      ] );
-                                ] );
-                          ];
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some 1000;
-                        };
-                  };
-                Heard
-                  {
-                    heard =
-                      [
-                        {
-                          channel = "mark:delegate-timeout";
-                          correlation_id = None;
-                          payload =
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("motivation", `String "commenting");
-                              ];
-                        };
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "delegates a assessing job, holds its motivation, and says that \
-               motivation has gone quiet";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = Some [ "mark:delegate-timeout" ];
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc
-                            [
-                              ("motivation", `String "assessing");
-                              ("tone", `String "critical");
-                            ] );
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "assessing");
-                            ("progress", `Null);
-                          ] );
-                      ];
-                  };
-                Sent_payloads
-                  {
-                    sent = "job:create";
-                    payloads =
-                      [
-                        `Assoc
-                          [
-                            ( "$has",
-                              `Assoc
-                                [
-                                  ( "params",
-                                    `Assoc
-                                      [
-                                        ("motivation", `String "assessing");
-                                        ("tone", `String "critical");
-                                      ] );
-                                ] );
-                          ];
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some 1000;
-                        };
-                  };
-                Heard
-                  {
-                    heard =
-                      [
-                        {
-                          channel = "mark:delegate-timeout";
-                          correlation_id = None;
-                          payload =
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("motivation", `String "assessing");
-                              ];
-                        };
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "delegates a linking job, holds its motivation, and says that \
-               motivation has gone quiet";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = Some [ "mark:delegate-timeout" ];
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc
-                            [
-                              ("motivation", `String "linking");
-                              ("entityTypes", `List [ `String "Person" ]);
-                            ] );
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "linking");
-                            ("progress", `Null);
-                          ] );
-                      ];
-                  };
-                Sent_payloads
-                  {
-                    sent = "job:create";
-                    payloads =
-                      [
-                        `Assoc
-                          [
-                            ( "$has",
-                              `Assoc
-                                [
-                                  ( "params",
-                                    `Assoc
-                                      [
-                                        ("motivation", `String "linking");
-                                        ( "entityTypes",
-                                          `List [ `String "Person" ] );
-                                      ] );
-                                ] );
-                          ];
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some 1000;
-                        };
-                  };
-                Heard
-                  {
-                    heard =
-                      [
-                        {
-                          channel = "mark:delegate-timeout";
-                          correlation_id = None;
-                          payload =
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("motivation", `String "linking");
-                              ];
-                        };
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "delegates a tagging job, holds its motivation, and says that \
-               motivation has gone quiet";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = Some [ "mark:delegate-timeout" ];
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc
-                            [
-                              ("motivation", `String "tagging");
-                              ("schemaId", `String "s1");
-                              ("categories", `List [ `String "claim" ]);
-                            ] );
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "tagging");
-                            ("progress", `Null);
-                          ] );
-                      ];
-                  };
-                Sent_payloads
-                  {
-                    sent = "job:create";
-                    payloads =
-                      [
-                        `Assoc
-                          [
-                            ( "$has",
-                              `Assoc
-                                [
-                                  ( "params",
-                                    `Assoc
-                                      [
-                                        ("motivation", `String "tagging");
-                                        ("schemaId", `String "s1");
-                                        ("categories", `List [ `String "claim" ]);
-                                      ] );
-                                ] );
-                          ];
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some 1000;
-                        };
-                  };
-                Heard
-                  {
-                    heard =
-                      [
-                        {
-                          channel = "mark:delegate-timeout";
-                          correlation_id = None;
-                          payload =
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("motivation", `String "tagging");
-                              ];
-                        };
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case = "clears a delegated job that could not be started";
-            transport = { answers = Refuses; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `Null); ("progress", `Null);
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "says once that a delegated job has gone quiet, and keeps \
-               following it";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = Some [ "mark:delegate-timeout" ];
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some (-1000);
-                        };
-                  };
-                Heard { heard = [] };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "highlighting");
-                            ("progress", `Null);
-                          ] );
-                      ];
-                  };
-                Pass { pass = Integer 2000 };
-                Heard
-                  {
-                    heard =
-                      [
-                        {
-                          channel = "mark:delegate-timeout";
-                          correlation_id = None;
-                          payload =
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("motivation", `String "highlighting");
-                              ];
-                        };
-                      ];
-                  };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "highlighting");
-                            ("progress", `Assoc [ ("percentage", `Int 0) ]);
-                          ] );
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = Some 3.;
-                          plus_ms = None;
-                        };
-                  };
-                Heard { heard = [] };
-                Say
-                  {
-                    say = "job:complete";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `Null);
-                            ("progress", `Assoc [ ("percentage", `Int 0) ]);
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "counts a delegated job's silence from the last thing it said";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = Some [ "mark:delegate-timeout" ];
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some (-10000);
-                        };
-                  };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 10);
-                          ("progress", `Assoc [ ("percentage", `Int 10) ]);
-                        ];
-                  };
-                String;
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some (-10000);
-                        };
-                  };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 20);
-                          ("progress", `Assoc [ ("percentage", `Int 20) ]);
-                        ];
-                  };
-                String;
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some (-10000);
-                        };
-                  };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 30);
-                          ("progress", `Assoc [ ("percentage", `Int 30) ]);
-                        ];
-                  };
-                String;
-                Heard { heard = [] };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "highlighting");
-                            ("progress", `Assoc [ ("percentage", `Int 30) ]);
-                          ] );
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some 1000;
-                        };
-                  };
-                Heard
-                  {
-                    heard =
-                      [
-                        {
-                          channel = "mark:delegate-timeout";
-                          correlation_id = None;
-                          payload =
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("motivation", `String "highlighting");
-                              ];
-                        };
-                      ];
-                  };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "highlighting");
-                            ("progress", `Assoc [ ("percentage", `Int 30) ]);
-                          ] );
-                      ];
-                  };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 50);
-                          ("progress", `Assoc [ ("percentage", `Int 50) ]);
-                        ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = None;
-                          plus_ms = Some 1000;
-                        };
-                  };
-                Heard
-                  {
-                    heard =
-                      [
-                        {
-                          channel = "mark:delegate-timeout";
-                          correlation_id = None;
-                          payload =
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("motivation", `String "highlighting");
-                              ];
-                        };
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "counts a delegated job's silence past a frame on its channels \
-               that is refused, and says it once, when it falls due";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
-            made =
-              [
-                ( "unit",
-                  {
-                    resource_id = Some "res-1";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = Some [ "mark:delegate-timeout" ];
-            steps =
-              [
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "unit";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = Some 0.5;
-                          plus_ms = None;
-                        };
-                  };
-                Deliver
-                  {
-                    deliver = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                        ];
-                  };
-                String;
-                Heard { heard = [] };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [
-                            ("delegatingMotivation", `String "highlighting");
-                            ("progress", `Null);
-                          ] );
-                      ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = Some 0.5;
-                          plus_ms = Some (-1);
-                        };
-                  };
-                Heard { heard = [] };
-                Pass { pass = Integer 1 };
-                Heard
-                  {
-                    heard =
-                      [
-                        {
-                          channel = "mark:delegate-timeout";
-                          correlation_id = None;
-                          payload =
-                            `Assoc
-                              [
-                                ("resourceId", `String "res-1");
-                                ("motivation", `String "highlighting");
-                              ];
-                        };
-                      ];
-                  };
-                Deliver
-                  {
-                    deliver = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                        ];
-                  };
-                Pass
-                  {
-                    pass =
-                      Object
-                        {
-                          timing = "delegateSilenceMs";
-                          times = Some 2.;
-                          plus_ms = None;
-                        };
-                  };
-                Heard { heard = [] };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "unit",
-                          [ ("delegatingMotivation", `String "highlighting") ]
-                        );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
-            case =
-              "units of two resources on one client each answer for their own, \
-               and what is asked of one moves no other";
-            transport =
-              {
-                answers = Refuses;
-                replies =
-                  Some
-                    [
-                      ( "mark:create-request",
-                        [ `Assoc [ ("annotationId", `String "ann-new") ] ] );
-                      ("job:create", [ `Assoc [ ("jobId", `String "job-a") ] ]);
-                    ];
-                delay_ms = None;
-              };
-            made =
-              [
-                ( "first",
-                  {
-                    resource_id = Some "res-a";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-                ( "second",
-                  {
-                    resource_id = Some "res-b";
-                    locale = None;
-                    delay_ms = None;
-                    debounce_ms = None;
-                    initial_query = None;
-                  } );
-              ];
-            listen = None;
-            steps =
-              [
-                Say
-                  {
-                    say = "mark:requested";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("source", `String "res-a");
-                          ( "selector",
-                            `Assoc
-                              [
-                                ("type", `String "TextQuoteSelector");
-                                ("exact", `String "hello");
-                              ] );
-                          ("motivation", `String "highlighting");
-                        ];
-                  };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "first",
-                          [
-                            ( "pendingAnnotation",
-                              `Assoc
-                                [
-                                  ( "selector",
-                                    `Assoc
-                                      [
-                                        ("type", `String "TextQuoteSelector");
-                                        ("exact", `String "hello");
-                                      ] );
-                                  ("motivation", `String "highlighting");
-                                ] );
-                          ] );
-                      ];
-                  };
-                Expect
-                  { expect = [ ("second", [ ("pendingAnnotation", `Null) ]) ] };
-                Say
-                  {
-                    say = "mark:submit";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("source", `String "res-a");
-                          ("motivation", `String "commenting");
-                          ( "selector",
-                            `Assoc
-                              [
-                                ("type", `String "TextQuoteSelector");
-                                ("exact", `String "hello");
-                              ] );
-                          ( "body",
-                            `List
-                              [
-                                `Assoc
-                                  [
-                                    ("type", `String "TextualBody");
-                                    ("value", `String "a comment");
-                                    ("purpose", `String "commenting");
-                                  ];
-                              ] );
-                        ];
-                  };
-                String;
-                Sent_payloads
-                  {
-                    sent = "mark:create-request";
-                    payloads =
-                      [
-                        `Assoc
-                          [
-                            ("$has", `Assoc [ ("resourceId", `String "res-a") ]);
-                          ];
-                      ];
-                  };
-                Invoke
-                  {
-                    invoke = "requestDelegate";
-                    of_ = "first";
-                    args =
-                      [
-                        ( "params",
-                          `Assoc [ ("motivation", `String "highlighting") ] );
-                      ];
-                  };
-                String;
-                Sent_payloads
-                  {
-                    sent = "job:create";
-                    payloads =
-                      [
-                        `Assoc
-                          [
-                            ( "$has",
-                              `Assoc
-                                [
-                                  ("jobType", `String "mark");
-                                  ("resourceId", `String "res-a");
-                                ] );
-                          ];
-                      ];
-                  };
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "first",
-                          [
-                            ("delegatingMotivation", `String "highlighting");
-                            ("progressMotivation", `String "highlighting");
-                          ] );
-                        ( "second",
-                          [
-                            ("delegatingMotivation", `Null);
-                            ("progressMotivation", `Null);
-                          ] );
-                      ];
-                  };
-                Invoke { invoke = "dismissProgress"; of_ = "second"; args = [] };
-                String;
-                Expect
-                  {
-                    expect =
-                      [
-                        ( "first",
-                          [
-                            ("delegatingMotivation", `String "highlighting");
-                            ("progressMotivation", `String "highlighting");
-                          ] );
-                      ];
-                  };
-              ];
-          };
-          {
-            unit = "mark";
             case = "acts on what it hears in the order it was said";
             transport = { answers = Refuses; replies = None; delay_ms = None };
             made =
@@ -7336,7 +4393,7 @@ let v =
           {
             unit = "mark";
             case = "disposed, is inert, and leaves the client's bus alone";
-            transport = { answers = Jobs; replies = None; delay_ms = None };
+            transport = { answers = Never; replies = None; delay_ms = None };
             made =
               [
                 ( "unit",
@@ -7407,20 +4464,7 @@ let v =
                               ] );
                         ];
                   };
-                Say
-                  {
-                    say = "job:report-progress";
-                    correlation_id = None;
-                    payload =
-                      `Assoc
-                        [
-                          ("resourceId", `String "res-1");
-                          ("jobId", `String "job-1");
-                          ("jobType", `String "mark");
-                          ("percentage", `Int 40);
-                          ("progress", `Assoc [ ("percentage", `Int 40) ]);
-                        ];
-                  };
+                announced (running 1 ~revision:2);
                 Invoke
                   {
                     invoke = "requestDelegate";
@@ -7446,11 +4490,8 @@ let v =
                     ended =
                       [
                         ( "unit",
-                          [
-                            "pendingAnnotation";
-                            "delegatingMotivation";
-                            "progress";
-                          ] );
+                          [ "pendingAnnotation"; "delegatingMotivation"; "job" ]
+                        );
                       ];
                   };
                 Expect
@@ -7458,8 +4499,7 @@ let v =
                     expect =
                       [
                         ( "unit",
-                          [ ("pendingAnnotation", `Null); ("progress", `Null) ]
-                        );
+                          [ ("pendingAnnotation", `Null); ("job", `Null) ] );
                       ];
                   };
                 Heard { heard = [] };
@@ -7756,5 +4796,5 @@ let v =
               ];
           };
         ]
-        @ jobs_cases @ followed_cases;
+        @ yield_cases @ mark_cases @ jobs_cases @ followed_cases;
     }

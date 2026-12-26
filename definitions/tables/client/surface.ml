@@ -57,6 +57,56 @@ let case ?why args sends : cases_item =
     correlation_id = None;
   }
 
+open Definitions_examples
+
+let alice = A_job.alice
+let bob = A_job.bob
+
+(* A value the SDK makes anew for the call. *)
+let fresh name : Yojson.Safe.t = `Assoc [ ("$fresh", `String name) ]
+let made_key = ("key", fresh "key")
+
+let asked_of =
+  taking ~required:false "askedOf"
+    (Author.ref_at Definitions_schemas.Job_create_command.v
+       "/properties/askedOf")
+
+let a_mark_job : Yojson.Safe.t =
+  `Assoc
+    [
+      ("jobType", `String "mark");
+      ("resourceId", `String "res-1");
+      ("params", `Assoc [ ("motivation", `String "highlighting") ]);
+    ]
+
+(* The same job, once the queue has it, waiting for somebody or held. *)
+let waiting_job last = snd (A_job.pending 1 ~revision:1 ?last)
+let held_job attempt last = snd (A_job.running 1 ~revision:2 ~attempt ?last)
+let given_back attempt = Some (A_job.over attempt)
+
+(* What a worker is made of, and what a registration says of it. *)
+let a_worker id =
+  Option.to_list (Option.map (fun id -> ("id", id)) id)
+  @ [
+      ( "accepts",
+        `List
+          [
+            `Assoc
+              [
+                ("jobType", `String "mark");
+                ("params", `Assoc [ ("motivation", `String "tagging") ]);
+              ];
+            `Assoc
+              [
+                ("jobType", `String "yield");
+                ("params", `Assoc [ ("yields", `String "resource") ]);
+              ];
+          ] );
+      ( "engine",
+        `Assoc
+          [ ("provider", `String "ollama"); ("model", `String "gemma3:27b") ] );
+    ]
+
 (* A paper, and the text that was read from it: the checksum of each. *)
 let paper_checksum =
   "9a51458454822acedb1b4876223373f5bd269e682b9d8353baa68aba3363535f"
@@ -166,14 +216,14 @@ let v =
          lacks a method, a member, a unit, a module or a clock's maker, or is \
          still to have one, and why, is each SDK repository's to record. Add a \
          row here before adding a method to any SDK. `worker` is the surface \
-         of what a worker is handed: the claims `job.claim` returns, and a job \
-         the worker holds. Each lists its members by name, and every SDK is to \
-         match the list both ways: it lacks no member the list has, and has no \
-         public member the list lacks. No check holds an SDK to the list yet. \
-         A member is matched by its name alone, spelled as its language spells \
-         it, and its form is its language's: what a held job states is a \
-         property in TypeScript and Python and a method in Rust, and a \
-         property that gives a stream of values is named `<member>$` in \
+         of a worker and of what it is handed: the claims `job.claim` returns, \
+         and a job the worker holds. Each lists its members by name, and every \
+         SDK is to match the list both ways: it lacks no member the list has, \
+         and has no public member the list lacks. No check holds an SDK to the \
+         list yet. A member is matched by its name alone, spelled as its \
+         language spells it, and its form is its language's: what a held job \
+         states is a property in TypeScript and Python and a method in Rust, \
+         and a property that gives a stream of values is named `<member>$` in \
          TypeScript. What a language's own protocols give a type is no member \
          here: how a type is made, Python's names that begin with an \
          underscore, its `__aenter__` and `__anext__` among them, Rust's trait \
@@ -261,9 +311,9 @@ let v =
             "A long-running operation: what it reports as it goes, then its \
              final value. Awaited, it gives the final value.";
           delegation =
-            "A job another party does: the job's events as it goes, the \
-             queue's naming of it the first of them and its completion the \
-             last. Awaited, it gives the completion.";
+            "A job somebody else does: the job as it stands at each change, \
+             first as the queue took it, and last as done. Awaited, it gives \
+             the last. One that failed or was cancelled ends it with an error.";
           upload =
             "An upload in flight: its progress, then what the upload is \
              answered with. Awaited, it gives the answer.";
@@ -283,8 +333,7 @@ let v =
             "The events of one channel of the client's own bus, from now on.";
           claims =
             "A worker's claims: each job it comes to hold, one at a time, from \
-             the first claim on. A held job starts, reports and settles \
-             itself.";
+             the first claim on. A held job reports and ends itself.";
         };
       via =
         {
@@ -1014,14 +1063,42 @@ let v =
                       {
                         why =
                           Some
-                            "the engines are asked for first; each key \
-                             holder's limits after it";
+                            "the engines are asked for first; the limits of \
+                             those the librarian asks after them";
                         args = `Assoc [];
                         sends = `Assoc [];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
                       };
+                    ];
+                };
+                {
+                  method_ = "profiles";
+                  shape = Promise;
+                  via = Request { request = "browse:profiles-requested" };
+                  parameters =
+                    [
+                      taking ~required:false "dids"
+                        (Author.ref_at
+                           Definitions_schemas.Browse_profiles_request.v
+                           "/properties/dids");
+                    ];
+                  returns =
+                    giving
+                      (Author.ref_at
+                         Definitions_schemas.Browse_profiles_result.v
+                         "/properties/response/properties/profiles");
+                  cases =
+                    [
+                      case
+                        ~why:
+                          "everybody the knowledge base knows by name: whom a \
+                           job can be asked of"
+                        [] [];
+                      case ~why:"some, by their DIDs"
+                        [ ("dids", `List [ alice; bob ]) ]
+                        [ ("dids", `List [ alice; bob ]) ];
                     ];
                 };
                 {
@@ -2255,16 +2332,10 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      asked_of;
                     ];
                   returns =
-                    Some
-                      (Reference
-                         {
-                           ref =
-                             Author.ref
-                               Definitions_schemas.Mark_job_complete_command.v;
-                           type_arguments = None;
-                         });
+                    giving (Author.ref Definitions_schemas.Job_complete.v);
                   cases =
                     [
                       {
@@ -2283,11 +2354,18 @@ let v =
                         sends =
                           `Assoc
                             [
-                              ("jobType", `String "mark");
-                              ("resourceId", `String "res-1");
-                              ( "params",
+                              made_key;
+                              ( "job",
                                 `Assoc
-                                  [ ("motivation", `String "highlighting") ] );
+                                  [
+                                    ("jobType", `String "mark");
+                                    ("resourceId", `String "res-1");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("motivation", `String "highlighting");
+                                        ] );
+                                  ] );
                             ];
                         answers = None;
                         then_ = None;
@@ -2310,14 +2388,21 @@ let v =
                         sends =
                           `Assoc
                             [
-                              ("jobType", `String "mark");
-                              ("resourceId", `String "res-1");
-                              ( "params",
+                              made_key;
+                              ( "job",
                                 `Assoc
                                   [
-                                    ("motivation", `String "linking");
-                                    ("entityTypes", `List [ `String "Person" ]);
-                                    ("includeDescriptiveReferences", `Bool true);
+                                    ("jobType", `String "mark");
+                                    ("resourceId", `String "res-1");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("motivation", `String "linking");
+                                          ( "entityTypes",
+                                            `List [ `String "Person" ] );
+                                          ( "includeDescriptiveReferences",
+                                            `Bool true );
+                                        ] );
                                   ] );
                             ];
                         answers = None;
@@ -2346,16 +2431,22 @@ let v =
                         sends =
                           `Assoc
                             [
-                              ("jobType", `String "mark");
-                              ("resourceId", `String "res-1");
-                              ( "params",
+                              made_key;
+                              ( "job",
                                 `Assoc
                                   [
-                                    ("motivation", `String "tagging");
-                                    ("schemaId", `String "s1");
-                                    ("categories", `List [ `String "claim" ]);
-                                    ("language", `String "en");
-                                    ("sourceLanguage", `String "fr");
+                                    ("jobType", `String "mark");
+                                    ("resourceId", `String "res-1");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("motivation", `String "tagging");
+                                          ("schemaId", `String "s1");
+                                          ( "categories",
+                                            `List [ `String "claim" ] );
+                                          ("language", `String "en");
+                                          ("sourceLanguage", `String "fr");
+                                        ] );
                                   ] );
                             ];
                         answers = None;
@@ -2385,17 +2476,22 @@ let v =
                         sends =
                           `Assoc
                             [
-                              ("jobType", `String "mark");
-                              ("resourceId", `String "res-1");
-                              ( "params",
+                              made_key;
+                              ( "job",
                                 `Assoc
                                   [
-                                    ("motivation", `String "assessing");
-                                    ("instructions", `String "be brief");
-                                    ("tone", `String "critical");
-                                    ("density", `Float 2.5);
-                                    ("language", `String "en");
-                                    ("sourceLanguage", `String "fr");
+                                    ("jobType", `String "mark");
+                                    ("resourceId", `String "res-1");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("motivation", `String "assessing");
+                                          ("instructions", `String "be brief");
+                                          ("tone", `String "critical");
+                                          ("density", `Float 2.5);
+                                          ("language", `String "en");
+                                          ("sourceLanguage", `String "fr");
+                                        ] );
                                   ] );
                             ];
                         answers = None;
@@ -2418,19 +2514,32 @@ let v =
                         sends =
                           `Assoc
                             [
-                              ("jobType", `String "mark");
-                              ("resourceId", `String "res-1");
-                              ( "params",
+                              made_key;
+                              ( "job",
                                 `Assoc
                                   [
-                                    ("motivation", `String "commenting");
-                                    ("tone", `String "scholarly");
+                                    ("jobType", `String "mark");
+                                    ("resourceId", `String "res-1");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("motivation", `String "commenting");
+                                          ("tone", `String "scholarly");
+                                        ] );
                                   ] );
                             ];
                         answers = None;
                         then_ = None;
                         correlation_id = None;
                       };
+                      case ~why:"somebody is asked for by name"
+                        [
+                          ("resourceId", `String "res-1");
+                          ( "params",
+                            `Assoc [ ("motivation", `String "highlighting") ] );
+                          ("askedOf", bob);
+                        ]
+                        [ made_key; ("askedOf", bob); ("job", a_mark_job) ];
                     ];
                 };
                 {
@@ -4140,16 +4249,10 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      asked_of;
                     ];
                   returns =
-                    Some
-                      (Reference
-                         {
-                           ref =
-                             Author.ref
-                               Definitions_schemas.Yield_job_complete_command.v;
-                           type_arguments = None;
-                         });
+                    giving (Author.ref Definitions_schemas.Job_complete.v);
                   cases =
                     [
                       {
@@ -4175,16 +4278,24 @@ let v =
                         sends =
                           `Assoc
                             [
-                              ("jobType", `String "yield");
-                              ( "params",
+                              made_key;
+                              ( "job",
                                 `Assoc
                                   [
-                                    ("yields", `String "resource");
-                                    ("title", `String "A summary");
-                                    ("storageUri", `String "file://a-summary.md");
-                                    ( "context",
-                                      `Assoc [ ("$fixture", `String "context") ]
-                                    );
+                                    ("jobType", `String "yield");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("yields", `String "resource");
+                                          ("title", `String "A summary");
+                                          ( "storageUri",
+                                            `String "file://a-summary.md" );
+                                          ( "context",
+                                            `Assoc
+                                              [
+                                                ("$fixture", `String "context");
+                                              ] );
+                                        ] );
                                   ] );
                             ];
                         answers = None;
@@ -4217,18 +4328,26 @@ let v =
                         sends =
                           `Assoc
                             [
-                              ("jobType", `String "yield");
-                              ( "params",
+                              made_key;
+                              ( "job",
                                 `Assoc
                                   [
-                                    ("yields", `String "resource");
-                                    ("title", `String "A summary");
-                                    ("storageUri", `String "file://a-summary.md");
-                                    ("prompt", `String "in one line");
-                                    ("maxTokens", `Int 200);
-                                    ( "context",
-                                      `Assoc [ ("$fixture", `String "context") ]
-                                    );
+                                    ("jobType", `String "yield");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("yields", `String "resource");
+                                          ("title", `String "A summary");
+                                          ( "storageUri",
+                                            `String "file://a-summary.md" );
+                                          ("prompt", `String "in one line");
+                                          ("maxTokens", `Int 200);
+                                          ( "context",
+                                            `Assoc
+                                              [
+                                                ("$fixture", `String "context");
+                                              ] );
+                                        ] );
                                   ] );
                             ];
                         answers = None;
@@ -4277,16 +4396,10 @@ let v =
                           absent = None;
                           refused = None;
                         };
+                      asked_of;
                     ];
                   returns =
-                    Some
-                      (Reference
-                         {
-                           ref =
-                             Author.ref
-                               Definitions_schemas.Yield_job_complete_command.v;
-                           type_arguments = None;
-                         });
+                    giving (Author.ref Definitions_schemas.Job_complete.v);
                   cases =
                     [
                       {
@@ -4310,15 +4423,21 @@ let v =
                         sends =
                           `Assoc
                             [
-                              ("jobType", `String "yield");
-                              ("resourceId", `String "res-1");
-                              ( "params",
+                              made_key;
+                              ( "job",
                                 `Assoc
                                   [
-                                    ("yields", `String "anchored-text");
-                                    ("mediaType", `String "application/pdf");
-                                    ( "contentChecksum",
-                                      `String (String.make 64 'c') );
+                                    ("jobType", `String "yield");
+                                    ("resourceId", `String "res-1");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("yields", `String "anchored-text");
+                                          ( "mediaType",
+                                            `String "application/pdf" );
+                                          ( "contentChecksum",
+                                            `String (String.make 64 'c') );
+                                        ] );
                                   ] );
                             ];
                         answers = None;
@@ -4350,19 +4469,25 @@ let v =
                         sends =
                           `Assoc
                             [
-                              ("jobType", `String "yield");
-                              ("resourceId", `String "res-1");
-                              ( "params",
+                              made_key;
+                              ( "job",
                                 `Assoc
                                   [
-                                    ("yields", `String "anchored-text");
-                                    ("mediaType", `String "application/pdf");
-                                    ( "contentChecksum",
-                                      `String (String.make 64 'c') );
-                                    ( "replaces",
-                                      `String
-                                        "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
-                                    );
+                                    ("jobType", `String "yield");
+                                    ("resourceId", `String "res-1");
+                                    ( "params",
+                                      `Assoc
+                                        [
+                                          ("yields", `String "anchored-text");
+                                          ( "mediaType",
+                                            `String "application/pdf" );
+                                          ( "contentChecksum",
+                                            `String (String.make 64 'c') );
+                                          ( "replaces",
+                                            `String
+                                              "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+                                          );
+                                        ] );
                                   ] );
                             ];
                         answers = None;
@@ -5051,212 +5176,12 @@ let v =
           {
             namespace = "job";
             docs =
-              "Jobs: their lifecycle as it is announced, their status, the \
-               list of those the queue has, their cancellation, and, for a \
+              "Jobs: asking for one, taking one and ending one's attempt at \
+               it, asking for one to be stopped, how each stands, by itself, \
+               in a list and as it is announced, who takes which, and, for a \
                worker, the claiming of them.";
             methods =
               [
-                {
-                  method_ = "queued";
-                  shape = Events;
-                  via = Observes { observes = "job:queued" };
-                  parameters = [];
-                  returns =
-                    Some
-                      (Reference
-                         {
-                           ref =
-                             Author.ref Definitions_schemas.Job_queued_event.v;
-                           type_arguments = None;
-                         });
-                  cases =
-                    [
-                      {
-                        why =
-                          Some
-                            "workers are woken for a yield job with what it is \
-                             asked to make, and without its context";
-                        args = `Assoc [];
-                        sends =
-                          `Assoc
-                            [
-                              ("jobId", `String "job-1");
-                              ("jobType", `String "yield");
-                              ("resourceId", `String "res-1");
-                              ( "userId",
-                                `String "did:web:example.org:users:alice" );
-                              ( "params",
-                                `Assoc
-                                  [
-                                    ("yields", `String "resource");
-                                    ("title", `String "A summary");
-                                    ("storageUri", `String "file://a-summary.md");
-                                  ] );
-                            ];
-                        answers = None;
-                        then_ = None;
-                        correlation_id = None;
-                      };
-                      {
-                        why =
-                          Some
-                            "workers are woken for a mark job with its \
-                             parameters, its motivation among them";
-                        args = `Assoc [];
-                        sends =
-                          `Assoc
-                            [
-                              ("jobId", `String "job-2");
-                              ("jobType", `String "mark");
-                              ("resourceId", `String "res-1");
-                              ( "userId",
-                                `String "did:web:example.org:users:alice" );
-                              ( "params",
-                                `Assoc
-                                  [
-                                    ("motivation", `String "tagging");
-                                    ("schemaId", `String "s1");
-                                    ("categories", `List [ `String "claim" ]);
-                                  ] );
-                            ];
-                        answers = None;
-                        then_ = None;
-                        correlation_id = None;
-                      };
-                    ];
-                };
-                {
-                  method_ = "progress";
-                  shape = Events;
-                  via = Observes { observes = "job:report-progress" };
-                  parameters = [];
-                  returns =
-                    Some
-                      (Reference
-                         {
-                           ref =
-                             Author.ref
-                               Definitions_schemas.Job_report_progress_command.v;
-                           type_arguments = None;
-                         });
-                  cases =
-                    [
-                      {
-                        why = None;
-                        args = `Assoc [];
-                        sends =
-                          `Assoc
-                            [
-                              ("resourceId", `String "res-1");
-                              ("jobId", `String "job-1");
-                              ("jobType", `String "yield");
-                              ("percentage", `Float 12.5);
-                            ];
-                        answers = None;
-                        then_ = None;
-                        correlation_id = None;
-                      };
-                    ];
-                };
-                {
-                  method_ = "complete";
-                  shape = Events;
-                  via = Observes { observes = "job:complete" };
-                  parameters = [];
-                  returns =
-                    Some
-                      (Reference
-                         {
-                           ref =
-                             Author.ref
-                               Definitions_schemas.Job_complete_command.v;
-                           type_arguments = None;
-                         });
-                  cases =
-                    [
-                      {
-                        why = None;
-                        args = `Assoc [];
-                        sends =
-                          `Assoc
-                            [
-                              ("resourceId", `String "res-1");
-                              ("jobId", `String "job-1");
-                              ("jobType", `String "yield");
-                            ];
-                        answers = None;
-                        then_ = None;
-                        correlation_id = None;
-                      };
-                    ];
-                };
-                {
-                  method_ = "fail";
-                  shape = Events;
-                  via = Observes { observes = "job:fail" };
-                  parameters = [];
-                  returns =
-                    Some
-                      (Reference
-                         {
-                           ref =
-                             Author.ref Definitions_schemas.Job_fail_command.v;
-                           type_arguments = None;
-                         });
-                  cases =
-                    [
-                      {
-                        why = None;
-                        args = `Assoc [];
-                        sends =
-                          `Assoc
-                            [
-                              ("resourceId", `String "res-1");
-                              ("jobId", `String "job-1");
-                              ("jobType", `String "yield");
-                              ("error", `String "the model refused");
-                            ];
-                        answers = None;
-                        then_ = None;
-                        correlation_id = None;
-                      };
-                    ];
-                };
-                {
-                  method_ = "conclude";
-                  shape = Events;
-                  via = Observes { observes = "job:conclude" };
-                  parameters = [];
-                  returns =
-                    Some
-                      (Reference
-                         {
-                           ref = Author.ref Definitions_schemas.Job_conclusion.v;
-                           type_arguments = None;
-                         });
-                  cases =
-                    [
-                      {
-                        why = None;
-                        args = `Assoc [];
-                        sends =
-                          `Assoc
-                            [
-                              ("jobId", `String "job-1");
-                              ("jobType", `String "mark");
-                              ("resourceId", `String "res-1");
-                              ("outcome", `String "cancelled");
-                              ( "requester",
-                                `String "did:web:example.org:users:alice" );
-                              ( "cancelledBy",
-                                `String "did:web:example.org:users:alice" );
-                            ];
-                        answers = None;
-                        then_ = None;
-                        correlation_id = None;
-                      };
-                    ];
-                };
                 {
                   method_ = "announce";
                   shape = Events;
@@ -5443,144 +5368,240 @@ let v =
                     ];
                 };
                 {
+                  method_ = "create";
+                  shape = Promise;
+                  via = Request { request = "job:create" };
+                  parameters =
+                    [
+                      taking "job"
+                        (Author.ref Definitions_schemas.Job_description.v);
+                      asked_of;
+                    ];
+                  returns = giving (Author.ref Definitions_schemas.Job.v);
+                  cases =
+                    [
+                      case
+                        ~why:
+                          "whoever asks does not follow the job; the key is of \
+                           the client's making, a new one for each call"
+                        [ ("job", a_mark_job) ]
+                        [ made_key; ("job", a_mark_job) ];
+                      case ~why:"somebody is asked for by name"
+                        [ ("job", a_mark_job); ("askedOf", bob) ]
+                        [ made_key; ("askedOf", bob); ("job", a_mark_job) ];
+                    ];
+                };
+                {
+                  method_ = "take";
+                  shape = Promise;
+                  via = Request { request = "job:take" };
+                  parameters =
+                    [
+                      taking "job" (Author.ref Definitions_schemas.Job.v);
+                      instrument Definitions_schemas.Job_take_command.v;
+                    ];
+                  returns =
+                    giving (Author.ref Definitions_schemas.Job_take_reply.v);
+                  cases =
+                    [
+                      case
+                        ~why:"nobody has let go of it yet, as its caller saw it"
+                        [ ("job", waiting_job None) ]
+                        [ ("jobId", `String "job-1"); ("lastAttempt", `Int 0) ];
+                      case
+                        ~why:
+                          "it was given back: the attempt its caller saw to be \
+                           over is named"
+                        [ ("job", waiting_job (given_back 2)) ]
+                        [ ("jobId", `String "job-1"); ("lastAttempt", `Int 2) ];
+                      case
+                        ~why:
+                          "one that is held is taken again by whoever holds \
+                           it: the attempt that is open is not over"
+                        [ ("job", held_job 3 (given_back 2)) ]
+                        [ ("jobId", `String "job-1"); ("lastAttempt", `Int 2) ];
+                      case ~why:"the caller says what they do it with"
+                        [ ("job", waiting_job None); ("instrument", stated) ]
+                        [
+                          ("jobId", `String "job-1");
+                          ("lastAttempt", `Int 0);
+                          ("instrument", stated);
+                        ];
+                    ];
+                };
+                {
+                  method_ = "complete";
+                  shape = Promise;
+                  via = Request { request = "job:settle" };
+                  parameters =
+                    [
+                      taking "job"
+                        (Author.ref Definitions_schemas.Job_running.v);
+                      taking ~required:false "result"
+                        (Author.ref Definitions_schemas.Job_result.v);
+                      instrument
+                        Definitions_schemas.Completed_job_settle_command.v;
+                    ];
+                  returns = giving (Author.ref Definitions_schemas.Job_reply.v);
+                  cases =
+                    [
+                      case
+                        ~why:
+                          "a person need say nothing of what they made: the \
+                           record has it"
+                        [ ("job", held_job 3 None) ]
+                        [
+                          ("jobId", `String "job-1");
+                          ("attempt", `Int 3);
+                          ("outcome", `String "completed");
+                        ];
+                      case
+                        [
+                          ("job", held_job 3 None);
+                          ("result", `Assoc [ ("found", `Int 2) ]);
+                          ("instrument", stated);
+                        ]
+                        [
+                          ("jobId", `String "job-1");
+                          ("attempt", `Int 3);
+                          ("outcome", `String "completed");
+                          ("result", `Assoc [ ("found", `Int 2) ]);
+                          ("instrument", stated);
+                        ];
+                    ];
+                };
+                {
+                  method_ = "release";
+                  shape = Promise;
+                  via = Request { request = "job:settle" };
+                  parameters =
+                    [
+                      taking "job"
+                        (Author.ref Definitions_schemas.Job_running.v);
+                      taking ~required:false "reached"
+                        (Author.ref Definitions_schemas.Job_reached.v);
+                      instrument
+                        Definitions_schemas.Released_job_settle_command.v;
+                    ];
+                  returns = giving (Author.ref Definitions_schemas.Job_reply.v);
+                  cases =
+                    [
+                      case
+                        ~why:
+                          "it waits for somebody again; or it is cancelled, \
+                           where a stop was asked for"
+                        [ ("job", held_job 3 None) ]
+                        [
+                          ("jobId", `String "job-1");
+                          ("attempt", `Int 3);
+                          ("outcome", `String "released");
+                        ];
+                      case
+                        ~why:
+                          "with the units that are done, which nobody does \
+                           again"
+                        [
+                          ("job", held_job 3 None);
+                          ( "reached",
+                            `Assoc
+                              [
+                                ( "completedUnits",
+                                  `List [ `String "highlighting" ] );
+                              ] );
+                          ("instrument", stated);
+                        ]
+                        [
+                          ("jobId", `String "job-1");
+                          ("attempt", `Int 3);
+                          ("outcome", `String "released");
+                          ("completedUnits", `List [ `String "highlighting" ]);
+                          ("instrument", stated);
+                        ];
+                    ];
+                };
+                {
                   method_ = "cancel";
                   shape = Promise;
                   via = Request { request = "job:cancel-requested" };
                   parameters =
                     [
-                      Value
-                        {
-                          parameter = "jobId";
-                          schema =
-                            Some
-                              (Reference
-                                 {
-                                   ref = Author.ref Definitions_schemas.Job_id.v;
-                                   type_arguments = None;
-                                 });
-                          required = true;
-                          absent = None;
-                          refused = None;
-                        };
+                      taking "jobId" (Author.ref Definitions_schemas.Job_id.v);
+                      instrument Definitions_schemas.Job_cancel_request.v;
                     ];
-                  returns =
-                    Some
-                      (Reference
-                         {
-                           ref =
-                             Author.ref_at
-                               Definitions_schemas.Job_cancel_result.v
-                               "/properties/cancelled";
-                           type_arguments = None;
-                         });
+                  returns = giving (Author.ref Definitions_schemas.Job_reply.v);
                   cases =
                     [
-                      {
-                        why = None;
-                        args = `Assoc [ ("jobId", `String "job-1") ];
-                        sends = `Assoc [ ("jobId", `String "job-1") ];
-                        answers = None;
-                        then_ = None;
-                        correlation_id = None;
-                      };
+                      case
+                        [ ("jobId", `String "job-1") ]
+                        [ ("jobId", `String "job-1") ];
+                      case ~why:"the caller says what they did it with"
+                        [ ("jobId", `String "job-1"); ("instrument", stated) ]
+                        [ ("jobId", `String "job-1"); ("instrument", stated) ];
                     ];
+                };
+                {
+                  method_ = "workers";
+                  shape = Promise;
+                  via = Request { request = "job:workers-requested" };
+                  parameters = [];
+                  returns =
+                    giving
+                      (Author.ref_at Definitions_schemas.Job_workers_result.v
+                         "/properties/response/properties/accounts");
+                  cases = [ case [] [] ];
                 };
                 {
                   method_ = "claim";
                   shape = Claims;
-                  via = Request { request = "job:claim" };
+                  via = Request { request = "job:register-workers" };
                   parameters =
                     [
-                      Value
+                      Handed
                         {
-                          parameter = "options";
+                          parameter = "worker";
+                          handed = "worker";
                           schema =
-                            Some
-                              (Reference
-                                 {
-                                   ref =
-                                     Author.ref
-                                       Definitions_schemas.Claim_options.v;
-                                   type_arguments = None;
-                                 });
-                          required = true;
-                          absent = None;
-                          refused = None;
+                            Reference
+                              {
+                                ref =
+                                  Author.ref Definitions_schemas.Job_worker.v;
+                                type_arguments = None;
+                              };
                         };
+                      taking ~required:false "options"
+                        (Author.ref Definitions_schemas.Claim_options.v);
                     ];
                   returns =
-                    Some
-                      (Reference
-                         {
-                           ref = Author.ref Definitions_schemas.Job_running.v;
-                           type_arguments = None;
-                         });
+                    giving (Author.ref Definitions_schemas.Job_claim_reply.v);
                   cases =
                     [
                       {
                         why =
                           Some
-                            "a claim carries the filters of the jobs the \
-                             worker takes, as it was given them";
-                        args =
-                          `Assoc
-                            [
-                              ( "options",
-                                `Assoc
-                                  [
-                                    ( "accepts",
-                                      `List
-                                        [
-                                          `Assoc
-                                            [
-                                              ("jobType", `String "mark");
-                                              ( "params",
-                                                `Assoc
-                                                  [
-                                                    ( "motivation",
-                                                      `String "tagging" );
-                                                  ] );
-                                            ];
-                                          `Assoc
-                                            [
-                                              ("jobType", `String "yield");
-                                              ( "params",
-                                                `Assoc
-                                                  [
-                                                    ( "yields",
-                                                      `String "resource" );
-                                                  ] );
-                                            ];
-                                        ] );
-                                  ] );
-                            ];
+                            "the client says first what its account runs, and \
+                             claims once that is answered. The worker's id is \
+                             of its program's making";
+                        args = `Assoc [ ("worker", `Assoc (a_worker None)) ];
                         sends =
                           `Assoc
                             [
-                              ( "accepts",
+                              ("client", fresh "client");
+                              ("number", `Int 1);
+                              ( "workers",
                                 `List
-                                  [
-                                    `Assoc
-                                      [
-                                        ("jobType", `String "mark");
-                                        ( "params",
-                                          `Assoc
-                                            [
-                                              ("motivation", `String "tagging");
-                                            ] );
-                                      ];
-                                    `Assoc
-                                      [
-                                        ("jobType", `String "yield");
-                                        ( "params",
-                                          `Assoc
-                                            [ ("yields", `String "resource") ]
-                                        );
-                                      ];
-                                  ] );
+                                  [ `Assoc (a_worker (Some (fresh "worker"))) ]
+                              );
                             ];
-                        answers = None;
-                        then_ = None;
+                        answers = Some (`Assoc [ ("held", `List []) ]);
+                        then_ =
+                          Some
+                            [
+                              Request
+                                {
+                                  request = "job:claim";
+                                  sends = `Assoc [ ("worker", fresh "worker") ];
+                                };
+                            ];
                         correlation_id = None;
                       };
                     ];
@@ -5892,13 +5913,101 @@ let v =
       worker =
         [
           {
+            handed = "worker";
+            docs =
+              "One of the things a program runs that take jobs: what it takes, \
+               and the engine it does them with. A program makes one for each \
+               of its loops when it starts, and gives it to `job.claim` of \
+               whatever client it has. So a client made after a new sign-in \
+               finds that the job in hand is its worker's, and says the end \
+               that is still to be said before it claims. Its id is made with \
+               it, and is never another's.";
+            record = None;
+            members =
+              [
+                {
+                  member = "id";
+                  named = None;
+                  takes = None;
+                  gives =
+                    Value
+                      {
+                        schema =
+                          giving
+                            (Author.ref Definitions_schemas.Job_worker_id.v);
+                        absent = None;
+                      };
+                };
+                {
+                  member = "accepts";
+                  named = None;
+                  takes = None;
+                  gives =
+                    Value
+                      {
+                        schema =
+                          giving
+                            (Author.ref_at Definitions_schemas.Job_worker.v
+                               "/properties/accepts");
+                        absent = None;
+                      };
+                };
+                {
+                  member = "engine";
+                  named = None;
+                  takes = None;
+                  gives =
+                    Value
+                      {
+                        schema =
+                          giving (Author.ref Definitions_schemas.Engine.v);
+                        absent = Some true;
+                      };
+                };
+                {
+                  member = "limits";
+                  named = None;
+                  takes = None;
+                  gives =
+                    Value
+                      {
+                        schema =
+                          giving
+                            (Author.ref Definitions_schemas.Inference_limits.v);
+                        absent = Some true;
+                      };
+                };
+                {
+                  member = "setLimits";
+                  named = None;
+                  takes = None;
+                  gives =
+                    Function
+                      {
+                        signature =
+                          Some
+                            {
+                              parameters =
+                                [
+                                  taking "limits"
+                                    (Author.ref
+                                       Definitions_schemas.Inference_limits.v);
+                                ];
+                              returns = None;
+                              absent = None;
+                            };
+                      };
+                };
+              ];
+          };
+          {
             handed = "claims";
             docs =
               "What `job.claim` returns: each job the worker comes to hold, \
-               one at a time, and what the worker can say of itself meanwhile. \
-               How the jobs are read is the language's: subscribed to in \
-               TypeScript, iterated in Python, asked for one at a time in Rust \
-               and Kotlin (`next`), ranged over in Go.";
+               one at a time, and what it can say of itself meanwhile. How the \
+               jobs are read is the language's: subscribed to in TypeScript, \
+               iterated in Python, asked for one at a time in Rust and Kotlin \
+               (`next`), ranged over in Go.";
             record = None;
             members =
               [
@@ -6020,8 +6129,8 @@ let v =
           {
             handed = "heldJob";
             docs =
-              "A job a worker holds, from its claim until it settles it. A \
-               held job is its verb's, `mark` or `yield`. A member with \
+              "A job a worker holds, from its claim until its attempt is over. \
+               A held job is its verb's, `mark` or `yield`. A member with \
                `takes` is one a held job has as its verb's, and it takes or \
                gives what that verb's entry names; every other member is the \
                same for both verbs, and a job held as either verb's has it \
@@ -6104,6 +6213,26 @@ let v =
                                    Author.ref_at
                                      Definitions_schemas.Held_job_record.v
                                      "/properties/params";
+                                 type_arguments = None;
+                               });
+                        absent = None;
+                      };
+                };
+                {
+                  member = "attempt";
+                  named = None;
+                  takes = None;
+                  gives =
+                    Value
+                      {
+                        schema =
+                          Some
+                            (Reference
+                               {
+                                 ref =
+                                   Author.ref_at
+                                     Definitions_schemas.Held_job_record.v
+                                     "/properties/attempt";
                                  type_arguments = None;
                                });
                         absent = None;
@@ -6212,45 +6341,6 @@ let v =
                       };
                 };
                 {
-                  member = "attempt";
-                  named = None;
-                  takes = None;
-                  gives =
-                    Value
-                      {
-                        schema =
-                          Some
-                            (Reference
-                               {
-                                 ref =
-                                   Author.ref_at
-                                     Definitions_schemas.Job_start_command.v
-                                     "/properties/attempt";
-                                 type_arguments = None;
-                               });
-                        absent = None;
-                      };
-                };
-                {
-                  member = "annotationId";
-                  named = None;
-                  takes = None;
-                  gives =
-                    Value
-                      {
-                        schema =
-                          Some
-                            (Reference
-                               {
-                                 ref =
-                                   Author.ref
-                                     Definitions_schemas.Annotation_id.v;
-                                 type_arguments = None;
-                               });
-                        absent = Some true;
-                      };
-                };
-                {
                   member = "trace";
                   named = None;
                   takes = None;
@@ -6291,30 +6381,10 @@ let v =
                                  maximum = None;
                                  format = None;
                                  description =
-                                   "Whether the job has settled: completed, \
-                                    failed or cancelled.";
+                                   "Whether the attempt has been ended here: \
+                                    completed, failed or released.";
                                });
                         absent = None;
-                      };
-                };
-                {
-                  member = "start";
-                  named = None;
-                  takes = None;
-                  gives =
-                    Function
-                      {
-                        signature =
-                          Some
-                            {
-                              parameters =
-                                [
-                                  instrument
-                                    Definitions_schemas.Job_start_command.v;
-                                ];
-                              returns = None;
-                              absent = None;
-                            };
                       };
                 };
                 {
@@ -6480,10 +6550,18 @@ let v =
                                     };
                                   instrument
                                     Definitions_schemas
-                                    .Mark_job_complete_command
+                                    .Completed_job_settle_command
                                     .v;
                                 ];
-                              returns = None;
+                              returns =
+                                Some
+                                  (Reference
+                                     {
+                                       ref =
+                                         Author.ref
+                                           Definitions_schemas.Job_reply.v;
+                                       type_arguments = None;
+                                     });
                               absent = None;
                             };
                       };
@@ -6500,52 +6578,34 @@ let v =
                             {
                               parameters =
                                 [
-                                  Value
-                                    {
-                                      parameter = "error";
-                                      schema =
-                                        Some
-                                          (Reference
-                                             {
-                                               ref =
-                                                 Author.ref_at
-                                                   Definitions_schemas
-                                                   .Job_fail_command
-                                                   .v "/properties/error";
-                                               type_arguments = None;
-                                             });
-                                      required = true;
-                                      absent = None;
-                                      refused = None;
-                                    };
-                                  Value
-                                    {
-                                      parameter = "failure";
-                                      schema =
-                                        Some
-                                          (Reference
-                                             {
-                                               ref =
-                                                 Author.ref
-                                                   Definitions_schemas
-                                                   .Job_failure
-                                                   .v;
-                                               type_arguments = None;
-                                             });
-                                      required = false;
-                                      absent = None;
-                                      refused = None;
-                                    };
+                                  taking "error"
+                                    (Author.ref_at
+                                       Definitions_schemas
+                                       .Failed_job_settle_command
+                                       .v "/properties/error");
+                                  taking ~required:false "failure"
+                                    (Author.ref
+                                       Definitions_schemas.Job_failure.v);
                                   instrument
-                                    Definitions_schemas.Job_fail_command.v;
+                                    Definitions_schemas
+                                    .Failed_job_settle_command
+                                    .v;
                                 ];
-                              returns = None;
+                              returns =
+                                Some
+                                  (Reference
+                                     {
+                                       ref =
+                                         Author.ref
+                                           Definitions_schemas.Job_reply.v;
+                                       type_arguments = None;
+                                     });
                               absent = None;
                             };
                       };
                 };
                 {
-                  member = "cancel";
+                  member = "release";
                   named = None;
                   takes = None;
                   gives =
@@ -6556,26 +6616,23 @@ let v =
                             {
                               parameters =
                                 [
-                                  Value
-                                    {
-                                      parameter = "reached";
-                                      schema =
-                                        Some
-                                          (Reference
-                                             {
-                                               ref =
-                                                 Author.ref
-                                                   Definitions_schemas
-                                                   .Job_reached
-                                                   .v;
-                                               type_arguments = None;
-                                             });
-                                      required = false;
-                                      absent = None;
-                                      refused = None;
-                                    };
+                                  taking ~required:false "reached"
+                                    (Author.ref
+                                       Definitions_schemas.Job_reached.v);
+                                  instrument
+                                    Definitions_schemas
+                                    .Released_job_settle_command
+                                    .v;
                                 ];
-                              returns = None;
+                              returns =
+                                Some
+                                  (Reference
+                                     {
+                                       ref =
+                                         Author.ref
+                                           Definitions_schemas.Job_reply.v;
+                                       type_arguments = None;
+                                     });
                               absent = None;
                             };
                       };
@@ -6589,14 +6646,14 @@ let v =
             unit = "mark";
             docs =
               "The composing and delegating of annotations on one resource: \
-               the annotation being composed, the delegated job's motivation, \
-               its progress and what that progress is of, why the last job \
-               ended without completing, and the job's id. A request and a \
-               submission reach it as the signals the mark namespace \
+               the annotation being composed, the motivation of the job that \
+               is under way, the job it delegated last, as it stands and then \
+               as it ended, and why that ended without completing. A request \
+               and a submission reach it as the signals the mark namespace \
                publishes, which name its resource; a delegation, the \
                cancelling of the annotation being composed and the dismissing \
-               of a job's progress are asked of the unit itself, so none \
-               reaches a unit of another resource.";
+               of a job are asked of the unit itself, so none reaches a unit \
+               of another resource.";
             made =
               [
                 ("ocaml", "Mark");
@@ -6624,14 +6681,8 @@ let v =
                     Watched
                       {
                         schema =
-                          Some
-                            (Reference
-                               {
-                                 ref =
-                                   Author.ref
-                                     Definitions_schemas.Pending_annotation.v;
-                                 type_arguments = None;
-                               });
+                          giving
+                            (Author.ref Definitions_schemas.Pending_annotation.v);
                         absent = Some true;
                       };
                 };
@@ -6641,66 +6692,22 @@ let v =
                     Watched
                       {
                         schema =
-                          Some
-                            (Reference
-                               {
-                                 ref =
-                                   Author.ref Definitions_schemas.Motivation.v;
-                                 type_arguments = None;
-                               });
+                          giving (Author.ref Definitions_schemas.Motivation.v);
                         absent = Some true;
                       };
                 };
                 {
-                  member = "progress";
+                  member = "job";
                   gives =
                     Watched
                       {
-                        schema =
-                          Some
-                            (Reference
-                               {
-                                 ref =
-                                   Author.ref Definitions_schemas.Job_progress.v;
-                                 type_arguments = None;
-                               });
-                        absent = Some true;
-                      };
-                };
-                {
-                  member = "progressMotivation";
-                  gives =
-                    Watched
-                      {
-                        schema =
-                          Some
-                            (Reference
-                               {
-                                 ref =
-                                   Author.ref Definitions_schemas.Motivation.v;
-                                 type_arguments = None;
-                               });
+                        schema = giving (Author.ref Definitions_schemas.Job.v);
                         absent = Some true;
                       };
                 };
                 {
                   member = "failure";
                   gives = Watched { schema = None; absent = Some true };
-                };
-                {
-                  member = "jobId";
-                  gives =
-                    Watched
-                      {
-                        schema =
-                          Some
-                            (Reference
-                               {
-                                 ref = Author.ref Definitions_schemas.Job_id.v;
-                                 type_arguments = None;
-                               });
-                        absent = Some true;
-                      };
                 };
                 {
                   member = "requestDelegate";
@@ -6712,24 +6719,10 @@ let v =
                             {
                               parameters =
                                 [
-                                  Value
-                                    {
-                                      parameter = "params";
-                                      schema =
-                                        Some
-                                          (Reference
-                                             {
-                                               ref =
-                                                 Author.ref
-                                                   Definitions_schemas
-                                                   .Mark_job_params
-                                                   .v;
-                                               type_arguments = None;
-                                             });
-                                      required = true;
-                                      absent = None;
-                                      refused = None;
-                                    };
+                                  taking "params"
+                                    (Author.ref
+                                       Definitions_schemas.Mark_job_params.v);
+                                  asked_of;
                                 ];
                               returns = None;
                               absent = None;
@@ -6747,7 +6740,7 @@ let v =
                       };
                 };
                 {
-                  member = "dismissProgress";
+                  member = "dismissJob";
                   gives =
                     Function
                       {
@@ -6761,9 +6754,9 @@ let v =
           {
             unit = "yield";
             docs =
-              "A generation: whether a run is under way, its progress, what \
-               the finished run produced, why the last run ended without a \
-               result, and the job's id. It is moved by its own methods.";
+              "A generation: whether one is under way, the job, as it stands \
+               and then as it ended, and why it ended without a result. It is \
+               moved by its own methods.";
             made =
               [
                 ("ocaml", "Yield");
@@ -6805,56 +6798,17 @@ let v =
                       };
                 };
                 {
-                  member = "progress";
+                  member = "job";
                   gives =
                     Watched
                       {
-                        schema =
-                          Some
-                            (Reference
-                               {
-                                 ref =
-                                   Author.ref Definitions_schemas.Job_progress.v;
-                                 type_arguments = None;
-                               });
-                        absent = Some true;
-                      };
-                };
-                {
-                  member = "outcome";
-                  gives =
-                    Watched
-                      {
-                        schema =
-                          Some
-                            (Reference
-                               {
-                                 ref =
-                                   Author.ref
-                                     Definitions_schemas.Yield_job_done.v;
-                                 type_arguments = None;
-                               });
+                        schema = giving (Author.ref Definitions_schemas.Job.v);
                         absent = Some true;
                       };
                 };
                 {
                   member = "failure";
                   gives = Watched { schema = None; absent = Some true };
-                };
-                {
-                  member = "jobId";
-                  gives =
-                    Watched
-                      {
-                        schema =
-                          Some
-                            (Reference
-                               {
-                                 ref = Author.ref Definitions_schemas.Job_id.v;
-                                 type_arguments = None;
-                               });
-                        absent = Some true;
-                      };
                 };
                 {
                   member = "generate";
@@ -6866,24 +6820,10 @@ let v =
                             {
                               parameters =
                                 [
-                                  Value
-                                    {
-                                      parameter = "params";
-                                      schema =
-                                        Some
-                                          (Reference
-                                             {
-                                               ref =
-                                                 Author.ref
-                                                   Definitions_schemas
-                                                   .Generation_job_params
-                                                   .v;
-                                               type_arguments = None;
-                                             });
-                                      required = true;
-                                      absent = None;
-                                      refused = None;
-                                    };
+                                  taking "params"
+                                    (Author.ref
+                                       Definitions_schemas.Generation_job_params
+                                       .v);
                                   Value
                                     {
                                       parameter = "stallDeadlineMs";
@@ -6911,6 +6851,7 @@ let v =
                                       absent = None;
                                       refused = None;
                                     };
+                                  asked_of;
                                 ];
                               returns = None;
                               absent = None;
@@ -6918,7 +6859,7 @@ let v =
                       };
                 };
                 {
-                  member = "dismissProgress";
+                  member = "dismissJob";
                   gives =
                     Function
                       {
@@ -8948,19 +8889,25 @@ let v =
             module_ = "jobFilter";
             docs =
               "Whether a job matches a filter: asked by the dispatcher \
-               choosing a claim's next job, and by a worker checking a \
-               `job:queued` against its claim. Held by \
+               choosing a claim's next job, and by a client that hears of a \
+               job deciding whether its worker takes it. Held by \
                definitions/tables/jobs/filter_cases.ml.";
             members = [ Function { member = "jobMatchesFilter"; named = None } ];
           };
           {
+            module_ = "jobDescription";
+            docs =
+              "What a job was asked to do, by its type: a mark job's \
+               MarkJobParams, or a yield job's YieldJobRequest, which has no \
+               `context`. It reads the job alone, whoever asked for it and \
+               however it stands.";
+            members = [ Function { member = "jobDescription"; named = None } ];
+          };
+          {
             module_ = "claims";
             docs =
-              "What a worker's stream names, and whether a failed job is run \
-               again: the channels claiming reads and the channels committing \
-               reads, each constant's `names`, and whether a failed attempt is \
-               retried, which a held job reports on `job:fail`. Held by \
-               definitions/tables/jobs/retry_cases.ml.";
+              "What a worker's stream names: the channels claiming reads and \
+               the channels committing reads, each constant's `names`.";
             members =
               [
                 Constant
@@ -8970,8 +8917,14 @@ let v =
                     names =
                       Some
                         {
-                          replies_of = [ "job:claim" ];
-                          channels = [ "job:queued"; "job:cancel-requested" ];
+                          replies_of =
+                            [
+                              "job:register-workers";
+                              "job:claim";
+                              "job:settle";
+                              "job:status-requested";
+                            ];
+                          channels = [ "job:announce" ];
                         };
                     value = None;
                   };
@@ -8983,7 +8936,6 @@ let v =
                       Some { replies_of = [ "mark:commit" ]; channels = [] };
                     value = None;
                   };
-                Function { member = "willRetryAfter"; named = None };
               ];
           };
           {

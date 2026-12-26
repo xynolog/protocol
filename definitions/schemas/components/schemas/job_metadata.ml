@@ -1,5 +1,9 @@
 open Xynolog_protocol_schema
 
+let asked_of =
+  "The DID of the one principal who may take the job: it was asked of them by \
+   name. Absent: anybody may."
+
 let v =
   Author.component "JobMetadata"
     (Author.schema
@@ -14,16 +18,20 @@ let v =
            ( "id",
              Author.schema ~ref_:(Author.ref Job_id.v)
                ~description:
-                 "The job's id: `job-` followed by 32 lowercase hex digits. \
-                  They are a version 4 UUID's, without dashes, where somebody \
-                  asked for the job. Where a `rule` did, they are derived from \
-                  what is asked for (definitions/tables/steward/id_cases.ml)."
+                 "The job's id: `job-` followed by 32 lowercase hex digits, \
+                  which are derived from what is asked for: by \
+                  definitions/tables/jobs/id_cases.ml where somebody asked for \
+                  the job, and by definitions/tables/steward/id_cases.ml where \
+                  a `rule` did."
                () );
            ("type", Author.schema ~ref_:(Author.ref Job_type.v) ());
            ( "userId",
              Author.schema ~ref_:(Author.ref User_id.v)
                ~description:Job_rule.requester () );
            Job_rule.beside_requester;
+           ( "askedOf",
+             Author.schema ~ref_:(Author.ref User_id.v) ~description:asked_of ()
+           );
            ( "created",
              Author.schema
                ~description:
@@ -45,8 +53,7 @@ let v =
                ~description:
                  "How many transient failures the queue retries, which \
                   definitions/tables/jobs/budgets.ml states for each kind of \
-                  job: 0 for one that yields a resource, whose re-run makes \
-                  another; 1 for every other."
+                  job."
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
            ( "completedUnits",
              Author.schema

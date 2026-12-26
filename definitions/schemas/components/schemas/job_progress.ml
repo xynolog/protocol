@@ -7,12 +7,12 @@ let v =
          "Progress report from a running job. The required field is \
           `percentage`; `message` carries the coded phase and the rest are \
           optional job-shape fields. This is the single progress shape for \
-          every job type — annotation workers and generation alike. \
-          Terminality is signalled on `job:complete` / `job:fail`, not here. A \
-          flow that iterates a user-chosen list (entity types for references, \
-          categories for tags) reports its position as one \
-          `current`/`processed`/`total` triple, the same shape for both, so a \
-          client never needs to know which flow it is drawing."
+          every job type — annotation workers and generation alike. That the \
+          work is over is no progress: `job:settle` says that. A flow that \
+          iterates a user-chosen list (entity types for references, categories \
+          for tags) reports its position as one `current`/`processed`/`total` \
+          triple, the same shape for both, so a client never needs to know \
+          which flow it is drawing."
        ~type_:[ Object ]
        ~properties:
          [
@@ -28,24 +28,13 @@ let v =
                   percentage heartbeats carry none, and consumers render \
                   nothing message-shaped when it is absent."
                () );
-           ( "annotationId",
-             Author.schema
-               ~ref_:(Author.ref Annotation_id.v)
-               ~description:
-                 "Annotation this job is attached to, when applicable. Echoed \
-                  inside JobProgress (in addition to the outer command \
-                  envelope) so consumers that only see the inner progress \
-                  object (e.g. what `yield.delegate` returns) can still route \
-                  visual feedback to a specific annotation."
-               () );
            ( "current",
              Author.schema
                ~description:
                  "What the run is working on right now. `kind` is a CODE the \
                   client renders a localized name for; `value` is KB data (an \
-                  entity type, a tag category) shown verbatim — the same split \
-                  as `requestParams`. Absent on flows that iterate nothing, \
-                  such as generation."
+                  entity type, a tag category) shown verbatim. Absent on flows \
+                  that iterate nothing, such as generation."
                ~type_:[ Object ]
                ~properties:
                  [
@@ -170,41 +159,6 @@ let v =
                             () );
                       ]
                     ~required:[ "value"; "foundCount" ] ())
-               () );
-           ( "requestParams",
-             Author.schema
-               ~description:
-                 "Echoed job parameters for display in the progress UI. \
-                  `label` is a CODE, not a sentence — the client owns the \
-                  wording, same rule as the progress message. `value` is the \
-                  user's own input (an entity-type list, their instructions) \
-                  and is deliberately NOT translated: it is their words, not \
-                  ours."
-               ~type_:[ Array ]
-               ~items:
-                 (Author.schema ~type_:[ Object ]
-                    ~properties:
-                      [
-                        ( "label",
-                          Author.schema
-                            ~description:
-                              "Which parameter this is. The client renders a \
-                               localized name for it."
-                            ~type_:[ String ]
-                            ~enum:
-                              [
-                                String_literal "entity-types";
-                                String_literal "instructions";
-                                String_literal "tone";
-                                String_literal "density";
-                              ]
-                            () );
-                        ( "value",
-                          Author.schema
-                            ~description:"The user's own input, shown verbatim."
-                            ~type_:[ String ] () );
-                      ]
-                    ~required:[ "label"; "value" ] ())
                () );
          ]
        ~required:[ "percentage" ] ())

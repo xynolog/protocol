@@ -5,7 +5,7 @@ let v =
     (Author.schema
        ~description:
          "The parameters of a `yield` job that yields a resource's anchored \
-          text. The resource is the `job:create`'s own `resourceId`. Whoever \
+          text. The resource is the description's own `resourceId`. Whoever \
           holds the job reads the resource's display and adds the text to the \
           resource, or a decline that says why it has none."
        ~type_:[ Object ]

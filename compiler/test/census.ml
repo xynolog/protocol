@@ -150,7 +150,7 @@ let signature change : Surface.gives -> Surface.gives = function
 let parameter_schema change : Surface.parameters_item -> Surface.parameters_item
     = function
   | Value v -> Value { v with schema = some "schema" change v.schema }
-  | Callback _ -> failwith "a callback"
+  | Callback _ | Handed _ -> failwith "no value"
 
 let decided change : Surface.schema -> Surface.schema = function
   | Decided { decided = d } -> Decided { decided = change d }
@@ -703,12 +703,12 @@ let () =
      defaulted parameters, and sends 3 at /options/depth, not \
      option-defaults.json's 2 (/defaults/2)";
   refuses ~why:"has a client send what it was not given" "client/surface.json"
-    (method_case 1 18 0 (fun c ->
+    (method_case 1 19 0 (fun c ->
          {
            c with
            sends = members (fun m -> m @ [ ("extra", `Bool true) ]) c.sends;
          }))
-    "/namespaces/1/methods/18/cases/0/sends/extra: is neither an argument nor \
+    "/namespaces/1/methods/19/cases/0/sends/extra: is neither an argument nor \
      a default of option-defaults.json";
   refuses ~why:"defaults a parameter its method does not take"
     "client/option-defaults.json"
@@ -780,7 +780,7 @@ let () =
                     Surface.parameters_item ->
                  match parameter with
                  | Value v -> Value { v with required = true }
-                 | Callback _ -> failwith "a callback")
+                 | Callback _ | Handed _ -> failwith "no value")
                m.parameters;
          }))
     "/namespaces/2/methods/2/parameters/1: is the instrument, and not as \
@@ -824,19 +824,19 @@ let () =
          {
            s with
            worker =
-             nth 1
+             nth 2
                (fun (w : Surface.worker_item) ->
                  { w with record = Some "Nowhere" })
                s.worker;
          }))
-    "/worker/1/record: names Nowhere, which is no client type";
+    "/worker/2/record: names Nowhere, which is no client type";
   refuses ~why:"has a handed's members out of its record's order"
     "client/surface.json"
     (client_surface (fun (s : Surface.t) ->
          {
            s with
            worker =
-             nth 1
+             nth 2
                (fun (w : Surface.worker_item) ->
                  match w.members with
                  | first :: second :: rest ->
@@ -844,27 +844,27 @@ let () =
                  | _ -> failwith "heldJob has no two members")
                s.worker;
          }))
-    "/worker/1/record: names HeldJobRecord, whose properties are not, in its \
+    "/worker/2/record: names HeldJobRecord, whose properties are not, in its \
      order, the first members, taking nothing";
   refuses ~why:"has a member of a handed's record take what a verb takes"
     "client/surface.json"
-    (worker_member 1 7 (fun (m : Surface.members_item) ->
+    (worker_member 2 7 (fun (m : Surface.members_item) ->
          { m with takes = Some [ ("mark", "MarkJobResult") ] }))
-    "/worker/1/record: names HeldJobRecord, whose properties are not, in its \
+    "/worker/2/record: names HeldJobRecord, whose properties are not, in its \
      order, the first members, taking nothing";
   refuses ~why:"has a member of a handed's record give what it is not"
     "client/surface.json"
-    (worker_member 1 0 (fun (m : Surface.members_item) ->
+    (worker_member 2 0 (fun (m : Surface.members_item) ->
          match m.gives with
          | Value g ->
              { m with gives = Watched { schema = g.schema; absent = g.absent } }
          | _ -> failwith "jobId is no value"))
-    "/worker/1/members/0/gives: is not \
+    "/worker/2/members/0/gives: is not \
      {\"form\":\"value\",\"schema\":{\"$ref\":\"https://xynolog.org/protocol/HeldJobRecord.json#/properties/jobId\"}}, \
      what HeldJobRecord's jobId is";
   refuses ~why:"has a member that takes what a verb takes state what it takes"
     "client/surface.json"
-    (worker_member 1 18 (fun (m : Surface.members_item) ->
+    (worker_member 2 16 (fun (m : Surface.members_item) ->
          {
            m with
            gives =
@@ -874,13 +874,13 @@ let () =
                    Some { parameters = []; returns = None; absent = None };
                };
          }))
-    "/worker/1/members/18/gives: is neither a function one of whose parameters \
+    "/worker/2/members/16/gives: is neither a function one of whose parameters \
      is decided in its takes nor a value decided in them, and the member takes \
      what a verb takes";
   refuses
     ~why:"has a value that takes what a verb takes hold what is not decided"
     "client/surface.json"
-    (worker_member 1 8 (fun (m : Surface.members_item) ->
+    (worker_member 2 9 (fun (m : Surface.members_item) ->
          {
            m with
            gives =
@@ -893,20 +893,20 @@ let () =
                          Decode.target =
                            "https://xynolog.org/protocol/JobParams.json";
                          file = "client/surface.json";
-                         pointer = "/worker/1/members/8/gives/schema";
+                         pointer = "/worker/2/members/9/gives/schema";
                        };
                      type_arguments = None;
                    })
                m.gives;
          }))
-    "/worker/1/members/8/gives: is neither a function one of whose parameters \
+    "/worker/2/members/9/gives: is neither a function one of whose parameters \
      is decided in its takes nor a value decided in them, and the member takes \
      what a verb takes";
   refuses ~why:"has a value's takes miss a value of what decides it"
     "client/surface.json"
-    (worker_member 1 8 (fun (m : Surface.members_item) ->
+    (worker_member 2 9 (fun (m : Surface.members_item) ->
          { m with takes = Some [ ("mark", "MarkJobParams") ] }))
-    "/worker/1/members/8/takes: states [\"mark\"], not, each once and in \
+    "/worker/2/members/9/takes: states [\"mark\"], not, each once and in \
      order, the values of jobType, [\"mark\",\"yield\"]";
   refuses ~why:"names a type parameter its unit does not declare"
     "client/surface.json"
@@ -968,7 +968,7 @@ let () =
      what a query is keyed by, and V, what it holds, in that order";
   refuses ~why:"names a type parameter outside a state unit"
     "client/surface.json"
-    (worker_member 1 16 (fun (m : Surface.members_item) ->
+    (worker_member 2 14 (fun (m : Surface.members_item) ->
          {
            m with
            gives =
@@ -984,7 +984,7 @@ let () =
                  })
                m.gives;
          }))
-    "/worker/1/members/16/gives/signature/parameters/0/schema: names the type \
+    "/worker/2/members/14/gives/signature/parameters/0/schema: names the type \
      parameter V, and only a state unit's members name one, which their unit \
      declares";
   refuses ~why:"gives a generic client type other type arguments"
@@ -1010,7 +1010,7 @@ let () =
      arguments [\"S\"], and it is generic over [\"R\"]";
   refuses ~why:"has a schema decided by no member beside it"
     "client/surface.json"
-    (worker_member 1 18 (fun (m : Surface.members_item) ->
+    (worker_member 2 16 (fun (m : Surface.members_item) ->
          {
            m with
            gives =
@@ -1027,11 +1027,11 @@ let () =
                  })
                m.gives;
          }))
-    "/worker/1/members/18/gives/signature/parameters/0/schema/decided/by/member: \
+    "/worker/2/members/16/gives/signature/parameters/0/schema/decided/by/member: \
      names verb, which is no member beside it";
   refuses ~why:"has a schema decided by a member that holds no enum's"
     "client/surface.json"
-    (worker_member 1 18 (fun (m : Surface.members_item) ->
+    (worker_member 2 16 (fun (m : Surface.members_item) ->
          {
            m with
            gives =
@@ -1048,12 +1048,12 @@ let () =
                  })
                m.gives;
          }))
-    "/worker/1/members/18/gives/signature/parameters/0/schema/decided/by/member: \
+    "/worker/2/members/16/gives/signature/parameters/0/schema/decided/by/member: \
      names attempt, which holds no enum's value";
   refuses ~why:"has takes miss a value of what decides it" "client/surface.json"
-    (worker_member 1 18 (fun (m : Surface.members_item) ->
+    (worker_member 2 16 (fun (m : Surface.members_item) ->
          { m with takes = Some [ ("mark", "MarkJobResult") ] }))
-    "/worker/1/members/18/takes: states [\"mark\"], not, each once and in \
+    "/worker/2/members/16/takes: states [\"mark\"], not, each once and in \
      order, the values of jobType, [\"mark\",\"yield\"]";
   refuses ~why:"has a schema decided outside what a function takes"
     "client/surface.json"
@@ -1141,7 +1141,7 @@ let () =
      and a parameter decides only in channels, request or result";
   refuses ~why:"has a member beside a function decide in channels"
     "client/surface.json"
-    (worker_member 1 18 (fun (m : Surface.members_item) ->
+    (worker_member 2 16 (fun (m : Surface.members_item) ->
          {
            m with
            gives =
@@ -1157,7 +1157,7 @@ let () =
                  })
                m.gives;
          }))
-    "/worker/1/members/18/gives/signature/parameters/0/schema/decided/in: is \
+    "/worker/2/members/16/gives/signature/parameters/0/schema/decided/in: is \
      channels, and a member beside the function decides only in takes";
   refuses ~why:"has a stream give a refused frame as other than a FrameRefusal"
     "client/surface.json"
@@ -1220,7 +1220,7 @@ let () =
                  List.filteri (fun i _ -> i < List.length names - 1) names)
                s.enum;
          }))
-    "/enum/15: is nothing, where bus/registry.json's channels audience.scoped \
+    "/enum/14: is nothing, where bus/registry.json's channels audience.scoped \
      lists, each once and in its order, have job:cancelled";
   refuses ~why:"names an operation the registry does not have"
     "client/types/OperationName.json"
@@ -1241,7 +1241,7 @@ let () =
                (fun (p : Surface.parameters_item) : Surface.parameters_item ->
                  match p with
                  | Value v -> Value { v with schema = None }
-                 | Callback _ -> failwith "a callback")
+                 | Callback _ | Handed _ -> failwith "no value")
                m.parameters;
          }))
     "/namespaces/0/methods/0/parameters/0: states no schema, and a method \
@@ -1256,7 +1256,7 @@ let () =
                (fun (p : Surface.parameters_item) : Surface.parameters_item ->
                  match p with
                  | Value v -> Value { v with schema = None }
-                 | Callback _ -> failwith "a callback")
+                 | Callback _ | Handed _ -> failwith "no value")
                m.parameters;
          }))
     "/namespaces/0/methods/0/cases/0/args/type: is the SDK's own, which a case \
@@ -1328,12 +1328,12 @@ let () =
     "/x-xynolog-typeParameters/1: declares S, which nothing in it names";
   refuses ~why:"has a member's gives name what is no component or client type"
     "client/surface.json"
-    (worker_member 0 3 (fun (m : Surface.members_item) ->
+    (worker_member 1 3 (fun (m : Surface.members_item) ->
          {
            m with
            gives = gives_schema (refer (id "WorkerConfig.json")) m.gives;
          }))
-    "/worker/0/members/3/gives/schema/$ref: names \
+    "/worker/1/members/3/gives/schema/$ref: names \
      https://xynolog.org/protocol/WorkerConfig.json, worker/WorkerConfig.json, \
      which is not a component or a client type";
   refuses ~why:"has a member a case expects null of always hold one"
@@ -1347,7 +1347,7 @@ let () =
      hoveredAnnotationId always holds one";
   refuses ~why:"expects a member to hold what its gives does not"
     "client/state-units.json"
-    (state_units_step 34 0 (function
+    (state_units_step 45 0 (function
       | Expect { expect } ->
           Expect
             {
@@ -1357,10 +1357,10 @@ let () =
                   expect;
             }
       | _ -> failwith "no expect"))
-    "/cases/34/steps/0/expect/unit/isGenerating: is \"no\", which is no boolean";
+    "/cases/45/steps/0/expect/unit/isGenerating: is \"no\", which is no boolean";
   refuses ~why:"expects a member its unit does not have"
     "client/state-units.json"
-    (state_units_step 34 0 (function
+    (state_units_step 45 0 (function
       | Expect { expect } ->
           Expect
             {
@@ -1370,7 +1370,7 @@ let () =
                   expect;
             }
       | _ -> failwith "no expect"))
-    "/cases/34/steps/0/expect/unit/isGoing: is no member of yield";
+    "/cases/45/steps/0/expect/unit/isGoing: is no member of yield";
   refuses ~why:"has a case of a unit the surface has not"
     "client/state-units.json"
     (state_units_case 34 (fun c -> { c with unit = "nowhere" }))
@@ -1963,8 +1963,8 @@ let () =
     "/properties/jobId/$ref: names the JSON Schema ./JobId.json by its path: a \
      JSON Schema is named by its $id, https://xynolog.org/protocol/JobId.json";
   refuses ~why:"maps a discriminator's value to a schema's path"
-    "components/schemas/JobCreateCommand.json"
-    (schema "components/schemas/JobCreateCommand.json" (fun layer ->
+    "components/schemas/JobDescription.json"
+    (schema "components/schemas/JobDescription.json" (fun layer ->
          {
            layer with
            discriminator =
@@ -1974,13 +1974,13 @@ let () =
                    d with
                    mapping =
                      some "mapping"
-                       (named "mark" (fun _ -> "./MarkJobCreateCommand.json"))
+                       (named "mark" (fun _ -> "./MarkJobDescription.json"))
                        d.mapping;
                  })
                layer.discriminator;
          }))
-    "/discriminator/mapping/mark: maps mark to \
-     \"./MarkJobCreateCommand.json\", which is no JSON Schema's $id";
+    "/discriminator/mapping/mark: maps mark to \"./MarkJobDescription.json\", \
+     which is no JSON Schema's $id";
   refuses ~why:"has an integer with no maximum"
     "components/schemas/JobMetadata.json"
     (schema "components/schemas/JobMetadata.json"
@@ -2693,7 +2693,7 @@ let () =
      nothing, and it returns nothing at all: a function that may return \
      nothing returns something when it does";
   refuses ~why:"returns a handed worker has not" "client/surface.json"
-    (worker_member 0 0 (fun (m : Surface.members_item) ->
+    (worker_member 1 0 (fun (m : Surface.members_item) ->
          {
            m with
            gives =
@@ -2702,7 +2702,7 @@ let () =
                  { s with returns = Some (Handed { handed = "nobody" }) })
                m.gives;
          }))
-    "/worker/0/members/0/gives/signature/returns/handed: names nobody, which \
+    "/worker/1/members/0/gives/signature/returns/handed: names nobody, which \
      is no handed of worker";
   refuses ~why:"returns a function as a member that is none"
     "client/surface.json"
@@ -2719,13 +2719,13 @@ let () =
      which is no function";
   refuses ~why:"gives a method an argument it does not take"
     "client/surface.json"
-    (method_case 8 6 0 (fun c ->
+    (method_case 8 1 0 (fun c ->
          {
            c with
            args =
              members (fun args -> args @ [ ("jobID", `String "job-1") ]) c.args;
          }))
-    "/namespaces/8/methods/6/cases/0/args/jobID: is no parameter of job.status";
+    "/namespaces/8/methods/1/cases/0/args/jobID: is no parameter of job.status";
   refuses ~why:"lacks an argument a method requires" "client/surface.json"
     (method_case 2 1 0 (fun c ->
          { c with args = members (List.remove_assoc "annotationId") c.args }))
@@ -2795,11 +2795,11 @@ let () =
                  };
              };
          }))
-    "/cases/34/steps/1/args/params/context: names the fixture generation, \
+    "/cases/45/steps/1/args/params/context: names the fixture generation, \
      which names itself";
   refuses ~why:"answers a request with what its reply does not carry"
     "client/state-units.json"
-    (state_units_step 77 3 (function
+    (state_units_step 71 3 (function
       | Answer a ->
           Answer
             {
@@ -2808,20 +2808,20 @@ let () =
                 update [ "response"; "total" ] (fun _ -> `Int (-1)) a.payload;
             }
       | _ -> failwith "no answer"))
-    "/cases/77/steps/3/payload/response/total: is less than 0";
+    "/cases/71/steps/3/payload/response/total: is less than 0";
   refuses ~why:"answers what is no operation's request"
     "client/state-units.json"
-    (state_units_step 77 3 (function
-      | Answer a -> Answer { a with answer = "job:queued" }
+    (state_units_step 71 3 (function
+      | Answer a -> Answer { a with answer = "job:announce" }
       | _ -> failwith "no answer"))
-    "/cases/77/steps/3/answer: names job:queued, which is no operation's \
+    "/cases/71/steps/3/answer: names job:announce, which is no operation's \
      request";
   refuses ~why:"answers a request on a channel that is none of its replies"
     "client/state-units.json"
-    (state_units_step 77 3 (function
+    (state_units_step 71 3 (function
       | Answer a -> Answer { a with reply = "job:status-result" }
       | _ -> failwith "no answer"))
-    "/cases/77/steps/3/reply: names job:status-result, which does not answer \
+    "/cases/71/steps/3/reply: names job:status-result, which does not answer \
      job:list-requested";
   refuses ~why:"invokes a unit's member with an argument it does not take"
     "client/state-units.json"
@@ -2870,7 +2870,7 @@ let () =
                             Surface.parameters_item ->
                          match p with
                          | Value v -> Value { v with schema = None }
-                         | Callback _ -> failwith "a callback")
+                         | Callback _ | Handed _ -> failwith "no value")
                        s.parameters;
                  })
                m.gives;
@@ -2889,7 +2889,7 @@ let () =
     "/namespaces/5/methods/0/cases/0/args/context: names the fixture nowhere, \
      which the table has not";
   refuses ~why:"gives a callback as an argument" "client/surface.json"
-    (method_ 8 6 (fun (m : Surface.methods_item) ->
+    (method_ 8 1 (fun (m : Surface.methods_item) ->
          {
            m with
            parameters =
@@ -2906,10 +2906,10 @@ let () =
                  ]
              | _ -> failwith "job.status takes one parameter");
          }))
-    "/namespaces/8/methods/6/cases/0/args/jobId: is a callback, which a case \
+    "/namespaces/8/methods/1/cases/0/args/jobId: is a callback, which a case \
      cannot give";
   refuses ~why:"has a method take a parameter twice" "client/surface.json"
-    (method_ 8 6 (fun (m : Surface.methods_item) ->
+    (method_ 8 1 (fun (m : Surface.methods_item) ->
          {
            m with
            parameters =
@@ -2917,10 +2917,10 @@ let () =
              | [ parameter ] -> [ parameter; parameter ]
              | _ -> failwith "job.status takes one parameter");
          }))
-    "/namespaces/8/methods/6/parameters/1: names jobId, which job.status takes \
+    "/namespaces/8/methods/1/parameters/1: names jobId, which job.status takes \
      already";
   refuses ~why:"has a signal return a value" "client/surface.json"
-    (method_ 1 20 (fun (m : Surface.methods_item) ->
+    (method_ 1 21 (fun (m : Surface.methods_item) ->
          {
            m with
            returns =
@@ -2931,12 +2931,12 @@ let () =
                       {
                         Decode.target = id "ResourceId.json";
                         file = "client/surface.json";
-                        pointer = "/namespaces/1/methods/20/returns";
+                        pointer = "/namespaces/1/methods/21/returns";
                       };
                     type_arguments = None;
                   });
          }))
-    "/namespaces/1/methods/20/returns: is a value, and browse.click is a \
+    "/namespaces/1/methods/21/returns: is a value, and browse.click is a \
      signal, whose shape says all it gives: it returns null";
   refuses ~why:"has a count return a value" "client/surface.json"
     (method_ 7 0 (fun (m : Surface.methods_item) ->
@@ -2964,11 +2964,50 @@ let () =
     (method_ 8 0 (fun (m : Surface.methods_item) ->
          {
            m with
-           returns = some "returns" (refer (id "JobFailCommand.json")) m.returns;
+           returns = some "returns" (refer (id "JobReply.json")) m.returns;
          }))
     "/namespaces/8/methods/0/returns: is not \
-     https://xynolog.org/protocol/JobQueuedEvent.json, the schema \
-     bus/registry.json states for the channel job.queued observes";
+     https://xynolog.org/protocol/JobAnnouncement.json, the schema \
+     bus/registry.json states for the channel job.announce observes";
+  refuses ~why:"takes a thing of its caller's that no handed is"
+    "client/surface.json"
+    (method_ 8 9 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           parameters =
+             nth 0
+               (fun (p : Surface.parameters_item) : Surface.parameters_item ->
+                 match p with
+                 | Handed h -> Handed { h with handed = "nobody" }
+                 | Value _ | Callback _ -> failwith "worker is no handed")
+               m.parameters;
+         }))
+    "/namespaces/8/methods/9/parameters/0/handed: names nobody, which \
+     job.claim takes, and is no handed of worker";
+  refuses ~why:"claims for no worker of its caller's" "client/surface.json"
+    (method_case 8 9 0 (fun c ->
+         { c with args = members (List.remove_assoc "worker") c.args }))
+    "/namespaces/8/methods/9/cases/0/args: lacks worker, which job.claim \
+     requires";
+  refuses ~why:"takes the instrument of a message it does not send"
+    "client/surface.json"
+    (method_ 8 5 (fun (m : Surface.methods_item) ->
+         {
+           m with
+           parameters =
+             nth 2
+               (parameter_schema
+                  (refer (id "JobTakeCommand.json#/properties/instrument")))
+               m.parameters;
+         }))
+    "/namespaces/8/methods/5/parameters/2: is the instrument, and not as \
+     job:settle has it: \
+     https://xynolog.org/protocol/CompletedJobSettleCommand.json#/properties/instrument \
+     or \
+     https://xynolog.org/protocol/FailedJobSettleCommand.json#/properties/instrument \
+     or \
+     https://xynolog.org/protocol/ReleasedJobSettleCommand.json#/properties/instrument, \
+     which a caller may leave out";
   refuses ~why:"names a reply of no operation" "bus/reply-bounds.json"
     (reply_bounds (fun replies ->
          replies
@@ -3110,34 +3149,12 @@ let () =
     "/: counts offsets or lengths of text and has no character outside the \
      Basic Multilingual Plane to tell code points from UTF-16 code units or \
      bytes";
-  refuses ~why:"lets a cancellation name more than a job"
+  refuses ~why:"lets a stop name more than a job"
     "components/schemas/JobCancelRequest.json"
     (schema "components/schemas/JobCancelRequest.json"
        (properties (fun m -> m @ [ ("reason", string_schema) ])))
     "/: is not exactly one required jobId, a JobId, beside its emitter's \
-     _userId: a cancellation names one job, and selects no other way";
-  refuses ~why:"closes a job:fail, which a failed conclusion is"
-    "components/schemas/JobFailCommand.json"
-    (schema "components/schemas/JobFailCommand.json" (fun s ->
-         { s with additional_properties = Some (Schema.Boolean_schema false) }))
-    "/additionalProperties: is closed: a failed conclusion, which carries \
-     more, is read as a job:fail";
-  refuses ~why:"has a failed conclusion leave out what a job:fail requires"
-    "components/schemas/FailedJobConclusion.json"
-    (schema "components/schemas/FailedJobConclusion.json" (fun s ->
-         {
-           s with
-           required = some "required" (List.filter (( <> ) "error")) s.required;
-         }))
-    "/required: does not require error, which a job:fail requires: a failed \
-     conclusion is read as a job:fail";
-  refuses
-    ~why:"has a failed conclusion state a member otherwise than a job:fail"
-    "components/schemas/FailedJobConclusion.json"
-    (schema "components/schemas/FailedJobConclusion.json"
-       (property "attempt" (fun p -> { p with minimum = Some 0. })))
-    "/properties/attempt: states attempt otherwise than a job:fail does: a \
-     failed conclusion is read as a job:fail";
+     _userId and instrument: a stop names one job, and selects no other way";
   refuses ~why:"tells filters apart by another property"
     "components/schemas/JobFilter.json"
     (schema "components/schemas/JobFilter.json" (fun s ->
@@ -3151,8 +3168,8 @@ let () =
          }))
     "/discriminator: JobFilter is not told apart by jobType";
   refuses ~why:"maps a job description to no yield job"
-    "components/schemas/JobCreateCommand.json"
-    (schema "components/schemas/JobCreateCommand.json" (fun s ->
+    "components/schemas/JobDescription.json"
+    (schema "components/schemas/JobDescription.json" (fun s ->
          {
            s with
            discriminator =
@@ -3165,7 +3182,7 @@ let () =
                  })
                s.discriminator;
          }))
-    "/discriminator/mapping: JobCreateCommand is told apart by [mark], JobType \
+    "/discriminator/mapping: JobDescription is told apart by [mark], JobType \
      is [mark,yield]";
   refuses ~why:"has a filter select the other job type"
     "components/schemas/MarkJobFilter.json"
@@ -3181,13 +3198,6 @@ let () =
          { s with additional_properties = None }))
     "/: a highlighting job's parameters are open: a parameter it does not take \
      would be accepted";
-  refuses ~why:"has job:queued carry other parameters of a mark job"
-    "components/schemas/MarkJobQueuedEvent.json"
-    (schema "components/schemas/MarkJobQueuedEvent.json"
-       (property "params" (retarget (id "GenerationJobParams.json"))))
-    "/properties/params: job:queued carries \
-     https://xynolog.org/protocol/GenerationJobParams.json of a mark job, and \
-     it is created with https://xynolog.org/protocol/MarkJobParams.json";
   refuses ~why:"has a yield job yield what no parameters are stated for"
     "components/schemas/YieldJobParams.json"
     (schema "components/schemas/YieldJobParams.json" (fun s ->
@@ -3207,7 +3217,7 @@ let () =
          }))
     "/discriminator/mapping: YieldJobParams is told apart by [resource], \
      Yielded is [resource,anchored-text]";
-  refuses ~why:"has job:queued leave out what a text job is asked for"
+  refuses ~why:"has nobody told what a text job is asked for"
     "components/schemas/YieldJobRequest.json"
     (schema "components/schemas/YieldJobRequest.json" (fun s ->
          {
@@ -3272,8 +3282,8 @@ let () =
                      (properties (fun m -> m @ [ ("more", string_schema) ]))))
                s.all_of;
          }))
-    "/allOf/1: a yield job's input is [context,more], and job:queued leaves \
-     out exactly its context";
+    "/allOf/1: a yield job's input is [context,more], and what everybody is \
+     told leaves out exactly its context";
   refuses ~why:"opens a filter" "components/schemas/YieldJobFilter.json"
     (schema "components/schemas/YieldJobFilter.json" (fun s ->
          { s with additional_properties = None }))
@@ -3391,6 +3401,18 @@ let () =
              };
          }))
     "/bucket/record: the storage layout's record Nowhere is not a schema";
+  refuses ~why:"names a storage record of the workers that is no schema"
+    "jobs/storage.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           jobs_storage =
+             {
+               t.jobs_storage with
+               workers = { t.jobs_storage.workers with record = "Nowhere" };
+             };
+         }))
+    "/workers/record: the storage layout's record Nowhere is not a schema";
   refuses ~why:"leaves a job type without a retry budget" "jobs/budgets.json"
     (tables (fun (t : Tables.t) ->
          {
@@ -3620,12 +3642,12 @@ let () =
                refusals =
                  nth 0
                    (fun (r : Tables.Dispatcher_messages.refusals_item) ->
-                     { r with operation = "job:limits-requested" })
+                     { r with operations = [ "browse:resource-requested" ] })
                    t.dispatcher_messages.refusals;
              };
          }))
-    "/refusals/0/operation: job:limits-requested is no operation the registry \
-     says the dispatcher answers";
+    "/refusals/0/operations/0: browse:resource-requested is no operation the \
+     registry says the dispatcher answers";
   refuses ~why:"has the Archivist refuse an operation it does not answer"
     "archivist/messages.json"
     (tables (fun (t : Tables.t) ->
@@ -4473,14 +4495,14 @@ let () =
     "/properties/status: Job selects \
      https://xynolog.org/protocol/JobPending.json by status pending, whose \
      status is [running]";
-  refuses ~why:"selects a conclusion by an outcome it does not state"
-    "components/schemas/FailedJobConclusion.json"
-    (schema "components/schemas/FailedJobConclusion.json"
+  refuses ~why:"selects the end of an attempt by an outcome it does not state"
+    "components/schemas/FailedJobSettleCommand.json"
+    (schema "components/schemas/FailedJobSettleCommand.json"
        (property "outcome" (fun o ->
-            { o with enum = Some [ String_literal "cancelled" ] })))
-    "/properties/outcome: JobConclusion selects \
-     https://xynolog.org/protocol/FailedJobConclusion.json by outcome failed, \
-     whose outcome is [cancelled]";
+            { o with enum = Some [ String_literal "released" ] })))
+    "/properties/outcome: JobSettleCommand selects \
+     https://xynolog.org/protocol/FailedJobSettleCommand.json by outcome \
+     failed, whose outcome is [released]";
   refuses ~why:"has the dispatcher's document default a field"
     "dispatcher/DispatcherConfig.json"
     (schema "dispatcher/DispatcherConfig.json"

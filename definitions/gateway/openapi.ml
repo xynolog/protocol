@@ -122,8 +122,7 @@ let v =
                          holder, a person or an agent: one whose token has \
                          never carried a name has none there. Capabilities \
                          ride a flat `roles` array: `xynolog-service` marks a \
-                         service's account, and `xynolog-worker` grants the \
-                         right to claim jobs. \
+                         service's account. \
                          definitions/tables/principals/roles.ml states the \
                          claims and the roles. A token whose claims do not \
                          make a `UserId` names no principal and is refused. \
@@ -539,6 +538,48 @@ let v =
               ( "JobReleasedPayload",
                 Author.ref Definitions_schemas.Job_released_payload.v );
               ("JobMade", Author.ref Definitions_schemas.Job_made.v);
+              ( "CompletedJobSettleCommand",
+                Author.ref Definitions_schemas.Completed_job_settle_command.v );
+              ( "FailedJobSettleCommand",
+                Author.ref Definitions_schemas.Failed_job_settle_command.v );
+              ("JobClaimReply", Author.ref Definitions_schemas.Job_claim_reply.v);
+              ( "JobDescription",
+                Author.ref Definitions_schemas.Job_description.v );
+              ("JobError", Author.ref Definitions_schemas.Job_error.v);
+              ("JobHeld", Author.ref Definitions_schemas.Job_held.v);
+              ( "JobLastAttempt",
+                Author.ref Definitions_schemas.Job_last_attempt.v );
+              ( "JobRegisterWorkersCommand",
+                Author.ref Definitions_schemas.Job_register_workers_command.v );
+              ( "JobRegisterWorkersResult",
+                Author.ref Definitions_schemas.Job_register_workers_result.v );
+              ("JobReply", Author.ref Definitions_schemas.Job_reply.v);
+              ( "JobSettleCommand",
+                Author.ref Definitions_schemas.Job_settle_command.v );
+              ( "JobSettleResult",
+                Author.ref Definitions_schemas.Job_settle_result.v );
+              ( "JobStopRequested",
+                Author.ref Definitions_schemas.Job_stop_requested.v );
+              ( "JobTakeCommand",
+                Author.ref Definitions_schemas.Job_take_command.v );
+              ("JobTakeReply", Author.ref Definitions_schemas.Job_take_reply.v);
+              ("JobTakeResult", Author.ref Definitions_schemas.Job_take_result.v);
+              ("JobWorker", Author.ref Definitions_schemas.Job_worker.v);
+              ("JobWorkerId", Author.ref Definitions_schemas.Job_worker_id.v);
+              ( "JobWorkersOfAccount",
+                Author.ref Definitions_schemas.Job_workers_of_account.v );
+              ( "JobWorkersRecord",
+                Author.ref Definitions_schemas.Job_workers_record.v );
+              ( "JobWorkersRequest",
+                Author.ref Definitions_schemas.Job_workers_request.v );
+              ( "JobWorkersResult",
+                Author.ref Definitions_schemas.Job_workers_result.v );
+              ( "MarkJobDescription",
+                Author.ref Definitions_schemas.Mark_job_description.v );
+              ( "ReleasedJobSettleCommand",
+                Author.ref Definitions_schemas.Released_job_settle_command.v );
+              ( "YieldJobDescription",
+                Author.ref Definitions_schemas.Yield_job_description.v );
               ( "AnnotationsMade",
                 Author.ref Definitions_schemas.Annotations_made.v );
               ("ResourceMade", Author.ref Definitions_schemas.Resource_made.v);
