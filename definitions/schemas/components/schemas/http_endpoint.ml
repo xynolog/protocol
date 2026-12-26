@@ -19,8 +19,7 @@ let v =
            ( "host",
              Author.schema
                ~description:
-                 "The gateway's host, as a person or a discovery document gave \
-                  it."
+                 "The gateway's host, as a person or the launcher gave it."
                ~type_:[ String ] () );
            ( "port",
              Author.schema ~description:"The gateway's port." ~type_:[ Integer ]

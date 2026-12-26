@@ -958,12 +958,6 @@ let pages_of_references (w : W.t) =
        ])
     (page ~offset:3 ~limit:2)
 
-(* A message ada adds to the conversation [id]: its resource's id. *)
-let said (w : W.t) ?prior ?run id turn name text =
-  Conversing.said w.kb ~did:(W.person_did w ()) id turn
-    (Conversing.message ?prior ?run name)
-    text
-
 let by_conversation id title =
   `Assoc
     [
@@ -982,18 +976,18 @@ let refers_in_time (w : W.t) what resource_id entries =
         if Check.canonical !last = Check.canonical (first_page entries) then
           Some ()
         else None)
-  with Failure _ -> Check.equal what (first_page entries) !last
+  with Run.Timed_out _ -> Check.equal what (first_page entries) !last
 
 let conversations_refer (w : W.t) =
   let id = Fresh.uuid () in
-  let asked = said w id "q" "Which bird is this?" tide in
+  let asked = W.said w id "q" "Which bird is this?" tide in
   let instructions =
     Conversing.given w.kb ~did:(W.person_did w ()) "instructions"
       ("Name the bird. " ^ Fresh.uuid ())
   in
   Conversing.started (W.person w "ada") ~given:[ instructions ] ~answers:"q" id
     "r";
-  let answered = said w ~prior:"q" ~run:"r" id "a" "A redshank" fox in
+  let answered = W.said w ~prior:"q" ~run:"r" id "a" "A redshank" fox in
   (* A conversation with no name is called what its first message is. *)
   let untitled = by_conversation id "Which bird is this?" in
   List.iter
@@ -1062,7 +1056,7 @@ let mentioned_and_said (w : W.t) =
      the mention was made in. *)
   let mentioned = W.created w tide ~name:"Table of the terns" in
   let id = Fresh.uuid () in
-  let asked = said w id "q" "What of the quick brown fox?" fox in
+  let asked = W.said w id "q" "What of the quick brown fox?" fox in
   let mention = W.referenced w asked "fox" in
   W.bound w asked mention mentioned;
   W.woven w [ asked; mentioned ];
@@ -1077,7 +1071,7 @@ let mentioned_and_said (w : W.t) =
 let message_found (w : W.t) =
   let id = Fresh.uuid () in
   let word = "phalarope" in
-  let asked = said w id "q" ("A " ^ word ^ " asked of") tide in
+  let asked = W.said w id "q" ("A " ^ word ^ " asked of") tide in
   let document = W.created w tide ~name:("A " ^ word ^ " described") in
   W.woven w [ asked; document ];
   let found =

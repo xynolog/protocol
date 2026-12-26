@@ -193,7 +193,8 @@ let bad_requests (w : A.t) =
     ];
   (* What names no resource; what names no principal: a name for one, the
      knowledge base itself, and a DID whose escapes were not escaped; and what
-     names no conversation, for its capital. *)
+     names no conversation, for its capital or as a name Windows keeps for
+     itself. *)
   List.iter
     (fun (stream, error) ->
       holds_http_error (A.stream_name stream) error []
@@ -205,6 +206,7 @@ let bad_requests (w : A.t) =
       ( A.Principal (World.person_did w.world "" ^ escaped),
         "principal-events-bad-request" );
       (A.Conversation "C-1", "conversation-events-bad-request");
+      (A.Conversation "con", "conversation-events-bad-request");
     ]
 
 (* No stream is of any other kind, nor is one read by what it is of alone. *)

@@ -92,11 +92,11 @@ let stop groups =
   let alive =
     List.filter (fun group -> signal_group group Sys.sigterm) groups
   in
-  let deadline = Run.now () +. 15.0 in
+  let deadline = Run.steady () +. 15.0 in
   let rec wait alive =
     match List.filter (fun group -> signal_group group 0) alive with
     | [] -> ()
-    | left when Run.now () > deadline ->
+    | left when Run.steady () > deadline ->
         List.iter
           (fun group -> ignore (signal_group group Sys.sigkill : bool))
           left
@@ -219,7 +219,7 @@ let signal t number =
 let stop t =
   signal t Sys.sigterm;
   match
-    Eio.Time.with_timeout (Run.clock ()) 15.0 (fun () ->
+    Eio.Time.Timeout.run (Run.within 15.0) (fun () ->
         Ok (Eio.Promise.await t.exited))
   with
   | Ok code -> code
@@ -273,14 +273,14 @@ let account t =
    first, or after [timeout] seconds, and with what [ready] raised when it
    raises. A wait that fails, however it fails, kills it. *)
 let until_ready t ~timeout what ready =
-  let deadline = Run.now () +. timeout in
+  let deadline = Run.steady () +. timeout in
   let rec poll () =
     if not (running t) then
       failwith
         (Printf.sprintf "the %s exited before %s (%s):\n%s" t.name what
            (exited_text t) (account t))
     else if ready () then ()
-    else if Run.now () > deadline then
+    else if Run.steady () > deadline then
       failwith
         (Printf.sprintf "the %s did not %s in time:\n%s" t.name what (account t))
     else (
@@ -295,7 +295,7 @@ let until_ready t ~timeout what ready =
    [serving] that raises fails it with what it raised. A wait that fails,
    however it fails, kills it. Its exit code (None when a signal ended it). *)
 let refused t ~timeout serving =
-  let deadline = Run.now () +. timeout in
+  let deadline = Run.steady () +. timeout in
   let rec watch () =
     if not (running t) then Eio.Promise.await t.exited
     else if serving () then
@@ -303,7 +303,7 @@ let refused t ~timeout serving =
         (Printf.sprintf
            "the %s served although it should have refused to start:\n%s" t.name
            (String.concat "\n" (output t)))
-    else if Run.now () > deadline then
+    else if Run.steady () > deadline then
       failwith
         (Printf.sprintf
            "the %s had neither refused to start nor served after %g s:\n%s"

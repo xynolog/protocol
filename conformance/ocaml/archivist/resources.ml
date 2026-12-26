@@ -331,7 +331,7 @@ let far_into_a_file (w : A.t) =
   let within = float_of_int (Protocol.document_limit Archivist "readSeconds") in
   let holds range ~first part =
     match
-      Eio.Time.with_timeout (Run.clock ()) within (fun () ->
+      Eio.Time.Timeout.run (Run.within within) (fun () ->
           Ok (A.content w ~at_most:(1 lsl 20) ~headers:[ ("range", range) ] id))
     with
     | Ok reply -> Byte_range.is_part range ~media_type ~length ~first part reply
@@ -570,6 +570,13 @@ let unrecordable w =
     [ ("type", unknown) ]
     (post (form (("format", unknown) :: List.remove_assoc "format" good)));
   List.iter
+    (fun format ->
+      naming
+        (Printf.sprintf "format=%S" format)
+        "format"
+        (post (form (("format", format) :: List.remove_assoc "format" good))))
+    carried_by_no_header;
+  List.iter
     (fun (field, value) ->
       naming
         (field ^ "=" ^ value)
@@ -662,6 +669,48 @@ let commanded_elsewhere w =
             (str refusal)
             (str (A.refused owner operation (naming uri operation))))
         (refusal_item "storage-uri-hidden").operations)
+
+(* What a file is said to be is what a read of it answers as its
+   `Content-Type`. *)
+let said_to_be_what_no_header_carries w =
+  let owner = A.person w "owner" in
+  let id =
+    A.created w owner.did
+      (fields "Unsendable" "file://docs/unsendable.md")
+      "unsendable\n"
+  in
+  let token =
+    Check.at (A.ask owner "yield:clone-token-requested" (on id)) [ "token" ]
+  in
+  let uri = "file://docs/unsendable-too.md" and content = "a page\n" in
+  A.write w uri content;
+  let before = A.recorded_resources w in
+  List.iter
+    (fun format ->
+      List.iter
+        (fun (operation, named) ->
+          Check.contains_text
+            (Printf.sprintf "%s of %S" operation format)
+            "format"
+            (A.refused owner operation
+               (`Assoc
+                  (named
+                  @ [
+                      ("name", str "Unsendable");
+                      ("storageUri", str uri);
+                      ("format", str format);
+                      ("contentChecksum", str (A.sha256 content));
+                      ("byteSize", `Int (String.length content));
+                    ]))))
+        [
+          ("yield:create", []);
+          ("yield:clone-persist", [ ("parentResourceId", str id) ]);
+          (* One token for every media type: no refusal spends it. *)
+          ("yield:clone-create", [ ("token", token) ]);
+        ])
+    carried_by_no_header;
+  Check.equal "the resources recorded" (strs before)
+    (strs (A.recorded_resources w))
 
 let media_type w =
   let format = "text/plain; charset=utf-8" in
@@ -1059,6 +1108,10 @@ let tests implementations =
          leaves what is there"
         commanded_elsewhere;
       case "records the media type as given, parameters included" media_type;
+      case
+        "refuses a media type that no Content-Type carries to every `yield` \
+         command that states one, and records nothing"
+        said_to_be_what_no_header_carries;
       case "records new content for a resource: its checksum and size, and when"
         updated;
       case

@@ -526,6 +526,15 @@ let v =
                   why = "whoever begins a conversation chooses its id";
                 };
                 {
+                  id = "con-2";
+                  why = "it may begin with a name Windows keeps for itself";
+                };
+                { id = "com10"; why = "or with a port's, and have more digits" };
+                {
+                  id = "com0";
+                  why = "Windows keeps `com1` to `com9`, and not this";
+                };
+                {
                   id =
                     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
                   why = "128 characters";
@@ -545,6 +554,23 @@ let v =
                   why =
                     "no capital: where the file system ignores case, the \
                      folders of `C-1` and `c-1` are one";
+                };
+                {
+                  id = "con";
+                  why =
+                    "Windows keeps this name for itself, and checks out no \
+                     folder of it";
+                };
+                { id = "aux"; why = "nor of this one" };
+                { id = "nul"; why = "nor of this" };
+                { id = "prn"; why = "nor of this" };
+                { id = "com1"; why = "nor of a port's, from `com1`" };
+                { id = "com9"; why = "to `com9`" };
+                { id = "lpt1"; why = "and from `lpt1`" };
+                { id = "lpt9"; why = "to `lpt9`" };
+                {
+                  id = "lpt0";
+                  why = "Git for Windows checks out no folder of this name";
                 };
                 { id = "a.json"; why = "no `.` at all" };
                 { id = "a/b"; why = "an id is one segment of a path" };
