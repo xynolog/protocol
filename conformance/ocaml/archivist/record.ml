@@ -417,7 +417,9 @@ let unreadable_views (w : A.t) =
       Sys.remove path;
       lead_nowhere path)
 
-(* A list of what could be read would say that the rest is not there. *)
+(* A list of what could be read would say that the rest is not there. An
+   Archivist that has to read the views cannot answer, and one that does not
+   have to answers in full. *)
 let unlistable_views (w : A.t) =
   let reader = A.person w "reader" in
   let id, _ = annotated w "listed" in
@@ -431,13 +433,26 @@ let unlistable_views (w : A.t) =
       Sys.rename aside shard)
     (fun () ->
       List.iter
-        (fun (operation, asked) ->
-          ignore (A.refused reader operation (`Assoc asked) : string))
+        (fun (operation, asked, listed, resource) ->
+          let already = lines_naming w shard in
+          let answer = A.request reader operation (`Assoc asked) in
+          if answer.ok then
+            Check.containing
+              (operation ^ ": the " ^ listed)
+              resource
+              (Check.list answer.response [ listed ])
+          else logs_naming ~already w shard)
         [
-          ("browse:resources-requested", []);
-          ("browse:directory-requested", [ ("path", str "") ]);
-        ];
-      logs_naming w shard)
+          ("browse:resources-requested", [], "resources", [ ("@id", str id) ]);
+          ( "browse:directory-requested",
+            [ ("path", str "survives") ],
+            "entries",
+            [
+              ("path", str "survives/listed.md");
+              ("tracked", `Bool true);
+              ("resourceId", str id);
+            ] );
+        ])
 
 (* Where a line is cut: before its first 書, a letter of three bytes, or
    after that letter's first byte. Or none of it is there, and its room in the
@@ -791,7 +806,9 @@ let tests implementations =
         "answers from the log for a view that cannot be read, logs which it \
          is, and writes it again at the next event"
         unreadable_views;
-      case "answers no list of resources when the views cannot be listed"
+      case
+        "leaves no resource out of a list when the views cannot be listed: it \
+         is in the answer, or the list is refused and that is logged"
         unlistable_views;
       case
         "reads and clones a file the record holds in a hidden place, and takes \
