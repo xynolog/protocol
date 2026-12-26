@@ -75,7 +75,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   upload refused, one without an `Idempotency-Key` among them; every upload,
   and every `yield` command that names a file, refused a place that is hidden,
   outside the working tree or named with no `file://`, with what is there left
-  as it was;
+  as it was; a media type that no `Content-Type` carries, as one with a line
+  break in it, refused of an upload and of every `yield` command that states one,
+  with nothing recorded;
   new content, and none for a resource not held; archive and unarchive, entity
   types; every file left as it is by an archive or an unarchive that names one;
   the address a resource came from, which new content leaves; a resource
@@ -148,7 +150,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   assembled, a batch committed once however often it is sent, an annotation
   refused that says who made it or what with, bodies changed,
   a reference bound again holding the later link alone and none once it is
-  removed, an annotation removed, what each reads back as, a resource's
+  removed, an annotation with no `body` once the last item of it is removed, in
+  the view, over HTTP, read alone, in the published fact and after a restart, an annotation removed, what each reads back as, a resource's
   annotations over HTTP, the annotation a published fact carries, a span of
   a recording's time marked, recorded and listed as it was sent, and a
   generated resource linked from the annotation it was generated for by the
@@ -175,7 +178,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   of, and an answer larger than the largest bus message, whole.
 - **Clone tokens** ([`clone.ml`](clone.ml)): issued, looked up, spent on a
   copy over the bus and by an upload, the copy showing what it was made with
-  and not what its source was, carrying no address it came from, and refused.
+  and not what its source was, carrying no address it came from, and refused; and
+  no token for content that cannot be looked at, which is not said to be gone.
 - **Jobs** ([`jobs.ml`](jobs.ml)): the lifecycle recorded in a resource's
   stream, no completion recorded of another verb than the stream records
   for its job, a member no schema names left out of what is recorded, what
@@ -215,7 +219,12 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   from the log, a wrong view corrected and an orphan reaped, the rebuild
   skipped when the document says so, a log read as it is found, a file it
   holds in a hidden place read and cloned but given no new content there,
-  and clone tokens forgotten. And a line cut short, between two letters or
+  and clone tokens forgotten. A line of JSON without one of the members every
+  event has is no event to any read of the log. An annotation that a log adds
+  with an empty list has no `body`. A view that cannot be read, cut
+  short, something else or leading nowhere, is answered from the log, logged by
+  its path and written again at the next event; and where the views cannot be
+  listed, no list of resources is answered. And a line cut short, between two letters or
   inside one, in a resource's stream or in the vocabulary's, or left as
   zeros: ended before the next event, by the process whose write failed and by
   one started since, skipped as no event, and every other event kept. And an
@@ -246,8 +255,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
 - **Staging** ([`staging.ml`](staging.ml)): what reaches the git index and
   within what bound, each kind of stream among it, a file whose name git could
   take for a pattern staged alone, that an archive unstages nothing, the
-  branch, a batch that cannot be staged, and a knowledge base that does not
-  sync git, which runs none.
+  branch, a batch that cannot be staged, a path that git refuses, which costs no
+  other of its batch its place and is named in the log, and a knowledge base that
+  does not sync git, which runs none.
 
 Behaviour ARCHIVIST.md lists as a known defect is not pinned by any case. A
 case the Archivist this suite is held to is known to fail says why, and fails the run once it

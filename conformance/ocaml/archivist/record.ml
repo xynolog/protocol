@@ -252,8 +252,25 @@ let add_to path text =
   Out_channel.with_open_gen [ Open_append; Open_binary ] 0o644 path (fun out ->
       output_string out text)
 
+(* The members every stored event has. *)
+let every_events_members () =
+  match Protocol.component Gateway "StoredEventResponse" with
+  | Schema { required = Some required; _ } -> required
+  | _ -> failwith "definitions/ requires no member of a stored event"
+
+(* [event] without each of the members every event has, and with two that are not
+   what they must be. *)
+let incomplete event =
+  List.map
+    (fun member -> Edit.remove_at [ member ] event)
+    (every_events_members ())
+  @ [
+      Edit.set_at [ "payload" ] (str "a text") event;
+      Edit.set_at [ "metadata" ] (`Assoc []) event;
+    ]
+
 let as_found (w : A.t) =
-  let id, _ = annotated w "as found" in
+  let id, annotation_id = annotated w "as found" in
   let file = A.stream_dir w (Resource id) // A.first_event_file () in
   (* JSON, and no event: it states no `type` of its own, and what it holds
      under `event` is not read. *)
@@ -274,9 +291,17 @@ let as_found (w : A.t) =
         ("metadata", `Assoc [ ("sequenceNumber", `Int 9) ]);
       ]
   in
+  let no_events =
+    untyped
+    :: incomplete
+         (Yojson.Safe.from_string
+            (last "the stream's lines" (A.stream_lines w (Resource id))))
+  in
   ignore (Archivist.stop w.archivist : int option);
   add_to file
-    ("\nthis line is not JSON\n" ^ Yojson.Safe.to_string untyped ^ "\n");
+    ("\nthis line is not JSON\n"
+    ^ String.concat ""
+        (List.map (fun line -> Yojson.Safe.to_string line ^ "\n") no_events));
   A.restart w;
   let view = view w id in
   Check.equal "the view's last sequence" (`Int 2)
@@ -287,15 +312,132 @@ let as_found (w : A.t) =
   Check.equal "the events replayed"
     (numbered_as [ ("yield:created", 1); ("mark:added", 2) ])
     (numbered_events replayed);
-  logs_no_events w file [ 4; 5 ];
+  logs_no_events w file
+    (List.init (1 + List.length no_events) (fun at -> 4 + at));
+  let editor = A.person w "editor" in
+  let history =
+    A.ask editor "browse:annotation-history-requested"
+      (`Assoc [ ("resourceId", str id); ("annotationId", str annotation_id) ])
+  in
+  Check.equal "the annotation's history" (strs [ "mark:added" ])
+    (types_of (Check.list history [ "events" ]));
   (* The next event follows the last one read, whatever number a skipped
      line carries. *)
-  ignore (A.ask (A.person w "editor") "mark:archive" (on id) : Yojson.Safe.t);
+  ignore (A.ask editor "mark:archive" (on id) : Yojson.Safe.t);
   let lines = A.stream_lines w (Resource id) in
   Check.equal "the event appended next"
     (numbered_as [ ("mark:archived", 3) ])
     (numbered_events
        [ Yojson.Safe.from_string (last "the stream's lines" lines) ])
+
+(* A log may hold an annotation that was added with an empty list, from before
+   the schema refused one. *)
+let added_with_an_empty_list (w : A.t) =
+  let id, _ = annotated w "with an empty list" in
+  let older_id = "ann-with-an-empty-list" in
+  let older =
+    Yojson.Safe.from_string
+      (last "the stream's lines" (A.stream_lines w (Resource id)))
+    |> Edit.set_at [ "id" ] (str "6f1e2d3c-4b5a-4c6d-8e7f-0a1b2c3d4e5f")
+    |> Edit.set_at [ "metadata"; "sequenceNumber" ] (`Int 3)
+    |> Edit.set_at [ "payload"; "annotation"; "id" ] (str older_id)
+    |> Edit.set_at [ "payload"; "annotation"; "body" ] (`List [])
+  in
+  ignore (Archivist.stop w.archivist : int option);
+  add_to
+    (A.stream_dir w (Resource id) // A.first_event_file ())
+    (Yojson.Safe.to_string older ^ "\n");
+  A.restart w;
+  let has_none what annotation =
+    Check.equal (what ^ ": its id") (str older_id)
+      (Check.at annotation [ "id" ]);
+    lacks what annotation [ "body" ]
+  in
+  has_none "the view's annotation"
+    (last "the view's annotations"
+       (Check.list (view w id) [ "annotations"; "annotations" ]));
+  has_none "the annotation read alone"
+    (Check.at
+       (A.ask (A.person w "reader") "browse:annotation-requested"
+          (`Assoc [ ("resourceId", str id); ("annotationId", str older_id) ]))
+       [ "annotation" ])
+
+(* A link to itself in [path]'s place: nobody can read it, or list it. *)
+let lead_nowhere path = Unix.symlink (Filename.basename path) path
+
+(* Each view is written over, or its file replaced, while the Archivist runs. What
+   it would say is in the log, and the next event writes it again. *)
+let unreadable_views (w : A.t) =
+  let owner = A.person w "owner" in
+  let of_one_no_longer_read name breaking =
+    let id, annotation_id = annotated w name in
+    let path = A.view_path w id in
+    breaking path;
+    let reply = A.content w id in
+    Check.equal (name ^ ": the content's status") (`Int 200) (`Int reply.status);
+    Check.equal (name ^ ": the content") (str text) (str reply.text);
+    logs_naming w path;
+    Check.equal
+      (name ^ ": the annotations")
+      (strs [ annotation_id ])
+      (ids (Check.list (present name (A.annotations w id)) [ "annotations" ]));
+    Check.equal
+      (name ^ ": the annotation read alone")
+      (str annotation_id)
+      (Check.at
+         (A.ask owner "browse:annotation-requested"
+            (`Assoc
+               [ ("resourceId", str id); ("annotationId", str annotation_id) ]))
+         [ "annotation"; "id" ]);
+    Check.that
+      (name ^ ": it is among the resources")
+      (List.exists
+         (fun resource -> Check.at resource [ "@id" ] = str id)
+         (Check.list
+            (A.ask owner "browse:resources-requested" (`Assoc []))
+            [ "resources" ]));
+    ignore (A.ask owner "mark:archive" (on id) : Yojson.Safe.t);
+    Check.like
+      (name ^ ": the view, written again")
+      (`Assoc
+         [
+           ("lastSequence", `Int 3);
+           ("resource", `Assoc [ ("@id", str id); ("archived", `Bool true) ]);
+         ])
+      (view w id)
+  in
+  of_one_no_longer_read "a view cut short" (fun path ->
+      let whole = A.read_file path in
+      A.write_file path (String.sub whole 0 (String.length whole / 2)));
+  of_one_no_longer_read "a view that is a list" (fun path ->
+      A.write_file path "[]");
+  of_one_no_longer_read "a view with nothing in it" (fun path ->
+      A.write_file path "{}");
+  of_one_no_longer_read "a view that leads nowhere" (fun path ->
+      Sys.remove path;
+      lead_nowhere path)
+
+(* A list of what could be read would say that the rest is not there. *)
+let unlistable_views (w : A.t) =
+  let reader = A.person w "reader" in
+  let id, _ = annotated w "listed" in
+  let shard = Filename.dirname (A.view_path w id) in
+  let aside = w.dirs.state_home // "aside" in
+  Sys.rename shard aside;
+  lead_nowhere shard;
+  Fun.protect
+    ~finally:(fun () ->
+      Sys.remove shard;
+      Sys.rename aside shard)
+    (fun () ->
+      List.iter
+        (fun (operation, asked) ->
+          ignore (A.refused reader operation (`Assoc asked) : string))
+        [
+          ("browse:resources-requested", []);
+          ("browse:directory-requested", [ ("path", str "") ]);
+        ];
+      logs_naming w shard)
 
 (* Where a line is cut: before its first 書, a letter of three bytes, or
    after that letter's first byte. Or none of it is there, and its room in the
@@ -642,6 +784,15 @@ let tests implementations =
         "reads a log as it finds it: blank lines skipped, and a line that is \
          not an event logged and skipped"
         as_found;
+      case
+        "gives an annotation no body where the log adds it with an empty list"
+        added_with_an_empty_list;
+      case
+        "answers from the log for a view that cannot be read, logs which it \
+         is, and writes it again at the next event"
+        unreadable_views;
+      case "answers no list of resources when the views cannot be listed"
+        unlistable_views;
       case
         "reads and clones a file the record holds in a hidden place, and takes \
          no new content for it there"

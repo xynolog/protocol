@@ -772,6 +772,13 @@ let refused w =
   holds_http_error "an unknown media type" "representation-unsupported-media"
     [ ("type", unknown) ]
     (A.add w by id (stated ~format:unknown beside) strokes);
+  List.iter
+    (fun format ->
+      naming
+        (Printf.sprintf "format=%S" format)
+        "format"
+        (A.add w by id (stated ~format beside) strokes))
+    carried_by_no_header;
   holds_unnameable w (fun uri refusal ->
       holds_http_error uri "representation-place-invalid"
         [ ("refusal", refusal) ]

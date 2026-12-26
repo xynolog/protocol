@@ -172,6 +172,26 @@ let degraded (w : A.t) =
   (* Held back by the lock, the changes are staged once it is gone. *)
   A.until_indexed w (content_of w uri)
 
+(* git adds nothing of a command with a path in it that it refuses. The index is
+   held until every one is waiting, so they are given to git together. *)
+let one_refused (w : A.t) =
+  let editor = A.person w "editor" in
+  let uri name = Printf.sprintf "file://together/%s.md" name in
+  let gone = uri "gone" and others = List.map uri [ "a"; "b"; "y"; "z" ] in
+  let release = A.hold_git_index w.dirs.root in
+  Fun.protect ~finally:release (fun () ->
+      List.iter
+        (fun uri ->
+          ignore
+            (A.created w editor.did (fields "Together" uri) "together\n"
+              : string))
+        (gone :: others);
+      Sys.remove (A.content_path w gone));
+  List.iter (fun uri -> A.until_indexed w (content_of w uri)) others;
+  Check.that "the file that is gone is not in the index"
+    (not (List.mem (content_of w gone) (A.indexed w)));
+  logs_naming w (content_of w gone)
+
 let unsynced (w : A.t) =
   let owner = A.person w "owner" in
   let uri = "file://unstaged/plain.md" in
@@ -219,6 +239,10 @@ let tests implementations =
       case "names the branch the tree is on, read when asked" branch;
       case "stays up, and goes on recording, when a batch cannot be staged"
         degraded;
+      case
+        "stages every path of a batch but the one that git refuses, and logs \
+         which that is"
+        one_refused;
     ]
   @ with_archivist implementations ~git_sync:false ~git_tripwire:true
       "staging, in a knowledge base that does not sync git"
