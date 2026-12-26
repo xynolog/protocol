@@ -220,8 +220,11 @@ Both routes require a valid JWT (`Authorization: Bearer …`); the
 - 403: an emit on a channel only a role's holders may emit, by a principal
   whose token does not carry the role (`emit-forbidden` in
   [`definitions/tables/gateway/messages.ml`](../definitions/tables/gateway/messages.ml); the bus registry's `mayEmit`).
-  No other route answers 403: every authenticated principal may subscribe
-  to every broadcast channel. See "Known gaps".
+  And an anchored text that a worker adds for no job, or for one that is
+  not its own or does not give the resource its text, in the Archivist's
+  words ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)). No other route
+  answers 403: every authenticated principal may subscribe to every
+  broadcast channel. See "Known gaps".
 
 The gateway stamps `_userId` (the verified principal's DID) and `_roles`
 (the token's capabilities, when it holds any) onto every emitted payload,

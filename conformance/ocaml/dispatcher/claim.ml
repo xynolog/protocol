@@ -135,26 +135,25 @@ let yields_only w =
   Check.equal "the commenting job's status" (str "pending")
     (str (D.status_now creator commenting))
 
-(* What a claim says is yielded is what it is handed, whichever of the two. *)
+(* What a claim says is yielded is what it is handed, whichever of the two:
+   each is declined while the other's is the one job there is. *)
 let one_thing_yielded w =
   let creator = D.person w "creator" in
   let texts = D.texts "application/pdf" in
+  let reader = D.worker w "reader" and generator = D.worker w "generator" in
   let generating =
     D.created creator "yield" (D.generation (D.resource_id ()))
   in
-  declined "the code of a claim for texts"
-    (D.claim (D.worker w "reader") [ texts ]);
+  declined "the code of a claim for texts" (D.claim reader [ texts ]);
+  Check.equal "the job a claim for resources is handed" (str generating)
+    (str (D.id_of (D.claimed generator [ D.yields ])));
   let reading =
     D.created ~resource_id:(D.resource_id ()) creator "yield"
       (D.text_of_a_pdf ())
   in
-  let handed who filter =
-    str (D.id_of (D.claimed (D.worker w who) [ filter ]))
-  in
+  declined "the code of a claim for resources" (D.claim generator [ D.yields ]);
   Check.equal "the job a claim for texts is handed" (str reading)
-    (handed "reader" texts);
-  Check.equal "the job a claim for resources is handed" (str generating)
-    (handed "generator" D.yields)
+    (str (D.id_of (D.claimed reader [ texts ])))
 
 let any_filter w =
   let creator = D.person w "creator" in
