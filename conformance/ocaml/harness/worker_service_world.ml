@@ -342,10 +342,23 @@ let resource ?(media_type = "text/markdown") ?name kb id text =
 (* ── A resource's anchored text ──────────────────────────────────────── *)
 
 (* A PDF, by its description and its bytes behind the gateway, and with no
-   anchored text. The bytes are no PDF's unless a case gives them. *)
+   anchored text. The bytes are no PDF's unless a case gives them. A resource
+   that is there is given them as its new content, and its log has both. *)
 let pdf ?bytes kb id =
   let bytes = Option.value bytes ~default:("%PDF- of " ^ id) in
   let archivist = kb.world.archivist in
+  let log = Option.value ~default:[] (Hashtbl.find_opt archivist.events id) in
+  let given =
+    if Hashtbl.mem archivist.resources id then "yield:updated"
+    else "yield:created"
+  in
+  Hashtbl.replace archivist.events id
+    (log
+    @ [
+        Archivist_standin.stored_event given id
+          (List.length log + 1)
+          ~payload:[ ("contentChecksum", str (Archivist_standin.sha256 bytes)) ];
+      ]);
   Hashtbl.replace archivist.resources id
     (Archivist_standin.display (storage_uri id) "application/pdf");
   Hashtbl.replace archivist.content (storage_uri id) bytes;

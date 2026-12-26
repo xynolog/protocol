@@ -305,14 +305,14 @@ let added_meanwhile (w : W.t) =
   expect_sequence served (asked [ bytes_of job; added_to id ]);
   nothing_added w "already-there" job completion
 
-(* The resource has other content once the job has read its bytes: a second
-   look would find that, and the job, which adds the text of what it read,
-   makes none. *)
+(* The resource is given other content as soon as its bytes were read: the job
+   looks at it no more, and adds the text of what it read. *)
 let replaced_meanwhile (w : W.t) =
   let job = job_on w "replaced-meanwhile" birds in
   let id = job.resource_id in
-  as_it_looks w ~first:ignore ~then_:(fun () ->
-      W.pdf ~bytes:new_content w.own id);
+  let mode = w.own.world.archivist.mode in
+  mode.once_read <- Some (W.pdf ~bytes:new_content w.own);
+  Fun.protect ~finally:(fun () -> mode.once_read <- None) @@ fun () ->
   let served = start w in
   let completion = settled_text served job in
   expect_sequence served (asked [ bytes_of job; added_to id ]);
