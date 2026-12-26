@@ -5,12 +5,11 @@ let v =
   Author.case Places.Live "job-stalled"
     {
       about =
-        "a generation that says nothing: its follower gives up on it once its \
-         stall deadline has passed with nothing heard, asks for that job to be \
-         cancelled, by its id and no other, and ends as stalled under the code \
-         every SDK reports it by; a frame of the job starts the deadline \
-         again, and the deadline the caller stated is not sent to the \
-         knowledge base";
+        "a generation that runs and says nothing: its follower gives up on it \
+         once its stall deadline has passed with nothing heard, asks for that \
+         job to be cancelled, by its id and no other, and ends as stalled \
+         under the code every SDK reports it by; the deadline the caller \
+         stated is not sent to the knowledge base";
       source =
         "contract/JOBS.md § Following a job; \
          definitions/tables/errors/codes.ml job";
@@ -85,8 +84,6 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 60000);
-                          ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
               returns = None;
@@ -135,7 +132,47 @@ let v =
                   ];
               turned_away = None;
             };
-          Quiet { quiet = 1200 };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "job:announce");
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("jobId", `String "job-1");
+                          ( "job",
+                            `Assoc
+                              [
+                                ("status", `String "running");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-1");
+                                      ("type", `String "yield");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("revision", `Int 2);
+                                      ("retryCount", `Int 0);
+                                      ("maxRetries", `Int 0);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ("resourceId", `String "res-one");
+                                      ("title", `String "A summary");
+                                    ] );
+                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
+                                ("progress", `Assoc []);
+                              ] );
+                        ] );
+                  ];
+              turned_away = None;
+            };
           Backend
             {
               backend = Emit;
@@ -170,7 +207,6 @@ let v =
                         ] );
                   ];
             };
-          Quiet { quiet = 1200 };
           Bus_fetch
             {
               fetch = "job:cancel-requested";

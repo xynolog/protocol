@@ -6,12 +6,11 @@ let v =
     {
       about =
         "a job cancelled while its follower's stream did not carry the \
-         job:conclude that says so: the follower, hearing nothing for \
-         jobSilenceMs, asks for the job's status, and a status of cancelled \
-         ends it, under the code every SDK reports it by";
+         job:conclude that says so: the follower asks for the job's status \
+         once its stream is open again, and a status of cancelled ends it, \
+         under the code every SDK reports it by";
       source =
         "contract/JOBS.md § Following a job; \
-         definitions/tables/client/timing.ml jobSilenceMs, jobStatusPollMs; \
          definitions/tables/errors/codes.ml job";
       planes = None;
       tier = Some Parity;
@@ -45,8 +44,6 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 500);
-                          ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
               returns = None;
@@ -97,6 +94,45 @@ let v =
                   ];
               turned_away = None;
             };
+          Reaches
+            {
+              reaches = "job";
+              state =
+                `Assoc
+                  [
+                    ("status", `String "ready");
+                    ( "value",
+                      `Assoc
+                        [
+                          ("kind", `String "created");
+                          ("data", `Assoc [ ("jobId", `String "job-1") ]);
+                        ] );
+                  ];
+            };
+          Backend { backend = Down; with_ = None; turned_away = None };
+          State { state = Reconnecting };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "job:conclude");
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                          ("jobId", `String "job-1");
+                          ("jobType", `String "mark");
+                          ("outcome", `String "cancelled");
+                          ("requester", `Assoc [ ("$var", `String "client") ]);
+                          ("cancelledBy", `Assoc [ ("$var", `String "client") ]);
+                        ] );
+                  ];
+              turned_away = None;
+            };
+          Backend { backend = Up; with_ = None; turned_away = None };
+          State { state = Open };
           Bus_fetch
             {
               fetch = "job:status-requested";

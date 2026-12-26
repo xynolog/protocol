@@ -102,7 +102,22 @@ let is_shown () =
   check "any other file"
     (shows (Standin.file_as ~rel:"source" "file://a.md" "text/markdown"))
 
-let contents_in_a_log () =
+let contents_given () =
+  let given ?(uploads = []) events =
+    Standin.contents_given ~uploads ~events "res-1"
+  in
+  let uploaded resource_id file : Standin.upload =
+    {
+      fields = [];
+      file;
+      further = [];
+      strays = [];
+      principal = "did:web:a:users:ada";
+      roles = None;
+      key = "key";
+      resource_id;
+    }
+  in
   let event type_ payload =
     `Assoc [ ("type", `String type_); ("payload", `Assoc payload) ]
   in
@@ -110,7 +125,7 @@ let contents_in_a_log () =
     event type_ [ ("contentChecksum", `String checksum) ]
   in
   check "each content a log gives the display"
-    (Standin.contents_recorded
+    (given
        [
          of_content "yield:created" "a";
          event "yield:representation-added"
@@ -125,8 +140,12 @@ let contents_in_a_log () =
          event "mark:archived" [];
        ]
     = [ "a"; "c"; "e" ]);
-  check "a copy's"
-    (Standin.contents_recorded [ of_content "yield:cloned" "d" ] = [ "d" ])
+  check "a copy's" (given [ of_content "yield:cloned" "d" ] = [ "d" ]);
+  check "what it was uploaded with, and no other resource's"
+    (given
+       ~uploads:[ uploaded "res-1" "the paper"; uploaded "res-2" "another" ]
+       [ of_content "yield:updated" "c" ]
+    = [ Standin.sha256 "the paper"; "c" ])
 
 let is_refused () =
   let texts = [ there (stated "the paper") read ] in
@@ -196,7 +215,7 @@ let tests =
       ("is the resource's, in place of the one it names", is_added);
       ("is told from the one the resource has already", is_there_already);
       ("of what the display was is that content's", of_an_earlier_content);
-      ("is of a content its log gives the display", contents_in_a_log);
+      ("is of a content the display was given", contents_given);
       ("is shown where it is the present content's", is_shown);
       ("is refused as the Archivist refuses it", is_refused);
       ("states the fields its role is given", states_its_fields);

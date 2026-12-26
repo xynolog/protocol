@@ -140,22 +140,26 @@ let shows ~display stored =
   | None -> true
   | Some read_from -> display = Some read_from
 
-(* The checksums of the contents that these events of a resource's log say its
-   display was given. *)
-let contents_recorded events =
+(* The checksums of the contents the display of the resource [id] was given: by
+   an upload of these that made it, and by these events of its log. *)
+let contents_given ~uploads ~events id =
   List.filter_map
-    (fun event ->
-      match Protocol.at event [ "type" ] with
-      | Some (`String ("yield:created" | "yield:cloned" | "yield:updated")) ->
-          Option.map Yojson.Safe.Util.to_string
-            (Protocol.at event [ "payload"; "contentChecksum" ])
-      | Some (`String "yield:representation-added")
-        when Protocol.at event [ "payload"; "representation"; "rel" ]
-             = Some (`String "display") ->
-          Option.map Yojson.Safe.Util.to_string
-            (Protocol.at event [ "payload"; "representation"; "checksum" ])
-      | _ -> None)
-    events
+    (fun (upload : upload) ->
+      if upload.resource_id = id then Some (sha256 upload.file) else None)
+    uploads
+  @ List.filter_map
+      (fun event ->
+        match Protocol.at event [ "type" ] with
+        | Some (`String ("yield:created" | "yield:cloned" | "yield:updated")) ->
+            Option.map Yojson.Safe.Util.to_string
+              (Protocol.at event [ "payload"; "contentChecksum" ])
+        | Some (`String "yield:representation-added")
+          when Protocol.at event [ "payload"; "representation"; "rel" ]
+               = Some (`String "display") ->
+            Option.map Yojson.Safe.Util.to_string
+              (Protocol.at event [ "payload"; "representation"; "checksum" ])
+        | _ -> None)
+      events
 
 (* What adding [file] as an anchored text of the resource [id] comes to, as
    ARCHIVIST.md § The HTTP surface says: the one its content has from then on,
@@ -423,13 +427,8 @@ let start (issuer : Issuer.t) =
       text_added ~by id fields file
         ~display:(Option.bind (Hashtbl.find_opt resources id) bytes_of)
         ~had:
-          (contents_recorded
-             (Option.value ~default:[] (Hashtbl.find_opt events id))
-          @ List.filter_map
-              (fun (upload : upload) ->
-                if upload.resource_id = id then Some (sha256 upload.file)
-                else None)
-              (Dynarray.to_list uploads))
+          (contents_given id ~uploads:(Dynarray.to_list uploads)
+             ~events:(Option.value ~default:[] (Hashtbl.find_opt events id)))
         ~texts:
           (List.filter_map bytes_of
              (List.filter

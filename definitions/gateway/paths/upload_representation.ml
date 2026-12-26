@@ -120,9 +120,10 @@ let v =
                      `instrument` is not what it must be; the format's base \
                      media type is not a SupportedMediaType; `storageUri` \
                      names no place a file may be added at; an anchored text \
-                     does not unpack, names a `storageUri`, or is for a \
-                     display whose text is not derived; or the upload carries \
-                     no `Idempotency-Key`, or one that is not 1 to 255 \
+                     does not unpack, names a `storageUri`, is for a display \
+                     whose text is not derived, or was read from bytes the \
+                     display never had; or the upload carries no \
+                     `Idempotency-Key`, or one that is not 1 to 255 \
                      characters. The message names what is wrong." );
                 ("401", Ref (Author.file_ref Unauthorized.v));
                 ( "403",
@@ -140,10 +141,9 @@ let v =
                   refuses
                     "Another file is at `storageUri`, of this resource, of \
                      another or of none, or a resource holds one there that is \
-                     gone. An addition replaces no file. Or an anchored text \
-                     was read from bytes the display never had, or those bytes \
-                     have another than the one it `replaces`. Nothing is \
-                     stored or recorded. Final." );
+                     gone. An addition replaces no file. Or the bytes an \
+                     anchored text was read from have another than the one it \
+                     `replaces`. Nothing is stored or recorded. Final." );
                 ("429", Ref (Author.file_ref Too_many_requests.v));
                 ( "500",
                   refuses

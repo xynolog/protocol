@@ -29,8 +29,8 @@
    reference to a client type against the type parameters it is generic over,
    and each schema a value decides against the member that decides it; and
    each [expect] of client/state-units.json against the [gives] of the
-   members it names; and each [queueReply] and [answer] there against what
-   bus/registry.json states of the operation it names. *)
+   members it names; and each [answer] there against what bus/registry.json
+   states of the operation it names. *)
 
 let file = "client/surface.json"
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
@@ -1320,10 +1320,9 @@ let expect_refusals ~ids ~read_json ~schema_at surface =
 
 (* Each reply a step of client/state-units.json gives, against
    bus/registry.json, with each [{"$fixture": name}] read as the cases'
-   fixture of that name. A [queueReply] names an operation, by its request,
-   and its [response] is one the operation's result channel carries. An
-   [answer] names one too, its [reply] is the operation's result channel or
-   its failure channel, and its [payload] is what that channel carries. *)
+   fixture of that name. An [answer] names an operation, by its request, its
+   [reply] is the operation's result channel or its failure channel, and its
+   [payload] is what that channel carries. *)
 let reply_refusals ~ids ~read_json ~schema_at (registry : Tables.Bus_registry.t)
     =
   let cases_file = "client/state-units.json" in
@@ -1397,19 +1396,9 @@ let reply_refusals ~ids ~read_json ~schema_at (registry : Tables.Bus_registry.t)
               in
               let carried = carried ~fixtures in
               match
-                ( text "queueReply" step,
-                  field "response" step,
-                  text "answer" step,
-                  text "reply" step,
-                  field "payload" step )
+                (text "answer" step, text "reply" step, field "payload" step)
               with
-              | Some request, Some response, _, _, _ ->
-                  let named = at / "queueReply" in
-                  answers ~named request (fun { result; _ } ->
-                      carried ~named result
-                        (`Assoc [ ("response", response) ])
-                        at)
-              | _, _, Some request, Some reply, Some payload ->
+              | Some request, Some reply, Some payload ->
                   answers ~named:(at / "answer") request
                     (fun { result; failure; _ } ->
                       let named = at / "reply" in

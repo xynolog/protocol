@@ -279,8 +279,8 @@ repairs a drop by asking:
   ([CACHE-SEMANTICS B13](CACHE-SEMANTICS.md), from
   the `reopened` row of [`definitions/tables/client/refresh.ml`](../definitions/tables/client/refresh.ml)).
   *Held by `sdk/live/missed-while-down`, `sdk/live/refresh-reopened`, `sdk/live/reconnect`, `sdk/live/first-open`.*
-- **A job's follower** asks for the job's status when the job has been
-  silent ([JOBS.md](./JOBS.md#following-a-job)).
+- **A job's follower** asks for the job's status when its stream
+  reopens ([JOBS.md](./JOBS.md#following-a-job)).
   *Held by `sdk/live/job-across-drop`, `sdk/live/job-failed-unheard`, `sdk/live/job-cancelled-unheard`.*
 - **A client that follows every job** lists the jobs again when its stream
   reopens ([JOBS.md](./JOBS.md#following-every-job)).

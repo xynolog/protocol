@@ -5,13 +5,13 @@ let v =
   Author.case Places.Live "job-across-drop"
     {
       about =
-        "a job's end reaches the client that follows it as a passing frame, \
-         which a dropped stream loses: the follower, hearing nothing for \
-         jobSilenceMs, asks for the job's status and reports the end it was \
-         not sent";
+        "a job's end reaches the client that follows it as passing frames, its \
+         worker's and the dispatcher's announcement, which a dropped stream \
+         loses: the follower asks for the job's status once its stream is open \
+         again, and reports the end it was not sent";
       source =
-        "definitions/tables/client/timing.ml jobSilenceMs, jobStatusPollMs; \
-         contract/JOBS.md § job:status-requested";
+        "contract/JOBS.md § Following a job; contract/TRANSPORT-CONTRACT.md § \
+         What repairs a passing frame";
       planes = None;
       tier = Some Parity;
       telemetry = None;
@@ -44,8 +44,6 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 1500);
-                          ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
               returns = None;
@@ -145,6 +143,50 @@ let v =
                           ("resourceId", `Assoc [ ("$var", `String "r1") ]);
                           ("jobId", `String "job-1");
                           ("jobType", `String "mark");
+                        ] );
+                  ];
+              turned_away = None;
+            };
+          Backend
+            {
+              backend = Emit;
+              with_ =
+                Some
+                  [
+                    ("channel", `String "job:announce");
+                    ( "payload",
+                      `Assoc
+                        [
+                          ("jobId", `String "job-1");
+                          ( "job",
+                            `Assoc
+                              [
+                                ("status", `String "complete");
+                                ( "metadata",
+                                  `Assoc
+                                    [
+                                      ("id", `String "job-1");
+                                      ("type", `String "mark");
+                                      ( "userId",
+                                        `Assoc [ ("$var", `String "client") ] );
+                                      ( "created",
+                                        `String "2026-01-01T00:00:00.000Z" );
+                                      ("revision", `Int 3);
+                                      ("retryCount", `Int 0);
+                                      ("maxRetries", `Int 1);
+                                    ] );
+                                ( "params",
+                                  `Assoc
+                                    [
+                                      ( "resourceId",
+                                        `Assoc [ ("$var", `String "r1") ] );
+                                      ("motivation", `String "highlighting");
+                                    ] );
+                                ("startedAt", `String "2026-01-01T00:00:01.000Z");
+                                ( "completedAt",
+                                  `String "2026-01-01T00:00:05.000Z" );
+                                ("result", `Assoc []);
+                              ] );
                         ] );
                   ];
               turned_away = None;
