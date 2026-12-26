@@ -22,9 +22,14 @@ let to_work_on w (owner : A.client) =
     ]
     text
 
+(* What a job does, as its assignment and its start say it: its type, and what a
+   yield job yields. *)
+let marks = [ ("jobType", str "mark") ]
+let yields what = [ ("jobType", str "yield"); ("yields", str what) ]
+
 (* The job [job_id] on [id] assigned to [worker] for [requester], as the
    dispatcher records a claim: the first, or, for a retry, one more. *)
-let assign ?(job_type = "mark") w (worker : A.client) (requester : A.client) id
+let assign ?(does = marks) w (worker : A.client) (requester : A.client) id
     job_id =
   let assignments () =
     List.length
@@ -33,21 +38,21 @@ let assign ?(job_type = "mark") w (worker : A.client) (requester : A.client) id
   let before = assignments () in
   A.emit (A.sidecar w "dispatcher") "job:assign"
     (`Assoc
-       [
-         ("jobId", str job_id);
-         ("jobType", str job_type);
-         ("resourceId", str id);
-         ("holder", str worker.did);
-         ("requester", str requester.did);
-       ]);
+       (does
+       @ [
+           ("jobId", str job_id);
+           ("resourceId", str id);
+           ("holder", str worker.did);
+           ("requester", str requester.did);
+         ]));
   Run.eventually "the assignment to be recorded" 10.0 (fun () ->
       if assignments () > before then Some () else None)
 
 (* A resource, and a job on it assigned to [worker] for [requester]. *)
-let assigned ?job_type w worker requester =
+let assigned ?does w worker requester =
   let id = to_work_on w requester in
   let job_id = Fresh.job_id () in
-  assign ?job_type w worker requester id job_id;
+  assign ?does w worker requester id job_id;
   (id, job_id)
 
 (* An upload as [worker], holding its roles, as the gateway sends one on. *)
@@ -60,6 +65,11 @@ let job_frame id job_id job_type members =
        ("resourceId", str id); ("jobId", str job_id); ("jobType", str job_type);
      ]
     @ members)
+
+(* What [worker] says as it starts the job [job_id] on [id]. *)
+let start (worker : A.client) ?(does = marks) id job_id =
+  A.emit worker "job:start"
+    (`Assoc (does @ [ ("resourceId", str id); ("jobId", str job_id) ]))
 
 (* Who a worker's write on a job for [requester] is attributed to. *)
 let attributed (requester : A.client) (worker : A.client) =
@@ -80,7 +90,7 @@ let lifecycle w =
   let follower = A.person ~scopes:[ id ] w "follower" in
   (* Each is recorded before the next is sent: the channels are not ordered
      against each other. *)
-  A.emit worker "job:start" (job_frame id job_id "mark" []);
+  start worker id job_id;
   recorded w (Resource id) "the start" (of_type "job:started");
   A.emit worker "job:fail"
     (job_frame id job_id "mark"
@@ -243,6 +253,8 @@ let made =
       ("citationsDropped", `Int 1);
     ]
 
+let text_added = `Assoc [ ("anchoredText", str "added") ]
+
 (* A completion as the record holds it. *)
 let completion job_id verb result =
   `Assoc [ ("jobId", str job_id); ("jobType", str verb); ("result", result) ]
@@ -255,11 +267,12 @@ let completions w id =
 
 (* Frames of one channel are recorded in the order they arrive, so once the
    job's own completion is stored, the one sent before it has been handled. *)
-let other_verb (verb, own, other_verb, others) w =
-  let worker = A.worker w "other-verb" in
+let of_another logs (does, own, other_verb, others) w =
+  let verb = Yojson.Safe.Util.to_string (List.assoc "jobType" does) in
+  let worker = A.worker w "of-another" in
   let requester = A.person w "requester" in
-  let id, job_id = assigned ~job_type:verb w worker requester in
-  A.emit worker "job:start" (job_frame id job_id verb []);
+  let id, job_id = assigned ~does w worker requester in
+  start worker ~does id job_id;
   recorded w (Resource id) "the start" (of_type "job:started");
   A.emit worker "job:complete"
     (job_frame id job_id other_verb [ ("result", others) ]);
@@ -270,7 +283,7 @@ let other_verb (verb, own, other_verb, others) w =
     (completions w id);
   (* It says so, in the words the dispatcher says it in. Its log reaches
      this suite by a pipe, which can trail what it has already stored. *)
-  let message = (logged "completion-of-another-verb").message in
+  let message = (logged logs).message in
   let said () =
     List.filter
       (fun line ->
@@ -308,6 +321,21 @@ let old_evidence w =
     (completion job_id "mark" counts)
     (Check.at completed [ "payload" ])
 
+(* A decline is a result of either kind of yield job, and so is no result. *)
+let declined_by_either w =
+  let worker = A.worker w "declined" in
+  let requester = A.person w "requester" in
+  let result =
+    `Assoc [ ("declined", `Bool true); ("reason", str "encrypted") ]
+  in
+  let id, job_id = assigned ~does:(yields "anchored-text") w worker requester in
+  A.emit worker "job:complete"
+    (job_frame id job_id "yield" [ ("result", result) ]);
+  recorded w (Resource id) "the completion" (completed_as "yield");
+  Check.equal "the completions"
+    (`List [ completion job_id "yield" result ])
+    (completions w id)
+
 let unassigned_start w =
   let worker = A.worker w "unassigned" in
   let requester = A.person w "requester" in
@@ -320,7 +348,7 @@ let unassigned_start w =
       text
   in
   let job_id = Fresh.job_id () in
-  A.emit worker "job:start" (job_frame id job_id "mark" []);
+  start worker id job_id;
   recorded w (Resource id) "the start" (of_type "job:started");
   A.emit worker "job:complete"
     (job_frame id job_id "yield" [ ("result", made) ]);
@@ -339,7 +367,7 @@ let unheard_of w =
   let requester = A.person w "requester" in
   (* Another job of the other verb is recorded on the same resource: it says
      nothing of this one. *)
-  let id, _ = assigned ~job_type:"mark" w worker requester in
+  let id, _ = assigned ~does:marks w worker requester in
   let job_id = Fresh.job_id () in
   A.emit worker "job:complete"
     (job_frame id job_id "yield" [ ("result", made) ]);
@@ -424,7 +452,7 @@ let refused_writes w =
 let generated_attributed w =
   let worker = A.worker w "writer" in
   let requester = A.person w "requester" in
-  let id, job_id = assigned ~job_type:"yield" w worker requester in
+  let id, job_id = assigned ~does:(yields "resource") w worker requester in
   let content = "Generated prose.\n" in
   let generated =
     A.recorded_id
@@ -502,7 +530,7 @@ let made_under w worker ~name ~prefix id job_id =
 let annotations_on_made w =
   let worker = A.worker w "citer" in
   let requester = A.person w "requester" in
-  let id, job_id = assigned ~job_type:"yield" w worker requester in
+  let id, job_id = assigned ~does:(yields "resource") w worker requester in
   let generated = made_under w worker ~name:"Made" ~prefix:"made" id job_id in
   let batch = [ whole generated "worker"; whole generated "marks" ] in
   Check.equal "the commit"
@@ -518,6 +546,117 @@ let annotations_on_made w =
         (attributed requester worker)
         (Check.at event [ "payload"; "annotation" ]))
     recorded
+
+(* ── The text a job gives a resource ─────────────────────────────────── *)
+
+(* A PDF of [content], by [owner]: its id. *)
+let a_pdf w (owner : A.client) content =
+  A.created w owner.did
+    [
+      ("name", "To be read");
+      ("format", "application/pdf");
+      ("storageUri", Printf.sprintf "file://jobs/%s.pdf" (Fresh.uuid ()));
+    ]
+    content
+
+(* What [worker] sends of the text it read from [content], under [job_id]. *)
+let gives w (worker : A.client) ?job_id id content words =
+  A.add w ~roles:(Protocol.worker_roles ()) worker.did id
+    ((match job_id with Some job_id -> [ ("jobId", job_id) ] | None -> [])
+    @ Page_anchored_text.stated (A.sha256 content))
+    (Page_anchored_text.saying words)
+
+(* The last text added to [id] was added by [worker], for [job_id]. *)
+let given_for w (worker : A.client) id job_id =
+  match
+    List.rev
+      (List.filter
+         (of_type "yield:representation-added")
+         (A.stored w (Resource id)))
+  with
+  | event :: _ ->
+      Check.like "the event that adds it"
+        (`Assoc
+           [
+             ("userId", str worker.did);
+             ("payload", `Assoc [ ("jobId", str job_id) ]);
+           ])
+        event
+  | [] -> failwith (id ^ " was given no text")
+
+let text_given w =
+  let worker = A.worker w "reader" in
+  let requester = A.person w "requester" in
+  let content = "%PDF-1.7 to be read" in
+  let id = a_pdf w requester content in
+  let job_id = Fresh.job_id () in
+  assign ~does:(yields "anchored-text") w worker requester id job_id;
+  Check.equal "the answer's status" (`Int 200)
+    (`Int (gives w worker ~job_id id content "What it says").status);
+  given_for w worker id job_id
+
+let text_of_what_it_made w =
+  let worker = A.worker w "writer-and-reader" in
+  let requester = A.person w "requester" in
+  let source, job_id = assigned ~does:(yields "resource") w worker requester in
+  let content = "%PDF-1.7 made by the job" in
+  let id =
+    A.recorded_id
+      (upload w worker
+         [
+           ("name", "Made");
+           ("format", "application/pdf");
+           ("storageUri", Printf.sprintf "file://jobs/%s.pdf" (Fresh.uuid ()));
+           ("jobId", job_id);
+           ("sourceResourceId", source);
+         ]
+         content)
+  in
+  Check.equal "the answer's status" (`Int 200)
+    (`Int (gives w worker ~job_id id content "What it says").status);
+  given_for w worker id job_id
+
+(* Refused before the Archivist says anything of the text the resource has: it
+   has one here, which none of these names. *)
+let text_refused w =
+  let worker = A.worker w "refused-reader" in
+  let other = A.worker w "another-reader" in
+  let requester = A.person w "requester" in
+  let content = "%PDF-1.7 with a text" in
+  let id = a_pdf w requester content in
+  ignore
+    (A.add w requester.did id
+       (Page_anchored_text.stated (A.sha256 content))
+       (Page_anchored_text.saying "Typed out")
+      : Call.reply);
+  let job_id = Fresh.job_id () and marking = Fresh.job_id () in
+  assign ~does:(yields "anchored-text") w worker requester id job_id;
+  assign ~does:marks w worker requester id marking;
+  let before = List.length (A.stored w (Resource id)) in
+  let refused what name fill writer ?job_id () =
+    holds_http_error what name fill
+      (gives w writer ?job_id id content "What it says")
+  in
+  refused "one that cites no job" "representation-text-uncited" [] worker ();
+  let unassigned = Fresh.job_id () in
+  refused "one citing a job never assigned" "representation-text-unassigned"
+    [ ("jobId", unassigned); ("resourceId", id) ]
+    worker ~job_id:unassigned ();
+  refused "one citing a job another holds" "representation-text-not-the-holder"
+    [ ("jobId", job_id); ("holder", worker.did); ("writer", other.did) ]
+    other ~job_id ();
+  refused "one citing a mark job" "representation-text-of-another-job"
+    [ ("jobId", marking) ]
+    worker ~job_id:marking ();
+  (* A job that yields a resource gives its text to the one it makes, and not
+     to the one it is about. *)
+  let source, writing = assigned ~does:(yields "resource") w worker requester in
+  holds_http_error "one for the source of a job that yields a resource"
+    "representation-text-of-another-job"
+    [ ("jobId", writing) ]
+    (gives w worker ~job_id:writing source text "What it says");
+  Check.equal "the stream's length" (`Int before)
+    (`Int (List.length (A.stored w (Resource id))))
 
 let delete (c : A.client) id annotation_id =
   ignore
@@ -578,7 +717,7 @@ let deleted_since w =
 let deleted_from_made w =
   let worker = A.worker w "again-on-made" in
   let requester = A.person w "requester" in
-  let id, job_id = assigned ~job_type:"yield" w worker requester in
+  let id, job_id = assigned ~does:(yields "resource") w worker requester in
   let generated = made_under w worker ~name:"Made" ~prefix:"made" id job_id in
   let deleted = whole generated "worker" and kept = whole generated "marks" in
   commits worker ~job_id generated [ deleted; kept ];
@@ -626,7 +765,7 @@ let trespass w =
   let worker = A.worker w "trespasser" in
   let other = A.worker w "bystander" in
   let requester = A.person w "requester" in
-  let id, job_id = assigned ~job_type:"yield" w worker requester in
+  let id, job_id = assigned ~does:(yields "resource") w worker requester in
   let generated = made_under w worker ~name:"Made" ~prefix:"made" id job_id in
   let refusal = refusal ~channel:"mark:commit" in
   let unassigned resource =
@@ -648,7 +787,9 @@ let trespass w =
        (A.refused worker "mark:commit"
           (commit ~job_id elsewhere [ whole elsewhere "worker" ])));
   (* A resource the same worker made under another job. *)
-  let second_id, second_job = assigned ~job_type:"yield" w worker requester in
+  let second_id, second_job =
+    assigned ~does:(yields "resource") w worker requester
+  in
   let second_made =
     made_under w worker ~name:"Made by another job" ~prefix:"second" second_id
       second_job
@@ -689,26 +830,45 @@ let tests implementations =
          old_evidence;
      ]
     @ List.map
-        (fun (what, verb, own, other, others) ->
+        (fun (what, does, own, other, others) ->
           case
             (Printf.sprintf
                "records no completion of another verb than the job's: %s, each \
                 well formed for its own verb"
                what)
-            (other_verb (verb, own, other, others)))
+            (of_another "completion-of-another-verb" (does, own, other, others)))
         [
           ( "a mark job, and a yield job's completion",
-            "mark",
+            marks,
             counts,
             "yield",
             made );
           ( "a yield job, and a mark job's completion",
-            "yield",
+            yields "resource",
             made,
             "mark",
             counts );
         ]
+    @ List.map
+        (fun (what, does, own, others) ->
+          case
+            (Printf.sprintf
+               "records no completion of another thing than the job yields: %s"
+               what)
+            (of_another "completion-of-another-yield"
+               (does, own, "yield", others)))
+        [
+          ( "a job that yields a resource, and a text's completion",
+            yields "resource",
+            made,
+            text_added );
+          ( "a job that yields a text, and a resource's completion",
+            yields "anchored-text",
+            text_added,
+            made );
+        ]
     @ [
+        case "records a decline of a job that yields a text" declined_by_either;
         case
           "learns a job's verb from its start when it recorded no assignment \
            of it"
@@ -735,6 +895,13 @@ let tests implementations =
           "attributes a worker's annotations on the resource its job made to \
            whoever the job was assigned for"
           annotations_on_made;
+        case "is named by the event that adds the text it gives its resource"
+          text_given;
+        case "gives the resource it made its text" text_of_what_it_made;
+        case
+          "refuses a worker's text for no job, for one never assigned, one \
+           another holds, and one that does not give this resource its text"
+          text_refused;
         case
           "does not bring back what somebody deleted while it ran, when its \
            worker sends a batch again or is assigned it again"

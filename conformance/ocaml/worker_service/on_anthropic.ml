@@ -13,9 +13,12 @@ open Case
 (* The engine the worker of these cases runs: the first Anthropic one. *)
 let claude = List.hd W.anthropic_engines
 
-(* Start a worker with one engine, the Anthropic one, serving every job. *)
+(* Start a worker with one engine, the Anthropic one, serving every job a model
+   does. *)
 let started ?env (w : W.t) =
-  W.start ~engines:[ W.entry w claude (Dispatcher_world.every_job ()) ] ?env w
+  W.start
+    ~engines:[ W.entry w claude (Dispatcher_world.every_job_of_a_model ()) ]
+    ?env w
 
 (* An answer of the model: its text, and the tokens the provider says it
    read and wrote. *)

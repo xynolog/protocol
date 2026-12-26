@@ -280,7 +280,7 @@ let anchored (w : W.t) =
     identified job (("annotationId", annotation_id) :: members)
   in
   Check.equal "its start"
-    (`List [ anchored [ done_with job ] ])
+    (`List [ anchored [ ("yields", str "resource"); done_with job ] ])
     (`List (W.payloads served "job:start"));
   (* The annotation asked for the resource, so no other link is made, and
      with nothing cited nothing is committed. *)

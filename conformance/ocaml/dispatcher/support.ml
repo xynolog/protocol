@@ -34,19 +34,24 @@ let with_dispatcher (implementations : Implementations.t) ?timing ?vocabulary
           ended w (fun () -> c.run w)))
     cases
 
-(* The retry budget definitions/tables/jobs/budgets.ml gives [job_type]. *)
-let max_retries job_type =
+(* The retry budget definitions/tables/jobs/budgets.ml gives a job of
+   [job_type], which [yields] what it says where it is a yield job. *)
+let max_retries ?yields job_type =
+  let module Budgets = Xynolog_protocol.Tables.Jobs_budgets in
   match
     List.find_opt
-      (fun (row : Xynolog_protocol.Tables.Jobs_budgets.budgets_item) ->
-        Xynolog_protocol.Tables.Jobs_budgets.job_type_value row.job_type
-        = job_type)
+      (fun (row : Budgets.budgets_item) ->
+        Budgets.job_type_value row.job_type = job_type
+        && Option.map Budgets.yielded_value row.yields = yields)
       (Protocol.tables ()).jobs_budgets.budgets
   with
   | Some row -> `Int row.max_retries
   | None ->
       failwith
-        ("definitions/tables/jobs/budgets.ml gives no budget for " ^ job_type)
+        (Printf.sprintf
+           "definitions/tables/jobs/budgets.ml gives no budget for %s%s"
+           job_type
+           (Option.fold ~none:"" ~some:(( ^ ) " of ") yields))
 
 let is_time what json path =
   match Protocol.at json path with

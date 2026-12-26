@@ -7,17 +7,22 @@
      emitter's [_userId]: a cancellation names one job, and selects no other
      way;
    - a job description, a job:queued, a filter and a completion are each told
-     apart by exactly JobType, and a mark job's parameters by exactly
-     Motivation, each member stating the one value that selects it; and a
-     motivation's parameters are closed;
-   - a job:queued carries the description less the job's input;
+     apart by exactly JobType, a mark job's parameters by exactly Motivation,
+     and a yield job's by exactly Yielded, each member stating the one value
+     that selects it; and a motivation's parameters are closed, and a text
+     job's;
+   - a text job is of a file whose text is derived: DerivedTextMediaType is
+     the types media-types/registry.json calls so;
+   - a job:queued carries the description less the job's input, which a job
+     that yields a resource alone has: its context;
    - a filter is closed and names fields the job description has, a mark
      filter always states its motivation, and a yield filter what is yielded;
    - JobResult has no discriminant, and its members are closed, state no
      kind and share no required member, so none is mistaken for another; the
      results the verbs report are, together, exactly its members;
    - the layout's record is a component;
-   - the retry budgets (jobs/budgets.json) have one row for each JobType;
+   - the retry budgets (jobs/budgets.json) have one row for a mark job and
+     one for each thing a yield job yields;
    - each refusal the dispatcher's messages (dispatcher/messages.json) state
      is of an operation the registry says the dispatcher answers;
    - Job's discriminator is its members, each one's status the value that
@@ -48,6 +53,7 @@ let texts = function
 let keys = function Some (`Assoc members) -> List.map fst members | _ -> []
 let same a b = List.sort compare a = List.sort compare b
 let shown words = "[" ^ String.concat "," words ^ "]"
+let anchored_text = "anchored-text"
 
 let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
   let found = ref [] in
@@ -66,6 +72,7 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
   let at pointer json = Decode.at_pointer pointer json in
   let job_types = texts (at "/enum" (schema (component "JobType"))) in
   let motivations = texts (at "/enum" (schema (component "Motivation"))) in
+  let yielded = texts (at "/enum" (schema (component "Yielded"))) in
   let cancellation_file = component "JobCancelRequest" in
   let cancellation = schema cancellation_file in
   if
@@ -78,6 +85,21 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
     refuse cancellation_file ""
       "is not exactly one required jobId, a JobId, beside its emitter's \
        _userId: a cancellation names one job, and selects no other way";
+  (* What [json], a schema of [file], states of its member [name]: itself, or
+     in a part of its allOf. *)
+  let rec stated_member file json name =
+    match at ("/properties" / name) json with
+    | Some member -> Some member
+    | None ->
+        List.find_map
+          (fun part ->
+            match text (at "/$ref" part) with
+            | Some ref ->
+                let file = resolve ids file ref in
+                stated_member file (schema file) name
+            | None -> stated_member file part name)
+          (match at "/allOf" json with Some (`List parts) -> parts | _ -> [])
+  in
   (* A union told apart by [property]: its mapping is its members, and the
      property of each member is exactly the value that selects it. Each member
      by its value, with its file. *)
@@ -110,7 +132,10 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
         let member_file = resolve ids file ref in
         let member = schema member_file in
         let selects =
-          texts (at ("" / "properties" / property / "enum") member)
+          texts
+            (Option.bind
+               (stated_member member_file member property)
+               (at "/enum"))
         in
         if selects <> [ value ] then
           refuse member_file
@@ -139,6 +164,8 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
   let marks =
     partitions "MarkJobParams" "motivation" motivations "Motivation"
   in
+  let yields = partitions "YieldJobParams" "yields" yielded "Yielded" in
+  let asked = partitions "YieldJobRequest" "yields" yielded "Yielded" in
   List.iter
     (fun (motivation, (file, params)) ->
       if at "/additionalProperties" params <> Some (`Bool false) then
@@ -147,14 +174,38 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
            be accepted"
           motivation)
     marks;
+  Option.iter
+    (fun (file, params) ->
+      if at "/additionalProperties" params <> Some (`Bool false) then
+        refuse file ""
+          "a text job's parameters are open: a parameter it does not take \
+           would be accepted")
+    (List.assoc_opt anchored_text yields);
+  let derived_file = component "DerivedTextMediaType" in
+  let types = texts (at "/enum" (schema derived_file)) in
+  let registry = "media-types/registry.json" in
+  let derived =
+    List.filter_map
+      (fun row ->
+        if text (at "/textSource" row) = Some "derived" then
+          text (at "/mediaType" row)
+        else None)
+      (match Option.bind (read_json registry) (at "/mediaTypes") with
+      | Some (`List rows) -> rows
+      | _ -> [])
+  in
+  if not (same types derived) then
+    refuse derived_file "/enum"
+      "the types are %s, and the types whose text %s calls derived are %s"
+      (shown types) registry (shown derived);
   let params_ref of_ job_type =
     Option.bind (List.assoc_opt job_type of_) (fun (_, json) ->
         text (at "/properties/params/$ref" json))
   in
   let show = Option.value ~default:"nothing" in
-  (* A job:queued carries the description less the job's input: a mark job's
-     parameters whole, and a yield job's without the one member that is its
-     input. *)
+  (* A job:queued carries the description less the job's input: the
+     parameters whole of a mark job and of a text job, and those of a job that
+     yields a resource without the one member that is its input. *)
   if params_ref queued "mark" <> params_ref created "mark" then
     refuse
       (component "MarkJobQueuedEvent")
@@ -162,21 +213,40 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
       "job:queued carries %s of a mark job, and it is created with %s"
       (show (params_ref queued "mark"))
       (show (params_ref created "mark"));
-  (match (List.assoc_opt "yield" created, params_ref created "yield") with
-  | Some (created_file, _), Some yield_ref -> (
-      let yield_file = resolve ids created_file yield_ref in
-      let yield_params = schema yield_file in
+  List.iter
+    (fun (of_, member, union) ->
+      if params_ref of_ "yield" <> Some (Decode.base ^ union ^ ".json") then
+        refuse (component member) "/properties/params"
+          "a yield job's parameters are %s here, and %s says what they are"
+          (show (params_ref of_ "yield"))
+          union)
+    [
+      (created, "YieldJobCreateCommand", "YieldJobParams");
+      (queued, "YieldJobQueuedEvent", "YieldJobRequest");
+    ];
+  let queued_as yields = Option.map fst (List.assoc_opt yields asked) in
+  (match (List.assoc_opt anchored_text yields, queued_as anchored_text) with
+  | Some (created_file, _), Some queued_file when created_file <> queued_file ->
+      refuse
+        (component "YieldJobRequest")
+        "/oneOf"
+        "job:queued carries %s of a text job, and it is created with %s"
+        queued_file created_file
+  | _ -> ());
+  (match List.assoc_opt "resource" yields with
+  | Some (yield_file, yield_params) -> (
       match at "/allOf" yield_params with
       | Some (`List [ asked; input ])
         when Option.is_some (text (at "/$ref" asked)) ->
           let asked_ref = Option.get (text (at "/$ref" asked)) in
-          if params_ref queued "yield" <> Some asked_ref then
+          if queued_as "resource" <> Some (resolve ids yield_file asked_ref)
+          then
             refuse
-              (component "YieldJobQueuedEvent")
-              "/properties/params"
-              "job:queued carries %s of a yield job, and what it is asked for \
-               is %s"
-              (show (params_ref queued "yield"))
+              (component "YieldJobRequest")
+              "/oneOf"
+              "job:queued carries %s of a job that yields a resource, and what \
+               it is asked for is %s"
+              (show (queued_as "resource"))
               asked_ref;
           if
             not
@@ -196,10 +266,7 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
           refuse yield_file "/allOf"
             "a yield job's parameters are not stated as what is asked for and \
              its input")
-  | _ ->
-      refuse
-        (component "YieldJobCreateCommand")
-        "/properties/params" "a yield job's description names no parameters");
+  | None -> ());
   (* A filter names fields of the job description, at the description's
      paths. *)
   List.iter
@@ -242,16 +309,17 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
         refuse file "/properties/params"
           "a mark filter does not always state its motivation"
   | None -> ());
-  (match (List.assoc_opt "yield" filters, params_ref queued "yield") with
-  | Some (file, filter), Some asked ->
-      let asked_for =
-        keys
-          (at "/properties"
-             (schema (resolve ids (component "YieldJobQueuedEvent") asked)))
-      in
+  (match List.assoc_opt "yield" filters with
+  | Some (file, filter) ->
       List.iter
         (fun name ->
-          if not (List.mem name asked_for) then
+          if
+            not
+              (List.exists
+                 (fun (_, (file, params)) ->
+                   Option.is_some (stated_member file params name))
+                 asked)
+          then
             refuse file
               ("/properties/params/properties" / name)
               "a yield filter names params.%s, which a yield job does not have"
@@ -263,7 +331,7 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
       then
         refuse file "/properties/params"
           "a yield filter does not always state what is yielded"
-  | _ -> ());
+  | None -> ());
   (* A result has no discriminant, so its members are told apart by what each
      alone carries: closed, with no required member in common. *)
   let results_file = component "JobResult" in
@@ -330,15 +398,29 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
   | _ -> ());
   let budgeted =
     List.filter_map
-      (fun row -> text (at "/jobType" row))
+      (fun row ->
+        Option.map
+          (fun job_type ->
+            match text (at "/yields" row) with
+            | Some yields -> job_type ^ "/" ^ yields
+            | None -> job_type)
+          (text (at "/jobType" row)))
       (match Option.bind (read_json "jobs/budgets.json") (at "/budgets") with
       | Some (`List rows) -> rows
       | _ -> [])
   in
-  if List.sort compare budgeted <> List.sort compare job_types then
+  let kinds =
+    List.concat_map
+      (function
+        | "yield" -> List.map (fun what -> "yield/" ^ what) yielded
+        | job_type -> [ job_type ])
+      job_types
+  in
+  if not (same budgeted kinds) then
     refuse "jobs/budgets.json" "/budgets"
-      "the budgets are of %s, and JobType is %s" (shown budgeted)
-      (shown job_types);
+      "the budgets are of %s, and a job is one of %s"
+      (shown (List.sort compare budgeted))
+      (shown (List.sort compare kinds));
   let answered_by_dispatcher =
     match Option.bind (read_json "bus/registry.json") (at "/operations") with
     | Some (`List operations) ->
@@ -404,8 +486,20 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
       ignore
         (told_apart union property : (string * (string * Yojson.Safe.t)) list))
     [ ("Job", "status"); ("JobConclusion", "outcome") ];
-  (* A document's schema, followed through what it refers to and into what it
-     lists: a part stated in a file of its own is held as the rest is. *)
+  (* A document's schema, followed through what it refers to, into what it
+     lists and into each of a union's members: a part stated in a file of its own
+     is held as the rest is. A member that a oneOf says is there in this case and
+     not in that is not optional. *)
+  let settled_by_a_tie node name =
+    match at "/oneOf" node with
+    | Some (`List (_ :: _ as members)) ->
+        List.for_all
+          (fun member ->
+            List.mem name (texts (at "/required" member))
+            || List.mem name (texts (at "/not/required" member)))
+          members
+    | _ -> false
+  in
   let rec everything_stated document file pointer path node =
     match text (at "/$ref" node) with
     | Some ref ->
@@ -414,6 +508,15 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
     | None -> (
         if Option.is_some (at "/default" node) then
           refuse file (pointer / "default") "%s defaults %s" document path;
+        (match at "/oneOf" node with
+        | Some (`List members) ->
+            List.iteri
+              (fun i member ->
+                everything_stated document file
+                  (pointer / "oneOf" / string_of_int i)
+                  path member)
+              members
+        | _ -> ());
         match (text (at "/type" node), node) with
         | Some "array", _ ->
             Option.iter
@@ -428,6 +531,7 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
                 in
                 if
                   (not (List.mem name required))
+                  && (not (settled_by_a_tie node name))
                   && not (String.ends_with ~suffix:"Env" name)
                 then
                   refuse file

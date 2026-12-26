@@ -14,6 +14,7 @@ A message is a resource too. Yield brings one in with the turn of the [conversat
 | `yield.representation` | an upload: its progress, then the representation as the resource holds it | `POST /resources/{id}/representations`, a multipart upload | the archivist, through the gateway |
 | `yield.anchoredText` | an upload: its progress, then the representation as the resource holds it | `POST /resources/{id}/representations`, a multipart upload | the archivist, through the gateway |
 | `yield.delegate` | a delegation: the job's events, then its completion | `job:create`, with job type `yield` | the dispatcher admits it; a worker runs it |
+| `yield.delegateAnchoredText` | a delegation: the job's events, then its completion | `job:create`, with job type `yield` | the dispatcher admits it; a worker runs it |
 | `yield.cloneToken` | a short-lived token for one resource | `yield:clone-token-requested` | the archivist |
 | `yield.fromToken` | the resource a token names | `yield:clone-resource-requested` | the archivist |
 | `yield.createFromToken` | the id of the new copy | `POST /resources`, an upload carrying the token | the archivist, through the gateway |
@@ -71,13 +72,15 @@ See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 - A whole page and a passage of it have the same address. Nothing says which the resource is.
 - A clone has none: an `originatedFrom` sent with a clone token is not read. The clone names its source, which may have one.
 
-**`job:complete` is the outcome, not `yield:create-ok`.** A generation is finished when the job says so. `job:complete` is announced to everyone, after every citation the generation produced has been attached to the new resource. Its result is a `yield` job's ([`YieldJobResult`](../../definitions/schemas/components/schemas/yield_job_result.ml)): the new resource's id, or a decline. A link built from that id opens a resource whose citations have landed. See [Jobs](../JOBS.md).
+**`job:complete` is the outcome, not `yield:create-ok`.** A generation is finished when the job says so. `job:complete` is announced to everyone, after every citation the generation produced has been attached to the new resource. Its result is a `yield` job's ([`YieldJobResult`](../../definitions/schemas/components/schemas/yield_job_result.ml)): for a generation, the new resource's id, or a decline. A link built from that id opens a resource whose citations have landed. See [Jobs](../JOBS.md).
 
 **A generation that asks for citations gets annotations, not inline links.** With `cite` set, each claim the text ties to a source becomes a linking annotation on the generated resource. Its body's `source` is the resource the claim rests on, and, where the passage that was gathered came from an annotation, its `selector` is that annotation's, so a reader opens the source at the passage. A passage that came from no annotation is cited by its resource alone. A citation of something that was not in the context is dropped. The job's result counts both: `citations`, those made, and `citationsDropped`, those that were not.
 
 **What to make, and how to organize it, are open words with known values.** A generation's `task` and `structure` are strings. The values a worker has words of its own for, each with the label to offer it by, are listed in [`definitions/tables/worker/generation_choices.ml`](../../definitions/tables/worker/generation_choices.ml): a client that offers a choice derives it from there. Any other string goes to the model as it is written.
 
 **An anchored text is added by whoever has one.** It is the text of a PDF, or of another file whose text is not its bytes, with the place of each word, and it is a representation of its resource. `yield.anchoredText` adds one. Its caller says the checksum of the bytes it was read from, which are to be the display's, and, where the resource has an anchored text, the checksum of the one this is in place of: a resource has at most one, and what was there is an earlier version of it. One that was read from other content, or that is in place of another than the resource has, is refused. See [`AnchoredTextFields`](../../definitions/schemas/components/schemas/anchored_text_fields.ml).
+
+**A worker can be asked to read one.** `yield.delegateAnchoredText` is given a resource and the media type of its display, and a worker that reads files of that type adds the text, or a decline that says why there is none. It is a `yield` job, as a generation is: its params say that it `yields` an `anchored-text`, and its completion says what became of it. Where the resource has a text of its display already, the job leaves it, unless `replaces` names that text by its checksum. Who asked is on the job, and the event that adds the text names the job. See [Giving a resource its text](../WORKER-SERVICE.md#giving-a-resource-its-text).
 
 **The caller says where a file goes.** `yield.resource`, `yield.representation`, `yield.delegate` and `yield.createFromToken` each take its `storageUri`, and none has a default. It is sent as given: nothing makes a place from a title. What is made for a [conversation](#conversations) is an exception, and so is an anchored text: `yield.message`, `yield.givenText` and `yield.anchoredText` take none, and the knowledge base chooses.
 
@@ -145,6 +148,7 @@ await xynolog.yield.representation(resourceId, {
 
 // Generate from a gathered context. Awaiting gives the job's completion.
 const done = await xynolog.yield.delegate({
+  yields: 'resource',
   title: 'Generated Summary',
   storageUri: 'file://generated/summary.md',
   context: gatheredContext,
@@ -152,6 +156,12 @@ const done = await xynolog.yield.delegate({
 if (done.result && 'resourceId' in done.result) {
   console.log(done.result.resourceId);
 }
+
+// Have a worker read a PDF's text
+await xynolog.yield.delegateAnchoredText(pdfId, {
+  yields: 'anchored-text',
+  mediaType: 'application/pdf',
+});
 ```
 
 A question, and a model's answer to it:

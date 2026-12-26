@@ -39,18 +39,18 @@ let swept w (r : D.running) job_type ~will_retry =
       ("willRetry", `Bool will_retry);
     ]
 
-let silent_requeued w =
-  let r = D.running ~job:(D.Mark [ motivation "commenting" ]) w in
+let silent_requeued (job, job_type, filter) w =
+  let r = D.running ~job w in
   let woken = List.length (D.wake_ups w r.ref.job_id) in
   let status =
     D.until_status ~timeout:10.0 r.creator r.ref.job_id
       "the sweep to re-queue the job" "pending"
   in
-  swept w r "mark" ~will_retry:true;
+  swept w r job_type ~will_retry:true;
   Check.equal "the job announced" status
     (D.announced w r.ref.job_id "re-queued" (revision_is 3));
   ignore (D.woken ~n:(woken + 1) w r.ref.job_id : Bus_stream.frame);
-  let retried = D.claimed r.worker [ D.marks "commenting" ] in
+  let retried = D.claimed r.worker [ filter ] in
   Check.equal "the retry's count" (`Int 1)
     (Check.at retried [ "metadata"; "retryCount" ]);
   D.complete r.worker (D.ref_of retried)
@@ -336,7 +336,10 @@ let tests implementations =
         "re-queues a job whose worker went silent, when its budget allows: \
          concluded as retried, announced, workers woken for it again, and \
          claimed with one retry counted"
-        silent_requeued;
+        (silent_requeued
+           (D.Mark [ motivation "commenting" ], "mark", D.marks "commenting"));
+      case "re-queues a job that yields a text when its worker went silent"
+        (silent_requeued (D.Text, "yield", D.texts "application/pdf"));
       case
         "fails a silent job with no budget left, saying its worker is presumed \
          dead, classes it transient, concludes it as not retried, and \

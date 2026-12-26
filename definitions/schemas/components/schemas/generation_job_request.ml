@@ -4,9 +4,10 @@ let v =
   Author.component "GenerationJobRequest"
     (Author.schema
        ~description:
-         "What a `yield` job is asked to make: every parameter of \
-          GenerationJobParams but its `context`, the input the resource is \
-          made from. It is what `job:queued` carries of the job's parameters."
+         "What a `yield` job that yields a resource is asked to make: every \
+          parameter of GenerationJobParams but its `context`, the input the \
+          resource is made from. It is what `job:queued` carries of the job's \
+          parameters."
        ~type_:[ Object ]
        ~properties:
          [

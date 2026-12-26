@@ -195,6 +195,7 @@ that is quiet has told the suite nothing the case has not read.
 | `malformed-params` | C9, R3, L9 |
 | `lifecycle` | C1, R3, L1, L2, L3, L5, L6, L7, L9 |
 | `anchored-job` | R3, L1, L2 |
+| `text-job` | C1, R3, L1, L2, L7 |
 | `fail-will-retry` | L4, L9 |
 | `fail-final` | L4 |
 | `cancel` | X1, X2 |

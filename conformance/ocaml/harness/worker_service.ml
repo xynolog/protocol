@@ -14,7 +14,8 @@ type verbatim = Json of Yojson.Safe.t | Text of string
 (* What a worker is started with. [args], given the document's path, are
    the arguments after the command when a case means to get them wrong;
    otherwise [--config <document>]. [unlisted] are variables a worker does
-   not read, set only by a case showing that they change nothing. *)
+   not read, set only by a case showing that they change nothing. [path] is the
+   PATH it is started with, where a case keeps a program from being found. *)
 type launch = {
   command : string list;
   settings : Yojson.Safe.t;
@@ -22,6 +23,7 @@ type launch = {
   verbatim : verbatim option;
   args : (string -> string list) option;
   unlisted : (string * string) list;
+  path : string option;
 }
 
 type t = {
@@ -32,7 +34,7 @@ type t = {
 }
 
 let launched ?verbatim ?args ?(unlisted = []) ~command ~settings env =
-  { command; settings; env; verbatim; args; unlisted }
+  { command; settings; env; verbatim; args; unlisted; path = None }
 
 let member = Yojson.Safe.Util.member
 
@@ -68,9 +70,17 @@ let spawn (l : launch) =
   let args =
     match l.args with Some args -> args path | None -> [ "--config"; path ]
   in
+  let run_environment =
+    List.map
+      (fun (name, value) ->
+        match (name, l.path) with
+        | "PATH", Some path -> (name, path)
+        | _ -> (name, value))
+      (Process.run_environment ())
+  in
   let process =
     Process.spawn "worker" (l.command @ args)
-      (Process.run_environment () @ l.unlisted @ l.env)
+      (run_environment @ l.unlisted @ l.env)
   in
   { process; launch = l; origin = origin_of l.settings; dir }
 

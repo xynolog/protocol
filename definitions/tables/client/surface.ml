@@ -4239,6 +4239,132 @@ let v =
                     ];
                 };
                 {
+                  method_ = "delegateAnchoredText";
+                  shape = Delegation;
+                  via = Request { request = "job:create" };
+                  parameters =
+                    [
+                      Value
+                        {
+                          parameter = "resourceId";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref
+                                       Definitions_schemas.Resource_id.v;
+                                   type_arguments = None;
+                                 });
+                          required = true;
+                          absent = None;
+                          refused = None;
+                        };
+                      Value
+                        {
+                          parameter = "params";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref
+                                       Definitions_schemas
+                                       .Anchored_text_job_params
+                                       .v;
+                                   type_arguments = None;
+                                 });
+                          required = true;
+                          absent = None;
+                          refused = None;
+                        };
+                    ];
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref
+                               Definitions_schemas.Yield_job_complete_command.v;
+                           type_arguments = None;
+                         });
+                  cases =
+                    [
+                      {
+                        why =
+                          Some
+                            "a yield job too, and its resource is named: it \
+                             has no context to be read from";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "params",
+                                `Assoc
+                                  [
+                                    ("yields", `String "anchored-text");
+                                    ("mediaType", `String "application/pdf");
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("jobType", `String "yield");
+                              ("resourceId", `String "res-1");
+                              ( "params",
+                                `Assoc
+                                  [
+                                    ("yields", `String "anchored-text");
+                                    ("mediaType", `String "application/pdf");
+                                  ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "the text it is to take the place of is one of its \
+                             parameters";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "params",
+                                `Assoc
+                                  [
+                                    ("yields", `String "anchored-text");
+                                    ("mediaType", `String "application/pdf");
+                                    ( "replaces",
+                                      `String
+                                        "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+                                    );
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("jobType", `String "yield");
+                              ("resourceId", `String "res-1");
+                              ( "params",
+                                `Assoc
+                                  [
+                                    ("yields", `String "anchored-text");
+                                    ("mediaType", `String "application/pdf");
+                                    ( "replaces",
+                                      `String
+                                        "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+                                    );
+                                  ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                    ];
+                };
+                {
                   method_ = "cloneToken";
                   shape = Promise;
                   via = Request { request = "yield:clone-token-requested" };
@@ -6098,10 +6224,7 @@ let v =
                   named = None;
                   takes =
                     Some
-                      [
-                        ("mark", "MarkJobParams");
-                        ("yield", "GenerationJobParams");
-                      ];
+                      [ ("mark", "MarkJobParams"); ("yield", "YieldJobParams") ];
                   gives =
                     Value
                       {

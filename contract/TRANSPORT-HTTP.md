@@ -259,7 +259,8 @@ status 1 before it serves.
   it says it has,** and not that it has none of them. Where the schema's
   `discriminator` names a member, an object says which by that member: a
   `job:complete` is a `mark` job's or a `yield` job's by its `jobType`, and a
-  `mark` job's `params` are told apart in turn by their `motivation`. If the
+  `mark` job's `params` are told apart in turn by their `motivation`, and a
+  `yield` job's by what it `yields`. If the
   member is missing, that is the one fault, as a missing member's is given; if
   it says none of the shapes, the one fault is at the member. Any other value
   says which by what it is and holds. Its JSON type rules out a shape of

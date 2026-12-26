@@ -31,6 +31,7 @@ let v =
                   {
                     motivation = Some Tagging;
                     yields = None;
+                    media_type = None;
                     schema_id = Some "irac";
                     categories = Some [ "Issue" ];
                     title = None;
@@ -59,6 +60,7 @@ let v =
                   {
                     motivation = Some Highlighting;
                     yields = None;
+                    media_type = None;
                     schema_id = None;
                     categories = None;
                     title = None;
@@ -87,6 +89,7 @@ let v =
                   {
                     motivation = None;
                     yields = Some Resource;
+                    media_type = None;
                     schema_id = None;
                     categories = None;
                     title = Some "Ouranos";
@@ -117,6 +120,7 @@ let v =
                   {
                     motivation = None;
                     yields = Some Resource;
+                    media_type = None;
                     schema_id = None;
                     categories = None;
                     title = Some "Ouranos";
@@ -145,11 +149,113 @@ let v =
                   {
                     motivation = Some Commenting;
                     yields = None;
+                    media_type = None;
                     schema_id = None;
                     categories = None;
                     title = None;
                     storage_uri = None;
                     output_media_type = None;
+                    tone = None;
+                    language = None;
+                    entity_types = None;
+                    resource_id = None;
+                  };
+              };
+            matches = false;
+          };
+          {
+            why =
+              "a filter for texts takes a job for the text of a file of its \
+               type";
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "yield");
+                  ( "params",
+                    `Assoc
+                      [
+                        ("yields", `String "anchored-text");
+                        ("mediaType", `String "application/pdf");
+                      ] );
+                ];
+            job =
+              {
+                job_type = Yield;
+                params =
+                  {
+                    motivation = None;
+                    yields = Some Anchored_text;
+                    media_type = Some ();
+                    schema_id = None;
+                    categories = None;
+                    title = None;
+                    storage_uri = None;
+                    output_media_type = None;
+                    tone = None;
+                    language = None;
+                    entity_types = None;
+                    resource_id = None;
+                  };
+              };
+            matches = true;
+          };
+          {
+            why = "a filter for resources takes no job for a text";
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "yield");
+                  ("params", `Assoc [ ("yields", `String "resource") ]);
+                ];
+            job =
+              {
+                job_type = Yield;
+                params =
+                  {
+                    motivation = None;
+                    yields = Some Anchored_text;
+                    media_type = Some ();
+                    schema_id = None;
+                    categories = None;
+                    title = None;
+                    storage_uri = None;
+                    output_media_type = None;
+                    tone = None;
+                    language = None;
+                    entity_types = None;
+                    resource_id = None;
+                  };
+              };
+            matches = false;
+          };
+          {
+            why =
+              "a filter for texts takes no job for a resource, though what is \
+               made is a file of its type";
+            filter =
+              `Assoc
+                [
+                  ("jobType", `String "yield");
+                  ( "params",
+                    `Assoc
+                      [
+                        ("yields", `String "anchored-text");
+                        ("mediaType", `String "application/pdf");
+                      ] );
+                ];
+            job =
+              {
+                job_type = Yield;
+                params =
+                  {
+                    motivation = None;
+                    yields = Some Resource;
+                    media_type = None;
+                    schema_id = None;
+                    categories = None;
+                    title = Some "Ouranos";
+                    storage_uri = Some "file://generated/ouranos.pdf";
+                    output_media_type = Some "application/pdf";
                     tone = None;
                     language = None;
                     entity_types = None;
@@ -173,6 +279,7 @@ let v =
                   {
                     motivation = None;
                     yields = None;
+                    media_type = None;
                     schema_id = None;
                     categories = None;
                     title = None;
@@ -201,6 +308,7 @@ let v =
                   {
                     motivation = Some Commenting;
                     yields = None;
+                    media_type = None;
                     schema_id = None;
                     categories = None;
                     title = None;
@@ -229,6 +337,7 @@ let v =
                   {
                     motivation = Some Linking;
                     yields = None;
+                    media_type = None;
                     schema_id = None;
                     categories = None;
                     title = None;

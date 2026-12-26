@@ -185,6 +185,32 @@ let claims_with_its_filters (w : W.t) =
                  ])
              (W.emits ~channel:"job:claim" served))))
 
+(* An engine that reads files beside one with a model: it claims the text of
+   each type it reads, and nothing else, and its health says so. *)
+let claims_what_it_reads (w : W.t) =
+  let pdf = "application/pdf" in
+  let served =
+    W.start ~engines:[ W.entry w first (first_jobs ()); W.reader [ pdf ] ] w
+  in
+  Run.eventually "both engines to have claimed" 15.0 (fun () ->
+      if Dynarray.length w.own.claims >= 2 then Some () else None);
+  let texts = [ Dispatcher_world.texts pdf ] in
+  let accepting jobs = `Assoc [ ("accepts", `List jobs) ] in
+  Check.equal "its claims"
+    (`List (by_filters [ accepting (first_jobs ()); accepting texts ]))
+    (`List
+       (by_filters
+          (List.map
+             (fun (c : W.claim) -> accepting c.accepts)
+             (Dynarray.to_list w.own.claims))));
+  Check.equal "its engines' health"
+    (`List
+       [ idle_engine first (`List (first_jobs ())); idle_reader (`List texts) ])
+    (`List
+       (List.concat_map
+          (fun kb -> Check.list kb [ "engines" ])
+          (knowledge_bases_of (health served.worker))))
+
 let named_by_its_issuer (w : W.t) =
   let served = two_engines w in
   Check.equal "what the record is told it is called" (strs [ w.own.called ])
@@ -510,6 +536,10 @@ let tests implementations =
         "claims for each engine with its own filters and no others, as a \
          worker, all as the one agent"
         claims_with_its_filters;
+      case
+        "claims, for an engine that reads files, the text of each type it \
+         reads and no other job, and says so in GET /health"
+        claims_what_it_reads;
       case "claims once the knowledge base is confirmed, and not before"
         claims_once_confirmed;
       case

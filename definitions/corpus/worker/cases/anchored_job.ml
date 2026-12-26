@@ -272,6 +272,7 @@ let v =
                              ("resourceId", `Assoc [ ("$var", `String "r1") ]);
                              ("jobId", `String "job-1");
                              ("jobType", `String "yield");
+                             ("yields", `String "resource");
                              ("annotationId", `String "ann-7");
                              ("attempt", `Int 1);
                            ] );

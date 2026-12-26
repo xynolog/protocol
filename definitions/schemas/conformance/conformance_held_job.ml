@@ -23,13 +23,13 @@ let v =
                Author.schema
                  ~description:
                    "The params the worker hands out, as its verb's: a `mark` \
-                    job's MarkJobParams, a `yield` job's GenerationJobParams, \
+                    job's MarkJobParams, a `yield` job's YieldJobParams, \
                     without what the dispatcher adds \
                     (contract/WORKER-CONTRACT.md R3)."
                  ~one_of:
                    [
                      Author.schema ~ref_:(Author.ref Mark_job_params.v) ();
-                     Author.schema ~ref_:(Author.ref Generation_job_params.v) ();
+                     Author.schema ~ref_:(Author.ref Yield_job_params.v) ();
                    ]
                  () );
            ])

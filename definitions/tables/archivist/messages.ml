@@ -808,6 +808,56 @@ let v =
               error = "The file is not an anchored text: {why}";
             };
             {
+              name = "representation-text-uncited";
+              method_ = Post;
+              route = added;
+              status = 403;
+              code = None;
+              situation =
+                "An anchored text from a principal holding the worker role, \
+                 whose upload cites no `jobId`.";
+              error = "A worker cites the job an anchored text is for";
+            };
+            {
+              name = "representation-text-unassigned";
+              method_ = Post;
+              route = added;
+              status = 403;
+              code = None;
+              situation =
+                "An anchored text citing a job that the resource's log holds \
+                 no `job:assigned` of, and that did not make the resource: \
+                 `{jobId}` is the cited job, and `{resourceId}` the resource.";
+              error =
+                "The log of {resourceId} holds no assignment of job {jobId}, \
+                 and the job did not make it";
+            };
+            {
+              name = "representation-text-not-the-holder";
+              method_ = Post;
+              route = added;
+              status = 403;
+              code = None;
+              situation =
+                "An anchored text citing a job whose recorded holder is not \
+                 its sender: `{jobId}` is the cited job, `{holder}` the \
+                 assignment's `holder` or the sender of the `yield:created` \
+                 the job made, and `{writer}` the upload's sender.";
+              error = "Job {jobId}'s recorded holder is {holder}, not {writer}";
+            };
+            {
+              name = "representation-text-of-another-job";
+              method_ = Post;
+              route = added;
+              status = 403;
+              code = None;
+              situation =
+                "An anchored text citing a job that its sender holds, whose \
+                 `job:assigned` does not say that it `yields` an anchored \
+                 text: `{jobId}` is the cited job.";
+              error = "Job {jobId} yields no anchored text";
+            };
+            {
               name = "representation-text-not-derived";
               method_ = Post;
               route = added;
@@ -1089,6 +1139,16 @@ let v =
               "A `job:complete` whose `jobType` is not the one the stream \
                records for the job, which is not recorded.";
             message = "job:complete of another verb than the job's";
+            fields = [];
+          };
+          {
+            name = "completion-of-another-yield";
+            level = Warn;
+            situation =
+              "A `yield` job's `job:complete` whose `result` is of another \
+               thing than the stream records that the job `yields`, which is \
+               not recorded.";
+            message = "job:complete of another thing than the job yields";
             fields = [];
           };
         ];

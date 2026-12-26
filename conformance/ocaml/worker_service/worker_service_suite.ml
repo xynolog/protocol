@@ -22,6 +22,7 @@ let suite : Xynolog_conformance.Suite.t =
             Yield_pdf.tests;
             Environment.tests;
             On_pdf.tests;
+            Text.tests;
             Exported.tests;
             Linking.tests;
             Anchoring.tests;

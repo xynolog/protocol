@@ -46,6 +46,7 @@ type addition = {
   added_strays : string list;
       (** What its form said that the route does not take. *)
   added_by : string;
+  added_as : string option;  (** The roles the gateway said they hold. *)
   added_under : string;  (** The key the gateway forwarded. *)
   added_anew : bool;  (** Whether the resource did not have it already. *)
 }
@@ -784,6 +785,7 @@ let start (issuer : Issuer.t) =
                                   added_file = file;
                                   added_strays = strays;
                                   added_by = principal;
+                                  added_as = header "xynolog-roles";
                                   added_under = key;
                                   added_anew = anew;
                                 };

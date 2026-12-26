@@ -131,22 +131,33 @@ let health (worker : Worker_service.t) =
 
 let knowledge_bases_of health = Check.list health [ "knowledgeBases" ]
 
-(* What [engine], used for [jobs], says of itself in the worker's health
-   when it has done nothing. *)
-let idle_engine (engine : W.engine) jobs =
+(* What an engine that claims [jobs] says of itself in the worker's health when
+   it has done nothing, after [which] engine it is. *)
+let idle which jobs =
   `Assoc
+    (which
+    @ [
+        ("jobs", jobs);
+        ("lastQueuedEventAt", `Null);
+        ("lastClaimAt", `Null);
+        ("lastFinishedAt", `Null);
+        ("lastActivityAt", `Null);
+        ("activeJob", `Null);
+        ("jobsCompleted", `Int 0);
+      ])
+
+(* That of [engine], and that of one that reads files, which is no provider's
+   and no model. *)
+let idle_engine (engine : W.engine) jobs =
+  idle
     [
       ( "engine",
         `Assoc
           [ ("provider", str engine.provider); ("model", str engine.model) ] );
-      ("jobs", jobs);
-      ("lastQueuedEventAt", `Null);
-      ("lastClaimAt", `Null);
-      ("lastFinishedAt", `Null);
-      ("lastActivityAt", `Null);
-      ("activeJob", `Null);
-      ("jobsCompleted", `Int 0);
     ]
+    jobs
+
+let idle_reader jobs = idle [] jobs
 
 (* ── What a worker asks its model ───────────────────────────────────── *)
 
@@ -689,10 +700,10 @@ let about_job (job : W.job) (e : W.emitted) =
 (* Wait until [job] is settled, by [channel], and the worker has claimed
    again: the settle is a worker's last word on a job, and the claim after
    it is what shows the worker went on. The settle's payload, less what it
-   says the job was done with, which is held to be what [engine] does it with,
-   as its start and each of its commits are. A cancel says nothing of that, and
-   is as it came. *)
-let settled ?engine ?(channel = "job:complete") served job =
+   says the job was done with, which [done_with] is given, as is what the job's
+   start and each of its commits say. A cancel says nothing of that, and is as
+   it came. Its start says what the job yields too, where it yields anything. *)
+let settled_with done_with ?(channel = "job:complete") served job =
   let settle = W.emitted ~matches:(about_job job) served channel in
   let emits = W.emits served in
   let rec index at = function
@@ -710,16 +721,21 @@ let settled ?engine ?(channel = "job:complete") served job =
           (List.filteri (fun at _ -> at > settled_at) (W.emits served))
       then Some ()
       else None);
-  let name, instrument = done_with ?engine job in
+  let name = "instrument" in
   let says (e : W.emitted) =
-    Check.equal
+    done_with
       (Printf.sprintf "what its %s says %s was done with" e.channel job.id)
-      instrument (member name e.payload)
+      (member name e.payload)
   in
   List.iter
     (fun (e : W.emitted) ->
-      if List.mem e.channel [ "job:start"; "mark:commit" ] && about_job job e
-      then says e)
+      if about_job job e then (
+        if List.mem e.channel [ "job:start"; "mark:commit" ] then says e;
+        if e.channel = "job:start" then
+          Check.equal
+            (Printf.sprintf "what its start says %s yields" job.id)
+            (member "yields" (member "params" job.running))
+            (member "yields" e.payload)))
     (W.emits served);
   match (channel, settle.payload) with
   | "job:cancel", cancel -> cancel
@@ -727,6 +743,42 @@ let settled ?engine ?(channel = "job:complete") served job =
       says settle;
       `Assoc (List.remove_assoc name members)
   | _, other -> failwith ("a settle is an object: " ^ Check.shown other)
+
+(* [settled_with] for a job an engine with a model did, which says that it was
+   done with that. *)
+let settled ?engine ?channel served job =
+  settled_with
+    (fun what said -> Check.equal what (snd (done_with ?engine job)) said)
+    ?channel served job
+
+(* How many programs [instrument] names, each by its name and its version and
+   by nothing else. *)
+let programs_of instrument =
+  let things = Yojson.Safe.Util.to_list instrument in
+  List.iter
+    (fun thing ->
+      Check.equal
+        (Check.shown thing ^ " is a program, by its name and its version")
+        (strs [ "name"; "version" ])
+        (strs (List.sort compare (Yojson.Safe.Util.keys thing))))
+    things;
+  List.length things
+
+(* [settled_with] for a job for a text. It says it is done with the two programs
+   the service reads a file with, whichever it came to use, and says the same on
+   every message that says it. *)
+let settled_text ?channel served job =
+  let first = ref None in
+  settled_with
+    (fun what said ->
+      Check.equal
+        (what ^ ": how many programs")
+        (`Int 2)
+        (`Int (programs_of said));
+      match !first with
+      | None -> first := Some said
+      | Some before -> Check.equal what before said)
+    ?channel served job
 
 (* Ask for the limits on [kb]'s bus as a client does, and wait for the one
    reply. *)
@@ -926,9 +978,9 @@ let expect_sequence served expected =
 (* A look at what the record says of a resource. *)
 let look = "emit browse:resource-requested"
 
-(* What a job that waited for a text asked of the gateway, in order, with each
-   run of looks as one: how often it looks is not fixed. *)
-let expect_waited served expected =
+(* What a job that found a text there already asked of the gateway, in order,
+   with each run of looks as one: how often it looks is not fixed. *)
+let expect_looked served expected =
   let rec one_look = function
     | a :: (b :: _ as rest) when a = look && b = look -> one_look rest
     | a :: rest -> a :: one_look rest
@@ -938,9 +990,65 @@ let expect_waited served expected =
     (strs expected)
     (strs (one_look (W.sequence served)))
 
-(* The time [name] states in definitions/tables/client/timing.ml, in
-   seconds. *)
-let seconds name = float_of_int (Protocol.client_timing name) /. 1000.
+(* ── A resource's text, as a job adds it ─────────────────────────────── *)
+
+(* The addition of a file to the resource [id], as [W.sequence] names it. *)
+let added_to id = Printf.sprintf "POST /resources/%s/representations" id
+let additions (w : W.t) = Dynarray.to_list w.own.world.archivist.additions
+
+(* The one file the worker added to a resource. *)
+let addition_of (w : W.t) =
+  match additions w with
+  | [ addition ] -> addition
+  | additions ->
+      failwith
+        (Printf.sprintf "it added %d files, not one" (List.length additions))
+
+(* The ExtractionOutcome of the anchored text [addition] is. *)
+let outcome_of (addition : Archivist_standin.addition) =
+  Page_anchored_text.unpacked addition.added_file
+
+(* A job for the text of the PDF [id], queued. *)
+let text_job ?metadata ?replaces kb id =
+  W.queued ?metadata kb "yield"
+    (`Assoc
+       ([
+          ("resourceId", str id);
+          ("yields", str "anchored-text");
+          ("mediaType", str "application/pdf");
+        ]
+       @
+       match replaces with
+       | Some checksum -> [ ("replaces", str checksum) ]
+       | None -> []))
+
+(* Hold that [addition] states what a job's text states: the job, the checksum
+   of the bytes [read], and the text it is in place of, if any. How many
+   programs it says it was read with is returned. *)
+let expect_added ?replaces ~read (job : W.job)
+    (addition : Archivist_standin.addition) =
+  Check.equal "what its text's upload states, but for what read it"
+    (`Assoc
+       (List.sort compare
+          ([
+             ("format", str Page_anchored_text.media_type);
+             ("rel", str Page_anchored_text.rel);
+             ("contentChecksum", str (Archivist_standin.sha256 read));
+             ("jobId", str job.id);
+           ]
+          @
+          match replaces with
+          | Some checksum -> [ ("replaces", str checksum) ]
+          | None -> [])))
+    (`Assoc
+       (List.sort compare
+          (List.filter_map
+             (fun (name, value) ->
+               if name = "instrument" then None else Some (name, str value))
+             addition.added_fields)));
+  match List.assoc_opt "instrument" addition.added_fields with
+  | Some instrument -> programs_of (Yojson.Safe.from_string instrument)
+  | None -> failwith "its text does not say what read it"
 
 (* What a mark job that made nothing asked of the gateway, in order. *)
 let made_nothing (job : W.job) =
@@ -953,8 +1061,8 @@ let made_nothing (job : W.job) =
     "emit job:claim";
   ]
 
-(* What a yield job that cited nothing asked of the gateway, in order: its
-   upload, and the link from its source. *)
+(* What a yield job that made a text and cited nothing asked of the gateway, in
+   order: its upload, and the link from its source. *)
 let yielded =
   [
     "emit job:claim";

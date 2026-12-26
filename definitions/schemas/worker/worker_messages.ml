@@ -86,7 +86,8 @@ let v =
              Author.schema
                ~description:
                  "How an error names the job, by its type, as `{job}`: \
-                  `{motivation}` is a mark job's motivation."
+                  `{motivation}` is a mark job's motivation, and `{yields}` \
+                  what a yield job yields."
                ~type_:[ Object ]
                ~properties:
                  [

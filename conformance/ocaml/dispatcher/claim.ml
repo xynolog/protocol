@@ -135,6 +135,27 @@ let yields_only w =
   Check.equal "the commenting job's status" (str "pending")
     (str (D.status_now creator commenting))
 
+(* What a claim says is yielded is what it is handed, whichever of the two. *)
+let one_thing_yielded w =
+  let creator = D.person w "creator" in
+  let texts = D.texts "application/pdf" in
+  let generating =
+    D.created creator "yield" (D.generation (D.resource_id ()))
+  in
+  declined "the code of a claim for texts"
+    (D.claim (D.worker w "reader") [ texts ]);
+  let reading =
+    D.created ~resource_id:(D.resource_id ()) creator "yield"
+      (D.text_of_a_pdf ())
+  in
+  let handed who filter =
+    str (D.id_of (D.claimed (D.worker w who) [ filter ]))
+  in
+  Check.equal "the job a claim for texts is handed" (str reading)
+    (handed "reader" texts);
+  Check.equal "the job a claim for resources is handed" (str generating)
+    (handed "generator" D.yields)
+
 let any_filter w =
   let creator = D.person w "creator" in
   let worker = D.worker w "picky" in
@@ -163,6 +184,27 @@ let at_the_door =
       `Assoc
         [
           ("accepts", `List [ filter "yield" [ ("yields", str "thumbnail") ] ]);
+        ] );
+    ( "names texts without the media type they are read from",
+      `Assoc
+        [
+          ( "accepts",
+            `List [ filter "yield" [ ("yields", str "anchored-text") ] ] );
+        ] );
+    ( "names texts of a media type whose text is its own bytes",
+      `Assoc [ ("accepts", `List [ D.texts "text/markdown" ]) ] );
+    ( "names a media type for a resource that is yielded",
+      `Assoc
+        [
+          ( "accepts",
+            `List
+              [
+                filter "yield"
+                  [
+                    ("yields", str "resource");
+                    ("mediaType", str "application/pdf");
+                  ];
+              ] );
         ] );
     ( "names jobs by a type alone, as claims once did",
       `Assoc [ ("types", `List [ str "mark" ]) ] );
@@ -250,6 +292,10 @@ let tests implementations =
           "hands a claim for one motivation no job of another, and no yield job"
           one_motivation;
         case "hands a claim for yield jobs no mark job" yields_only;
+        case
+          "hands a claim for texts no job that yields a resource, and one for \
+           those no job that yields a text"
+          one_thing_yielded;
         case "hands over a job that matches any one of a claim's filters"
           any_filter;
       ]

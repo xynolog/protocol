@@ -252,8 +252,8 @@ let default_temperature () =
 
 (* What [job] is done with on [engine], as the worker states it
    (WORKER-SERVICE.md G6): the engine's model, by its provider, at the
-   temperature it is asked at, which Anthropic is asked none, and, for a yield
-   job, at its length. *)
+   temperature it is asked at, which Anthropic is asked none, and, for a job
+   that makes a resource, at its length. *)
 let instrument ?(engine = List.hd ollama_engines) job =
   let stated name otherwise =
     match member name (member "params" job.running) with
@@ -342,9 +342,9 @@ let resource ?(media_type = "text/markdown") ?name kb id text =
 (* ── A resource's anchored text ──────────────────────────────────────── *)
 
 (* A PDF, by its description and its bytes behind the gateway, and with no
-   anchored text. *)
-let pdf kb id =
-  let bytes = "%PDF- of " ^ id in
+   anchored text. The bytes are no PDF's unless a case gives them. *)
+let pdf ?bytes kb id =
+  let bytes = Option.value bytes ~default:("%PDF- of " ^ id) in
   let archivist = kb.world.archivist in
   Hashtbl.replace archivist.resources id
     (Archivist_standin.display (storage_uri id) "application/pdf");
@@ -480,23 +480,6 @@ let emit ?correlation_id ?scope kb channel payload =
       failwith
         (Printf.sprintf "the gateway refused the suite's %s: %d %s" channel
            reply.status reply.text)
-
-(* Add [text] to the resource [id], as [give_text] does, and say so as the
-   record does. *)
-let add_text kb id text =
-  let representation = give_text kb id text in
-  let channel = "yield:representation-added" in
-  emit ~scope:id kb channel
-    (match Archivist_standin.stored_event channel id 2 with
-    | `Assoc members ->
-        `Assoc
-          (List.map
-             (function
-               | "payload", _ ->
-                   ("payload", `Assoc [ ("representation", representation) ])
-               | other -> other)
-             members)
-    | other -> other)
 
 (* Announce [job] as the dispatcher announces one it has queued: job:queued,
    with the description and none of what the dispatcher adds. *)
@@ -1129,10 +1112,16 @@ let entry t engine jobs =
       ]
     else [ ("baseUrl", str t.ollama.origin) ])
 
+(* An entry of a knowledge base's engines that reads files of [types] for their
+   text. *)
+let reader types = `Assoc [ ("reads", `List (List.map str types)) ]
+
 (* What a knowledge base's worker runs unless a case says otherwise: one
-   engine, the first, used for every job. *)
+   engine, the first, used for every job a model does. *)
 let everything t =
-  [ entry t (List.hd ollama_engines) (Dispatcher_world.every_job ()) ]
+  [
+    entry t (List.hd ollama_engines) (Dispatcher_world.every_job_of_a_model ());
+  ]
 
 (* A worker's configuration document, serving [knowledge_bases]. *)
 let settings t knowledge_bases =
