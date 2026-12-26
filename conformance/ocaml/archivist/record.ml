@@ -417,6 +417,56 @@ let unreadable_views (w : A.t) =
       Sys.remove path;
       lead_nowhere path)
 
+(* Do [run] with the Archivist started while nobody can read the stream of [id],
+   and start it again once it can be read, whatever comes of [run]. *)
+let with_a_stream_unread (w : A.t) id run =
+  let file = A.stream_dir w (Resource id) // A.first_event_file () in
+  let held = A.read_file file in
+  ignore (Archivist.stop w.archivist : int option);
+  Sys.remove file;
+  lead_nowhere file;
+  Fun.protect
+    ~finally:(fun () ->
+      Sys.remove file;
+      A.write_file file held;
+      A.restart w)
+    (fun () ->
+      A.restart w;
+      run ())
+
+(* What its files' places are, a resource's view says when its stream cannot. *)
+let unread_and_kept (w : A.t) =
+  let id, _ = annotated w "unread" in
+  let uri = "file://survives/unread.md" in
+  let held what =
+    Check.equal (what ^ ": the view's name") (str "unread") (view_name w id);
+    Check.equal
+      (what ^ ": the storage-uri entry")
+      (uri_entry uri id)
+      (present (what ^ ": the storage-uri entry") (A.storage_uri_entry w uri))
+  in
+  with_a_stream_unread w id (fun () ->
+      held "with the stream unread";
+      Check.containing "the folder's files"
+        [
+          ("path", str "survives/unread.md");
+          ("tracked", `Bool true);
+          ("resourceId", str id);
+        ]
+        (Check.list
+           (A.ask (A.person w "reader") "browse:directory-requested"
+              (`Assoc [ ("path", str "survives") ]))
+           [ "entries" ]);
+      (* With the file gone, only the entry says that the place is held. *)
+      Sys.remove (A.content_path w uri);
+      holds_http_error "an upload for its place" "upload-place-taken"
+        [ ("uri", uri) ]
+        (A.upload w
+           (World.person_did w.world "ada")
+           [ ("name", "Another"); ("storageUri", uri) ]
+           "Another text.\n"));
+  held "rebuilt"
+
 (* A list of what could be read would say that the rest is not there. An
    Archivist that has to read the views cannot answer, and one that does not
    have to answers in full. *)
@@ -806,6 +856,10 @@ let tests implementations =
         "answers from the log for a view that cannot be read, logs which it \
          is, and writes it again at the next event"
         unreadable_views;
+      case
+        "keeps the view of a resource whose stream cannot be read, and the \
+         places of its files"
+        unread_and_kept;
       case
         "leaves no resource out of a list when the views cannot be listed: it \
          is in the answer, or the list is refused and that is logged"

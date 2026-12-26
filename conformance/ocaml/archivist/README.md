@@ -222,8 +222,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   holds in a hidden place read and cloned but given no new content there,
   and clone tokens forgotten. A line of JSON without one of the members every
   event has is no event to any read of the log. An annotation that a log adds
-  with an empty list has no `body`. A view that cannot be read, cut
-  short, something else or leading nowhere, is answered from the log, logged by
+  with an empty list has no `body`. A resource whose stream cannot be read at
+  a start keeps its view and the places of its files. A view that cannot be
+  read, cut short, something else or leading nowhere, is answered from the log, logged by
   its path and written again at the next event; and where the views cannot be
   listed, a list of resources, or of a folder's files, has every resource in it
   or is refused and logged. And a line cut short, between two letters or
