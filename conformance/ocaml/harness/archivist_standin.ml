@@ -139,29 +139,33 @@ let shows ~display stored =
   | None -> true
   | Some read_from -> display = Some read_from
 
-(* The checksums of the contents that these events of a resource's log say its
-   display was given. *)
-let contents_recorded events =
+(* The checksums of the contents the display of the resource [id] was given: by
+   an upload of these that made it, and by these events of its log. *)
+let contents_given ~uploads ~events id =
   List.filter_map
-    (fun event ->
-      match Protocol.at event [ "type" ] with
-      | Some (`String ("yield:created" | "yield:cloned" | "yield:updated")) ->
-          Option.map Yojson.Safe.Util.to_string
-            (Protocol.at event [ "payload"; "contentChecksum" ])
-      | Some (`String "yield:representation-added")
-        when Protocol.at event [ "payload"; "representation"; "rel" ]
-             = Some (`String "display") ->
-          Option.map Yojson.Safe.Util.to_string
-            (Protocol.at event [ "payload"; "representation"; "checksum" ])
-      | _ -> None)
-    events
+    (fun (upload : upload) ->
+      if upload.resource_id = id then Some (sha256 upload.file) else None)
+    uploads
+  @ List.filter_map
+      (fun event ->
+        match Protocol.at event [ "type" ] with
+        | Some (`String ("yield:created" | "yield:cloned" | "yield:updated")) ->
+            Option.map Yojson.Safe.Util.to_string
+              (Protocol.at event [ "payload"; "contentChecksum" ])
+        | Some (`String "yield:representation-added")
+          when Protocol.at event [ "payload"; "representation"; "rel" ]
+               = Some (`String "display") ->
+            Option.map Yojson.Safe.Util.to_string
+              (Protocol.at event [ "payload"; "representation"; "checksum" ])
+        | _ -> None)
+      events
 
 (* What adding [file] as an anchored text of the resource [id] comes to, as
    ARCHIVIST.md § The HTTP surface says: the one its content has from then on,
    and whether this upload put it there; or the refusal, by its name in
    definitions/tables/archivist/messages.ml, with what fills it. [display] is
-   the resource's own, with its bytes, [had] the checksums of the contents its
-   log says it was given, and [texts] the anchored texts it was given, each with
+   the resource's own, with its bytes, [had] the checksums of the contents it
+   was given, and [texts] the anchored texts it was given, each with
    its bytes, one at most of a content. *)
 let text_added ~display ~had ~texts ~by id fields file =
   let field name = List.assoc_opt name fields in
@@ -388,6 +392,7 @@ let start (issuer : Issuer.t) =
   let resources = Hashtbl.create 16 in
   let beside = Hashtbl.create 16 in
   let events = Hashtbl.create 16 in
+  let uploads = Dynarray.create () in
   let files_beside id = Option.value ~default:[] (Hashtbl.find_opt beside id) in
   let bytes_of stored =
     Option.map
@@ -418,8 +423,8 @@ let start (issuer : Issuer.t) =
       text_added ~by id fields file
         ~display:(Option.bind (Hashtbl.find_opt resources id) bytes_of)
         ~had:
-          (contents_recorded
-             (Option.value ~default:[] (Hashtbl.find_opt events id)))
+          (contents_given id ~uploads:(Dynarray.to_list uploads)
+             ~events:(Option.value ~default:[] (Hashtbl.find_opt events id)))
         ~texts:
           (List.filter_map bytes_of
              (List.filter
@@ -445,7 +450,6 @@ let start (issuer : Issuer.t) =
   in
   let descriptions = Hashtbl.create 16 in
   let annotations = Hashtbl.create 16 in
-  let uploads = Dynarray.create () in
   let additions = Dynarray.create () in
   let said = Dynarray.create () in
   let conversations = Hashtbl.create 16 in

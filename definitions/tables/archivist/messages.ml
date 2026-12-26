@@ -822,7 +822,7 @@ let v =
               name = "representation-text-of-other-content";
               method_ = Post;
               route = added;
-              status = 409;
+              status = 400;
               code = None;
               situation =
                 "An anchored text whose `contentChecksum` is that of no \

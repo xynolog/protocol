@@ -277,13 +277,13 @@ let anchored_text_added { world = w; _ } =
     (Option.get first.json);
   List.iter
     (fun (what, reply, name, fill) ->
-      status what 409 reply;
+      status what (Protocol.archivist_error name).status reply;
       conforms "POST" added reply;
       Check.equal (what ^ ": the error")
         (Check.at (Protocol.archivist_error_body name fill) [ "error" ])
         (`String (error_of reply)))
     [
-      ( "one read from other content",
+      ( "one read from content the resource never had",
         read "a fax" (stated "another paper"),
         "representation-text-of-other-content",
         [] );

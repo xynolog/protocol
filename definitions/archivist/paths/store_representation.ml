@@ -117,8 +117,9 @@ let v =
                      `instrument` is not what it must be; the base media type \
                      is not supported; `storageUri` names no place a file may \
                      be added at; or an anchored text does not unpack, names a \
-                     `storageUri`, or is for a display whose text is not \
-                     derived. The message names what is wrong." );
+                     `storageUri`, is for a display whose text is not derived, \
+                     or was read from bytes the display never had. The message \
+                     names what is wrong." );
                 ("401", Ref (Author.file_ref Archivist_unauthorized.v));
                 ( "404",
                   refuses
@@ -129,9 +130,9 @@ let v =
                     "Another file is at `storageUri`, one of the working \
                      tree's that the record does not hold among them, or a \
                      resource, this one or another, holds one there that is \
-                     gone. Or an anchored text was read from bytes the display \
-                     never had, or those bytes have another than the one it \
-                     `replaces`. Nothing is stored or recorded." );
+                     gone. Or the bytes an anchored text was read from have \
+                     another than the one it `replaces`. Nothing is stored or \
+                     recorded." );
                 ( "500",
                   refuses
                     "The bytes could not be stored, or the representation \

@@ -970,7 +970,7 @@ one. After steps 1 to 3 above, whose schema refuses a `storageUri`:
    has no display: `400` `{"error":"This resource's text is not derived: <the display's media type, or no display>"}`.
 3. `contentChecksum` names no content the display has had: it is neither the display's checksum nor one
    that a `yield:created`, `yield:cloned`, `yield:updated` or added display of the resource's stream
-   gave it: `409` `{"error":"This text was read from content the resource never had"}`. A text that was read
+   gave it: `400` `{"error":"This text was read from content the resource never had"}`. A text that was read
    while the resource was given new content is taken, as that of the content it was read from.
 4. **It is the one that content has:** the same bytes and `language`, from the same principal with
    [the same `instrument`](#what-it-was-done-with). Its file is put right if it is not those
@@ -980,7 +980,8 @@ one. After steps 1 to 3 above, whose schema refuses a `storageUri`:
    content has, or is there where it has none, or is not there where it has one: `409`
    `{"error":"This content has another anchored text: <its checksum, or none>"}`. So a text that took long
    to read does not write over one that was added meanwhile. Nothing is stored. The text of another
-   content is never in the way, and never written over.
+   content is never in the way, and never written over. No other refusal of an anchored text is a `409`,
+   so its sender knows this one by its status.
 6. The file is stored at [its place](#the-working-tree) and staged, and `yield:representation-added` is
    recorded, with the principal as its sender and the upload's `instrument`. Its `representation` is
    `mediaType` (the `format`), `checksum`, `byteSize`, `rel`, `contentChecksum`, `language` when given,
