@@ -52,11 +52,6 @@ let received ?(timeout = 10.0) otlp =
     (Printf.sprintf "the %s it received" request)
     otlp timeout (about request consumer)
 
-let in_output w text =
-  List.exists
-    (fun line -> Re.execp (Re.compile (Re.str text)) line)
-    (D.output w)
-
 let metric_names (otlp : Otlp.t) =
   `List (List.map (fun (n, _) -> `String n) (Dynarray.to_list otlp.metrics))
 
@@ -149,7 +144,7 @@ let console_metrics implementations _ =
       ignore (received otlp : Otlp.span);
       let started = Protocol.metric_name "xynolog.process.start_time" in
       Run.eventually (started ^ " in the output") 10.0 (fun () ->
-          if in_output w started then Some () else None);
+          if in_output w [ started ] then Some () else None);
       Check.equal "the metrics the receiver got" (`List []) (metric_names otlp))
 
 let metric_interval implementations _ =
@@ -177,7 +172,7 @@ let bus_log implementations _ =
             List.iter
               (fun line ->
                 Run.eventually (Printf.sprintf "a %s line" line) 5.0 (fun () ->
-                    if in_output w line then Some () else None))
+                    if in_output w [ line ] then Some () else None))
               [
                 Telemetry.bus_line "RECV" request;
                 Telemetry.bus_line "EMIT" (failure ());

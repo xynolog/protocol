@@ -95,8 +95,9 @@ job type's retry budget from
   when the queue or the Archivist was gone; and when it pauses.
 - **What a job needs** ([`needs.ml`](needs.ml)): a `mark` job is kept back
   until its resource has its text, and wakes a worker at once then; it is ended,
-  and why, where no text will come; and nothing is handed out on a guess while the
-  Archivist is away.
+  and why, where no text will come; nothing is handed out on a guess while the
+  Archivist is away; and the record is asked for nothing again while a job waits,
+  nor does a slow answer from it hold up another job.
 - **The order of a claim** ([`order.ml`](order.ml)): what people asked for, as
   they asked for it, and then a rule's jobs, the newest first; and a text of a
   rule's that somebody's job waits for in that job's place.

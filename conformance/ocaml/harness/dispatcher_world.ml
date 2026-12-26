@@ -514,6 +514,8 @@ type running = {
   worker : client;
   job : Yojson.Safe.t;
   ref : job_ref;
+  woken : int;
+      (** How many times workers had been woken for it when it was claimed. *)
 }
 
 (* ── The world ─────────────────────────────────────────────────────── *)
@@ -708,6 +710,11 @@ let reads t channel =
 
 (* Tell everyone of [event], as the Archivist does once it is recorded. *)
 let tell t event =
+  (match Record_standin.refusals event with
+  | [] -> ()
+  | refusals ->
+      failwith
+        ("a case tells of what no record holds: " ^ String.concat "; " refusals));
   let token, _ = World.agent t.world "archivist" in
   let reply =
     World.emit t.world token
@@ -730,27 +737,10 @@ let recorded ?(told = true) ?media_type ?checksum ?created ?read_from ?archived
   if told then tell t event;
   resource
 
-(* An event of [resource]'s log, which changes it as [change] does first. *)
-let happens ?(told = true) ?at ?(change = Fun.id) t
-    (resource : Record_standin.resource) type_ payload =
-  change ();
-  let event = Record_standin.append ?at resource type_ payload in
-  if told then tell t event
-
 (* [resource] is given a text of the bytes its display has now. *)
-let text_added ?told t (resource : Record_standin.resource) =
-  let checksum = resource.display.checksum in
-  happens ?told t resource "yield:representation-added"
-    ~change:(fun () -> resource.read_from <- Some checksum)
-    [
-      ( "representation",
-        `Assoc
-          [
-            ("mediaType", `String Page_anchored_text.media_type);
-            ("rel", `String Page_anchored_text.rel);
-            ("contentChecksum", `String checksum);
-          ] );
-    ]
+let text_added ?(told = true) t resource =
+  let event = Record_standin.text_added resource in
+  if told then tell t event
 
 (* Have the record's answers about [resource] come late: each says what was so
    when it was asked for, and is given once [body] is over. [body] is given what
@@ -782,6 +772,23 @@ let rules_job ?(number = 1) (resource : Record_standin.resource) =
 let jobs_of c (resource : Record_standin.resource) =
   Check.list (listed ~resource_id:resource.id c ~limit:200) [ "jobs" ]
 
+let frames_of t channel job_id =
+  List.filter
+    (fun (f : Bus_stream.frame) ->
+      Protocol.at f.payload [ "jobId" ] = Some (`String job_id))
+    (Bus_stream.frames ~channel t.observer)
+
+(* The times workers were woken for [job_id] so far: its job:queued frames. *)
+let wake_ups t job_id = frames_of t "job:queued" job_id
+
+let nth_of t channel what ?(n = 1) ?(timeout = 10.0) job_id =
+  Run.eventually (Printf.sprintf "%s %d of %s" what n job_id) timeout (fun () ->
+      List.nth_opt (frames_of t channel job_id) (n - 1))
+
+(* Wait until workers are woken for [job_id] the [n]th time. *)
+let woken ?n ?timeout t job_id =
+  nth_of t "job:queued" "wake-up" ?n ?timeout job_id
+
 (* A job created by a person and claimed by a worker: the worker holds it,
    running. A mark job and one that yields a text are created on a fresh
    resource; a yield job that yields a resource on a context focusing one. *)
@@ -808,30 +815,32 @@ let running ?(job = highlighting) t =
     | Mark params ->
         created ~resource_id:(resource_id ()) creator "mark" (`Assoc params)
   in
+  (* A mark job is kept back until the dispatcher has looked at its resource. *)
+  ignore (woken t job_id : Bus_stream.frame);
   let claimed = claimed worker [ filter ] in
   let id = id_of claimed in
   if id <> job_id then
     failwith
       (Printf.sprintf "the claim handed out %s, not the job just created, %s" id
          job_id);
-  { creator; worker; job = claimed; ref = ref_of claimed }
+  {
+    creator;
+    worker;
+    job = claimed;
+    ref = ref_of claimed;
+    woken = List.length (wake_ups t job_id);
+  }
 
-let frames_of t channel job_id =
-  List.filter
-    (fun (f : Bus_stream.frame) ->
-      Protocol.at f.payload [ "jobId" ] = Some (`String job_id))
-    (Bus_stream.frames ~channel t.observer)
-
-(* The times workers were woken for [job_id] so far: its job:queued frames. *)
-let wake_ups t job_id = frames_of t "job:queued" job_id
-
-let nth_of t channel what ?(n = 1) ?(timeout = 10.0) job_id =
-  Run.eventually (Printf.sprintf "%s %d of %s" what n job_id) timeout (fun () ->
-      List.nth_opt (frames_of t channel job_id) (n - 1))
-
-(* Wait until workers are woken for [job_id] the [n]th time. *)
-let woken ?n ?timeout t job_id =
-  nth_of t "job:queued" "wake-up" ?n ?timeout job_id
+(* [r]'s job, claimed again by [by], or by the worker that had it, once it was
+   put back and workers were woken for it again. *)
+let claimed_again ?by t r =
+  ignore (woken ~n:(r.woken + 1) t r.ref.job_id : Bus_stream.frame);
+  let job =
+    claimed (match by with Some c -> c | None -> r.worker) [ filter_of r.job ]
+  in
+  Check.equal "the job claimed again" (`String r.ref.job_id)
+    (`String (id_of job));
+  job
 
 (* Wait for the job:assign recording the [n]th claim of [job_id]. *)
 let assigned ?n ?timeout t job_id =

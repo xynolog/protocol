@@ -89,6 +89,37 @@ let append ?at r type_ payload =
   r.log <- event :: r.log;
   event
 
+(* What makes [event] no event of a record, as the Archivist tells of one. *)
+let refusals event = Protocol.against "StoredEventResponse" event
+
+(* What changes [r], and the event that says so. *)
+
+let text_added r =
+  let checksum = r.display.checksum in
+  r.read_from <- Some checksum;
+  append r "yield:representation-added"
+    [
+      ( "representation",
+        `Assoc
+          [
+            ("mediaType", `String Page_anchored_text.media_type);
+            ("rel", `String Page_anchored_text.rel);
+            ("contentChecksum", `String checksum);
+          ] );
+    ]
+
+let updated r checksum =
+  r.display <- { r.display with checksum };
+  append r "yield:updated" [ ("contentChecksum", `String checksum) ]
+
+let archived r =
+  r.archived <- true;
+  append r "mark:archived" []
+
+let unarchived r =
+  r.archived <- false;
+  append r "mark:unarchived" []
+
 let agent did = `Assoc [ ("@id", `String did); ("@type", `String "Person") ]
 
 (* The first event of a resource's log, and the resource: uploaded by
@@ -174,7 +205,7 @@ let answer (t : t) (frame : Bus_stream.frame) =
       ]
   else
     match Hashtbl.find_opt t (id_in payload) with
-    | None when channel = resource_read ->
+    | None ->
         Some
           ( (Protocol.operation_for channel).failure,
             `Assoc
@@ -182,13 +213,6 @@ let answer (t : t) (frame : Bus_stream.frame) =
                 ("message", `String "Resource not found");
                 ("code", `String "not-found");
               ] )
-    | None ->
-        result channel
-          [
-            ("events", `List []);
-            ("total", `Int 0);
-            ("resourceId", `String (id_in payload));
-          ]
     | Some r when channel = resource_read ->
         result channel
           [
@@ -196,16 +220,26 @@ let answer (t : t) (frame : Bus_stream.frame) =
             ("lastSequence", `Int (List.length r.log));
           ]
     | Some r ->
-        let of_type event =
-          match Protocol.at payload [ "type" ] with
-          | Some type_ -> Protocol.at event [ "type" ] = Some type_
-          | None -> true
+        let asked_for event =
+          List.for_all
+            (fun name ->
+              match Protocol.at payload [ name ] with
+              | Some value -> Protocol.at event [ name ] = Some value
+              | None -> true)
+            [ "type"; "userId" ]
         in
-        let matching = List.filter of_type (List.rev r.log) in
+        let with_its_agent = function
+          | `Assoc members -> `Assoc (("agent", agent r.creator) :: members)
+          | _ -> failwith "an event is an object"
+        in
+        let matching = List.filter asked_for (List.rev r.log) in
         let limit = int_of payload "limit" ~absent:(List.length matching) in
         result channel
           [
-            ("events", `List (filteri (fun nth -> nth < limit) matching));
+            ( "events",
+              `List
+                (List.map with_its_agent
+                   (filteri (fun nth -> nth < limit) matching)) );
             ("total", `Int (List.length matching));
             ("resourceId", `String r.id);
           ]

@@ -118,8 +118,15 @@ let lets_go announced = Protocol.at announced [ "job" ] = None
 
 (* A mark job of [params], its motivation among them, created by [c] on a
    fresh resource unless [resource_id] names one: its id. *)
-let mark ?(resource_id = D.resource_id ()) c params =
+let ask_to_mark ?(resource_id = D.resource_id ()) c params =
   D.created ~resource_id c "mark" (`Assoc params)
+
+(* The same, once workers are woken for it: until the dispatcher has looked at
+   its resource it is kept back, and no claim is given it. *)
+let mark ?resource_id (c : D.client) params =
+  let job_id = ask_to_mark ?resource_id c params in
+  ignore (D.woken c.dw job_id : Bus_stream.frame);
+  job_id
 
 (* A job of [resource_id] that [c] asked for and cancelled as it waited, as
    its status is answered. *)
@@ -128,6 +135,19 @@ let cancelled_job ~resource_id c =
   Check.that "the cancellation is answered true"
     (D.cancelled (D.cancel_request c (named job_id)));
   D.status_of c job_id
+
+(* Whether the dispatcher has written a line that holds each of [texts]. *)
+let in_output w texts =
+  List.exists
+    (fun line ->
+      List.for_all (fun text -> Re.execp (Re.compile (Re.str text)) line) texts)
+    (D.output w)
+
+let logged w texts =
+  Run.eventually
+    ("a line of the log with " ^ String.concat " and " texts)
+    10.0
+    (fun () -> if in_output w texts then Some () else None)
 
 (* Put [record] in the queue's bucket itself, under [key]: one that no frame
    leaves there. *)

@@ -28,12 +28,8 @@ let one_of_each_kind w =
     (fun job_id ->
       ignore (D.woken ~n:4 ~timeout:10.0 w job_id : Bus_stream.frame))
     [ first; other; text ];
-  let times = List.length (D.wake_ups w second) in
-  (* Its delivery, and no more than one tick that came before it was known that
-     the first might be handed out. *)
-  Check.that
-    (Printf.sprintf "the second of a kind was woken for %d times" times)
-    (times <= 2)
+  Check.equal "the times workers were woken for the second of a kind" (`Int 1)
+    (`Int (List.length (D.wake_ups w second)))
 
 (* The error and failure class the sweep concludes a job with. *)
 let presumed_dead w =
@@ -61,9 +57,8 @@ let swept w (r : D.running) job_type ~will_retry =
       ("willRetry", `Bool will_retry);
     ]
 
-let silent_requeued (job, job_type, filter) w =
+let silent_requeued (job, job_type) w =
   let r = D.running ~job w in
-  let woken = List.length (D.wake_ups w r.ref.job_id) in
   let status =
     D.until_status ~timeout:10.0 r.creator r.ref.job_id
       "the sweep to re-queue the job" "pending"
@@ -71,8 +66,7 @@ let silent_requeued (job, job_type, filter) w =
   swept w r job_type ~will_retry:true;
   Check.equal "the job announced" status
     (D.announced w r.ref.job_id "re-queued" (revision_is 3));
-  ignore (D.woken ~n:(woken + 1) w r.ref.job_id : Bus_stream.frame);
-  let retried = D.claimed r.worker [ filter ] in
+  let retried = D.claimed_again w r in
   Check.equal "the retry's count" (`Int 1)
     (Check.at retried [ "metadata"; "retryCount" ]);
   D.complete r.worker (D.ref_of retried)
@@ -145,7 +139,7 @@ let requeue_keeps_checkpoint w =
     (D.until_status ~timeout:10.0 r.creator r.ref.job_id
        "the sweep to re-queue the job" "pending"
       : Yojson.Safe.t);
-  let retried = D.claimed r.worker [ D.marks "linking" ] in
+  let retried = D.claimed_again w r in
   Check.equal "the retry's finished units"
     (`List [ str "Person" ])
     (Check.at retried [ "metadata"; "completedUnits" ]);
@@ -336,7 +330,7 @@ let waiting_dropped w =
   D.settle ();
   D.fail r.worker r.ref "the model timed out";
   ignore (D.announced w job_id "put back" (revision_is 4) : Yojson.Safe.t);
-  let again = D.claimed r.worker [ D.marks "highlighting" ] in
+  let again = D.claimed_again w r in
   D.settle ~seconds:(D.timing w "progressWriteIntervalMs") ();
   Check.equal "the next attempt, still as it was claimed" again
     (D.status_of r.creator job_id);
@@ -360,10 +354,9 @@ let tests implementations =
         "re-queues a job whose worker went silent, when its budget allows: \
          concluded as retried, announced, workers woken for it again, and \
          claimed with one retry counted"
-        (silent_requeued
-           (D.Mark [ motivation "commenting" ], "mark", D.marks "commenting"));
+        (silent_requeued (D.Mark [ motivation "commenting" ], "mark"));
       case "re-queues a job that yields a text when its worker went silent"
-        (silent_requeued (D.Text, "yield", D.texts "application/pdf"));
+        (silent_requeued (D.Text, "yield"));
       case
         "fails a silent job with no budget left, saying its worker is presumed \
          dead, classes it transient, concludes it as not retried, and \

@@ -36,6 +36,7 @@ let every_change w =
   D.fail worker (D.ref_of held) "the model timed out";
   Check.equal "how many times it was put back" (`Int 1)
     (Check.at (announced 4 "pending") [ "metadata"; "retryCount" ]);
+  ignore (D.woken ~n:2 w job_id : Bus_stream.frame);
   let again = D.claimed worker [ D.marks "highlighting" ] in
   ignore (announced 5 "running" : Yojson.Safe.t);
   Check.that "the request to stop is accepted"

@@ -84,7 +84,7 @@ let in_the_place_of_who_waits w =
   let newer = asked_by_the_rule w in
   let first = asked_by (D.person w "one") in
   let waits =
-    mark ~resource_id:older.id (D.person w "asker")
+    ask_to_mark ~resource_id:older.id (D.person w "asker")
       [ motivation "highlighting" ]
   in
   let last = asked_by (D.person w "another") in
@@ -99,7 +99,9 @@ let once_nobody_waits w =
   let older = D.recorded w owner in
   ignore (D.woken w (D.rules_job older) : Bus_stream.frame);
   let newer = asked_by_the_rule w in
-  let waits = mark ~resource_id:older.id owner [ motivation "highlighting" ] in
+  let waits =
+    ask_to_mark ~resource_id:older.id owner [ motivation "highlighting" ]
+  in
   D.settle ();
   Check.that "the cancellation is answered true"
     (D.cancelled (D.cancel_request owner (named waits)));

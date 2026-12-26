@@ -28,6 +28,7 @@ let whole_record w =
   in
   let admitted = D.create ~resource_id creator "mark" (`Assoc params) in
   let job_id = D.job_id_of admitted in
+  ignore (D.woken w job_id : Bus_stream.frame);
   let job = D.claimed worker [ D.marks "linking" ] in
   Check.matching "the claimed job"
     [
@@ -111,13 +112,12 @@ let one_motivation w =
   Check.equal "the yield job's status" (str "pending")
     (str (D.status_now creator yielding));
   let tagging =
-    D.created ~resource_id:(D.resource_id ()) creator "mark"
-      (`Assoc
-         [
-           motivation "tagging";
-           ("schemaId", str "irac");
-           ("categories", `List [ str "Issue" ]);
-         ])
+    mark creator
+      [
+        motivation "tagging";
+        ("schemaId", str "irac");
+        ("categories", `List [ str "Issue" ]);
+      ]
   in
   Check.equal "the job claimed" (str tagging)
     (str (D.id_of (D.claimed worker [ D.marks "tagging" ])));

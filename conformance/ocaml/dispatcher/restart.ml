@@ -50,8 +50,9 @@ let any_number_waits w =
     (`Int (Protocol.tables ()).jobs_storage.consumer.max_ack_pending)
     (Check.at (limit ()) [ "max_ack_pending" ]);
   let creator = D.person w "creator" in
-  let jobs = List.init 3 (fun _ -> mark creator [ motivation "commenting" ]) in
-  List.iter (fun job_id -> ignore (D.woken w job_id : Bus_stream.frame)) jobs
+  for _ = 1 to 3 do
+    ignore (mark creator [ motivation "commenting" ] : string)
+  done
 
 let stop (w : D.t) = ignore (Dispatcher.stop w.dispatcher : int option)
 
@@ -121,6 +122,7 @@ let keeps_every_job w =
       : Yojson.Safe.t);
   let pending = mark creator [ motivation "assessing" ] in
   D.restart_dispatcher w;
+  ignore (D.woken ~n:2 w pending : Bus_stream.frame);
   Check.equal "the finished job's status" (str "complete")
     (Check.at (D.status_of creator r.ref.job_id) [ "status" ]);
   Check.equal "the job a claim hands out after the restart" (str pending)
@@ -137,7 +139,7 @@ let dead_dispatcher_recovered w =
     (D.until_status ~timeout:15.0 r.creator r.ref.job_id
        "the sweep to re-queue the job" "pending"
       : Yojson.Safe.t);
-  let retried = D.claimed (D.worker w "recovery") [ D.marks "highlighting" ] in
+  let retried = D.claimed_again ~by:(D.worker w "recovery") w r in
   Check.matching "the retried job's metadata"
     [ ("id", str r.ref.job_id); ("retryCount", `Int 1) ]
     (Check.at retried [ "metadata" ]);
@@ -163,6 +165,7 @@ let broker_restart w =
         ("categories", `List [ str "Rule" ]);
       ]
   in
+  ignore (D.woken w job_id : Bus_stream.frame);
   Check.equal "the job a claim hands out" (str job_id)
     (str (D.id_of (D.claimed worker [ D.marks "tagging" ])))
 
@@ -172,6 +175,7 @@ let broker_outage w =
   Nats.up w.broker;
   let creator = D.person w "creator" in
   let job_id = admitted_again creator [ motivation "commenting" ] in
+  ignore (D.woken w job_id : Bus_stream.frame);
   Check.equal "the job a claim hands out" (str job_id)
     (str
        (D.id_of

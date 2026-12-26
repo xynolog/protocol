@@ -71,6 +71,7 @@ let of_an_upload w =
   Check.matching "the wake-up"
     [ ("resourceId", str pdf.id); ("userId", str owner.did) ]
     (D.woken w id).payload;
+  logged w [ "A job asked for by a rule"; id ];
   only w pdf [ id ];
   let _, ref = taken w pdf in
   Check.matching "the assignment"
@@ -90,7 +91,7 @@ let of_a_copy w =
 let back_from_the_archive w =
   let pdf = D.recorded w (D.person w "owner") ~archived:true in
   only w pdf [];
-  D.happens w pdf "mark:unarchived" [] ~change:(fun () -> pdf.archived <- false);
+  D.tell w (Record_standin.unarchived pdf);
   ignore (asked w pdf : Yojson.Safe.t)
 
 let not_for what (make : D.t -> D.client -> Record_standin.resource) =
@@ -121,10 +122,7 @@ let new_bytes w =
   let worker, ref = taken w pdf in
   D.text_added w pdf;
   D.complete worker ref ~result:(`Assoc [ ("anchoredText", str "added") ]);
-  let checksum = Record_standin.sha256 "other bytes" in
-  D.happens w pdf "yield:updated"
-    ~change:(fun () -> pdf.display <- { pdf.display with checksum })
-    [ ("contentChecksum", str checksum) ];
+  D.tell w (Record_standin.updated pdf (Record_standin.sha256 "other bytes"));
   lacks "the job for the new bytes" (asked w pdf) [ "params"; "replaces" ];
   only w pdf [ first; D.rules_job pdf ]
 
@@ -152,9 +150,10 @@ let cancelled w =
       ("rule", str (Rule_jobs.name ()));
       ("cancelledBy", str other.did);
     ];
-  D.happens w pdf "mark:archived" ~change:(fun () -> pdf.archived <- true) [];
-  D.happens w pdf "mark:unarchived" ~change:(fun () -> pdf.archived <- false) [];
-  only w pdf [ id ]
+  D.tell w (Record_standin.archived pdf);
+  D.tell w (Record_standin.unarchived pdf);
+  only w pdf [ id ];
+  logged w [ "A rule has given up"; id ]
 
 (* ── Whom it waits for ─────────────────────────────────────────────── *)
 
@@ -167,7 +166,7 @@ let a_persons w =
 
 let waits_for_a_persons w =
   let pdf, id = a_persons w in
-  D.happens w pdf "mark:unarchived" [];
+  D.tell w (Record_standin.unarchived pdf);
   only w pdf [ id ];
   (* It leaves none, so the rule has its turn. *)
   let worker = D.worker w "reader" in
@@ -212,11 +211,15 @@ let with_log w events =
   in
   List.iter
     (fun (number, type_, ago, said) ->
-      D.happens w pdf type_ ~told:false ~at:(Record_standin.ago ago)
-        ([ ("jobId", str (D.rules_job ~number pdf)); ("jobType", str "yield") ]
-        @ said))
+      ignore
+        (Record_standin.append pdf type_ ~at:(Record_standin.ago ago)
+           ([
+              ("jobId", str (D.rules_job ~number pdf)); ("jobType", str "yield");
+            ]
+           @ said)
+          : Yojson.Safe.t))
     events;
-  D.happens w pdf "mark:unarchived" [];
+  D.tell w (Record_standin.unarchived pdf);
   pdf
 
 let assigned number ago =
@@ -302,6 +305,9 @@ let ends_as_a_job_does w =
   let worker, ref = taken w pdf in
   D.fail worker ref "the engine is busy"
     ~extra:[ ("failureClass", str "transient") ];
+  ignore
+    (D.until_status worker id "the job to be put back" "pending"
+      : Yojson.Safe.t);
   (* Its own retry, and not another ask. *)
   let again = D.claimed worker [ texts ] in
   Check.equal "the job claimed again" (str id) (str (D.id_of again));
@@ -310,7 +316,7 @@ let ends_as_a_job_does w =
   ignore
     (D.until_status (D.person w "reader") id "the job to have failed" "failed"
       : Yojson.Safe.t);
-  D.happens w pdf "mark:unarchived" [];
+  D.tell w (Record_standin.unarchived pdf);
   only w pdf [ id ]
 
 (* ── What outlives the dispatcher, and what does not ───────────────── *)
@@ -343,16 +349,18 @@ let queue_lost_while_waiting w =
 let queue_lost_while_running w =
   let pdf = D.recorded w (D.person w "owner") in
   let worker, ref = taken w pdf in
-  D.happens w pdf "job:assigned" ~told:false
-    [
-      ("jobId", str ref.job_id);
-      ("jobType", str "yield");
-      ("yields", str "anchored-text");
-      ("resourceId", str pdf.id);
-      ("holder", str worker.did);
-      ("requester", str pdf.creator);
-      ("rule", str (Rule_jobs.name ()));
-    ];
+  ignore
+    (Record_standin.append pdf "job:assigned"
+       [
+         ("jobId", str ref.job_id);
+         ("jobType", str "yield");
+         ("yields", str "anchored-text");
+         ("resourceId", str pdf.id);
+         ("holder", str worker.did);
+         ("requester", str pdf.creator);
+         ("rule", str (Rule_jobs.name ()));
+       ]
+      : Yojson.Safe.t);
   D.with_a_new_queue w;
   ignore (asked ~number:2 w pdf : Yojson.Safe.t);
   only w pdf [ D.rules_job ~number:2 pdf ]
@@ -407,6 +415,7 @@ let pauses w =
   ignore (asked w next : Yojson.Safe.t);
   D.settle ();
   declined "a claim while the rule pauses" (D.claim worker [ texts ]);
+  logged w [ "A rule pauses"; Rule_jobs.name () ];
   Check.equal "the wake-ups for its job" (`Int 0)
     (`Int (List.length (D.wake_ups w (D.rules_job next))));
   let asked_for =
@@ -416,7 +425,8 @@ let pauses w =
     (str (D.id_of (D.claimed worker [ texts ])));
   (* So is a text of the rule's, once somebody's job waits for it. *)
   ignore
-    (mark ~resource_id:next.id owner [ motivation "highlighting" ] : string);
+    (ask_to_mark ~resource_id:next.id owner [ motivation "highlighting" ]
+      : string);
   ignore (D.woken w (D.rules_job next) : Bus_stream.frame);
   Check.equal "the text somebody's job waits for is handed out"
     (str (D.rules_job next))
@@ -439,6 +449,7 @@ let goes_on w =
   done;
   let next = D.recorded w (D.person w "owner") in
   ignore (D.woken ~timeout:20.0 w (D.rules_job next) : Bus_stream.frame);
+  logged w [ "A rule goes on"; Rule_jobs.name () ];
   ignore (taken w next : D.client * D.job_ref)
 
 let tests implementations =

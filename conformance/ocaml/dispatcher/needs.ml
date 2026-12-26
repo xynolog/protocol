@@ -12,7 +12,8 @@ let texts = D.texts "application/pdf"
 (* A person's mark job on [resource]: who asked, and its id. *)
 let on w (resource : Record_standin.resource) =
   let asker = D.person w "asker" in
-  (asker, mark ~resource_id:resource.id asker [ motivation "highlighting" ])
+  ( asker,
+    ask_to_mark ~resource_id:resource.id asker [ motivation "highlighting" ] )
 
 let takes w job_id =
   let worker = D.worker w "marker" in
@@ -33,7 +34,8 @@ let kept_back w asker job_id =
   Check.equal "the times workers were woken for it" (`Int 0)
     (`Int (List.length (D.wake_ups w job_id)));
   declined "a claim for the jobs like it"
-    (D.claim (D.worker w "marker") [ marks ])
+    (D.claim (D.worker w "marker") [ marks ]);
+  logged w [ "A job kept back"; job_id ]
 
 (* The dispatcher ends [job_id] with the error [name]. *)
 let ended ?(fill = []) w asker job_id name =
@@ -93,7 +95,7 @@ let handed_out_at_once =
   ]
 
 let no_such_resource w =
-  handed_out w (mark (D.person w "asker") [ motivation "highlighting" ])
+  handed_out w (ask_to_mark (D.person w "asker") [ motivation "highlighting" ])
 
 let needs_nothing w =
   let owner = D.person w "owner" in
@@ -114,6 +116,7 @@ let let_go_by_the_text w =
   D.text_added w pdf;
   (* The clock's next tick is a minute away. *)
   handed_out w job_id;
+  logged w [ "A job let go"; job_id ];
   D.complete worker ref ~result:(`Assoc [ ("anchoredText", str "added") ])
 
 let let_go_by_the_end w =
@@ -169,10 +172,7 @@ let put_back w =
   let asker, job_id = on w pdf in
   ignore (D.woken w job_id : Bus_stream.frame);
   let worker, ref = takes w job_id in
-  let checksum = Record_standin.sha256 "other bytes" in
-  D.happens w pdf "yield:updated"
-    ~change:(fun () -> pdf.display <- { pdf.display with checksum })
-    [ ("contentChecksum", str checksum) ];
+  D.tell w (Record_standin.updated pdf (Record_standin.sha256 "other bytes"));
   D.fail worker ref "it has no anchored text yet";
   ignore
     (D.until_status asker job_id "the job to be put back" "pending"
@@ -193,7 +193,7 @@ let read_too_early w =
   let worker, ref = text_taken w pdf in
   kept_back w asker job_id;
   D.answering_late w pdf (fun until_read ->
-      D.happens w pdf "mark:unarchived" [];
+      D.tell w (Record_standin.unarchived pdf);
       until_read ();
       D.text_added w pdf ~told:false;
       D.complete worker ref ~result:(`Assoc [ ("anchoredText", str "added") ]);
@@ -201,6 +201,48 @@ let read_too_early w =
         (D.until_status asker ref.job_id "the text's job to have completed"
            "complete"
           : Yojson.Safe.t));
+  handed_out w job_id
+
+(* ── While it reads the record ─────────────────────────────────────── *)
+
+(* The Archivist does not answer what it was asked of a resource, all the while
+   the case goes on. *)
+let beside_a_look w =
+  let owner = D.person w "owner" and worker = D.worker w "generator" in
+  let pdf = D.recorded w owner ~told:false in
+  D.answering_late w pdf (fun until_read ->
+      let asker, job_id = on w pdf in
+      until_read ();
+      let started = Run.now () in
+      let other = D.created owner "yield" (D.generation (D.resource_id ())) in
+      let held = D.claimed worker [ D.yields ] in
+      Check.equal "the job claimed" (str other) (str (D.id_of held));
+      D.fail worker (D.ref_of held) "the model refused";
+      ignore
+        (D.until_status owner other "the job to fail" "failed" : Yojson.Safe.t);
+      is_job "the job kept back" "pending" (D.status_of asker job_id);
+      Check.that "the cancellation is answered true"
+        (D.cancelled (D.cancel_request asker (named job_id)));
+      let took = Run.now () -. started in
+      Check.that
+        (Printf.sprintf "all that took %g s, not under 5" took)
+        (took < 5.0))
+
+let asks_nobody_again w =
+  let reads () =
+    List.fold_left
+      (fun sum channel -> sum + D.reads w channel)
+      0
+      Record_standin.[ resource_read; resources_read; events_read ]
+  in
+  let pdf = D.recorded w (D.person w "owner") in
+  let asker, job_id = on w pdf in
+  kept_back w asker job_id;
+  let before = reads () in
+  D.settle ~seconds:(5.0 *. D.timing w "tickMs") ();
+  Check.equal "what it asked of the record in five ticks" (`Int 0)
+    (`Int (reads () - before));
+  D.text_added w pdf;
   handed_out w job_id
 
 (* ── What ends ─────────────────────────────────────────────────────── *)
@@ -312,11 +354,19 @@ let tests implementations =
            left none"
           text_not_left;
         case "ends a job on an archived PDF that has no text" archived;
+        case
+          "admits, hands out, ends and cancels jobs while it waits for what it \
+           asked of a resource"
+          beside_a_look;
       ])
   @ with_dispatcher implementations
       ~timing:[ ("tickMs", 500) ]
-      "what a job needs while the Archivist is away"
+      "what a job needs, at each tick"
       [
+        case
+          "asks nothing of the record again, tick after tick, while a job is \
+           kept back"
+          asks_nobody_again;
         case
           "keeps every mark job back while it cannot read the resource, hands \
            out the others, and goes on when the Archivist is back"

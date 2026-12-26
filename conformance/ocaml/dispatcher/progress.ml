@@ -23,11 +23,7 @@ let cursor_at ?(size = 10) next =
 let retried w (r : D.running) =
   D.settle ();
   D.fail r.worker r.ref "interrupted";
-  let creator = D.person w "creator" in
-  ignore
-    (D.until_status creator r.ref.job_id "the job to be re-queued" "pending"
-      : Yojson.Safe.t);
-  Check.at (D.claimed r.worker [ D.filter_of r.job ]) [ "metadata" ]
+  Check.at (D.claimed_again w r) [ "metadata" ]
 
 (* ── job:report-progress ──────────────────────────────────────────── *)
 
@@ -80,9 +76,7 @@ let not_running_progress w =
   let creator = D.person w "creator" in
   let worker = D.worker w "premature" in
   let resource_id = D.resource_id () in
-  let job_id =
-    D.created ~resource_id creator "mark" (`Assoc [ motivation "commenting" ])
-  in
+  let job_id = mark ~resource_id creator [ motivation "commenting" ] in
   D.report_progress worker { job_id; job_type = "mark"; resource_id } (`Int 90);
   D.settle ();
   lacks "the status" (D.status_of creator job_id) [ "progress" ];
@@ -200,13 +194,8 @@ let next_claimant w =
     r.worker r.ref.job_id [ "Person" ];
   D.settle ();
   D.fail r.worker r.ref "interrupted";
-  ignore
-    (D.until_status r.creator r.ref.job_id "the job to be re-queued" "pending"
-      : Yojson.Safe.t);
-  let next = D.worker w "next-claimant" in
-  let metadata =
-    Check.at (D.claimed next [ D.filter_of r.job ]) [ "metadata" ]
-  in
+  let by = D.worker w "next-claimant" in
+  let metadata = Check.at (D.claimed_again ~by w r) [ "metadata" ] in
   Check.equal "the retry's finished units" (units [ "Person" ])
     (Check.at metadata [ "completedUnits" ]);
   Check.equal "the retry's cursors"
@@ -217,12 +206,11 @@ let not_running_checkpoint w =
   let creator = D.person w "creator" in
   let worker = D.worker w "premature" in
   let job_id =
-    D.created ~resource_id:(D.resource_id ()) creator "mark"
-      (`Assoc
-         [
-           motivation "linking";
-           ("entityTypes", `List [ str "Person"; str "Place" ]);
-         ])
+    mark creator
+      [
+        motivation "linking";
+        ("entityTypes", `List [ str "Person"; str "Place" ]);
+      ]
   in
   D.checkpoint
     ~unit_cursors:[ ("Place", cursor_at 1) ]
