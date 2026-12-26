@@ -382,19 +382,6 @@ let refusal_body ?channel name fill =
     | Some c -> [ ("code", str (M.command_error_code_value c)) ]
     | None -> []))
 
-(* The message [name] of definitions/tables/archivist/messages.ml's [unsent],
-   unfilled. *)
-let unsent name =
-  match
-    List.find_opt
-      (fun (u : M.unsent_item) -> u.name = name)
-      (messages ()).unsent
-  with
-  | Some u -> u.message
-  | None ->
-      failwith
-        ("definitions/tables/archivist/messages.ml states no unsent " ^ name)
-
 (* The status a route answers the error [name] with. *)
 let http_status name = (Protocol.archivist_error name).status
 

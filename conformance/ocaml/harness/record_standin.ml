@@ -59,9 +59,22 @@ let ago seconds =
   | Some moment -> Ptime.to_rfc3339 ~frac_s:3 ~tz_offset_s:0 moment
   | None -> failwith "no such moment"
 
+(* An anchored text read from the content of [checksum], as an event adds it and
+   a resource shows it: all that is said of one but where its file is. *)
+let text_of checksum =
+  let bytes = "a text of " ^ checksum in
+  `Assoc
+    [
+      ("mediaType", `String Page_anchored_text.media_type);
+      ("rel", `String Page_anchored_text.rel);
+      ("checksum", `String (sha256 bytes));
+      ("byteSize", `Int (String.length bytes));
+      ("contentChecksum", `String checksum);
+      ("conformsTo", Page_anchored_text.shape ());
+    ]
+
 (* The resource as the Archivist describes it. *)
 let descriptor r =
-  let representation members = `Assoc members in
   `Assoc
     [
       ("@context", `String "https://schema.org");
@@ -71,7 +84,7 @@ let descriptor r =
       ("archived", `Bool r.archived);
       ( "representations",
         `List
-          (representation
+          (`Assoc
              [
                ("mediaType", `String r.display.media_type);
                ("rel", `String "display");
@@ -79,16 +92,7 @@ let descriptor r =
              ]
           :: List.filter_map
                (fun checksum ->
-                 if checksum = r.display.checksum then
-                   Some
-                     (representation
-                        [
-                          ("mediaType", `String Page_anchored_text.media_type);
-                          ("rel", `String Page_anchored_text.rel);
-                          ( "checksum",
-                            `String (sha256 ("a text of " ^ checksum)) );
-                          ("contentChecksum", `String checksum);
-                        ])
+                 if checksum = r.display.checksum then Some (text_of checksum)
                  else None)
                r.read_from) );
     ]
@@ -122,16 +126,7 @@ let refusals event = Protocol.against "StoredEventResponse" event
 let text_added ?checksum r =
   let checksum = Option.value checksum ~default:r.display.checksum in
   r.read_from <- checksum :: r.read_from;
-  append r "yield:representation-added"
-    [
-      ( "representation",
-        `Assoc
-          [
-            ("mediaType", `String Page_anchored_text.media_type);
-            ("rel", `String Page_anchored_text.rel);
-            ("contentChecksum", `String checksum);
-          ] );
-    ]
+  append r "yield:representation-added" [ ("representation", text_of checksum) ]
 
 let updated r checksum =
   r.display <- { r.display with checksum };
@@ -144,6 +139,37 @@ let archived r =
 let unarchived r =
   r.archived <- false;
   append r "mark:unarchived" []
+
+(* [r] is annotated with a note of [length] characters. *)
+let annotated r length =
+  append r "mark:added"
+    [
+      ( "annotation",
+        `Assoc
+          [
+            ("@context", `String "http://www.w3.org/ns/anno.jsonld");
+            ("type", `String "Annotation");
+            ("id", `String (Fresh.uuid ()));
+            ("motivation", `String "commenting");
+            ("target", `Assoc [ ("source", `String r.id) ]);
+            ( "body",
+              `Assoc
+                [
+                  ("type", `String "TextualBody");
+                  ("value", `String (String.make length 'n'));
+                  ("purpose", `String "commenting");
+                ] );
+            ("created", `String (now ()));
+          ] );
+    ]
+
+(* [r] is annotated until its log is larger than the bus carries. *)
+let annotated_beyond_a_message r =
+  let most = Protocol.limit Gateway "POST" "/bus/emit" "maxBodyBytes" in
+  let note = 100_000 in
+  for _ = 0 to most / note do
+    ignore (annotated r note : Yojson.Safe.t)
+  done
 
 let agent did = `Assoc [ ("@id", `String did); ("@type", `String "Person") ]
 
@@ -208,8 +234,8 @@ let not_found channel =
           ("code", `String "not-found");
         ] )
 
-(* The reply to a read of the record, as ARCHIVIST.md § Browse has it. *)
-let answer t (frame : Bus_stream.frame) =
+(* A read's answer, as ARCHIVIST.md § Browse has it. *)
+let found (t : t) (frame : Bus_stream.frame) =
   let channel = frame.channel and payload = frame.payload in
   if channel = resources_read then
     let offset = int_of payload "offset" ~absent:0
@@ -267,6 +293,30 @@ let answer t (frame : Bus_stream.frame) =
             ("total", `Int (List.length matching));
             ("resourceId", `String r.id);
           ]
+
+(* The reply to a read of the record: its answer, or, where that is larger than
+   the bus carries, that it could not be sent (ARCHIVIST.md § Commands). *)
+let answer t (frame : Bus_stream.frame) =
+  match found t frame with
+  | None -> None
+  | Some (_, payload) as reply ->
+      let bytes = String.length (Yojson.Safe.to_string payload)
+      and most = Protocol.limit Gateway "POST" "/bus/emit" "maxBodyBytes" in
+      if bytes <= most then reply
+      else
+        Some
+          ( (Protocol.operation_for frame.channel).failure,
+            `Assoc
+              [
+                ( "message",
+                  `String
+                    (Protocol.fill_template
+                       (Protocol.archivist_unsent "too-large")
+                       [
+                         ("bytes", string_of_int bytes);
+                         ("maxBodyBytes", string_of_int most);
+                       ]) );
+              ] )
 
 (* ── A job (ARCHIVIST.md § A job) ───────────────────────────────────── *)
 

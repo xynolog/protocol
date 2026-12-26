@@ -15,11 +15,12 @@ let failures_in_a_row () = (Protocol.tables ()).steward_rules.pause_after_count
 let broken w =
   let pdf = D.recorded w (D.person w "owner") in
   ignore (asked w pdf : Yojson.Safe.t);
-  fails_for_good w (D.rules_job pdf)
+  fails_for_good w (D.rules_job pdf);
+  pdf
 
 let broken_times w times =
   for _ = 1 to times do
-    broken w
+    ignore (broken w : Record_standin.resource)
   done
 
 let paused w =
@@ -44,6 +45,15 @@ let but_for_a_mark_job w =
   only w pdf [];
   let _, job_id = to_be_marked w pdf in
   ignore (asked w pdf : Yojson.Safe.t);
+  only w pdf [ job_id; D.rules_job pdf ]
+
+(* What a mark job wants is asked for as though the rule did not pause: a text
+   whose job failed just now is not due for a day. *)
+let but_not_before_it_is_due w =
+  broken_times w (failures_in_a_row () - 1);
+  let pdf = broken w in
+  D.logged w [ "A rule pauses"; Rule_jobs.name () ];
+  let _, job_id = to_be_marked w pdf in
   only w pdf [ job_id; D.rules_job pdf ]
 
 (* The look at its start is one. *)
@@ -76,13 +86,18 @@ let goes_on w =
   ignore (asked w older : Yojson.Safe.t);
   D.logged w [ "A rule goes on"; Rule_jobs.name () ]
 
+(* Nothing of the rule's ends: its failures are gone from the queue. *)
+let goes_on_once_they_are_let_go_of w =
+  paused w;
+  D.logged ~timeout:40.0 w [ "A rule goes on"; Rule_jobs.name () ]
+
 let begins_the_count_again w =
   broken_times w (failures_in_a_row () - 1);
   let read = D.recorded w (D.person w "owner") in
   let held = taken w read in
   D.text_added w read;
   reads held;
-  broken w;
+  ignore (broken w : Record_standin.resource);
   ignore (asked w (D.recorded w (D.person w "owner")) : Yojson.Safe.t)
 
 let a_cancelled_one_says_nothing w =
@@ -91,7 +106,7 @@ let a_cancelled_one_says_nothing w =
   let pdf = D.recorded w owner in
   ignore (asked w pdf : Yojson.Safe.t);
   ignore (D.stopped owner (D.rules_job pdf) : Yojson.Safe.t);
-  broken w;
+  ignore (broken w : Record_standin.resource);
   only w (D.recorded w owner) []
 
 let tests implementations =
@@ -103,6 +118,10 @@ let tests implementations =
   @ alone "a rule that pauses, and a mark job"
       (case "asks at once for the text of what somebody's mark job is on"
          but_for_a_mark_job)
+  @ alone "a rule that pauses, and a mark job on what just failed"
+      (case
+         "does not ask again before its day for what somebody's mark job is on"
+         but_not_before_it_is_due)
   @ alone "a rule that pauses, at a look"
       (case
          "asks for one text at a look at everything, the newest resource's, \
@@ -118,6 +137,11 @@ let tests implementations =
   @ alone "the end of a rule's pause"
       (case "goes on with everything as soon as one of its jobs ends well"
          goes_on)
+  @ alone
+      ~timing:[ ("retentionMs", 15_000); ("retentionSweepMs", 1_000) ]
+      "the end of a rule's pause, with no job"
+      (case "goes on once the queue has let go of the jobs that failed"
+         goes_on_once_they_are_let_go_of)
   @ alone "a rule's count of failures"
       (case "begins again when one of its jobs ends well" begins_the_count_again)
   @ alone "a rule's count, and a cancelled job"

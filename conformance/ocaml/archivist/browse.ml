@@ -577,7 +577,7 @@ let answer_too_large (w : A.t) =
          (Re.whole_string
             (Boot_refusals.pattern_of
                ~held:[ ("bytes", Re.group (Re.rep1 Re.digit)) ]
-               (unsent "too-large")
+               (Protocol.archivist_unsent "too-large")
                [ ("maxBodyBytes", string_of_int limit) ])))
       message
   in

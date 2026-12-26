@@ -144,7 +144,7 @@ let console_metrics implementations _ =
       ignore (received otlp : Otlp.span);
       let started = Protocol.metric_name "xynolog.process.start_time" in
       Run.eventually (started ^ " in the output") 10.0 (fun () ->
-          if D.in_output w [ started ] then Some () else None);
+          if D.lines_with w [ started ] <> [] then Some () else None);
       Check.equal "the metrics the receiver got" (`List []) (metric_names otlp))
 
 let metric_interval implementations _ =
@@ -172,7 +172,7 @@ let bus_log implementations _ =
             List.iter
               (fun line ->
                 Run.eventually (Printf.sprintf "a %s line" line) 5.0 (fun () ->
-                    if D.in_output w [ line ] then Some () else None))
+                    if D.lines_with w [ line ] <> [] then Some () else None))
               [
                 Telemetry.bus_line "RECV" request;
                 Telemetry.bus_line "EMIT" (failure ());

@@ -1135,19 +1135,19 @@ let clear_pending t =
 
 let output t = Process.output t.dispatcher.process
 
-(* Whether the dispatcher has written a line that holds each of [texts]. *)
-let in_output t texts =
-  List.exists
+(* The lines the dispatcher has written that hold each of [texts]. *)
+let lines_with t texts =
+  List.filter
     (fun line ->
       List.for_all (fun text -> Re.execp (Re.compile (Re.str text)) line) texts)
     (output t)
 
-(* Wait until it has. *)
-let logged t texts =
+(* Wait until it has written one. *)
+let logged ?(timeout = 10.0) t texts =
   Run.eventually
     ("a line of the log with " ^ String.concat " and " texts)
-    10.0
-    (fun () -> if in_output t texts then Some () else None)
+    timeout
+    (fun () -> if lines_with t texts <> [] then Some () else None)
 
 let close t =
   ignore (Dispatcher.stop t.dispatcher : int option);

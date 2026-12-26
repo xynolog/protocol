@@ -17,6 +17,7 @@ let make (implementations : Implementations.t) () =
           ("OTEL_EXPORTER_OTLP_ENDPOINT", otlp.endpoint);
           ("OTEL_METRIC_EXPORT_INTERVAL", "500");
         ]
+      ~timing:[ ("askAgainMs", 500) ]
       ()
   in
   { w; otlp }
@@ -52,7 +53,8 @@ let counted otlp expected =
       else None)
 
 let by_outcome { w; otlp } =
-  counted otlp [ ("waits", 0.0); ("later", 0.0); ("gives-up", 0.0) ];
+  counted otlp
+    [ ("waits", 0.0); ("later", 0.0); ("gives-up", 0.0); ("unread", 0.0) ];
   let owner = D.person w "owner" in
   let ask () =
     let pdf = D.recorded w owner in
@@ -68,17 +70,37 @@ let by_outcome { w; otlp } =
   done;
   counted otlp [ ("waits", 3.0); ("later", 1.0); ("gives-up", 2.0) ]
 
+let what_it_could_not_read { w; otlp } =
+  D.stop_archivist w;
+  let pdf = D.recorded w (D.person w "owner") in
+  counted otlp [ ("waits", 0.0); ("unread", 1.0) ];
+  let failed = [ "A read of the record failed"; pdf.id ] in
+  D.logged w failed;
+  D.pause ~seconds:(4.0 *. D.timing w "askAgainMs") ();
+  Check.equal "how many lines say so, once it was read again some times"
+    (`Int 1)
+    (`Int (List.length (D.lines_with w failed)));
+  D.start_archivist w D.vocabulary;
+  counted otlp [ ("waits", 1.0); ("unread", 0.0) ]
+
+(* Each in a world of its own: the gauge says what was last found, so one case's
+   resources would be in the other's counts. *)
 let tests implementations =
-  let made =
-    Suite.world "steward/what the Steward counts" ~make:(make implementations)
-      ~close
+  let alone title name body =
+    let made =
+      Suite.world ("steward/" ^ title) ~make:(make implementations) ~close
+    in
+    Case.test ~category:[ title ] (Case.case name body) (fun () ->
+        let shared = made () in
+        ended shared.w (fun () -> body shared))
   in
   [
-    Case.test ~category:[ "what the Steward counts" ]
-      (Case.case
-         "xynolog.steward.resources says of a rule how many resources it waits \
-          for, asks for later, and has given up on, and 0 where there is none"
-         by_outcome) (fun () ->
-        let shared = made () in
-        ended shared.w (fun () -> by_outcome shared));
+    alone "what the Steward counts"
+      "xynolog.steward.resources says of a rule how many resources it waits \
+       for, asks for later, and has given up on, and 0 where there is none"
+      by_outcome;
+    alone "what the Steward could not read"
+      "xynolog.steward.resources says how many resources could not be read, \
+       and one line says which, however often it is read again"
+      what_it_could_not_read;
   ]

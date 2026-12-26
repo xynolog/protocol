@@ -413,5 +413,28 @@ let v =
               ];
             turns = [ "job-a"; "job-e"; "job-c" ];
           };
+          {
+            why =
+              "of one instant with others, it is among them by the id of the \
+               mark job, and not by its own";
+            queue =
+              [
+                text "res-1" 5 "job-z" ~rule:true;
+                generation "res-9" 1 "job-c";
+                mark "res-1" 1 "job-b";
+                generation "res-9" 1 "job-a";
+              ];
+            turns = [ "job-a"; "job-z"; "job-c" ];
+          };
+          {
+            why = "a mark job that somebody has waits for none, and moves none";
+            queue =
+              [
+                mark "res-1" 1 "job-a" ~status:Running;
+                text "res-1" 2 "job-b" ~rule:true;
+                text "res-2" 3 "job-c" ~rule:true;
+              ];
+            turns = [ "job-c"; "job-b" ];
+          };
         ];
     }

@@ -833,6 +833,19 @@ let message_code name =
       failwith
         ("definitions/tables/gateway/messages.ml's " ^ name ^ " states no code")
 
+(* What the Archivist answers where its answer could not be sent, by its [name],
+   unfilled. *)
+let archivist_unsent name =
+  match
+    List.find_opt
+      (fun (row : Tables.Archivist_messages.unsent_item) -> row.name = name)
+      (tables ()).archivist_messages.unsent
+  with
+  | Some row -> row.message
+  | None ->
+      failwith
+        ("definitions/tables/archivist/messages.ml states no unsent " ^ name)
+
 (* The error [name] a route of the Archivist answers. *)
 let archivist_error name : Tables.Archivist_messages.http_item =
   match

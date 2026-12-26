@@ -27,6 +27,7 @@ let events () =
       ("yield:updated", Record_standin.updated pdf (Record_standin.sha256 "b"));
       ("mark:archived", Record_standin.archived pdf);
       ("mark:unarchived", Record_standin.unarchived pdf);
+      ("mark:added", Record_standin.annotated pdf 10);
     ]
   in
   List.iter
@@ -75,6 +76,37 @@ let reads () =
         = (Protocol.operation_for channel).failure))
     Record_standin.[ resource_read; events_read ]
 
+(* A log the bus cannot carry is not answered whole, and is by what is wanted of
+   it. *)
+let large_log () =
+  let record = Record_standin.make () in
+  let pdf, _ = Record_standin.put record ~creator "res-annotated" in
+  Record_standin.annotated_beyond_a_message pdf;
+  let operation = Protocol.operation_for Record_standin.events_read in
+  let reply filters =
+    let payload = `Assoc (("resourceId", `String pdf.id) :: filters) in
+    let frame : Bus_stream.frame =
+      {
+        channel = Record_standin.events_read;
+        payload;
+        correlation_id = None;
+        scope = None;
+      }
+    in
+    let channel, payload = Option.get (Record_standin.answer record frame) in
+    holds channel (Option.to_list (Protocol.against_channel channel payload));
+    channel
+  in
+  List.iter
+    (fun (what, filters, expected) -> check what (reply filters = expected))
+    [
+      ("whole, it is not sent", [], operation.failure);
+      ("its first event is", [ ("limit", `Int 1) ], operation.result);
+      ( "those of a type are",
+        [ ("type", `String "yield:created") ],
+        operation.result );
+    ]
+
 (* A resource shows the text of its present bytes alone, and keeps the others:
    one it had is shown again once its bytes are back. *)
 let texts () =
@@ -112,5 +144,6 @@ let tests =
     [
       ("tells of events the record could hold", events);
       ("answers each read as its operation does", reads);
+      ("answers no read that is larger than a message", large_log);
       ("shows the text of a resource's present bytes alone", texts);
     ]
