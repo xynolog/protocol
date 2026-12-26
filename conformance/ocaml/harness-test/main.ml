@@ -52,7 +52,7 @@ let sse_flushes () =
     | Cohttp.Transfer.Chunk text | Final_chunk text -> text
     | Done -> failwith "the stream ended"
   in
-  Eio.Time.with_timeout_exn (Run.clock ()) 5.0 (fun () ->
+  Eio.Time.Timeout.run_exn (Run.within 5.0) (fun () ->
       check "the first event arrives before the second is written"
         (chunk () = "event: one\ndata: 1\n\n"));
   Eio.Promise.resolve said ();
@@ -102,7 +102,7 @@ let held_is_abandoned () =
   in
   Fun.protect ~finally:server.stop @@ fun () ->
   (match
-     Eio.Time.with_timeout (Run.clock ()) 0.5 (fun () ->
+     Eio.Time.Timeout.run (Run.within 0.5) (fun () ->
          Ok (raw_get server.port "/held"))
    with
   | Error `Timeout -> ()
@@ -135,7 +135,7 @@ let stream_is_abandoned () =
   in
   Fun.protect ~finally:server.stop @@ fun () ->
   (match
-     Eio.Time.with_timeout (Run.clock ()) 0.5 (fun () ->
+     Eio.Time.Timeout.run (Run.within 0.5) (fun () ->
          Ok (raw_get server.port "/stream"))
    with
   | Error `Timeout -> ()
@@ -167,7 +167,7 @@ let partly_answered () =
   in
   Fun.protect ~finally:server.stop @@ fun () ->
   match
-    Eio.Time.with_timeout (Run.clock ()) 0.5 (fun () ->
+    Eio.Time.Timeout.run (Run.within 0.5) (fun () ->
         Ok (raw_get server.port "/"))
   with
   | Error `Timeout -> ()
@@ -187,7 +187,7 @@ let stop_ends_kept_alive () =
   let input = Eio.Buf_read.of_flow ~max_size:max_int flow in
   check "answered" (Eio.Buf_read.line input = "HTTP/1.1 200 OK");
   server.stop ();
-  Eio.Time.with_timeout_exn (Run.clock ()) 5.0 (fun () ->
+  Eio.Time.Timeout.run_exn (Run.within 5.0) (fun () ->
       match Eio.Buf_read.take_all input with
       | _ -> ()
       | exception Eio.Io _ -> ())
@@ -340,11 +340,11 @@ let cut_is_abrupt () =
   let rec until_event () =
     if Eio.Buf_read.line input <> "event: ping" then until_event ()
   in
-  Eio.Time.with_timeout_exn (Run.clock ()) 5.0 until_event;
+  Eio.Time.Timeout.run_exn (Run.within 5.0) until_event;
   let stream = Client_proxy.next proxy "the stream" (fun _ -> true) in
   Client_proxy.cut proxy;
   let rest =
-    Eio.Time.with_timeout_exn (Run.clock ()) 5.0 (fun () ->
+    Eio.Time.Timeout.run_exn (Run.within 5.0) (fun () ->
         match Eio.Buf_read.take_all input with
         | text -> text
         | exception Eio.Io _ -> "")
@@ -366,13 +366,18 @@ let graph_of_suite () =
         "this case reads the librarian suite's neo4j: NEO4J_HOST and \
          NEO4J_PASSWORD name it"
 
-let reads_neo4j_alike () =
+(* [read], given the suite's graph and a label of its own there, whose nodes
+   are gone after it. *)
+let with_label read =
   let graph = graph_of_suite () in
   let label = "Probe_" ^ Fresh.hex 6 in
   Fun.protect ~finally:(fun () ->
       Neo4j.run graph (Printf.sprintf "MATCH (n:%s) DETACH DELETE n" label);
       Neo4j.close graph)
-  @@ fun () ->
+  @@ fun () -> read graph label
+
+let reads_neo4j_alike () =
+  with_label @@ fun graph label ->
   Neo4j.run graph
     ~parameters:[ ("name", `String "a fox") ]
     (Printf.sprintf
@@ -396,6 +401,38 @@ let reads_neo4j_alike () =
       failwith
         (Printf.sprintf "%d records, not one of six values"
            (List.length records))
+
+let reads_neo4j_as_it_is_written () =
+  with_label @@ fun graph label ->
+  let writer = graph_of_suite () in
+  Fun.protect ~finally:(fun () -> Neo4j.close writer) @@ fun () ->
+  Neo4j.run graph (Printf.sprintf "CREATE (:%s {n: 0})" label);
+  let read () =
+    match
+      Neo4j.agreed graph (Printf.sprintf "MATCH (a:%s) RETURN a.n AS n" label)
+    with
+    | [ [ `Intlit n ] ] -> int_of_string n
+    | records ->
+        failwith
+          (Printf.sprintf "%d records, not one integer" (List.length records))
+  in
+  let writes = 300 and written = ref false in
+  Eio.Fiber.both
+    (fun () ->
+      for n = 1 to writes do
+        Neo4j.run writer
+          ~parameters:[ ("n", `Int n) ]
+          (Printf.sprintf "MATCH (a:%s) SET a.n = $n" label)
+      done;
+      written := true)
+    (fun () ->
+      let last = ref 0 in
+      while not !written do
+        let n = read () in
+        check "no read goes back" (n >= !last);
+        last := n
+      done);
+  check "the last write is read" (read () = writes)
 
 (* A git checkout of its own, made fresh, for [run]. *)
 let in_checkout run =
@@ -534,6 +571,9 @@ let tests _env =
       Testo.create ~category:[ "neo4j" ] ~tags:[ stores ]
         "reads one graph alike over Bolt and over the Query API (neo4j)"
         reads_neo4j_alike;
+      Testo.create ~category:[ "neo4j" ] ~tags:[ stores ]
+        "reads a graph both ways while it is written to (neo4j)"
+        reads_neo4j_as_it_is_written;
     ]
   @ Otlp_cases.tests @ Implementations_cases.tests @ Issuer_cases.tests
   @ Net_cases.tests @ Protocol_cases.tests @ Trace_cases.tests

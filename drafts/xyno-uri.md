@@ -79,7 +79,7 @@ annotation-path   = %s"/annotations/" annotation-id
 conversation-path = %s"/conversations/" conversation-id
 resource-id       = object-id
 annotation-id     = object-id
-conversation-id   = object-id
+conversation-id   = 1*128( %x61-7A / DIGIT / "-" / "_" )
 object-id         = 1*128( ALPHA / DIGIT / "-" / "_" )
 vocabulary-path   = %s"/vocabulary"
 principal-path    = %s"/principals/" principal-did
@@ -99,10 +99,13 @@ A reader MUST match the whole input and apply the additional rules below.
   the [canonical spelling rules](#canonical-percent-encoding) below.
   Matching the grammar establishes neither a valid DNS registration nor
   control of a DID.
-* [Resource IDs](../definitions/schemas/components/schemas/resource_id.ml),
+* [Resource IDs](../definitions/schemas/components/schemas/resource_id.ml) and
   [annotation IDs](../definitions/schemas/components/schemas/annotation_id.ml)
-  and [conversation IDs](../definitions/schemas/components/schemas/conversation_id.ml)
   have one alphabet and one length limit, and none is reserved.
+* A [conversation ID](../definitions/schemas/components/schemas/conversation_id.ml)
+  names a directory, so it has no capital, and it is none of `aux`, `con`,
+  `nul`, `prn`, `com1` to `com9` and `lpt0` to `lpt9`, which cannot be
+  checked out on Windows.
 * A [principal's DID](../definitions/schemas/components/schemas/principal_did.ml)
   is the one the gateway [gives them](../definitions/tables/principals/cases.ml).
   The knowledge base in it need not be the one the link names: a record

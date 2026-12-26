@@ -21,7 +21,7 @@ let claimed_at what (kbs : W.kb list) =
 (* Its exit code once it has exited of its own accord. *)
 let exited (served : W.served) =
   match
-    Eio.Time.with_timeout (Run.clock ()) 30.0 (fun () ->
+    Eio.Time.Timeout.run (Run.within 30.0) (fun () ->
         Ok (Eio.Promise.await served.worker.process.exited))
   with
   | Ok code -> exit_code code

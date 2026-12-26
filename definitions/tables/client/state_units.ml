@@ -4386,6 +4386,7 @@ let v =
                         ("stallDeadlineMs", `Int 5000);
                       ];
                   };
+                String;
                 announced (running ~verb:Yield 1 ~revision:2);
                 String;
                 Say

@@ -24,7 +24,7 @@ let refused reply =
 
 let silent (w : World.t) =
   w.issuer.keys_answer <- Silent;
-  let started = Run.now () in
+  let started = Run.steady () in
   let replies =
     Eio.Fiber.List.map
       (fun (wait, sub) ->
@@ -36,7 +36,7 @@ let silent (w : World.t) =
   (* Both by the first fetch's deadline: a second fetch, or a wait behind
      the first, would have taken half a deadline longer at the least. *)
   Check.that "both were refused by the first fetch's deadline"
-    (Run.now () -. started < deadline () *. 1.3);
+    (Run.steady () -. started < deadline () *. 1.3);
   Check.that
     (Printf.sprintf "the key set was fetched once, not %d times"
        w.issuer.key_fetches)

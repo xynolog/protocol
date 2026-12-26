@@ -703,7 +703,7 @@ let heartbeat (w : World.t) =
     float_of_int
       (Protocol.limit Gateway "POST" "/bus/subscribe" "heartbeatSeconds")
   in
-  let opened = Run.now () in
+  let opened = Run.steady () in
   let stream =
     World.open_stream w (World.person w "idle") (body ~global:[ broadcast ] ())
   in

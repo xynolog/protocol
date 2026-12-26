@@ -95,7 +95,7 @@ let crash t =
    the seconds it took. Its document is not held to the schema, since one it
    must refuse may be no DispatcherConfig. *)
 let refused_boot ?(timeout = 60.0) l =
-  let started = Run.now () in
+  let started = Run.steady () in
   let process, dir = spawn l in
   let serving () =
     match origin_of l.document with
@@ -106,4 +106,4 @@ let refused_boot ?(timeout = 60.0) l =
     ~finally:(fun () -> Gateway.remove dir)
     (fun () ->
       let code = Process.refused process ~timeout serving in
-      (code, Process.output process, Run.now () -. started))
+      (code, Process.output process, Run.steady () -. started))

@@ -6,9 +6,8 @@ let v =
        ~description:
          "A group of services, as xynolog status reports them and --group \
           names them: a knowledge base's record and its index, the issuer that \
-          signs its accounts in, the knowledge workers where people and agents \
-          work on it, the providers of its models, and the telemetry that \
-          watches them all."
+          signs its accounts in, the knowledge workers that do its jobs, the \
+          providers of its models, and the telemetry that watches them all."
        ~type_:[ String ]
        ~enum:
          [

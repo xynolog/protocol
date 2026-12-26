@@ -128,12 +128,12 @@ let leases_end { world = w; _ } =
   Run.eventually "the other replica counts them" 10.0 (fun () ->
       probe (World.origin w) dave 429);
   Gateway.crash c;
-  let died = Run.now () in
+  let died = Run.steady () in
   Run.eventually "a stream admitted once the dead replica's leases end"
     ((2.0 *. heartbeat) +. 15.0)
     (fun () -> probe (World.origin w) dave 200);
   Check.that "not before the lease could have ended"
-    (Run.now () -. died > heartbeat)
+    (Run.steady () -. died > heartbeat)
 
 let carried mark (m : Bus_stream.message) =
   match m.frame with

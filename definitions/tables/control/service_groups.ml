@@ -11,8 +11,8 @@ let v =
          group, in the order status reads them; read in order, the roles are \
          ServiceRole's. A knowledge base is its record and its index. The \
          issuer signs every knowledge base's accounts in. The knowledge \
-         workers are where people and agents work on it. The providers serve \
-         its models, and the telemetry watches them all.";
+         workers do its jobs. The providers serve its models, and the \
+         telemetry watches them all.";
       groups =
         [
           {
@@ -24,7 +24,7 @@ let v =
             roles = [ Librarian; Smelter; Weaver; Graph; Vectors ];
           };
           { group = Issuer; roles = [ Identity; Identity_store ] };
-          { group = Knowledge_workers; roles = [ Browser; Worker ] };
+          { group = Knowledge_workers; roles = [ Worker ] };
           { group = Providers; roles = [ Inference; Embedding ] };
           { group = Telemetry; roles = [ Collector; Traces; Metrics ] };
         ];

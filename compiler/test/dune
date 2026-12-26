@@ -12,6 +12,14 @@
   (:standard -open Xynolog_protocol_schema))
  (libraries xynolog_protocol_schema alcotest))
 
+; ConversationId's pattern takes every id but the names Windows keeps.
+(test
+ (name conversation_id)
+ (modules conversation_id)
+ (flags
+  (:standard -open Xynolog_protocol_schema))
+ (libraries definitions_schemas xynolog_protocol_schema alcotest))
+
 ; The model, as definitions/ writes it, refuses itself changed.
 (test
  (name census)
