@@ -1131,7 +1131,7 @@ let v =
           ( "conversation.endRun",
             "The application a conversation is held in records it, not the \
              model it asks." );
-          ("auth.mediaToken", "Plumbing an agent has no task for.");
+          ("auth.mediaUrl", "Plumbing an agent has no task for.");
           ( "auth.protectedResourceMetadata",
             "Plumbing an agent has no task for." );
           ("system.healthCheck", "Plumbing an agent has no task for.");

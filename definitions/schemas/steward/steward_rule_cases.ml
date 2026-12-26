@@ -5,7 +5,7 @@ let closed ?description properties required =
     ~additional_properties:(Boolean_schema false) ()
 
 let checksum description =
-  Author.schema ~description ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" ()
+  Author.schema ~description ~type_:[ String ] ~pattern:("^" ^ Representation.checksum ^ "$") ()
 
 let resource =
   closed

@@ -14,6 +14,9 @@ let roles =
 
 let roles_enum = List.map (fun role -> Schema.String_literal role)
 
+(* The SHA-256 of a file's bytes, as a pattern writes it inside another. *)
+let checksum = "[0-9a-f]{64}"
+
 let v =
   Author.component "Representation"
     (Author.schema

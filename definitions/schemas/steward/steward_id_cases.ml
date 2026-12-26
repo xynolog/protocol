@@ -32,7 +32,7 @@ let v =
                             ~description:
                               "The checksum of the display's bytes whose text \
                                is asked for."
-                            ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
+                            ~type_:[ String ] ~pattern:("^" ^ Representation.checksum ^ "$") () );
                         ( "number",
                           Author.schema
                             ~description:

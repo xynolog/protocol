@@ -1156,6 +1156,27 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
             failf "the file was added by %s, not the client (%s)"
               addition.added_by run.client)
         sent
+  | Address_opened ->
+      allowed [ "url"; "mediaType"; "bytes" ];
+      let url = text "url" in
+      let base = run.proxy.origin in
+      if not (String.starts_with ~prefix:(base ^ "/") url) then
+        failf "the address %s is not under the client's base URL, %s" url base;
+      let from = String.length base in
+      let reply =
+        Call.call base "GET" (String.sub url from (String.length url - from))
+      in
+      if reply.status <> 200 then
+        failf "the address %s was answered %d: %s" url reply.status
+          (Call.shown reply.text);
+      let media_type = Http.Header.get reply.headers "content-type" in
+      if media_type <> Some (text "mediaType") then
+        failf "the address %s was answered %s, not %s" url
+          (Option.value ~default:"no media type" media_type)
+          (text "mediaType");
+      if reply.text <> Base64.decode_exn (text "bytes") then
+        failf "the address %s was answered other bytes: %d of them" url
+          (String.length reply.text)
   | Refuse ->
       allowed [ "wire"; "status"; "retryAfter"; "headers"; "body"; "times" ];
       let wire = text "wire" in
@@ -1213,7 +1234,7 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
        with
       | [] -> ()
       | off ->
-          failf "the case scripts a refusal the spec does not allow: %s"
+          failf "the case scripts an answer the spec does not allow: %s"
             (String.concat "; " off));
       Client_proxy.answer run.proxy (matcher wire)
         { Serve.status; headers; body = text_body }
@@ -1236,10 +1257,11 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
       allowed [ "bytes" ];
       Client_proxy.rechunk run.proxy (count "bytes")
   | Carry -> (
-      allowed [ "frame" ];
+      allowed [ "frame"; "id" ];
+      let id = Option.map Bindings.text_of (List.assoc_opt "id" args) in
       match List.assoc_opt "frame" args with
       | Some frame -> (
-          Client_proxy.carry run.proxy (json frame);
+          Client_proxy.carry ?id run.proxy (json frame);
           let payload = member "payload" frame in
           match
             ( string_member "channel" frame,
