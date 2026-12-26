@@ -75,7 +75,11 @@ let what_it_could_not_read { w; otlp } =
   D.stop_browser w;
   let pdf = D.recorded w (D.person w "owner") in
   counted otlp [ ("waits", 0.0); ("unread", 1.0) ];
-  D.logged w [ "A read of the record failed"; pdf.id ];
+  let failed = [ "A read of the record failed"; pdf.id ] in
+  D.logged w failed;
+  D.settle ~seconds:(4.0 *. D.timing w "tickMs") ();
+  Check.equal "how many lines say so, some ticks later" (`Int 1)
+    (`Int (List.length (D.lines_with w failed)));
   D.start_browser w D.vocabulary;
   counted otlp [ ("waits", 1.0); ("unread", 0.0) ]
 
@@ -97,6 +101,6 @@ let tests implementations =
       by_outcome;
     alone "what the Steward could not read"
       "xynolog.steward.resources says how many resources could not be read, \
-       and a line says which"
+       and one line says which, however often it is read again"
       what_it_could_not_read;
   ]

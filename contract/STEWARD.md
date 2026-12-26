@@ -144,15 +144,17 @@ those looks.
 
 **It never reads a log whole.** Every annotation is an event of its resource's log, and
 [an answer larger than a bus message is not sent](./ARCHIVIST.md#commands), however often it is asked for.
-So `browse:events-requested` states what it is after:
+So `browse:events-requested` states what it is after, and each is asked for only where it is wanted:
 
-| It wants | It asks for |
-|---|---|
-| whoever is behind the resource, and the job that made it | the first event, by a `limit` of 1 |
-| what became of a job the queue does not have, and when one last started | the events of one `type`, a read for each: `job:assigned`, `job:started`, `job:completed`, `job:failed`, `job:cancelled` |
-| what [gave the display its bytes](#what-it-does-about-what-is-lacking) | those of `yield:updated`, and of `yield:representation-added` |
+| It wants | Where | It asks for |
+|---|---|---|
+| whoever is behind the resource, and the job that made it | the resource lacks something | the first event, by a `limit` of 1 |
+| what became of a job of the rule's | the queue does not have it | the events of one `type`, a read for each: `job:assigned`, `job:completed`, `job:failed`, `job:cancelled` |
+| what [gave the display its bytes](#what-it-does-about-what-is-lacking) since a job started | the job found the file to be another one | in the same way, `job:started`, `yield:updated` and `yield:representation-added` |
 
-Which of two came first is in their `metadata.sequenceNumber`.
+Which of two came first is in their `metadata.sequenceNumber`. A resource that had many thousands of jobs can
+have too many events of one type as well. That is then a read that failed, which
+[is logged and counted](#what-it-logs-and-counts).
 
 **What it acts on is no older than what it has heard.** What it read of a resource before the last event it
 heard of it, or before a job it waited for was open no longer, is read again first. A look at everything
@@ -259,7 +261,8 @@ resource where it is of one, and what the failure said: once, and not at each ti
 answered.
 
 Its gauge `xynolog.steward.resources` counts the resources that lack what a rule says must hold, by what it
-does about each, and those of which it could not read whether they do. It says `0` where there is none
+does about each. One of which it could not read whether it does is counted as `unread`, by each rule that
+wanted to know. It says `0` where there is none
 ([`definitions/tables/service_telemetry/telemetry.ml`](../definitions/tables/service_telemetry/telemetry.ml)).
 
 *Held by `steward/texts`, `steward/pause`, `steward/counts`.*

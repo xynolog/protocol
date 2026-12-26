@@ -134,10 +134,8 @@ let asked_again =
       4 );
   ]
 
-(* A log of which a whole read is never answered: the Archivist's reply would be
-   larger than the bus carries. *)
+(* Where a whole read of the log fails, however often it is made. *)
 let through_a_large_log w =
-  let most = Protocol.limit Gateway "POST" "/bus/emit" "maxBodyBytes" in
   let owner = D.person w "owner" in
   let pdf =
     D.recorded w owner ~told:false ~created:(Record_standin.ago (30 * day))
@@ -149,10 +147,7 @@ let through_a_large_log w =
         : Yojson.Safe.t)
   in
   told (2 * day) (assigned 1);
-  let note = 100_000 in
-  for _ = 0 to most / note do
-    ignore (Record_standin.annotated pdf note : Yojson.Safe.t)
-  done;
+  Record_standin.annotated_beyond_a_message pdf;
   told (day + 60) (failed 1 ~failure_class:"transient");
   D.tell w (Record_standin.unarchived pdf);
   Check.equal "whom the job is for" (str owner.did)

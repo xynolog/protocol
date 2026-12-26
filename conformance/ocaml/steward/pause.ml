@@ -86,6 +86,11 @@ let goes_on w =
   ignore (asked w older : Yojson.Safe.t);
   D.logged w [ "A rule goes on"; Rule_jobs.name () ]
 
+(* Nothing of the rule's ends: its failures are gone from the queue. *)
+let goes_on_once_they_are_let_go_of w =
+  paused w;
+  D.logged ~timeout:40.0 w [ "A rule goes on"; Rule_jobs.name () ]
+
 let begins_the_count_again w =
   broken_times w (failures_in_a_row () - 1);
   let read = D.recorded w (D.person w "owner") in
@@ -133,6 +138,11 @@ let tests implementations =
   @ alone "the end of a rule's pause"
       (case "goes on with everything as soon as one of its jobs ends well"
          goes_on)
+  @ alone
+      ~timing:[ ("retentionMs", 15_000); ("retentionSweepMs", 1_000) ]
+      "the end of a rule's pause, with no job"
+      (case "goes on once the queue has let go of the jobs that failed"
+         goes_on_once_they_are_let_go_of)
   @ alone "a rule's count of failures"
       (case "begins again when one of its jobs ends well" begins_the_count_again)
   @ alone "a rule's count, and a cancelled job"

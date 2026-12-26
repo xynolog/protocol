@@ -141,6 +141,14 @@ let annotated r length =
           ] );
     ]
 
+(* [r] is annotated until its log is larger than the bus carries. *)
+let annotated_beyond_a_message r =
+  let most = Protocol.limit Gateway "POST" "/bus/emit" "maxBodyBytes" in
+  let note = 100_000 in
+  for _ = 0 to most / note do
+    ignore (annotated r note : Yojson.Safe.t)
+  done
+
 let agent did = `Assoc [ ("@id", `String did); ("@type", `String "Person") ]
 
 (* The first event of a resource's log, and the resource: uploaded by
@@ -191,8 +199,8 @@ let id_in payload =
 
 let filteri keep items = List.filteri (fun nth _ -> keep nth) items
 
-(* The reply to a read of the record, as ARCHIVIST.md § Browse has it. *)
-let answer (t : t) (frame : Bus_stream.frame) =
+(* A read's answer, as ARCHIVIST.md § Browse has it. *)
+let found (t : t) (frame : Bus_stream.frame) =
   let channel = frame.channel and payload = frame.payload in
   if channel = resources_read then
     let offset = int_of payload "offset" ~absent:0
@@ -257,3 +265,27 @@ let answer (t : t) (frame : Bus_stream.frame) =
             ("total", `Int (List.length matching));
             ("resourceId", `String r.id);
           ]
+
+(* The reply to a read of the record: its answer, or, where that is larger than
+   the bus carries, that it could not be sent (ARCHIVIST.md § Commands). *)
+let answer t (frame : Bus_stream.frame) =
+  match found t frame with
+  | None -> None
+  | Some (_, payload) as reply ->
+      let bytes = String.length (Yojson.Safe.to_string payload)
+      and most = Protocol.limit Gateway "POST" "/bus/emit" "maxBodyBytes" in
+      if bytes <= most then reply
+      else
+        Some
+          ( (Protocol.operation_for frame.channel).failure,
+            `Assoc
+              [
+                ( "message",
+                  `String
+                    (Protocol.fill_template
+                       (Protocol.archivist_unsent "too-large")
+                       [
+                         ("bytes", string_of_int bytes);
+                         ("maxBodyBytes", string_of_int most);
+                       ]) );
+              ] )

@@ -646,9 +646,8 @@ let v =
                Steward last found of each. `waits`: a job that makes it so is \
                open. `later`: it is asked for again, by the rule's `retry` or \
                once the rule goes on. `gives-up`: it is not asked for again, \
-               which is the number to watch. `unread`: whether it lacks \
-               anything, or what became of it, could not be read, and is read \
-               again at each tick.";
+               which is the number to watch. `unread`: what the rule wants to \
+               know of it could not be read, and is read again at each tick.";
             attributes =
               [
                 { key = "job.rule"; only = None; values = None };
