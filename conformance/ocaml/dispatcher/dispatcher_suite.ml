@@ -19,6 +19,7 @@ let suite : Xynolog_conformance.Suite.t =
             Clocks.tests;
             Create.tests;
             Environment.tests;
+            Instrument.tests;
             Lifecycle.tests;
             Observability.tests;
             Order.tests;

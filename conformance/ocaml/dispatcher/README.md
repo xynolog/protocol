@@ -87,6 +87,8 @@ job type's retry budget from
 - **Taking a job by its id** ([`take.ml`](take.ml)): who is given it, who is told
   that they are not and why, and that a copy of the request that comes late takes
   nothing.
+- **What it was done with** ([`instrument.ml`](instrument.ml)): each request that
+  may say so has it recorded with its event.
 - **An account's workers** ([`workers.ml`](workers.ml)): the list each account
   registers, whole each time, the jobs they hold in the answer, and what the
   gateway refuses of one.

@@ -32,25 +32,6 @@ let theirs w =
   Check.equal "the job, as its status is answered" job
     (D.status_of creator job_id)
 
-(* Their own word of what they did it with is recorded with the event. *)
-let with_what w =
-  let creator = D.person w "creator" and holder = D.person w "holder" in
-  let job_id = mark creator [ motivation "commenting" ] in
-  let instrument = `List [ `Assoc [ ("name", str "An application") ] ] in
-  let answer =
-    D.request holder "job:take"
-      (`Assoc
-         [
-           ("jobId", str job_id);
-           ("lastAttempt", `Int 0);
-           ("instrument", instrument);
-         ])
-  in
-  last_event w
-    (D.must_accept "job:take" answer)
-    "job:assigned"
-    [ ("instrument", instrument) ]
-
 let with_its_context w =
   let creator = D.person w "creator" and holder = D.person w "holder" in
   let params = D.generation (D.resource_id ()) in
@@ -182,7 +163,6 @@ let tests implementations =
         "gives whoever asks a job that waits: they hold it, in its first \
          attempt, and the log says so"
         theirs;
-      case "records what they say they took it with" with_what;
       case
         "gives what a resource is to be made from beside the job, to its holder"
         with_its_context;
