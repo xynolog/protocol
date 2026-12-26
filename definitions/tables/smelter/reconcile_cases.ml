@@ -611,7 +611,6 @@ let v =
              bytes it has now, keeps the points of those it had: it is found \
              by its old passages until the new text is there"
             ~points:("sha256:res-1-before", Some "sha256:text-1")
-            ~text:("sha256:text-1", "sha256:res-1-before")
             [];
           pdf
             "a resource whose bytes were plain text and are a PDF's now keeps \
@@ -624,7 +623,6 @@ let v =
              from"
             ~points:("sha256:res-1-before", Some "sha256:text-1")
             ~entity_types:[ "Person" ]
-            ~text:("sha256:text-1", "sha256:res-1-before")
             [ Restamp { resource = "res-1" } ];
           pdf
             "a PDF whose bytes changed, and whose anchored text was read from \

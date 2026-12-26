@@ -45,18 +45,21 @@ let v =
         "Which anchored text a reader of a resource takes, resource by \
          resource, as every implementation that reads one must decide it from \
          the resource's descriptor alone. An anchored text is a representation \
-         whose `rel` is `anchored-text`, and a resource has at most one. THE \
-         RULE. The resource's display, the representation whose `rel` is \
-         `display`, says whether there is one to have: its media type's \
-         `textSource`, in definitions/tables/media_types/registry.ml, is \
-         `derived`, or the answer is `no-map`. A resource with no display has \
-         no media type, and is `no-map` too. The anchored text is `taken` \
-         where its `contentChecksum` is the display's `checksum`, and its \
-         bytes are read by its own `checksum`. Where either is not stated, \
-         they are not the same. One that was read from other bytes is of \
-         content the resource had before: it is passed over, and the answer is \
-         `not-yet`, as where there is none. Where a representation is in the \
-         list says nothing. What the bytes are is \
+         whose `rel` is `anchored-text`, and a resource shows at most one, its \
+         present content's. THE RULE. The resource's display, the \
+         representation whose `rel` is `display`, says whether there is one to \
+         have: its media type's `textSource`, in \
+         definitions/tables/media_types/registry.ml, is `derived`, or the \
+         answer is `no-map`. A resource with no display has no media type, and \
+         is `no-map` too. The anchored text is `taken` where its \
+         `contentChecksum` is the display's `checksum`, and its bytes are read \
+         by its own `checksum`. Where either is not stated, they are not the \
+         same. One that was read from other bytes is passed over, and the \
+         answer is `not-yet`, as where there is none. The Archivist shows no \
+         such text (ARCHIVIST.md § How each event changes the views), and a \
+         reader compares the two all the same: it would put that text's words \
+         where they are not. Where a representation is in the list says \
+         nothing. What the bytes are is \
          definitions/tables/text/unpack_cases.ml's to say.";
       cases =
         [
@@ -97,7 +100,8 @@ let v =
           Absent
             {
               why =
-                "nor has one whose text was read from the content it had before";
+                "nor has one that is shown with a text of other content, which \
+                 is passed over";
               resource = resource [ display pdf; read_from earlier_content ];
               absent = Not_yet;
             };

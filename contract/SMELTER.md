@@ -160,15 +160,19 @@ indexed is the display's text, which is its bytes decoded or the resource's
 anchored text, whatever other representations the resource holds.
 
 - **`yield:created` and `yield:updated` index the resource**
-  ([Indexing a resource](#indexing-a-resource)).
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`.*
+  ([Indexing a resource](#indexing-a-resource)). Bytes that the resource had
+  before, and has again, may have an anchored text already. That one is then
+  indexed, though no event adds it.
+  *Held by `smelter/follow/tests/smelter.rs` and `smelter/index`, and by `smelter/pdf` for bytes that come back.*
 - **`yield:representation-added` indexes the resource where the
   representation it adds is the display or an anchored text, and changes
   nothing where it is another.** Any other file added beside the display is no
-  text of the resource's, and nothing is read for it. An anchored text is its
-  text, whoever added it, so what search finds is what a reader reads. A
-  resource the index already says was made from that text, as points or as a
-  skip, is left as it is, and nothing is signalled.
+  text of the resource's, and nothing is read for it. An anchored text of its
+  present bytes is its text, whoever added it, so what search finds is what a
+  reader reads. One of bytes it had before is not, and changes nothing: the
+  resource's description does not show it. A resource the index already says
+  was made from the text it has, as points or as a skip, is left as it is, and
+  nothing is signalled.
   *Held by `smelter/follow/tests/smelter.rs`, by `smelter/index` for a file added beside the display, and by `smelter/pdf` for an anchored text.*
 - **An archived resource is not indexed, whichever event names it.** One
   given new content while it is archived has no point until it is
@@ -358,10 +362,10 @@ Smelter decides one of two things and says so.
 
 ## The anchored text
 
-Where the text of a resource's display is derived, the resource has at most
-one anchored text: a representation of it, which says what content it was read
-from, by whom and with what
-([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)).
+Where the text of a resource's display is derived, the resource shows at most
+one anchored text, that of its present bytes: a representation of it, which
+says what content it was read from, by whom and with what
+([ARCHIVIST.md](./ARCHIVIST.md#how-each-event-changes-the-views)).
 
 - **What is indexed is the anchored text readers take,** whoever added it and
   whatever it was read with: the one read from the bytes the display has now,

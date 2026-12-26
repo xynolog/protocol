@@ -488,10 +488,17 @@ let anchored_texts_added t resource_id =
 let read_by_hand t ?(by = person_sub) resource_id text =
   Archivist_world.read_as t.kb (World.person_did t.kb.world by) resource_id text
 
-(* The file of the working tree that holds a resource's anchored text. *)
+(* Give it one read from the bytes of [read_from], which it had before. *)
+let read_late_by_hand t resource_id ~read_from text =
+  Archivist_world.read_late_as t.kb
+    (World.person_did t.kb.world person_sub)
+    resource_id ~read_from text
+
+(* The file of the working tree that holds the text of a resource's bytes. *)
 let anchored_text_file t resource_id =
   Archivist_world.content_path t.kb
-    (Archivist_world.anchored_text_place t.kb resource_id)
+    (Archivist_world.anchored_text_place t.kb resource_id
+       ~read_from:(Archivist_world.content_checksum t.kb resource_id))
 
 (* Do [f] while the file at [path] is gone, and put it back whatever comes of
    [f]. *)

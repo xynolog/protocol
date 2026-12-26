@@ -10,8 +10,10 @@ let v =
     (Author.schema
        ~description:
          "What an upload states of an anchored text it adds to a resource. It \
-          names no place: the Archivist chooses it. A resource has at most \
-          one, so the one added takes the place of the one there."
+          names no place: the Archivist chooses it. The text belongs to the \
+          content it was read from, which has at most one, so the one added \
+          takes the place of that content's. The resource shows the one of its \
+          display's present bytes."
        ~type_:[ Object ]
        ~properties:
          [
@@ -28,17 +30,18 @@ let v =
            ( "contentChecksum",
              Author.schema
                ~description:
-                 "The checksum of the bytes this text was read from. The \
-                  upload is refused where they are not the display's, whose \
-                  content then changed while it was read."
+                 "The checksum of the bytes this text was read from: the \
+                  display's, or those of a content it had before, as when it \
+                  was given new content while the text was read. The upload is \
+                  refused where the display never had them."
                ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
            ( "replaces",
              Author.schema
                ~description:
                  "The checksum of the anchored text this one takes the place \
-                  of, which is the one the resource has. Absent where it has \
-                  none. The upload is refused where the resource has another \
-                  by now."
+                  of, which is the one read from the same bytes. Absent where \
+                  there is none. The upload is refused where those bytes have \
+                  another by now."
                ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
            ( "jobId",
              Author.schema ~ref_:(Author.ref Job_id.v)

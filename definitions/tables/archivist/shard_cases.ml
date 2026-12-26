@@ -7,7 +7,7 @@ let v =
       comment =
         "Where a key is filed: the two directory levels `<ab>/<cd>` under \
          which the event log files a resource's stream, the views file its \
-         view and the working tree its anchored text (key: the resource id), \
+         view and the working tree its anchored texts (key: the resource id), \
          the event log files a principal's stream (key: the principal's DID), \
          and the storage-uri index files an entry (key: its `uri`). The shard \
          is a 16-bit number written as four lowercase hex digits and split in \

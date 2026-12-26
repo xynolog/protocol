@@ -208,14 +208,16 @@ Where the [media-type registry](../definitions/tables/media_types/registry.ml)
 says that a type's text is `derived`, a resource's text is its **anchored
 text**: the text read out of its display, with the place of each word. It is a
 representation of the resource, whose `rel` is `anchored-text`, and a resource
-has at most one ([ARCHIVIST.md § The HTTP surface](ARCHIVIST.md#the-http-surface)).
+shows at most one, that of its present content
+([ARCHIVIST.md § How each event changes the views](ARCHIVIST.md#how-each-event-changes-the-views)).
 Every reader takes the same one, and makes the same text of its bytes. In an
 SDK the reader is `browse.resourceAnchoredText`.
 
 - **A1. A reader takes the anchored text that was read from the display's
   bytes:** the one whose `contentChecksum` is the display's `checksum`. One
-  read from other bytes is passed over, as if it were not there. Where there is
-  none to take, the answer says why: `not-yet`, where the display's text is
+  read from other bytes is passed over, as if it were not there: the Archivist
+  shows no such text, and a reader compares the two all the same, since it would
+  put that text's words where they are not. Where there is none to take, the answer says why: `not-yet`, where the display's text is
   derived and nobody has added a text read from these bytes; or `no-map`, where
   the display's text is not derived, or the resource has no display.
   *Held by `definitions/tables/text/anchored_text_cases.ml`.*
@@ -224,8 +226,8 @@ SDK the reader is `browse.resourceAnchoredText`.
   the display alone, and would say of every PDF that it has no text yet.
   *Held by `sdk/live/anchored-text-read`.*
 - **A3. Its bytes are read by its checksum, and are that checksum's.** A newer
-  text is written over the older one before the record says so, and an answer
-  is held to no checksum by the one who gives it, so the reader hashes what it
+  text of the same content is written over the older one before the record says
+  so, and an answer is held to no checksum by the one who gives it, so the reader hashes what it
   reads. Where the resource has no file of that checksum any more, or the bytes
   are another's, the reader begins again from the description, once. A second
   time the read fails: as `not-found`, or, for other bytes, as `error`. Nobody
@@ -238,8 +240,10 @@ SDK the reader is `browse.resourceAnchoredText`.
   Bytes that do not unpack fail as `error`, and are not read again.
   *Held by `definitions/tables/text/unpack_cases.ml`, `sdk/live/anchored-text-read`.*
 - **A5. A read never waits.** A reader that wants to know when a resource's
-  text is there follows the resource's `yield:representation-added`, which
-  says that one was added.
+  text is there follows two events of the resource, and reads again at each:
+  `yield:representation-added`, which says that a text was added, of the
+  display's bytes or of bytes it had before; and `yield:updated`, which may
+  bring back bytes that have one.
   *Held by `sdk/live/anchored-text-read`.*
 
 ## PDF selectors
