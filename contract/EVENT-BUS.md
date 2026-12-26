@@ -64,7 +64,7 @@ Every channel is `verb:action` or `verb:action-state`. The prefix is one of the 
 | `principal:`, `session:` | `principal:profiled`, `session:joined` | What a principal is called; who is connected |
 | `smelt:`, `weave:` | `smelt:settled`, `weave:applied` | The vector and graph projections reporting what they have applied |
 | `bus:` | `bus:resume-gap` | The stream itself |
-| `panel:`, `tabs:`, `nav:`, `shell:`, `settings:` | `panel:toggle`, `nav:push` | The Browser's interface; never on the wire |
+| `panel:`, `tabs:`, `nav:`, `shell:`, `settings:` | `panel:toggle`, `nav:push` | A viewer's interface; never on the wire |
 
 State suffixes follow a small vocabulary:
 
@@ -308,9 +308,9 @@ Six operations, all logged at transport-contract choke points (not in the SDK's 
 | `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getResourceGraph()`, `getAnchoredText()`, `getConversation()` and `getConversationRun()`; and, for a read of bytes, the matching gateway route. A read of bytes has `checksum` when it names one, and `range`, its `Range` as it came, when it carries one |
 | `LINGER` | HttpTransport SSE-side fan-in, after a frame's `RECV`, when the connection it came on is one a handoff retired and is still read for `lingerMs` ([TRANSPORT-HTTP.md § Abort discipline](./TRANSPORT-HTTP.md#abort-discipline)): the channel, and `delivered on superseded connection` in place of the parts and the payload |
 
-The full capture API and per-test fixture are in **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)**.
+How to turn it on and how to read it are in **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)**.
 
-A clean round-trip across the wire shows a contiguous EMIT → EMIT → SSE → RECV pattern. Missing lines diagnose with surgical precision: no gateway `EMIT` means the request never reached the server (auth, CORS, network); no gateway `SSE` means the handler never produced a result; no Browser `RECV` means the SSE bytes never parsed.
+A clean round-trip across the wire shows a contiguous EMIT → EMIT → SSE → RECV pattern. Missing lines diagnose with surgical precision: no gateway `EMIT` means the request never reached the server (auth, CORS, network); no gateway `SSE` means the handler never produced a result; no client `RECV` means the SSE bytes never parsed.
 
 ## How the SDK shapes the protocol
 
@@ -481,7 +481,7 @@ Skipping any step is caught at build time — `CHANNEL_SCHEMAS`'s `satisfies` cl
 - **[`sdk/typescript/core/src/bus-protocol.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/bus-protocol.ts)** — GENERATED `EventMap` and `CHANNEL_SCHEMAS`.
 - **`sdk/go/bus/`** — GENERATED Go channels, each a value typed by its payload, the operations with their replies, and the bridged and scoped lists; `typed.go` holds the types they are values of.
 - **[`sdk/typescript/core/src/event-bus.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/event-bus.ts)** — the in-process `EventBus` and `ScopedEventBus` implementation.
-- **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)** — the bus log format and capture API.
+- **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)** — how to turn the bus log on, and how to read it.
 - **[docs' `builder/Usage.md`](https://github.com/xynolog/docs/blob/main/builder/Usage.md)** — the namespace tour with worked examples per verb.
 - **[docs' `operator/administration/OBSERVABILITY.md`](https://github.com/xynolog/docs/blob/main/operator/administration/OBSERVABILITY.md)** — how a frame's trace correlates with OpenTelemetry spans and the `busLog` grep timeline.
 - **[flows/README.md](flows/README.md)** — the eight verbs that organize the channel namespace.

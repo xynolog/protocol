@@ -2977,7 +2977,7 @@ let v =
                   lead =
                     [
                       String;
-                      Section { section = "SETTINGS (Browser-only)" };
+                      Section { section = "SETTINGS (in-process)" };
                       String;
                     ];
                   trailing = "";
@@ -2985,7 +2985,7 @@ let v =
               schema_docs =
                 {
                   lead =
-                    [ String; Section { section = "SETTINGS (Browser-only)" } ];
+                    [ String; Section { section = "SETTINGS (in-process)" } ];
                   trailing = "";
                 };
             };

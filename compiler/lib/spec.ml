@@ -829,10 +829,9 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
       tables_here
   in
   (* D9: the gateway's document is the public API. It lists every component
-     schema and discovery's, and nothing else; a component refers to
-     components alone, and so does a gateway route; a discovery schema refers
-     to discovery's schemas and the kinds of id alone; and a component only
-     Archivist's document reaches is Archivist's own. *)
+     schema, and nothing else; a component refers to components alone, and so
+     does a gateway route; and a component only Archivist's document reaches
+     is Archivist's own. *)
   let target reference = fst (Decode.resolve ids reference) in
   let is_schema file =
     match Hashtbl.find_opt decoded file with
@@ -894,17 +893,13 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
     List.filter_map
       (fun (_, (reference : Decode.reference)) ->
         let file = target reference in
-        if
-          Places.is_component file
-          || String.starts_with ~prefix:Places.discovery file
-        then None
+        if Places.is_component file then None
         else
           Some
             (refused_at reference
                (Printf.sprintf
-                  "lists %s, %s, which is neither a component schema nor \
-                   discovery's: the gateway's document lists the public \
-                   schemas alone"
+                  "lists %s, %s, which is no component schema: the gateway's \
+                   document lists the public schemas alone"
                   reference.target file)))
       gateway.components.schemas
   in
@@ -1024,25 +1019,6 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let public_api =
     unlisted @ listed_elsewhere @ leaves_components @ route_leaves
     @ archivists_alone
-  in
-  let leaves_discovery =
-    let in_discovery = String.starts_with ~prefix:Places.discovery in
-    List.filter_map
-      (fun (reference : Decode.reference) ->
-        let target = target reference in
-        if
-          in_discovery reference.file
-          && (not (in_discovery target))
-          && not (List.mem target kinds_of_id)
-        then
-          Some
-            (refused_at reference
-               (Printf.sprintf
-                  "names %s, %s, outside discovery/: a discovery schema refers \
-                   to discovery's schemas and the kinds of id alone"
-                  reference.target target))
-        else None)
-      references
   in
   let client_surface =
     Client_surface.refusals ~ids ~read_json ~schema_at
@@ -1234,14 +1210,13 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   unrefused
     (orphan_schemas @ untaken @ path_item_names @ component_files @ fragments
    @ directory_names @ listed_names @ shared_responses @ empty_services
-   @ validation @ public_api @ leaves_discovery @ client_surface @ mcp_rules
-   @ reply_bounds @ offset_units @ registry_rules @ followed_rules
-   @ stream_rules @ jobs_rules @ archivist_rules @ smelter_rules
-   @ identifiers_rules @ client_types_rules @ protocol_rules @ control_rules
-   @ retry_rules @ binary_rules @ worker_rules @ librarian_rules @ graph_rules
-   @ shape_rules @ codes_rules @ telemetry_rules @ logged_rules @ boot_rules
-   @ inference_rules @ option_defaults @ timing_rules @ media_types_rules
-   @ svg_size_rules)
+   @ validation @ public_api @ client_surface @ mcp_rules @ reply_bounds
+   @ offset_units @ registry_rules @ followed_rules @ stream_rules @ jobs_rules
+   @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
+   @ protocol_rules @ control_rules @ retry_rules @ binary_rules @ worker_rules
+   @ librarian_rules @ graph_rules @ shape_rules @ codes_rules @ telemetry_rules
+   @ logged_rules @ boot_rules @ inference_rules @ option_defaults
+   @ timing_rules @ media_types_rules @ svg_size_rules)
 
 (* [spec], each file walked as it holds it ([Author.visit]). *)
 let stamp visit (spec : t) =
