@@ -343,8 +343,9 @@ let resource ?(media_type = "text/markdown") ?name kb id text =
 
 (* A PDF, by its description and its bytes behind the gateway, and with no
    anchored text. The bytes are no PDF's unless a case gives them. A resource
-   that is there is given them as its new content, and its log has both. *)
-let pdf ?bytes kb id =
+   that is there is given them as its new content, and its log has both.
+   [media_type] is how the record states what it is. *)
+let pdf ?(media_type = "application/pdf") ?bytes kb id =
   let bytes = Option.value bytes ~default:("%PDF- of " ^ id) in
   let archivist = kb.world.archivist in
   let log = Option.value ~default:[] (Hashtbl.find_opt archivist.events id) in
@@ -360,9 +361,9 @@ let pdf ?bytes kb id =
           ~payload:[ ("contentChecksum", str (Archivist_standin.sha256 bytes)) ];
       ]);
   Hashtbl.replace archivist.resources id
-    (Archivist_standin.display (storage_uri id) "application/pdf");
+    (Archivist_standin.display (storage_uri id) media_type);
   Hashtbl.replace archivist.content (storage_uri id) bytes;
-  describe ~checksum:(Archivist_standin.sha256 bytes) kb id "application/pdf"
+  describe ~checksum:(Archivist_standin.sha256 bytes) kb id media_type
 
 (* The description of the PDF a job made, once it is made, which the record
    answers with from then on. *)

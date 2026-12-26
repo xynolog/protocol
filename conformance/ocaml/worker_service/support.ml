@@ -976,6 +976,8 @@ let expect_sequence served expected =
     (strs (W.sequence served))
 
 (* A look at what the record says of a resource. *)
+(* A PDF's media type as a record may state it: as it was given. *)
+let stated_pdf = "Application/PDF; version=1.7"
 let look = "emit browse:resource-requested"
 
 (* What a job that found a text there already asked of the gateway, in order,

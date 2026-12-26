@@ -19,9 +19,10 @@ let v =
              Author.schema
                ~ref_:(Author.ref Derived_text_media_type.v)
                ~description:
-                 "The media type of the resource's display: the file the text \
-                  is read from, which a worker says it reads. Where the \
-                  display is of another type, nothing is added."
+                 "The media type of the resource's display, without its \
+                  parameters and in lower case: of the file the text is read \
+                  from, which a worker says it reads. Where the display is of \
+                  another type, nothing is added."
                () );
            ( "contentChecksum",
              Author.schema

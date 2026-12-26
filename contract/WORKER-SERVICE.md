@@ -395,9 +395,10 @@ each of its models can take.
   ([WORKER-CONTRACT L1](./WORKER-CONTRACT.md#the-lifecycle)). For a `mark` job
   the service then reads the resource's description on the bus:
   `browse:resource-requested` with the job's `resourceId`. The resource's
-  media type is the `mediaType` of the description's display: the
-  representation whose `rel` is `display`.
-  *Held by `worker-service/highlighting`.*
+  media type is the `mediaType` of the description's display, the
+  representation whose `rel` is `display`, without its parameters and in lower
+  case: the record has it as it was given.
+  *Held by `worker-service/highlighting`, `worker-service/on_pdf`, `worker-service/text`.*
 - **J2.** Where the text comes from follows the media type's `textSource` in
   the [media-type registry](../definitions/tables/media_types/registry.ml). For
   `decode`, the text is the resource's bytes, read from the gateway (`GET
@@ -1412,8 +1413,8 @@ alone.
 - **W2.** A job for a text reads the resource's description, after its
   `job:start`, as [J1](#what-a-job-reads) has a `mark` job read one. Where that
   leaves nothing to do, no bytes are read and the job completes, with the first of
-  these that holds: `other-media-type`, where the display is of another type than
-  the job's `mediaType`; `other-content`, where its `checksum` is not the job's
+  these that holds: `other-media-type`, where the resource has no display, or its
+  media type is not the job's `mediaType`; `other-content`, where the display's `checksum` is not the job's
   `contentChecksum`, since the text of what it has now is another job's; and
   `already-there`, where the resource has an anchored text of those bytes (its
   `contentChecksum` is theirs) that is not the one the job's `replaces` names.
@@ -1423,12 +1424,14 @@ alone.
   job's `contentChecksum`, it reads the description again, once, and completes:
   `other-content`, where the display's `checksum` is not that one by now; and
   `content-unrecorded`, where it still is, so that the file holds bytes the record
-  says of no content, as one edited by hand does. A job that has its bytes goes on
-  to its end, whatever content the resource is given meanwhile: the text is that
-  of the bytes it was read from. A display of more than `largestPdfBytes` bytes
+  says of no content, as one saved in place does until
+  [`yield:update`](./ARCHIVIST.md#resources) has recorded it. A job that has its
+  bytes goes on to its end, whatever content the resource is given meanwhile: the
+  text is that of the bytes it was read from. A display of more than `largestPdfBytes` bytes
   ([`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml))
-  is declined as `too-large`, by the length the answer states and with none of
-  it read.
+  is read through for its checksum, with none of it held. Where that is the job's,
+  it is declined as `too-large`. Where it is another, the job ends as above: a
+  decline would be of content that nobody measured.
   *Held by `worker-service/text`, but for a display that is too large.*
 - **W4.** What a PDF's text is, or why it has none, is
   [`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml)'s
@@ -1456,12 +1459,16 @@ alone.
 - **W6.** A program has `pageReadTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
   for each page, and is ended when that is over. One that ends before its answer
-  is whole, by itself or so, is started once more. When the one that opens the PDF
-  ends so again, the document is declined as `corrupt`: it was read twice, and a
-  third time would be no other. When the OCR engine ends so again, the image is
-  one nothing was read from. The service logs each second start, `reader-ended`. A
-  program that cannot be started says nothing of the document: the job adds
-  nothing, and one for a text fails, `reader-unstarted`, with no class.
+  is whole, by itself or so, is started once more, which the service logs,
+  `reader-ended`. When the one that opens the PDF ends so again, the job adds
+  nothing, and one for a text fails, `reader-ended-again`, with no class. It adds
+  no decline: a program also ends for want of memory or of time, which says nothing
+  of the document, and a decline would stand as the document's text. When the OCR
+  engine ends so again, that image is one nothing was read from, and where nothing
+  was read from the rest of the document either, the job ends as when the other
+  program has, and not as `no-text-layer`. A program that cannot be started says
+  nothing of the document either: the job adds nothing, and one for a text fails,
+  `reader-unstarted`, with no class.
   *Held by no case.*
 - **W7.** The service has one image read at a time, whatever the number of its
   knowledge bases and of the jobs it holds, since what bounds it is memory. A
@@ -1470,8 +1477,7 @@ alone.
 - **W8.** The text, or the decline, is added at the gateway's `POST
   /resources/{id}/representations`, under the agent's token
   ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)). The upload's `jobId` is the
-  job's. Its `contentChecksum` is that of the bytes that were read, or, of a
-  display that is too large, the job's own. Its `replaces` is
+  job's. Its `contentChecksum` is that of the bytes that were read. Its `replaces` is
   the checksum of the anchored text the resource had by the description, where
   it had one; a PDF the job has just made has none. Its `instrument` is what the
   text was read with: the program that opened the PDF, and the OCR engine where
@@ -1498,8 +1504,8 @@ alone.
 - **W11.** A job for a text reports `loading` at 10, before it reads the
   display's bytes, and after each page `analyzing` at `10 + floor(85 × read /
   pages)`, of the pages read so far and all there are. It says its last report
-  again every `inferenceHeartbeatMs` while a page is being read, so that a slow
-  page is not taken for a job that died. A job that is done says so by its
+  again every `inferenceHeartbeatMs` while the bytes or a page are being read, so
+  that a large file or a slow page is not taken for a job that died. A job that is done says so by its
   `job:complete` alone, and one that read no bytes makes no report.
   *Held by `worker-service/text`, but for a report that is said again.*
 - **W12.** A job for a text that was cut off begins with the first page again:
