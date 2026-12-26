@@ -80,54 +80,6 @@ let bus_spans { dw = w; otlp } =
       ("bus.emit:{channel}", "job:announce", producer);
     ]
 
-(* Wait until the metric [name] has been exported with each of [values] as its
-   attribute [key]. *)
-let each_seen otlp name key values =
-  Run.eventually (Printf.sprintf "%s for every %s" name key) 10.0 (fun () ->
-      match Otlp.metric otlp name with
-      | None -> None
-      | Some m -> (
-          match Dynarray.find_opt (fun (k, _) -> k = key) m.attributes with
-          | None -> None
-          | Some (_, seen) ->
-              if
-                List.for_all
-                  (function
-                    | `String s ->
-                        Dynarray.exists (fun v -> v = Otlp.Text s) seen
-                    | _ -> false)
-                  values
-              then Some ()
-              else None))
-
-let row_of name =
-  let _, metrics = Protocol.telemetry Dispatcher in
-  match
-    List.find_opt (fun (r : Protocol.metric_row) -> r.metric = name) metrics
-  with
-  | Some row -> row
-  | None -> failwith ("the table lists no " ^ name ^ " for the dispatcher")
-
-(* The values [row] gives its attribute [key]. *)
-let values_of (row : Protocol.metric_row) key =
-  match
-    List.find_opt
-      (fun (a : Protocol.attribute) -> a.key = key)
-      row.metric_attributes
-  with
-  | Some { values = Some values; _ } ->
-      List.map
-        (function
-          | Protocol.String s -> `String s | Protocol.Boolean b -> `Bool b)
-        values
-  | _ -> failwith (row.metric ^ " gives " ^ key ^ " no values")
-
-let rule_counts { otlp; _ } =
-  let name = Protocol.metric_name "xynolog.job.rule.resources" in
-  each_seen otlp name "job.rule" [ `String (Rule_jobs.name ()) ];
-  each_seen otlp name "job.rule.outcome"
-    (values_of (row_of name) "job.rule.outcome")
-
 let queue_size { otlp; _ } =
   let statuses =
     match
@@ -139,9 +91,45 @@ let queue_size { otlp; _ } =
     | _ -> failwith "Job states no discriminator"
   in
   let name = Protocol.metric_name "xynolog.job.queue.size" in
+  let _, metrics = Protocol.telemetry Dispatcher in
+  let row =
+    match
+      List.find_opt (fun (r : Protocol.metric_row) -> r.metric = name) metrics
+    with
+    | Some row -> row
+    | None -> failwith ("the table lists no " ^ name ^ " for the dispatcher")
+  in
   Check.equal "the statuses the row gives job.status" (`List statuses)
-    (`List (values_of (row_of name) "job.status"));
-  each_seen otlp name "job.status" statuses
+    (match
+       List.find_opt
+         (fun (a : Protocol.attribute) -> a.key = "job.status")
+         row.metric_attributes
+     with
+    | Some { values = Some values; _ } ->
+        `List
+          (List.map
+             (function
+               | Protocol.String s -> `String s | Protocol.Boolean b -> `Bool b)
+             values)
+    | _ -> `Null);
+  Run.eventually "a queue size for every status" 10.0 (fun () ->
+      match Otlp.metric otlp name with
+      | None -> None
+      | Some m -> (
+          match
+            Dynarray.find_opt (fun (k, _) -> k = "job.status") m.attributes
+          with
+          | None -> None
+          | Some (_, seen) ->
+              if
+                List.for_all
+                  (function
+                    | `String s ->
+                        Dynarray.exists (fun v -> v = Otlp.Text s) seen
+                    | _ -> false)
+                  statuses
+              then Some ()
+              else None))
 
 (* Last, and judged on everything the cases above made the dispatcher
    export: run it with them, never alone. *)
@@ -171,10 +159,6 @@ let tests implementations =
         "xynolog.job.queue.size reports the queue by each status the spec \
          gives a job"
         queue_size;
-      case ~solo:in_order
-        "xynolog.job.rule.resources reports each rule by each outcome the spec \
-         gives one"
-        rule_counts;
       case ~solo:in_order
         "exports exactly the telemetry the spec lists: every row it can, and \
          nothing else"

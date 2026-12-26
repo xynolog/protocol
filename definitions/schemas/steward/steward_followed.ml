@@ -1,11 +1,11 @@
 open Xynolog_protocol_schema
 
 let v =
-  Author.table_schema "dispatcher" "followed"
+  Author.table_schema "steward" "followed"
     (Author.schema
        ~description:
-         "definitions/tables/dispatcher/followed.ml: the events of the record \
-          that have the dispatcher look at a resource."
+         "definitions/tables/steward/followed.ml: the events of the record \
+          that have the Steward look at a resource."
        ~type_:[ Object ]
        ~properties:
          [

@@ -4,10 +4,9 @@ let v =
   Author.component "FailedJobConclusion"
     (Author.schema
        ~description:
-         "The dispatcher's word that it concluded a job as failed itself, as a \
-          `job:fail` would have. A running job whose worker had gone silent is \
-          retried when its budget allows, and failed otherwise. A pending one \
-          whose resource will not come to have what the job needs is failed."
+         "The dispatcher's word that the dead-worker sweep concluded a running \
+          job whose worker had gone silent, as a `job:fail` would have: it is \
+          retried when its budget allows, and failed otherwise."
        ~type_:[ Object ]
        ~properties:
          [
@@ -32,14 +31,13 @@ let v =
            ( "attempt",
              Author.schema
                ~description:
-                 "Which attempt was concluded, 1-based: the job's `retryCount` \
-                  before it, and one. Absent where the job was pending, and no \
-                  worker had it."
+                 "Which attempt the sweep concluded, 1-based: the job's \
+                  `retryCount` before it, and one."
                ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
            ( "error",
              Author.schema
                ~description:
-                 "One of the `errors` of \
+                 "The sweep's error, the `presumed-dead` of \
                   definitions/tables/dispatcher/messages.ml."
                ~type_:[ String ] () );
            ("failureClass", Author.schema ~ref_:(Author.ref Failure_class.v) ());
@@ -57,6 +55,7 @@ let v =
            "resourceId";
            "outcome";
            "requester";
+           "attempt";
            "error";
            "failureClass";
            "willRetry";

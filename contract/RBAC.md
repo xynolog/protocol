@@ -18,7 +18,7 @@ A role is a string in a flat `roles` array at the top level of a token. It is de
 
 | Role | Marks | What it permits |
 |---|---|---|
-| `xynolog-service` | The account of one of the knowledge base's own services | Reading and writing through the archivist; emitting the channels only a service emits, among them every event of the record, who a job is handed to, and the replies of every operation a service answers |
+| `xynolog-service` | The account of one of the knowledge base's own services | Reading and writing through the archivist; emitting the channels only a service emits, among them every event of the record, a job that a rule asks for, who a job is handed to, and the replies of every operation a service answers |
 | `xynolog-worker` | A principal that may run jobs | Claiming a job: the dispatcher admits a `job:claim` only from a token that carries it; emitting a job's lifecycle; answering `job:limits-requested`, which asks for [the limits of the engines it runs](WORKER-SERVICE.md#limits) |
 
 Every service of a knowledge base but its worker carries `xynolog-service`, so it proves a caller is one of them and nothing finer. `xynolog-worker` is a separate grant, made only to workers.
@@ -29,7 +29,7 @@ A worker's account carries `xynolog-worker` and no other role. That is so of the
 
 A worker reads and writes through the gateway, in its own name, as anybody signed in does. Three things set it apart: it runs jobs, the annotations it commits and the resources and anchored texts it adds must [cite the job they are for](#what-a-workers-role-obliges), and its streams and emits have [no limit](#what-a-role-changes-about-limits).
 
-What a holder of `xynolog-service` says is believed: that the record changed, who asked for a job and who has it, and in whose name an upload is stored. That is for the services that keep the record and the queue, and nothing a worker does needs it. A worker may be somebody else's, on another machine: to let one in is to trust it as anybody who can sign in is trusted, and with the jobs of the queue.
+What a holder of `xynolog-service` says is believed: that the record changed, whom a job is for and who has it, and in whose name an upload is stored. That is for the services that keep the record and the queue, and nothing a worker does needs it. A worker may be somebody else's, on another machine: to let one in is to trust it as anybody who can sign in is trusted, and with the jobs of the queue.
 
 **A worker is authorized by the role, not by which client it is.** That is what lets a worker that is not the deployment's own take part: the operator grants its client the role at the issuer, and nothing else changes.
 
@@ -43,7 +43,7 @@ The bus registry's `mayEmit` ([registry.ml](../definitions/tables/bus/registry.m
 
 Each decision about an emit is made where its answer can be known:
 
-- **What a channel requires is Protocol's,** the same in every deployment, because it follows from what the channel is. An event of the record says the record changed, and a reply answers a request, so only a service emits either, but for `job:limits-requested`, which a worker answers. A request asks, so any principal may send one. What a principal is called is its issuer's to say, so the gateway publishes `principal:profile` from the token, and nobody emits it.
+- **What a channel requires is Protocol's,** the same in every deployment, because it follows from what the channel is. An event of the record says the record changed, and a reply answers a request, so only a service emits either, but for `job:limits-requested`, which a worker answers. A request asks, so any principal may send one, but for `job:ask`: it asks in the name of somebody who did not, so only a service may. What a principal is called is its issuer's to say, so the gateway publishes `principal:profile` from the token, and nobody emits it.
 - **Who holds a role is the deployment's,** granted at its issuer.
 - **Whether a request is granted is the service's that answers it,** as the dispatcher decides a `job:claim`.
 

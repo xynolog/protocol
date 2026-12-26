@@ -241,34 +241,21 @@ let conclusions w =
     (scoped_fact follower "the scoped cancellation" "job:cancelled" id
       : Bus_stream.message * Bus_stream.frame)
 
-(* What the dispatcher says beyond a claim and a worker's failure (JOBS.md §
-   What the dispatcher asks for itself, § What a job needs): that a rule asked
-   for a job, and that one ended which no worker had. *)
+(* That a rule asked for a job, and not its requester (JOBS.md § job:ask), as
+   the dispatcher says it of an assignment and of a cancellation. *)
 let by_a_rule w =
   let dispatcher = A.sidecar w "dispatcher" in
   let worker = A.worker w "ruled" in
   let requester = A.person w "requester" in
   let id = to_work_on w requester in
-  let ruled = Fresh.job_id () and kept_back = Fresh.job_id () in
+  let ruled = Fresh.job_id () in
   let rule = ("rule", str (Rule_jobs.name ())) in
   assign ~does:(rule :: yields "anchored-text") w worker requester id ruled;
   A.emit dispatcher "job:conclude"
     (job_frame id ruled "yield"
        [ ("outcome", str "cancelled"); ("requester", str requester.did); rule ]);
-  let failure =
-    [
-      ("error", str "the resource has no text");
-      ("failureClass", str "deterministic");
-      ("willRetry", `Bool false);
-    ]
-  in
-  A.emit dispatcher "job:conclude"
-    (job_frame id kept_back "mark"
-       ([ ("outcome", str "failed"); ("requester", str requester.did) ]
-       @ failure));
-  recorded w (Resource id) "the end of a job no worker had"
-    (of_type "job:failed");
-  Check.equal "what is recorded of each"
+  recorded w (Resource id) "the job's cancellation" (of_type "job:cancelled");
+  Check.equal "what is recorded of the job"
     (`List
        [
          `Assoc
@@ -287,7 +274,6 @@ let by_a_rule w =
              ("requester", str requester.did);
              rule;
            ];
-         `Assoc ([ ("jobId", str kept_back); ("jobType", str "mark") ] @ failure);
        ])
     (`List
        (List.map
@@ -879,7 +865,7 @@ let tests implementations =
          conclusions;
        case
          "has it recorded that a rule asked for a job, with its assignment and \
-          its cancellation, and the end of one no worker had with no attempt"
+          its cancellation"
          by_a_rule;
        case
          "is recorded as failed or completed when its worker states a member \

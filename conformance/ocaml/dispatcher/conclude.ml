@@ -170,7 +170,9 @@ let not_running_complete w =
   let creator = D.person w "creator" in
   let worker = D.worker w "premature" in
   let resource_id = D.resource_id () in
-  let job_id = mark ~resource_id creator [ motivation "highlighting" ] in
+  let job_id =
+    D.created ~resource_id creator "mark" (`Assoc [ motivation "highlighting" ])
+  in
   D.complete ~result:highlights worker
     { job_id; job_type = "mark"; resource_id };
   D.complete ~result:highlights worker
@@ -203,11 +205,13 @@ let classed word = [ ("failureClass", str word) ]
 
 let first_failure_retried w =
   let r = D.running w in
+  ignore (D.woken w r.ref.job_id : Bus_stream.frame);
   D.fail r.worker r.ref "the model timed out";
   let status = requeued "the job to be re-queued" r in
   lacks "the status" status [ "startedAt" ];
   lacks "the status" status [ "error" ];
-  let retried = D.claimed_again w r in
+  ignore (D.woken ~n:2 w r.ref.job_id : Bus_stream.frame);
+  let retried = D.claimed r.worker [ D.marks "highlighting" ] in
   Check.matching "the retry's metadata"
     [
       ("id", str r.ref.job_id);
@@ -227,7 +231,7 @@ let budget_spent w =
   let r = D.running w in
   D.fail r.worker r.ref "first";
   ignore (requeued "the job to be re-queued" r : Yojson.Safe.t);
-  let retried = D.claimed_again w r in
+  let retried = D.claimed r.worker [ D.marks "highlighting" ] in
   D.fail r.worker r.ref "second, and last";
   let status = failed "the job to fail" r in
   Check.equal "the job's error" (str "second, and last")
@@ -241,7 +245,7 @@ let last_class_kept w =
   let r = D.running w in
   D.fail ~extra:(classed "transient") r.worker r.ref "rate limited";
   ignore (requeued "the job to be re-queued" r : Yojson.Safe.t);
-  ignore (D.claimed_again w r : Yojson.Safe.t);
+  ignore (D.claimed r.worker [ D.marks "highlighting" ] : Yojson.Safe.t);
   D.fail ~extra:(classed "transient") r.worker r.ref "rate limited again";
   Check.equal "the job's failure class" (str "transient")
     (Check.at (failed "the job to fail" r) [ "failureClass" ])
@@ -256,7 +260,7 @@ let text_retried_once w =
   let r = D.running ~job:D.Text w in
   D.fail r.worker r.ref "the gateway did not answer";
   ignore (requeued "the job to be re-queued" r : Yojson.Safe.t);
-  let retried = D.claimed_again w r in
+  let retried = D.claimed r.worker [ D.texts "application/pdf" ] in
   Check.matching "the retry's metadata"
     [ ("id", str r.ref.job_id); ("retryCount", `Int 1) ]
     (Check.at retried [ "metadata" ]);
@@ -288,7 +292,9 @@ let not_running_fail w =
   let creator = D.person w "creator" in
   let worker = D.worker w "premature" in
   let resource_id = D.resource_id () in
-  let job_id = mark ~resource_id creator [ motivation "commenting" ] in
+  let job_id =
+    D.created ~resource_id creator "mark" (`Assoc [ motivation "commenting" ])
+  in
   D.fail ~extra:(classed "deterministic") worker
     { job_id; job_type = "mark"; resource_id }
     "never started";
@@ -307,7 +313,7 @@ let units_carried w =
     ~extra:[ ("completedUnits", units [ "Place" ]) ]
     r.worker r.ref "interrupted";
   ignore (requeued "the job to be re-queued" r : Yojson.Safe.t);
-  let retried = D.claimed_again w r in
+  let retried = D.claimed r.worker [ D.marks "linking" ] in
   Check.equal "the retry's finished units"
     (units [ "Person"; "Place" ])
     (sorted (Check.at retried [ "metadata"; "completedUnits" ]))
@@ -321,7 +327,9 @@ let cursors_carried w =
   ignore (requeued "the job to be re-queued" r : Yojson.Safe.t);
   Check.equal "the retry's cursors"
     (`Assoc [ ("Person", person) ])
-    (Check.at (D.claimed_again w r) [ "metadata"; "unitCursors" ])
+    (Check.at
+       (D.claimed r.worker [ D.marks "linking" ])
+       [ "metadata"; "unitCursors" ])
 
 let finished_cursor_carried w =
   let r = D.running ~job:linking w in
@@ -338,7 +346,7 @@ let finished_cursor_carried w =
       ]
     r.worker r.ref "interrupted";
   ignore (requeued "the job to be re-queued" r : Yojson.Safe.t);
-  let retried = D.claimed_again w r in
+  let retried = D.claimed r.worker [ D.marks "linking" ] in
   Check.equal "the retry's finished units"
     (units [ "Person"; "Place" ])
     (sorted (Check.at retried [ "metadata"; "completedUnits" ]));

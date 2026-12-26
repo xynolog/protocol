@@ -432,7 +432,7 @@ let absent_refuses w =
 
 let absent_admits w =
   let creator = D.person w "creator" in
-  ignore (ask_to_mark creator [ motivation "highlighting" ] : string);
+  ignore (mark creator [ motivation "highlighting" ] : string);
   ignore (D.created creator "yield" (D.generation (D.resource_id ())) : string)
 
 let tests implementations =

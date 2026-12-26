@@ -1,6 +1,6 @@
-(* The Archivist on the bus, as a dispatcher meets it (JOBS.md § When the
-   dispatcher looks): the resources a case says the record has, answered by the
-   three reads the dispatcher makes of them, and each event a case records,
+(* The Archivist on the bus, as a Steward meets it (STEWARD.md § When it
+   looks): the resources a case says the record has, answered by the three reads
+   the Steward makes of them, and each event a case records,
    told to everyone as the Archivist tells it.
 
    It keeps of a resource what says whether it has its text and what became of

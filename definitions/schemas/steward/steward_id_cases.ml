@@ -1,10 +1,11 @@
 open Xynolog_protocol_schema
 
 let v =
-  Author.table_schema "jobs" "id-cases"
+  Author.table_schema "steward" "id-cases"
     (Author.schema
        ~description:
-         "definitions/tables/jobs/id_cases.ml: the id of a job a rule asks for."
+         "definitions/tables/steward/id_cases.ml: the id of a job a rule asks \
+          for."
        ~type_:[ Object ]
        ~properties:
          [
@@ -21,7 +22,9 @@ let v =
                               (Author.ref_at Case_table.v
                                  "/properties/cases/items/properties/why")
                             () );
-                        ("rule", Author.schema ~ref_:(Author.ref Job_rule.v) ());
+                        ( "rule",
+                          Author.schema ~description:"The rule's name."
+                            ~type_:[ String ] () );
                         ( "resourceId",
                           Author.schema ~ref_:(Author.ref Resource_id.v) () );
                         ( "checksum",

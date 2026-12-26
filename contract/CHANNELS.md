@@ -45,7 +45,7 @@ These are appended to the event log. Everything else on this page is transient.
 |---|---|---|
 | `job:report-progress`, `job:complete`, `job:fail` | What a worker reports about a job | everyone; a consumer filters by the job's id or the resource's |
 | `job:queued` | A job is waiting to be claimed | workers |
-| `job:conclude` | The dispatcher ended a job, or an attempt, itself: a cancellation, the dead-worker sweep, or a job whose resource will not come to have what the job needs | everyone; a consumer filters by the job's id or the resource's |
+| `job:conclude` | The dispatcher ended a job, or an attempt, itself: a cancellation, or the dead-worker sweep | everyone; a consumer filters by the job's id or the resource's |
 | `job:announce` | How a job stands, as the queue holds it, each time it changes, and when the queue lets go of it | everyone; a consumer filters by the job's id or the resource's |
 | `beckon:focus`, `beckon:sparkle` | Look here | everyone |
 | `browse:resource-open`, `browse:click` | Open this | everyone |
@@ -75,7 +75,7 @@ A request, answered on its result or its failure channel. The reply reaches only
 | Match | `match:search-requested`, `match:resources-requested`, `match:limits-requested` | reads |
 | Gather | `gather:requested`, `gather:resource-requested`, `gather:referenced-by-requested`, `gather:summary-requested`, `gather:limits-requested` | reads |
 | Conversations | `conversation:start-run`, `conversation:call-tools`, `conversation:return-tool`, `conversation:end-run` | writes |
-| Jobs | `job:create`, `job:claim`, `job:cancel-requested` | writes |
+| Jobs | `job:create`, `job:ask`, `job:claim`, `job:cancel-requested` | writes |
 | Jobs | `job:status-requested`, `job:list-requested`, `job:limits-requested` | reads |
 | Rebuilds | `weave:rebuild` | writes |
 

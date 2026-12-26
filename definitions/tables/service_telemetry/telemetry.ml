@@ -635,31 +635,18 @@ let v =
               ];
           };
           {
-            name = "xynolog.job.queue.kept_back";
+            name = "xynolog.steward.resources";
             services = [ Dispatcher ];
             instrument = Gauge;
             unit = None;
             when_ = Export;
             planes = None;
             meaning =
-              "The pending jobs that are kept back until their resource has \
-               what they need. They are among the pending of \
-               xynolog.job.queue.size.";
-            attributes = [];
-          };
-          {
-            name = "xynolog.job.rule.resources";
-            services = [ Dispatcher ];
-            instrument = Gauge;
-            unit = None;
-            when_ = Export;
-            planes = None;
-            meaning =
-              "The resources that lack what a rule says should exist, by what \
-               the dispatcher last found of each. `waits`: a job that makes it \
-               is open. `later`: it is asked for again once a day has passed. \
-               `gives-up`: it is not asked for again, which is the number to \
-               watch.";
+              "The resources that lack what a rule says must hold, by what the \
+               Steward last found of each. `waits`: a job that makes it so is \
+               open. `later`: it is asked for again, by the rule's `retry` or \
+               once the rule goes on. `gives-up`: it is not asked for again, \
+               which is the number to watch.";
             attributes =
               [
                 { key = "job.rule"; only = None; values = None };

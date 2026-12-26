@@ -1,23 +1,20 @@
 open Xynolog_protocol_schema
-open Xynolog_protocol.Tables.Dispatcher_look_cases
+open Xynolog_protocol.Tables.Steward_look_cases
 
 let v =
-  Author.table "dispatcher" "look-cases" ~stamp
+  Author.table "steward" "look-cases" ~stamp
     {
       comment =
-        "What the dispatcher does about one resource's text by the rule for \
-         texts (definitions/tables/dispatcher/rules.ml), and with a `mark` job \
-         on that resource by what the job needs \
-         (definitions/tables/jobs/needs.ml), as every dispatcher must answer \
-         it (JOBS.md § What the dispatcher asks for itself). A look goes by \
-         what is so, and never by what was seen to happen, so a case states \
-         three things: what the record holds of the resource, the jobs the \
-         queue has, and what the resource's log tells of jobs. A job in both \
-         is as the queue has it. The rule is looked at first: `rule` is what \
-         it does, and `mark` what then becomes of a pending `mark` job on the \
-         resource. The rule goes through its own jobs for these bytes from the \
-         first number up: to the first number nothing is known of, which it \
-         asks for, or to one that stops it. A dispatcher runs every case \
+        "What the Steward does about one resource's text, by its rule \
+         `resource-text` (definitions/tables/steward/rules.ml), as every \
+         Steward must answer it (STEWARD.md § What it does about what is \
+         lacking). A look goes by what is so, and never by what was seen to \
+         happen, so a case states three things: what the record holds of the \
+         resource, the jobs the queue has, and what the resource's log tells \
+         of jobs. A job in both is as the queue has it. The rule goes through \
+         its own jobs for these bytes from the first number up: to the first \
+         number nothing is known of, which it asks for, or to one that stops \
+         it. No case is of a rule that pauses. A Steward runs every case \
          through what decides, with neither a record nor a queue behind it, \
          and fails on a difference.";
       now = "2026-06-03T12:00:00.000Z";
@@ -29,35 +26,22 @@ let v =
               Some { text_source = "decode"; archived = false; text = false };
             queue = [];
             log = [];
-            rule = Nothing;
-            mark = Handed_out;
+            does = Nothing;
           };
           {
-            why = "a file that has no text: a worker says so of the job";
+            why = "a file that has no text";
             resource =
               Some { text_source = "none"; archived = false; text = false };
             queue = [];
             log = [];
-            rule = Nothing;
-            mark = Handed_out;
+            does = Nothing;
           };
           {
-            why = "an archived file that is its own text";
-            resource =
-              Some { text_source = "decode"; archived = true; text = false };
-            queue = [];
-            log = [];
-            rule = Nothing;
-            mark = Handed_out;
-          };
-          {
-            why =
-              "a resource the record does not have: a worker says so of the job";
+            why = "a resource the record does not have";
             resource = None;
             queue = [];
             log = [];
-            rule = Nothing;
-            mark = Handed_out;
+            does = Nothing;
           };
           {
             why =
@@ -67,8 +51,7 @@ let v =
               Some { text_source = "derived"; archived = false; text = true };
             queue = [];
             log = [];
-            rule = Nothing;
-            mark = Handed_out;
+            does = Nothing;
           };
           {
             why = "a PDF whose text is there, and whose job is still open";
@@ -85,46 +68,15 @@ let v =
                 };
               ];
             log = [];
-            rule = Nothing;
-            mark = Handed_out;
+            does = Nothing;
           };
           {
-            why = "an archived PDF with its text";
-            resource =
-              Some { text_source = "derived"; archived = true; text = true };
-            queue = [];
-            log = [];
-            rule = Nothing;
-            mark = Handed_out;
-          };
-          {
-            why =
-              "an archived PDF without one: none is made of it, so a job on it \
-               is ended";
+            why = "an archived PDF with no text";
             resource =
               Some { text_source = "derived"; archived = true; text = false };
             queue = [];
             log = [];
-            rule = Nothing;
-            mark = Ended { ended = "text-archived"; by = None };
-          };
-          {
-            why = "an archived PDF without one, which somebody asked for";
-            resource =
-              Some { text_source = "derived"; archived = true; text = false };
-            queue =
-              [
-                {
-                  job = "person";
-                  status = Pending;
-                  completed_at = None;
-                  failure_class = None;
-                  anchored_text = None;
-                };
-              ];
-            log = [];
-            rule = Nothing;
-            mark = Kept;
+            does = Nothing;
           };
           {
             why = "a PDF without a text, of which nothing is known";
@@ -132,8 +84,7 @@ let v =
               Some { text_source = "derived"; archived = false; text = false };
             queue = [];
             log = [];
-            rule = Asks { asks = "rule-1" };
-            mark = Kept;
+            does = Asks { asks = "rule-1" };
           };
           {
             why = "a PDF with new bytes, whose earlier ones had their text";
@@ -161,8 +112,7 @@ let v =
                     anchored_text = Some Added;
                   };
               ];
-            rule = Asks { asks = "rule-1" };
-            mark = Kept;
+            does = Asks { asks = "rule-1" };
           };
           {
             why = "a PDF with new bytes, whose earlier ones were given up on";
@@ -190,8 +140,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Asks { asks = "rule-1" };
-            mark = Kept;
+            does = Asks { asks = "rule-1" };
           };
           {
             why = "a job for its text is waiting, which the rule asked for";
@@ -208,8 +157,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Waits { waits = "rule-1" };
-            mark = Kept;
+            does = Waits { waits = "rule-1" };
           };
           {
             why = "a job for its text is running, which the rule asked for";
@@ -226,8 +174,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Waits { waits = "rule-1" };
-            mark = Kept;
+            does = Waits { waits = "rule-1" };
           };
           {
             why = "a job for its text is open, which somebody asked for";
@@ -244,8 +191,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Waits { waits = "person" };
-            mark = Kept;
+            does = Waits { waits = "person" };
           };
           {
             why =
@@ -264,8 +210,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Asks { asks = "rule-1" };
-            mark = Kept;
+            does = Asks { asks = "rule-1" };
           };
           {
             why =
@@ -284,28 +229,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Asks { asks = "rule-1" };
-            mark = Kept;
-          };
-          {
-            why =
-              "an archived PDF without a text, of whose earlier bytes somebody \
-               asked for one";
-            resource =
-              Some { text_source = "derived"; archived = true; text = false };
-            queue =
-              [
-                {
-                  job = "earlier-person";
-                  status = Pending;
-                  completed_at = None;
-                  failure_class = None;
-                  anchored_text = None;
-                };
-              ];
-            log = [];
-            rule = Nothing;
-            mark = Ended { ended = "text-archived"; by = None };
+            does = Asks { asks = "rule-1" };
           };
           {
             why = "the job that made it is running: it makes the text too";
@@ -322,8 +246,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Waits { waits = "maker" };
-            mark = Kept;
+            does = Waits { waits = "maker" };
           };
           {
             why =
@@ -342,8 +265,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Asks { asks = "rule-1" };
-            mark = Kept;
+            does = Asks { asks = "rule-1" };
           };
           {
             why = "the job that made it has ended, and left it without a text";
@@ -360,8 +282,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Asks { asks = "rule-1" };
-            mark = Kept;
+            does = Asks { asks = "rule-1" };
           };
           {
             why =
@@ -371,8 +292,7 @@ let v =
               Some { text_source = "derived"; archived = false; text = false };
             queue = [];
             log = [];
-            rule = Asks { asks = "rule-1" };
-            mark = Kept;
+            does = Asks { asks = "rule-1" };
           };
           {
             why =
@@ -391,8 +311,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Asks { asks = "rule-1" };
-            mark = Kept;
+            does = Asks { asks = "rule-1" };
           };
           {
             why = "the job was put back after a failure, and the queue has it";
@@ -429,8 +348,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Waits { waits = "rule-1" };
-            mark = Kept;
+            does = Waits { waits = "rule-1" };
           };
           {
             why =
@@ -449,8 +367,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Gives_up { gives_up = "rule-1" };
-            mark = Ended { ended = "text-not-left"; by = Some "rule-1" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why =
@@ -479,8 +396,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Gives_up { gives_up = "rule-1" };
-            mark = Ended { ended = "text-not-left"; by = Some "rule-1" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why = "the job failed, and would fail again";
@@ -497,8 +413,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Gives_up { gives_up = "rule-1" };
-            mark = Ended { ended = "text-failed"; by = Some "rule-1" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why = "the same, by the log alone";
@@ -526,8 +441,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Gives_up { gives_up = "rule-1" };
-            mark = Ended { ended = "text-failed"; by = Some "rule-1" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why =
@@ -556,8 +470,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Gives_up { gives_up = "rule-1" };
-            mark = Ended { ended = "text-failed"; by = Some "rule-1" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why =
@@ -599,8 +512,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Gives_up { gives_up = "rule-1" };
-            mark = Ended { ended = "text-not-left"; by = Some "rule-1" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why =
@@ -640,8 +552,7 @@ let v =
                   };
                 Given { given = "2026-06-03T10:59:00.000Z" };
               ];
-            rule = Asks { asks = "rule-2" };
-            mark = Kept;
+            does = Asks { asks = "rule-2" };
           };
           {
             why =
@@ -681,8 +592,7 @@ let v =
                   };
                 Given { given = "2026-05-25T12:03:00.000Z" };
               ];
-            rule = Asks { asks = "rule-2" };
-            mark = Kept;
+            does = Asks { asks = "rule-2" };
           };
           {
             why =
@@ -749,8 +659,7 @@ let v =
                     anchored_text = Some Content_unrecorded;
                   };
               ];
-            rule = Gives_up { gives_up = "rule-1" };
-            mark = Ended { ended = "text-not-left"; by = Some "rule-1" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why =
@@ -817,8 +726,7 @@ let v =
                     anchored_text = Some Content_unrecorded;
                   };
               ];
-            rule = Gives_up { gives_up = "rule-2" };
-            mark = Ended { ended = "text-not-left"; by = Some "rule-2" };
+            does = Gives_up { gives_up = "rule-2" };
           };
           {
             why =
@@ -914,8 +822,7 @@ let v =
                   };
                 Given { given = "2026-05-25T12:08:00.000Z" };
               ];
-            rule = Asks { asks = "rule-4" };
-            mark = Kept;
+            does = Asks { asks = "rule-4" };
           };
           {
             why =
@@ -955,8 +862,7 @@ let v =
                   };
                 Given { given = "2026-05-25T12:03:00.000Z" };
               ];
-            rule = Gives_up { gives_up = "rule-1" };
-            mark = Ended { ended = "text-failed"; by = Some "rule-1" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why =
@@ -981,8 +887,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Waits { waits = "person" };
-            mark = Kept;
+            does = Waits { waits = "person" };
           };
           {
             why = "somebody cancelled the job";
@@ -999,8 +904,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Gives_up { gives_up = "rule-1" };
-            mark = Ended { ended = "text-cancelled"; by = Some "rule-1" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why =
@@ -1021,8 +925,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Gives_up { gives_up = "rule-1" };
-            mark = Ended { ended = "text-cancelled"; by = Some "rule-1" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why = "the job failed for a passing reason, an hour ago";
@@ -1039,8 +942,7 @@ let v =
                 };
               ];
             log = [];
-            rule = Later { later = "rule-1" };
-            mark = Ended { ended = "text-failed"; by = Some "rule-1" };
+            does = Later { later = "rule-1" };
           };
           {
             why = "the same, a day ago but for a millisecond, by the log";
@@ -1068,8 +970,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Later { later = "rule-1" };
-            mark = Ended { ended = "text-failed"; by = Some "rule-1" };
+            does = Later { later = "rule-1" };
           };
           {
             why = "a whole day after it";
@@ -1097,8 +998,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Asks { asks = "rule-2" };
-            mark = Kept;
+            does = Asks { asks = "rule-2" };
           };
           {
             why = "a failure with no class is a passing one";
@@ -1126,8 +1026,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Asks { asks = "rule-2" };
-            mark = Kept;
+            does = Asks { asks = "rule-2" };
           };
           {
             why = "the second job is open";
@@ -1164,8 +1063,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Waits { waits = "rule-2" };
-            mark = Kept;
+            does = Waits { waits = "rule-2" };
           };
           {
             why = "two failed for a passing reason";
@@ -1211,8 +1109,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Asks { asks = "rule-3" };
-            mark = Kept;
+            does = Asks { asks = "rule-3" };
           };
           {
             why = "three did: it is not asked for again";
@@ -1276,8 +1173,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Gives_up { gives_up = "rule-3" };
-            mark = Ended { ended = "text-failed"; by = Some "rule-3" };
+            does = Gives_up { gives_up = "rule-3" };
           };
           {
             why =
@@ -1298,8 +1194,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Asks { asks = "rule-2" };
-            mark = Kept;
+            does = Asks { asks = "rule-2" };
           };
           {
             why =
@@ -1329,8 +1224,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Asks { asks = "rule-2" };
-            mark = Kept;
+            does = Asks { asks = "rule-2" };
           };
           {
             why =
@@ -1369,8 +1263,7 @@ let v =
                     anchored_text = None;
                   };
               ];
-            rule = Asks { asks = "rule-4" };
-            mark = Kept;
+            does = Asks { asks = "rule-4" };
           };
         ];
     }

@@ -52,7 +52,7 @@ An annotation's `motivation` says why it was made, and decides its body:
 
 **A worker's commit must cite its job.** A commit from a worker that names no job, or a job that worker does not hold, is refused.
 
-**A delegation may be asked for before the resource has its text.** The job is accepted, and is kept back until the text is there. Nobody has to ask again: the job then goes to a worker, or, where no text will come, ends as failed and says why. While it waits it is `pending`, as any job no worker has yet. See [What a job needs](../JOBS.md#what-a-job-needs).
+**A delegation may be asked for before the resource has its text.** The job is accepted. While a job is making the text it waits for that one, as `pending`, and nobody has to ask again. Where none is yet, or none will be, a worker finds that there is no text: the job is tried once more, and then fails, and says why. See [What a claim passes over](../JOBS.md#what-a-claim-passes-over).
 
 **A target is fixed at creation.** No event changes what an annotation points at. What an annotation can point at depends on the resource's media type: characters in text, a region on a page or an image, a span of a recording's time. See [W3C Selectors](../W3C-SELECTORS.md).
 

@@ -525,6 +525,7 @@ let v =
               ("JobResult", Author.ref Definitions_schemas.Job_result.v);
               ( "JobStartCommand",
                 Author.ref Definitions_schemas.Job_start_command.v );
+              ("JobAskCommand", Author.ref Definitions_schemas.Job_ask_command.v);
               ( "JobAssignCommand",
                 Author.ref Definitions_schemas.Job_assign_command.v );
               ( "JobStartedPayload",

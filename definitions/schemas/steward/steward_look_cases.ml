@@ -5,7 +5,7 @@ let job =
     ~description:
       "A job, by whose it is, for a text of the display's present bytes. \
        `rule-1` is the first the rule asked for, `rule-2` the second, and so \
-       on: its id is derived as definitions/tables/jobs/id_cases.ml has it. \
+       on: its id is derived as definitions/tables/steward/id_cases.ml has it. \
        `person` is one somebody asked for, and `maker` the job the resource's \
        `yield:created` cites. With `earlier-` before it, it is for bytes the \
        display had before: of `maker`, those the resource was made with."
@@ -107,11 +107,11 @@ let of_the_bytes =
      stated."
 
 let v =
-  Author.table_schema "dispatcher" "look-cases"
+  Author.table_schema "steward" "look-cases"
     (Author.schema
        ~description:
-         "definitions/tables/dispatcher/look_cases.ml: what the dispatcher \
-          does about a resource's text, and with a mark job on the resource."
+         "definitions/tables/steward/look_cases.ml: what the Steward does \
+          about a resource's text."
        ~type_:[ Object ]
        ~properties:
          [
@@ -137,9 +137,8 @@ let v =
                           ~items:
                             (Author.schema ~one_of:[ of_a_job; of_the_bytes ] ())
                           () );
-                      ( "rule",
+                      ( "does",
                         Author.schema
-                          ~description:"What the rule for texts has it do."
                           ~one_of:
                             [
                               outcome "Nothing" "nothing" flag
@@ -156,30 +155,8 @@ let v =
                                  bytes. That job was the last.";
                             ]
                           () );
-                      ( "mark",
-                        Author.schema
-                          ~description:
-                            "What becomes of a pending `mark` job on the \
-                             resource."
-                          ~one_of:
-                            [
-                              outcome "HandedOut" "handedOut" flag
-                                "It goes to a worker that claims it.";
-                              outcome "Kept" "kept" flag
-                                "It is kept back, and stays `pending`.";
-                              outcome "Ended" "ended"
-                                (Author.schema
-                                   ~description:
-                                     "The name of its error in \
-                                      definitions/tables/dispatcher/messages.ml."
-                                   ~type_:[ String ]
-                                   ~pattern:"^[a-z][a-z-]*[a-z]$" ())
-                                ~beside:[ ("by", job) ]
-                                "The dispatcher ends it, as `failed`.";
-                            ]
-                          () );
                     ]
-                    [ "why"; "queue"; "log"; "rule"; "mark" ])
+                    [ "why"; "queue"; "log"; "does" ])
                () );
          ]
        ~required:[ "now"; "cases" ]

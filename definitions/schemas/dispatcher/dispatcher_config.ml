@@ -80,8 +80,8 @@ let v =
                        ~description:
                          "How often the queue wakes workers again for its \
                           pending jobs and sweeps for dead workers, and how \
-                          soon the dispatcher looks again at a resource it \
-                          could not read. Waking workers again is insurance \
+                          soon the Steward asks again for what it could not \
+                          read or ask for. Waking workers again is insurance \
                           against a lost wake-up, not dispatch."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
@@ -114,7 +114,7 @@ let v =
                        ~description:
                          "How often the jobs and records past `retentionMs` \
                           are announced as let go of, and deleted, and how \
-                          often the dispatcher looks at every resource."
+                          often the Steward looks at every resource."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                    ( "progressWriteIntervalMs",

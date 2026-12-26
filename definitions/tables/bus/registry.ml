@@ -213,6 +213,7 @@ let v =
               "job:status-requested";
               "job:list-requested";
               "job:create";
+              "job:ask";
               "job:claim";
               "job:status-result";
               "job:status-failed";
@@ -220,6 +221,8 @@ let v =
               "job:list-failed";
               "job:created";
               "job:create-failed";
+              "job:ask-ok";
+              "job:ask-failed";
               "job:claimed";
               "job:claim-failed";
               "job:cancel-ok";
@@ -433,6 +436,7 @@ let v =
               "job:status-requested";
               "job:list-requested";
               "job:create";
+              "job:ask";
               "job:claim";
               "job:status-result";
               "job:status-failed";
@@ -440,6 +444,8 @@ let v =
               "job:list-failed";
               "job:created";
               "job:create-failed";
+              "job:ask-ok";
+              "job:ask-failed";
               "job:claimed";
               "job:claim-failed";
               "job:cancel-ok";
@@ -2504,6 +2510,14 @@ let v =
             };
           Schema
             {
+              channel = "job:ask";
+              schema = "JobAskCommand";
+              validate = Some "JobAskCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
               channel = "job:claim";
               schema = "JobClaimCommand";
               validate = Some "JobClaimCommand";
@@ -2557,6 +2571,22 @@ let v =
           Schema
             {
               channel = "job:create-failed";
+              schema = "CommandError";
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:ask-ok";
+              schema = "JobCreatedResult";
+              validate = Some "JobCreatedResult";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:ask-failed";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -3196,6 +3226,13 @@ let v =
               { lead = [ String; Section { section = "JOB" } ]; trailing = "" };
           };
           {
+            request = "job:ask";
+            result = "job:ask-ok";
+            failure = "job:ask-failed";
+            answered_by = Dispatcher;
+            docs = { lead = []; trailing = "" };
+          };
+          {
             request = "job:status-requested";
             result = "job:status-result";
             failure = "job:status-failed";
@@ -3789,6 +3826,7 @@ let v =
               "conversation:start-run";
               "frame:add-entity-type";
               "frame:add-tag-schema";
+              "job:ask";
               "job:assign";
               "job:cancel";
               "job:cancel-requested";
@@ -3973,6 +4011,7 @@ let v =
                     "conversation:tools-called";
                     "conversation:tool-returned";
                     "conversation:run-ended";
+                    "job:ask";
                     "job:assign";
                     "job:queued";
                     "job:conclude";
@@ -4054,6 +4093,7 @@ let v =
                    `job:conclude`.";
                 channels =
                   [
+                    "job:ask";
                     "job:cancel";
                     "job:cancel-requested";
                     "job:checkpoint";

@@ -5,9 +5,8 @@ let v =
     (Author.schema
        ~description:
          "What the dispatcher says when it concludes a job itself, where no \
-          worker's `job:complete` or `job:fail` says so: a cancellation, the \
-          dead-worker sweep's conclusion, or the end of a job whose resource \
-          will not come to have what the job needs. It is emitted once the \
+          worker's `job:complete` or `job:fail` says so: a cancellation, or \
+          the dead-worker sweep's conclusion. It is emitted once the \
           transition is written, reaches every client, and is recorded in the \
           job's resource's stream, as `job:cancelled` or `job:failed`."
        ~one_of:

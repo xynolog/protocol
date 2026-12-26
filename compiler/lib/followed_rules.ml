@@ -1,10 +1,10 @@
 (* What a service follows of the bus, or applies of the record, is a table of
    channels, and each agrees with the bus registry.
 
-   - Every channel dispatcher/followed.json, librarian/followed.json,
+   - Every channel steward/followed.json, librarian/followed.json,
      smelter/applied.json and weaver/folded.json names is one bus/registry.json
      declares.
-   - Every event dispatcher/followed.json, smelter/applied.json and
+   - Every event steward/followed.json, smelter/applied.json and
      weaver/folded.json names is a recorded one: its channel carries a stored
      event, as each channel of PERSISTED_EVENT_TYPES does.
    - No signal librarian/followed.json names is a recorded event: a Librarian
@@ -20,7 +20,7 @@ type recorded = Each | None_of_them
 
 let tables =
   [
-    ("dispatcher/followed.json", "events", Each);
+    ("steward/followed.json", "events", Each);
     ("librarian/followed.json", "signals", None_of_them);
     ("smelter/applied.json", "events", Each);
     ("weaver/folded.json", "events", Each);

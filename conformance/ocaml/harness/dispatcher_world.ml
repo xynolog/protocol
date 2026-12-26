@@ -4,7 +4,10 @@
    a JetStream broker for its queue, fresh for every world, so the clocks a
    case sets are the ones the broker's objects are made with; and the
    Archivist's Browser, answering the two vocabulary reads job:create makes
-   over the bus, and those the dispatcher makes of the record's resources.
+   over the bus, and those the Steward makes of the record's resources. The
+   dispatcher's program holds the Steward too (STEWARD.md § Where it runs), so
+   one is in every world: it asks for nothing unless a case puts something in
+   the record.
 
    Cases meet the dispatcher as the bus does: as people, workers and
    sidecars emitting through the gateway and reading replies off their
@@ -231,8 +234,6 @@ type t = {
   mutable browser : World.responder option;
       (** Absent while the Archivist is. *)
   record : Record_standin.t;  (** The resources the Browser answers with. *)
-  mutable held : (string * unit Eio.Promise.t) option;
-      (** A resource whose description is answered late, and when. *)
   unfinished : (string, unit) Hashtbl.t;
       (** The jobs this world's cases created that are not known to be over. *)
 }
@@ -355,6 +356,22 @@ let created ?resource_id c job_type params =
   let answer = create ?resource_id c job_type params in
   if not answer.ok then refused_with "job:create" answer;
   job_id_of answer
+
+(* Ask for a job as a rule does, by job:ask: the job [job_id], for [requester],
+   by [rule], of what a job:create would say. [c] must be a service. *)
+let ask c ~job_id ~requester ~rule job =
+  let answer =
+    request c "job:ask"
+      (`Assoc
+         [
+           ("jobId", `String job_id);
+           ("requester", `String requester);
+           ("rule", `String rule);
+           ("job", job);
+         ])
+  in
+  if answer.ok then Hashtbl.replace c.dw.unfinished job_id ();
+  answer
 
 let claim c accepts =
   request c "job:claim" (`Assoc [ ("accepts", `List accepts) ])
@@ -515,8 +532,6 @@ type running = {
   worker : client;
   job : Yojson.Safe.t;
   ref : job_ref;
-  woken : int;
-      (** How many times workers had been woken for it when it was claimed. *)
 }
 
 (* ── The world ─────────────────────────────────────────────────────── *)
@@ -566,16 +581,7 @@ let start_browser t vocabulary =
         match List.assoc_opt frame.channel reads with
         | Some payload ->
             Some ((Protocol.operation_for frame.channel).result, payload)
-        | None ->
-            let answer = Record_standin.answer t.record frame in
-            (match t.held with
-            | Some (resource_id, released)
-              when frame.channel = Record_standin.resource_read
-                   && Protocol.at frame.payload [ "resourceId" ]
-                      = Some (`String resource_id) ->
-                Eio.Promise.await released
-            | _ -> ());
-            answer)
+        | None -> Record_standin.answer t.record frame)
   in
   Bus_stream.hold_to_registry responder.stream;
   t.browser <- Some responder
@@ -696,7 +702,6 @@ let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
       browser_reads = Hashtbl.create 8;
       browser = None;
       record = Record_standin.make ();
-      held = None;
       unfinished = Hashtbl.create 64;
     }
   in
@@ -748,26 +753,6 @@ let text_added ?(told = true) ?checksum t resource =
   let event = Record_standin.text_added ?checksum resource in
   if told then tell t event
 
-(* Have the record's answers about [resource] come late: each says what was so
-   when it was asked for, and is given once [body] is over. [body] is given what
-   waits until the dispatcher has asked. *)
-let answering_late t (resource : Record_standin.resource) body =
-  let asked () =
-    Option.value ~default:0
-      (Hashtbl.find_opt t.browser_reads Record_standin.resource_read)
-  in
-  let before = asked () in
-  let released, release = Eio.Promise.create () in
-  t.held <- Some (resource.id, released);
-  Fun.protect
-    ~finally:(fun () ->
-      t.held <- None;
-      Eio.Promise.resolve release ())
-    (fun () ->
-      body (fun () ->
-          Run.eventually "the dispatcher to read the resource" 10.0 (fun () ->
-              if asked () > before then Some () else None)))
-
 (* The id of the [number]th job the rule for texts asks for, for a text of the
    bytes [resource]'s display has now. *)
 let rules_job ?(number = 1) (resource : Record_standin.resource) =
@@ -777,23 +762,6 @@ let rules_job ?(number = 1) (resource : Record_standin.resource) =
 (* The jobs the queue has for [resource], as a list gives them. *)
 let jobs_of c (resource : Record_standin.resource) =
   Check.list (listed ~resource_id:resource.id c ~limit:200) [ "jobs" ]
-
-let frames_of t channel job_id =
-  List.filter
-    (fun (f : Bus_stream.frame) ->
-      Protocol.at f.payload [ "jobId" ] = Some (`String job_id))
-    (Bus_stream.frames ~channel t.observer)
-
-(* The times workers were woken for [job_id] so far: its job:queued frames. *)
-let wake_ups t job_id = frames_of t "job:queued" job_id
-
-let nth_of t channel what ?(n = 1) ?(timeout = 10.0) job_id =
-  Run.eventually (Printf.sprintf "%s %d of %s" what n job_id) timeout (fun () ->
-      List.nth_opt (frames_of t channel job_id) (n - 1))
-
-(* Wait until workers are woken for [job_id] the [n]th time. *)
-let woken ?n ?timeout t job_id =
-  nth_of t "job:queued" "wake-up" ?n ?timeout job_id
 
 (* A job created by a person and claimed by a worker: the worker holds it,
    running. A mark job and one that yields a text are created on a fresh
@@ -821,32 +789,30 @@ let running ?(job = highlighting) t =
     | Mark params ->
         created ~resource_id:(resource_id ()) creator "mark" (`Assoc params)
   in
-  (* A mark job is kept back until the dispatcher has looked at its resource. *)
-  ignore (woken t job_id : Bus_stream.frame);
   let claimed = claimed worker [ filter ] in
   let id = id_of claimed in
   if id <> job_id then
     failwith
       (Printf.sprintf "the claim handed out %s, not the job just created, %s" id
          job_id);
-  {
-    creator;
-    worker;
-    job = claimed;
-    ref = ref_of claimed;
-    woken = List.length (wake_ups t job_id);
-  }
+  { creator; worker; job = claimed; ref = ref_of claimed }
 
-(* [r]'s job, claimed again by [by], or by the worker that had it, once it was
-   put back and workers were woken for it again. *)
-let claimed_again ?by t r =
-  ignore (woken ~n:(r.woken + 1) t r.ref.job_id : Bus_stream.frame);
-  let job =
-    claimed (match by with Some c -> c | None -> r.worker) [ filter_of r.job ]
-  in
-  Check.equal "the job claimed again" (`String r.ref.job_id)
-    (`String (id_of job));
-  job
+let frames_of t channel job_id =
+  List.filter
+    (fun (f : Bus_stream.frame) ->
+      Protocol.at f.payload [ "jobId" ] = Some (`String job_id))
+    (Bus_stream.frames ~channel t.observer)
+
+(* The times workers were woken for [job_id] so far: its job:queued frames. *)
+let wake_ups t job_id = frames_of t "job:queued" job_id
+
+let nth_of t channel what ?(n = 1) ?(timeout = 10.0) job_id =
+  Run.eventually (Printf.sprintf "%s %d of %s" what n job_id) timeout (fun () ->
+      List.nth_opt (frames_of t channel job_id) (n - 1))
+
+(* Wait until workers are woken for [job_id] the [n]th time. *)
+let woken ?n ?timeout t job_id =
+  nth_of t "job:queued" "wake-up" ?n ?timeout job_id
 
 (* Wait for the job:assign recording the [n]th claim of [job_id]. *)
 let assigned ?n ?timeout t job_id =
@@ -1033,6 +999,20 @@ let clear_pending t =
     (List.of_seq (Hashtbl.to_seq_keys t.unfinished))
 
 let output t = Process.output t.dispatcher.process
+
+(* Whether the dispatcher has written a line that holds each of [texts]. *)
+let in_output t texts =
+  List.exists
+    (fun line ->
+      List.for_all (fun text -> Re.execp (Re.compile (Re.str text)) line) texts)
+    (output t)
+
+(* Wait until it has. *)
+let logged t texts =
+  Run.eventually
+    ("a line of the log with " ^ String.concat " and " texts)
+    10.0
+    (fun () -> if in_output t texts then Some () else None)
 
 let close t =
   ignore (Dispatcher.stop t.dispatcher : int option);

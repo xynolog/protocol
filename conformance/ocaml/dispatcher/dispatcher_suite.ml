@@ -11,6 +11,7 @@ let suite : Xynolog_conformance.Suite.t =
           (fun tests -> tests implementations)
           [
             Announce.tests;
+            Ask.tests;
             Boot.tests;
             Cancel.tests;
             Claim.tests;
@@ -19,13 +20,12 @@ let suite : Xynolog_conformance.Suite.t =
             Create.tests;
             Environment.tests;
             Lifecycle.tests;
-            Needs.tests;
             Observability.tests;
             Order.tests;
             Progress.tests;
             Queued.tests;
             Restart.tests;
-            Rules.tests;
             Status.tests;
+            Waits.tests;
           ]);
   }

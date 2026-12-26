@@ -21,17 +21,8 @@
      kind and share no required member, so none is mistaken for another; the
      results the verbs report are, together, exactly its members;
    - the layout's record is a component;
-   - the retry budgets (jobs/budgets.json) and the needs (jobs/needs.json)
-     have one row for a mark job and one for each thing a yield job yields;
-   - the dispatcher's rules (dispatcher/rules.json) are the ones JobRule names,
-     each once, and each asks for a kind of job there is;
-   - no need goes in a circle: the kind of job that makes what a job needs does
-     not need, by any way, what that job makes;
-   - every error dispatcher/look-cases.json ends a job with is one of the
-     dispatcher's (dispatcher/messages.json), and each of those but the sweep's
-     is ended with by a case. Its cases have every textSource of
-     media-types/registry.json, and a last failure of every FailureClass and of
-     none;
+   - the retry budgets (jobs/budgets.json) have one row for a mark job and
+     one for each thing a yield job yields;
    - each refusal the dispatcher's messages (dispatcher/messages.json) state
      is of an operation the registry says the dispatcher answers;
    - Job's discriminator is its members, each one's status the value that
@@ -405,19 +396,18 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
       refuse "jobs/storage.json" "/bucket/record"
         "the storage layout's record %s is not a schema" record
   | _ -> ());
-  let rows file pointer =
-    match Option.bind (read_json file) (at pointer) with
-    | Some (`List rows) -> rows
-    | _ -> []
-  in
-  (* The kind of job [node] states: its type, and what it yields. *)
-  let kind_of node =
-    Option.map
-      (fun job_type ->
-        match text (at "/yields" node) with
-        | Some yields -> job_type ^ "/" ^ yields
-        | None -> job_type)
-      (text (at "/jobType" node))
+  let budgeted =
+    List.filter_map
+      (fun row ->
+        Option.map
+          (fun job_type ->
+            match text (at "/yields" row) with
+            | Some yields -> job_type ^ "/" ^ yields
+            | None -> job_type)
+          (text (at "/jobType" row)))
+      (match Option.bind (read_json "jobs/budgets.json") (at "/budgets") with
+      | Some (`List rows) -> rows
+      | _ -> [])
   in
   let kinds =
     List.concat_map
@@ -426,130 +416,11 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
         | job_type -> [ job_type ])
       job_types
   in
-  List.iter
-    (fun (file, pointer, what) ->
-      let stated = List.filter_map kind_of (rows file pointer) in
-      if not (same stated kinds) then
-        refuse file pointer "the %s are of %s, and a job is one of %s" what
-          (shown (List.sort compare stated))
-          (shown (List.sort compare kinds)))
-    [
-      ("jobs/budgets.json", "/budgets", "budgets");
-      ("jobs/needs.json", "/needs", "needs");
-    ];
-  let rules_file = "dispatcher/rules.json" in
-  let rules = rows rules_file "/rules" in
-  let rule_names = texts (at "/enum" (schema (component "JobRule"))) in
-  let ruled = List.filter_map (fun rule -> text (at "/name" rule)) rules in
-  if not (same ruled rule_names) then
-    refuse rules_file "/rules" "the rules are %s, and JobRule names %s"
-      (shown ruled) (shown rule_names);
-  let maker rule = Option.bind (at "/job" rule) kind_of in
-  List.iteri
-    (fun i rule ->
-      match maker rule with
-      | Some kind when not (List.mem kind kinds) ->
-          refuse rules_file
-            (Printf.sprintf "/rules/%d/job" i)
-            "asks for %s, and a job is one of %s" kind
-            (shown (List.sort compare kinds))
-      | _ -> ())
-    rules;
-  let needs = rows "jobs/needs.json" "/needs" in
-  (* The kinds of job that make what [kind] needs. *)
-  let makers_for kind =
-    List.concat_map
-      (fun row ->
-        if kind_of row <> Some kind then []
-        else
-          List.concat_map
-            (fun need ->
-              List.filter_map
-                (fun rule ->
-                  if text (at "/exists" rule) = Some need then maker rule
-                  else None)
-                rules)
-            (texts (at "/of" row)))
-      needs
-  in
-  let rec leads_to kind seen from =
-    List.exists
-      (fun next ->
-        next = kind
-        || ((not (List.mem next seen)) && leads_to kind (next :: seen) next))
-      (makers_for from)
-  in
-  List.iteri
-    (fun i row ->
-      match kind_of row with
-      | Some kind when leads_to kind [ kind ] kind ->
-          refuse "jobs/needs.json"
-            (Printf.sprintf "/needs/%d/of" i)
-            "a %s job needs what takes another %s job to make" kind kind
-      | _ -> ())
-    needs;
-  let sweeps = "presumed-dead" in
-  let errors =
-    List.filter_map
-      (fun row -> text (at "/name" row))
-      (rows "dispatcher/messages.json" "/errors")
-  in
-  let looks = "dispatcher/look-cases.json" in
-  let ended =
-    List.mapi
-      (fun i case -> (i, text (at "/mark/ended" case)))
-      (rows looks "/cases")
-  in
-  List.iter
-    (function
-      | i, Some name when name = sweeps || not (List.mem name errors) ->
-          refuse looks
-            (Printf.sprintf "/cases/%d/mark/ended" i)
-            "%s is no error the dispatcher ends a pending job with" name
-      | _ -> ())
-    ended;
-  List.iter
-    (fun name ->
-      if name <> sweeps && not (List.mem (Some name) (List.map snd ended)) then
-        refuse looks "/cases" "no case ends a job with %s" name)
-    errors;
-  let cases = rows looks "/cases" in
-  let sources =
-    List.filter_map (fun case -> text (at "/resource/textSource" case)) cases
-  in
-  let source_words =
-    texts (Option.bind (read_json registry) (at "/textSource"))
-  in
-  if not (same (List.sort_uniq compare sources) source_words) then
-    refuse looks "/cases"
-      "the cases are of a textSource of %s, and the registry's are %s"
-      (shown (List.sort_uniq compare sources))
-      (shown (List.sort compare source_words));
-  let classes =
-    List.sort_uniq compare
-      (List.concat_map
-         (fun case ->
-           List.filter_map
-             (fun event ->
-               if
-                 text (at "/event" event) = Some "job:failed"
-                 && at "/willRetry" event = Some (`Bool false)
-               then
-                 Some
-                   (Option.value ~default:"none"
-                      (text (at "/failureClass" event)))
-               else None)
-             (match at "/log" case with Some (`List log) -> log | _ -> []))
-         cases)
-  in
-  let class_words =
-    "none" :: texts (at "/enum" (schema (component "FailureClass")))
-  in
-  if not (same classes class_words) then
-    refuse looks "/cases"
-      "the cases have a last failure of the class %s, and one is of %s"
-      (shown classes)
-      (shown (List.sort compare class_words));
+  if not (same budgeted kinds) then
+    refuse "jobs/budgets.json" "/budgets"
+      "the budgets are of %s, and a job is one of %s"
+      (shown (List.sort compare budgeted))
+      (shown (List.sort compare kinds));
   let answered_by_dispatcher =
     match Option.bind (read_json "bus/registry.json") (at "/operations") with
     | Some (`List operations) ->

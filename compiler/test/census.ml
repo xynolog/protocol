@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 433
+let classified_on_the_model = 439
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3418,96 +3418,152 @@ let () =
          }))
     "/budgets: the budgets are of [mark,yield/resource], and a job is one of \
      [mark,yield/anchored-text,yield/resource]";
-  let needing change =
+  let worded change =
     tables (fun (t : Tables.t) ->
-        {
-          t with
-          jobs_needs = { t.jobs_needs with needs = change t.jobs_needs.needs };
-        })
+        { t with steward_words = change t.steward_words })
   in
-  refuses ~why:"does not say what a kind of job needs" "jobs/needs.json"
-    (needing
-       (List.filter (fun (row : Tables.Jobs_needs.needs_item) ->
-            row.yields <> Some Resource)))
-    "/needs: the needs are of [mark,yield/anchored-text], and a job is one of \
-     [mark,yield/anchored-text,yield/resource]";
-  refuses ~why:"has the job that makes a text need one" "jobs/needs.json"
-    (needing
-       (List.map (fun (row : Tables.Jobs_needs.needs_item) ->
-            if row.yields = Some Anchored_text then { row with of_ = [ () ] }
-            else row)))
-    "/needs/2/of: a yield/anchored-text job needs what takes another \
-     yield/anchored-text job to make";
+  refuses ~why:"has no row for a word a rule may use" "steward/words.json"
+    (worded (fun words ->
+         {
+           words with
+           predicates =
+             List.filter
+               (fun (row : Tables.Steward_words.predicates_item) ->
+                 row.word <> Textual)
+               words.predicates;
+         }))
+    "/predicates: the predicates are [resource,archived,content,text], and the \
+     words are [resource,archived,content,textual,text]";
+  refuses ~why:"has two rows for whom a job is for" "steward/words.json"
+    (worded (fun words -> { words with people = words.people @ words.people }))
+    "/people: creator does not have one row";
   let ruling change =
     tables (fun (t : Tables.t) ->
         {
           t with
-          dispatcher_rules =
-            { t.dispatcher_rules with rules = change t.dispatcher_rules.rules };
+          steward_rules =
+            { t.steward_rules with rules = change t.steward_rules.rules };
         })
   in
-  refuses ~why:"states a rule twice" "dispatcher/rules.json"
+  (* The rule for texts, changed. *)
+  let ruled change = ruling (List.map change) in
+  let refused_rule ~why change =
+    refuses ~why "steward/rules.json" (ruled change)
+  in
+  refuses ~why:"states a rule twice" "steward/rules.json"
     (ruling (fun rules -> rules @ rules))
     "/rules: the rules are [resource-text,resource-text], and JobRule names \
      [resource-text]";
-  refuses ~why:"has a rule ask for a kind of job there is none of"
-    "dispatcher/rules.json"
-    (ruling
-       (List.map (fun (rule : Tables.Dispatcher_rules.rules_item) ->
-            { rule with job = { rule.job with yields = None } })))
-    "/rules/0/job: asks for yield, and a job is one of \
-     [mark,yield/anchored-text,yield/resource]";
-  let erring change =
-    tables (fun (t : Tables.t) ->
-        {
-          t with
-          dispatcher_messages =
-            {
-              t.dispatcher_messages with
-              errors = change t.dispatcher_messages.errors;
-            };
-        })
-  in
-  refuses ~why:"has the dispatcher end a job with an error it does not have"
-    "dispatcher/look-cases.json"
-    (erring
-       (List.filter (fun (row : Tables.Dispatcher_messages.errors_item) ->
-            row.name <> "text-not-left")))
-    "/cases/24/mark/ended: text-not-left is no error the dispatcher ends a \
-     pending job with";
-  refuses ~why:"has an error of the dispatcher's that no case ends a job with"
-    "dispatcher/look-cases.json"
-    (erring
-       (List.concat_map (fun (row : Tables.Dispatcher_messages.errors_item) ->
-            if row.name = "text-failed" then
-              [ row; { row with name = "text-elsewhere" } ]
-            else [ row ])))
-    "/cases: no case ends a job with text-elsewhere";
+  refused_rule ~why:"gives a word a variable too many"
+    (fun rule -> { rule with for_ = { of_ = [ "r"; "c" ] } })
+    "/rules/0/for/of: creator is of 2, and takes 1";
+  refused_rule ~why:"has a variable stand for two sorts of thing"
+    (fun rule ->
+      {
+        rule with
+        where = rule.where @ [ { not = None; word = Archived; of_ = [ "c" ] } ];
+      })
+    "/rules/0/where/4/of/0: c is a resource here, and a content elsewhere";
+  refused_rule ~why:"concludes something of what no part of it finds"
+    (fun rule ->
+      {
+        rule with
+        where =
+          List.filter
+            (fun (part : Tables.Steward_rules.where_item) ->
+              part.word <> Content && part.word <> Textual)
+            rule.where;
+      })
+    "/rules/0/holds/of/1: c is in no part of where that says what it is";
+  refused_rule ~why:"denies something of what no part of it finds"
+    (fun rule ->
+      {
+        rule with
+        where =
+          rule.where @ [ { not = Some (); word = Text; of_ = [ "r"; "d" ] } ];
+      })
+    "/rules/0/where/4/of/1: d is in no part of where that says what it is";
+  refused_rule ~why:"concludes what no job makes so"
+    (fun rule -> { rule with holds = { word = Archived; of_ = [ "r" ] } })
+    "/rules/0/holds/word: no job makes archived so";
+  refused_rule ~why:"asks for a job that does not make its conclusion so"
+    (fun rule ->
+      { rule with make = { rule.make with job_type = Mark; yields = None } })
+    "/rules/0/make: text is made so by a yield/anchored-text job, and not by a \
+     mark";
+  refused_rule ~why:"asks for a job of another thing"
+    (fun rule -> { rule with make = { rule.make with of_ = [ "r"; "r" ] } })
+    "/rules/0/make/of: is of other variables than holds is";
+  refuses ~why:"has a rule in the cases that no Steward could carry out"
+    "steward/rule-cases.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           steward_rule_cases =
+             {
+               t.steward_rule_cases with
+               rules =
+                 List.map
+                   (fun (rule :
+                          Tables.Steward_rule_cases.steward_rules_rules_item) ->
+                     { rule with where = List.tl rule.where })
+                   t.steward_rule_cases.rules
+                 |> List.map
+                      (fun
+                        (rule :
+                          Tables.Steward_rule_cases.steward_rules_rules_item)
+                      -> { rule with where = List.tl rule.where });
+             };
+         }))
+    "/rules/0/holds/of/1: b is in no part of where that says what it is";
+  refuses ~why:"has a rule that no case asks by" "steward/rule-cases.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           steward_rule_cases =
+             {
+               t.steward_rule_cases with
+               cases =
+                 List.map
+                   (fun (case : Tables.Steward_rule_cases.cases_item) ->
+                     {
+                       case with
+                       lacks =
+                         List.filter
+                           (fun (lack : Tables.Steward_rule_cases.lacks_item) ->
+                             lack.rule <> "archived-text")
+                           case.lacks;
+                     })
+                   t.steward_rule_cases.cases;
+             };
+         }))
+    "/cases: the cases ask by [resource-text], and the rules are \
+     [archived-text,resource-text]";
   let looking change =
     tables (fun (t : Tables.t) ->
         {
           t with
-          dispatcher_look_cases =
+          steward_look_cases =
             {
-              t.dispatcher_look_cases with
-              cases = List.filter change t.dispatcher_look_cases.cases;
+              t.steward_look_cases with
+              cases = List.filter change t.steward_look_cases.cases;
             };
         })
   in
   refuses ~why:"has no look at a resource that never has a text"
-    "dispatcher/look-cases.json"
-    (looking (fun (case : Tables.Dispatcher_look_cases.cases_item) ->
+    "steward/look-cases.json"
+    (looking (fun (case : Tables.Steward_look_cases.cases_item) ->
          match case.resource with
          | Some resource -> resource.text_source <> "none"
          | None -> true))
     "/cases: the cases are of a textSource of [decode,derived], and the \
      registry's are [decode,derived,none]";
   refuses ~why:"has no look after a failure of one class"
-    "dispatcher/look-cases.json"
-    (looking (fun (case : Tables.Dispatcher_look_cases.cases_item) ->
+    "steward/look-cases.json"
+    (looking (fun (case : Tables.Steward_look_cases.cases_item) ->
          List.for_all
            (function
-             | Tables.Dispatcher_look_cases.Job_event event ->
+             | Tables.Steward_look_cases.Job_event event ->
                  event.failure_class <> Some Withheld
              | Given _ -> true)
            case.log))
@@ -4600,12 +4656,12 @@ let () =
          {
            t with
            metrics =
-             nth 29
+             nth 28
                (fun (m : Tables.Service_telemetry_telemetry.metrics_item) ->
                  { m with attributes = nth 1 drop_last_value m.attributes })
                t.metrics;
          }))
-    "/metrics/29/attributes/1/values: lists anchor.method values \
+    "/metrics/28/attributes/1/values: lists anchor.method values \
      [\"unique-match\",\"context-recovered\",\"first-of-many\"], not \
      AnchorMethod's \
      [\"unique-match\",\"context-recovered\",\"first-of-many\",\"fuzzy-match\"]";

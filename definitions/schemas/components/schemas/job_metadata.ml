@@ -17,7 +17,7 @@ let v =
                  "The job's id: `job-` followed by 32 lowercase hex digits. \
                   They are a version 4 UUID's, without dashes, where somebody \
                   asked for the job. Where a `rule` did, they are derived from \
-                  what is asked for (definitions/tables/jobs/id_cases.ml)."
+                  what is asked for (definitions/tables/steward/id_cases.ml)."
                () );
            ("type", Author.schema ~ref_:(Author.ref Job_type.v) ());
            ( "userId",

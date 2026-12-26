@@ -1,0 +1,228 @@
+# Steward
+
+What the Steward does. It holds the record to its rules: a rule says what must hold of each resource, and
+where it doesn't, the Steward asks the queue for the job that makes it so. It hears of what happens, as
+every follower of the record does, and turns what is lacking into a command. It makes nothing itself, and
+hands nothing out: the queue is the [dispatcher](./JOBS.md)'s, and the work is a worker's. What the record
+is, and what the Archivist answers, is [ARCHIVIST.md](./ARCHIVIST.md); what the bus carries is
+[EVENT-BUS.md](./EVENT-BUS.md).
+
+A Steward written in another language does what is written here. If the code deviates from it, the code is
+wrong, or this document is wrong and is corrected deliberately. There is no third option.
+
+**How this document is held.** Each rule ends with *Held by* and what fails when a Steward breaks it.
+`steward/<case>` is the file `<case>.ml` of the steward conformance suite
+([`conformance/ocaml/steward`](../conformance/ocaml/steward/README.md)), which starts the program that
+holds a Steward behind a real gateway and a real broker, says what the record has, and reads what the queue
+then has. A path names a table, which every Steward runs through its own code, with neither a record nor a
+queue behind it.
+
+## Where it runs
+
+**The Steward and the dispatcher are two parts of one program, and neither knows of the other.** The
+dispatcher's image runs that program. The Steward has a stream of its own and sends its own requests, so it
+reaches the queue by the bus alone, as any client does. Nothing passes between the two in memory, and
+neither calls the other. So a Steward can become a program of its own with no change here. While they are
+one program, what ends the one ends both.
+
+It signs in with the service account that program has, so what it sends is a service's. No event says who
+carried an ask: the record names whom a job is for, and the rule.
+
+**It keeps nothing.** What it does follows from what the record holds, what the queue has and what the
+record's log tells, each time it looks. A Steward that starts has nothing to recover, and two of them would
+ask for nothing twice, since [the id says what is asked for](#the-id-of-a-job).
+
+**It reads the program's document,** a
+[`DispatcherConfig`](../definitions/schemas/dispatcher/dispatcher_config.ml), and two members of its
+`timing`: `tickMs`, how soon it asks again for what it could not read or ask for, and `retentionSweepMs`,
+how often it looks at everything.
+
+## The rules
+
+**A rule is an implication, and the job that makes its conclusion so.** The rules are built in, and
+[`definitions/tables/steward/rules.ml`](../definitions/tables/steward/rules.ml) states them. There is one:
+
+```
+resource-text
+  resource(r) ∧ ¬archived(r) ∧ content(r, c) ∧ textual(c)  ⇒  text(r, c)
+  make   yield(anchored-text, r, c)
+  for    creator(r)
+  retry  3 per 1d
+```
+
+It is printed here from that table, and a page that shows it otherwise is refused.
+
+| Part | What it says |
+|---|---|
+| the name | what each job it asks for carries as its `rule` ([`JobRule`](../definitions/schemas/components/schemas/job_rule.ml)) |
+| left of `⇒` | which cases it is about: each way to give the variables values that makes all of it so. The order of the parts says nothing |
+| right of `⇒` | what must then be so |
+| `make` | the job that makes it so, where it isn't |
+| `for` | whom that job is for |
+| `retry` | how many of its jobs for one thing may fail for a passing reason, and how long after each it is asked for again |
+
+**A case is lacking where the left side is so and the right side isn't.** Every variable has its value from a
+part of the left side that isn't denied, so a rule is always about something the record has, and what it asks
+for is always known. The compiler refuses a rule of which that isn't so, one whose job doesn't make its
+conclusion so, and one that gives a word what it doesn't take.
+
+**A rule is whole, and knows of no other.** The Steward carries out what a rule says and knows none by its
+name. Each has its own jobs, its own count of what failed, and its own [pause](#when-a-rule-pauses). Two
+that ask for one thing would each have a job for it, and the second would wait for the first's.
+
+[`definitions/tables/steward/rule_cases.ml`](../definitions/tables/steward/rule_cases.ml) has the jobs a
+record lacks, case by case, by the rule above and by a second one beside it, which is made of the same words
+and is nobody's.
+
+### The words
+
+**A rule is made of these words, and of no other.** Each is stated once, in
+[`definitions/tables/steward/words.ml`](../definitions/tables/steward/words.ml). A new rule of these words is
+no code. A new word is a change of this protocol, with its cases.
+
+| Word | Is so when | Made so by |
+|---|---|---|
+| `resource(r)` | the record has the resource `r` | |
+| `archived(r)` | `r` is archived | |
+| `content(r, c)` | `c` is what `r`'s display holds now: its bytes, by their checksum, and its media type. A resource with no display has none | |
+| `textual(c)` | a file of `c`'s media type has a text: the `textSource` of its row in [`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml) is `decode` or `derived` | |
+| `text(r, c)` | `r` has the text of `c`. Where the `textSource` is `decode`, `c` is its own text. Where it is `derived`, `r` has an [anchored text](ARCHIVIST.md#the-http-surface) whose `contentChecksum` is `c`'s, whoever added it and with whatever it was read. A decline is one: it says why there are no words | `yield(anchored-text, r, c)` |
+
+`creator(r)` is whoever is behind `r`: the `creator` of the first event of its log, its `yield:created` or
+its `yield:cloned`.
+
+**A media type is taken without its parameters and in lower case,** since the record has it as it was given:
+`application/pdf; version=1.7` is a PDF's.
+
+### The job it asks for
+
+**The Steward asks with [`job:ask`](./JOBS.md#jobask),** which only a service may send. It says the id the
+job is to have, whom it is for, the rule, and the job as a `job:create` would. For
+`yield(anchored-text, r, c)` that is a `yield` job of `r`'s id, whose params are `yields`, `anchored-text`;
+`mediaType`, `c`'s; and `contentChecksum`, `c`'s. It states no `replaces`, since it is asked for where those
+bytes have no text.
+
+**What an agent or a rule goes on to do for somebody's resource is done in that person's name.** The job is
+for `creator(r)`, and its `rule` says that they did not ask for it. Both are on the job's record, on its
+`job:assigned` and on its `job:cancelled`, so the resource's log keeps them.
+
+An ask that isn't answered with the job is sent again at the next tick, if the thing is lacking still. So a
+queue that is away is asked once it is back.
+
+*Held by `steward/texts`, `definitions/tables/steward/rule_cases.ml`.*
+
+## When it looks
+
+**It acts on what is so, and never on having seen something happen.** It *looks at a resource*: it takes
+each rule's cases of that resource, and does [what is to be done](#what-it-does-about-what-is-lacking) about
+each that is lacking. An event is a reason to look at the resource it names, and nothing it says is acted
+on. So a resource that was uploaded, copied, brought in by git, taken out of the archive, or there before
+there was such a rule is one case.
+
+| It looks | When |
+|---|---|
+| at one resource | when an event of its log comes that [`definitions/tables/steward/followed.ml`](../definitions/tables/steward/followed.ml) names; when a job ends that it [waited for](#what-it-does-about-what-is-lacking); and when a `mark` job on it comes to be `pending`, since that job is about to want the text |
+| at every resource that is not archived | when its stream has opened, the first time and each time after; every `retentionSweepMs`, for what it was never told of; and when a rule [goes on](#when-a-rule-pauses) |
+
+**A look at everything** reads the list of the resources, `archived` `false`, 200 at a time, and the log of
+no resource but one that lacks something. It asks for what the oldest resource lacks first, so that the
+newest resource has the newest job, which is [handed out first](./JOBS.md#in-what-order).
+
+**It holds every job the queue has,** as [Following every job](./JOBS.md#following-every-job) has any client
+do: it lists them once its stream has opened, and is told of each change by `job:announce`. It learns of the
+end of a job there, and not from the event the record keeps of it, which can come before the queue has
+written the end. Until the list is whole it asks for nothing.
+
+**The reads** of the record are requests to the Archivist over the bus: `browse:resources-requested`,
+`browse:resource-requested` and `browse:events-requested`. What could not be read is read again at the next
+tick, and until then nothing is asked for on a guess. It asks nobody again and again: between two looks at
+everything it reads a resource only when it was told of it.
+
+*Held by `steward/texts`, `steward/looks`.*
+
+## What it does about what is lacking
+
+The first of these that holds of a case says what the Steward does:
+
+1. **The left side of the rule isn't so, or the right side is.** Nothing.
+2. **A job that makes it so is open,** `pending` or `running`, whoever asked for it: one for the text of
+   these bytes, whose `contentChecksum` is `c`'s. **Or the job that made the resource is,** the one its
+   `yield:created` cites in `jobId`, while the display has the bytes that event says, since a job that makes
+   a resource gives it its text ([WORKER-SERVICE.md](WORKER-SERVICE.md#giving-a-resource-its-text)). The
+   Steward waits for that job, and looks again when it has ended, however it ended.
+3. **The rule has asked before, for the same thing.** The Steward goes through the rule's jobs for it, by
+   [their ids](#the-id-of-a-job), from number 1 up. How one stands is as the queue has it, or, where the
+   queue has it no longer, as the resource's log tells:
+
+   | That job | Then |
+   |---|---|
+   | nothing is known of it | it is asked for |
+   | completed as `other-content` or `content-unrecorded`, and an event of the log has given the display these bytes since the job last started | the next number, at once. The file was another one when the worker looked, so nobody has read these bytes. This is no failure, and is not counted as one |
+   | completed otherwise, and left no text; was cancelled; or failed as `deterministic` or `withheld` | the text is not asked for again, for these bytes |
+   | failed as `transient`, or with no class | the next number, once the rule's `retry` says, a day after it ended. After the `count` of such failures, 3, the text is not asked for again, for these bytes |
+   | a worker had it, the log has no last end of it, and the queue does not have it | the next number, at once. The queue was lost while the worker had the job. The Archivist takes a job's text from the worker its log first names and no other, so the job cannot be given to a second under the same id. This is no failure, and is not counted as one |
+
+A job that was still waiting when the queue was lost is one nothing is known of, and is asked for again
+under the same id. So is one that was cancelled as it waited, where the record
+[missed its end](./JOBS.md#known-defects), once the queue has let go of it. New bytes are a new thing: a job for the bytes before them is not waited for, and what
+became of one says nothing. Bytes that the display had before, and has again, have the text they had.
+
+**An event gives the display its bytes** when it is a `yield:updated` whose `contentChecksum` is theirs, or
+adds a display whose `checksum` is. It is held against the job's last `job:started`, and not against its end,
+since the bytes can come back between the worker's look and the job's end. The log alone tells of both. Each
+new ask needs such an event after the start of the job before it. So a file that somebody changed by hand,
+which no event tells of, is not asked for again.
+
+Whoever wants a text that a rule has given up on asks for it themselves, with a `job:create`.
+
+[`definitions/tables/steward/look_cases.ml`](../definitions/tables/steward/look_cases.ml) has each of these,
+case by case. *Held by `steward/texts`, `steward/again`.*
+
+### The id of a job
+
+**The id is derived from what is asked for:** the rule, the values of the variables its job is of, here the
+resource's id and the checksum of its display's bytes, and the number, `1` for the first time. How is in
+[`definitions/tables/steward/id_cases.ml`](../definitions/tables/steward/id_cases.ml), with cases. So:
+
+- two asks for one thing meet in the queue, which [creates nothing](./JOBS.md#jobask) for an id it has. A
+  Steward that stopped as it asked asks for nothing twice;
+- once the queue has let go of a job, the resource's log still says how the job of that id ended;
+- no event says what it was asked for, or needs to.
+
+A job somebody asks for has an id made at random.
+
+## When a rule pauses
+
+**A rule pauses while the last `pauseAfterCount` of its jobs to end all failed for a passing reason,** as
+`transient` or with no class, of whatever things. That is told from the jobs the queue has, by their
+`completedAt`. One that was cancelled is passed over: it says nothing of the worker. So a Steward that
+starts while a worker is broken finds the rule pausing.
+
+**While it pauses, the Steward asks for one thing by it at each look at everything,** what the newest
+resource lacks of all that is due, and for none while one of the rule's jobs is open. So a worker that is
+broken does not use up what may be tried of every resource in an afternoon. What is not asked for counts as
+too soon.
+
+**One thing is asked for all the same: what a job somebody asked for wants.** Where a `mark` job without a
+`rule` is `pending` on the resource, its text is asked for at once.
+
+**The rule goes on when one of its jobs ends in any other way,** as completed, or as failed for what the
+worker found: the worker works. The Steward then looks at everything.
+
+The jobs that were asked for before the rule paused are in the queue, which knows of no pause and hands them
+out. So when a worker breaks while many wait, each of those can lose one of what it may be tried.
+
+*Held by `steward/pause`.*
+
+## What it logs, and counts
+
+One line for each job it asks for, `A job asked for by a rule`, with the rule, the resource, the job's id and
+number, and how the job before it ended, where there was one. One for each thing it will not ask for again,
+`A rule has given up`, with the job that was the last. One when a rule pauses, `A rule pauses`, and one when it
+goes on, `A rule goes on`.
+
+Its gauge `xynolog.steward.resources` counts the resources that lack what a rule says must hold, by what it
+does about each, and says `0` where there is none
+([`definitions/tables/service_telemetry/telemetry.ml`](../definitions/tables/service_telemetry/telemetry.ml)).
+
+*Held by `steward/texts`, `steward/pause`, `steward/counts`.*

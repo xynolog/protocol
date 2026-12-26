@@ -873,10 +873,9 @@ deterministic, so that no attempt is spent on them again.
   *Held by `worker-service/declines`.*
 - **N4.** A `mark` job on a PDF that has no text read from its bytes
   (`not-yet`) fails at once, with no class, `text-not-yet`, so that a later
-  attempt may find one. The dispatcher hands out no such job
-  ([JOBS.md](JOBS.md#what-a-job-needs)), so it comes to this only where the
-  display's bytes changed once the worker had it. Put back, the job is kept
-  back until those bytes have their text.
+  attempt may find one. Put back, the job is given to nobody while another
+  that makes the text is open
+  ([JOBS.md](JOBS.md#what-a-claim-passes-over)).
   *Held by `worker-service/on_pdf`.*
 - **N5.** A `mark` job on a resource whose display was a PDF by the
   description the job read first, and has no derived text by a later one

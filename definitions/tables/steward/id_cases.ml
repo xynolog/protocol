@@ -1,12 +1,12 @@
 open Xynolog_protocol_schema
-open Xynolog_protocol.Tables.Jobs_id_cases
+open Xynolog_protocol.Tables.Steward_id_cases
 
 let v =
-  Author.table "jobs" "id-cases" ~stamp
+  Author.table "steward" "id-cases" ~stamp
     {
       comment =
-        "The id of a job a rule asks for, as every dispatcher must derive it \
-         (JOBS.md § The name of a thing). It is not made at random: it is \
+        "The id of a job a rule asks for, as every Steward must derive it \
+         (STEWARD.md § The id of a job). It is not made at random: it is \
          worked out from what is asked for, so the same thing asked for twice \
          meets in the queue, and the record of a resource still says how the \
          job ended once the queue has let go of it. THE RULE. Write four \
@@ -15,13 +15,14 @@ let v =
          time. Put one U+000A between each two, and none after the last. The \
          id is `job-` and the first 32 of the 64 lowercase hexadecimal digits \
          of the SHA-256 of that text's UTF-8 bytes. A job somebody asks for \
-         has an id made at random. The dispatcher runs every case, and fails \
-         on a difference.";
+         has an id made at random. The Steward runs every case, and fails on a \
+         difference.";
       cases =
         [
           {
             why =
               "the first job a rule asks for, for a text of a resource's bytes";
+            rule = "resource-text";
             resource_id = "res-1";
             checksum =
               "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -30,6 +31,7 @@ let v =
           };
           {
             why = "the same thing asked for a second time";
+            rule = "resource-text";
             resource_id = "res-1";
             checksum =
               "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -38,6 +40,7 @@ let v =
           };
           {
             why = "a number of two digits, written as they are";
+            rule = "resource-text";
             resource_id = "res-1";
             checksum =
               "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -46,6 +49,7 @@ let v =
           };
           {
             why = "the same resource with other bytes";
+            rule = "resource-text";
             resource_id = "res-1";
             checksum =
               "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
@@ -55,6 +59,7 @@ let v =
           {
             why =
               "another resource with the same bytes, of an id made at random";
+            rule = "resource-text";
             resource_id = "0b6f4a9d1c2e4f7a8b3d5e6f70819203";
             checksum =
               "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
