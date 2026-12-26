@@ -8,12 +8,11 @@ let v =
         "a job whose worker went silent, concluded by the dispatcher's sweep: \
          its job:conclude is read as the job:fail it stands for, so one the \
          queue will try again is a setback the follower reports and follows \
-         past, without asking for the status of the attempt that died, and one \
-         that is final ends the follower as failed, under the code every SDK \
-         reports it by and with the class the sweep gave it";
+         past, asking for nothing, and one that is final ends the follower as \
+         failed, under the code every SDK reports it by and with the class the \
+         sweep gave it";
       source =
         "contract/JOBS.md § Following a job, § job:conclude; \
-         definitions/tables/client/timing.ml jobSilenceMs; \
          definitions/tables/errors/codes.ml job";
       planes = None;
       tier = Some Parity;
@@ -47,8 +46,6 @@ let v =
                           ("reconnectMs", `Int 50);
                           ("lazyRemoveMs", `Int 50);
                           ("lingerMs", `Int 50);
-                          ("jobSilenceMs", `Int 1000);
-                          ("jobStatusPollMs", `Int 60000);
                         ] );
                   ];
               returns = None;
@@ -148,7 +145,7 @@ let v =
                         ] );
                   ];
             };
-          Quiet { quiet = 2000 };
+          Quiet { quiet = 300 };
           Backend
             {
               backend = Emit;

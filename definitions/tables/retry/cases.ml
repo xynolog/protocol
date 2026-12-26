@@ -26,17 +26,17 @@ let v =
          issuer's answer is the verdict and its absence never is. `follow`: a \
          request its sender sends again itself, asked about the code it failed \
          with (`code`): a job's follower's ask for the job's status, where \
-         asking again is how a follower that heard nothing learns how its job \
-         ended, and a failure that asking again cannot mend ends the follower, \
-         never the job; a jobs unit's listing of the jobs, which ends neither; \
-         and a held job's commit, which is also sent again, once, after \
-         `error` (contract/WORKER-CONTRACT.md A5). `retryAfter`: the wait a \
-         `Retry-After` header states, in milliseconds, when it gives whole \
-         seconds, the form the gateway sends; `ms` is null when it states \
-         none. Every SDK runs `retryAfter` and every rule it keeps, and names \
-         each rule it does not keep and why. `job` is the worker's: an SDK may \
-         leave it out, and every worker runs it. Every SDK follows jobs, so \
-         every SDK runs `follow`.";
+         asking again is how a follower that missed something learns how its \
+         job stands, and a failure that asking again cannot mend ends the \
+         follower, never the job; a jobs unit's listing of the jobs, which \
+         ends neither; and a held job's commit, which is also sent again, \
+         once, after `error` (contract/WORKER-CONTRACT.md A5). `retryAfter`: \
+         the wait a `Retry-After` header states, in milliseconds, when it \
+         gives whole seconds, the form the gateway sends; `ms` is null when it \
+         states none. Every SDK runs `retryAfter` and every rule it keeps, and \
+         names each rule it does not keep and why. `job` is the worker's: an \
+         SDK may leave it out, and every worker runs it. Every SDK follows \
+         jobs, so every SDK runs `follow`.";
       rules =
         [
           Boot

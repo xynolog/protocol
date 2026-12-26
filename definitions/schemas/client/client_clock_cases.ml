@@ -29,9 +29,6 @@ let v =
                                 String_literal "handoffLinger";
                                 String_literal "heldJobStall";
                                 String_literal "invalidationWindow";
-                                String_literal "jobFollower";
-                                String_literal "jobPoll";
-                                String_literal "jobPollTimeout";
                                 String_literal "refusedAccountToken";
                                 String_literal "refusedAgentGrant";
                                 String_literal "refusedAgentSignIn";
