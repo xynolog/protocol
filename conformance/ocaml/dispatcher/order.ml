@@ -1,6 +1,7 @@
 (* In what order pending jobs are handed out (JOBS.md § In what order): what
    people asked for as they asked for it, then what a rule asked for, the
-   newest first. *)
+   newest first; and a text of a rule's that somebody's job waits for, in that
+   job's place. *)
 
 open Xynolog_conformance
 open Support
@@ -76,6 +77,35 @@ let oldest_asked_first w =
     (D.worker w "reader")
     [ id 2; id 0; id 1 ]
 
+let in_the_place_of_who_waits w =
+  let owner = D.person w "owner" in
+  let older = D.recorded w owner in
+  ignore (D.woken w (D.rules_job older) : Bus_stream.frame);
+  let newer = asked_by_the_rule w in
+  let first = asked_by (D.person w "one") in
+  let waits =
+    mark ~resource_id:older.id (D.person w "asker")
+      [ motivation "highlighting" ]
+  in
+  let last = asked_by (D.person w "another") in
+  D.settle ();
+  handed_out_as "the jobs, as they are handed out" (D.worker w "reader")
+    [ first; D.rules_job older; last; newer ];
+  Check.equal "the job that waits" (str "pending")
+    (str (D.status_now owner waits))
+
+let once_nobody_waits w =
+  let owner = D.person w "owner" in
+  let older = D.recorded w owner in
+  ignore (D.woken w (D.rules_job older) : Bus_stream.frame);
+  let newer = asked_by_the_rule w in
+  let waits = mark ~resource_id:older.id owner [ motivation "highlighting" ] in
+  D.settle ();
+  Check.that "the cancellation is answered true"
+    (D.cancelled (D.cancel_request owner (named waits)));
+  handed_out_as "the jobs, as they are handed out" (D.worker w "reader")
+    [ newer; D.rules_job older ]
+
 let tests implementations =
   with_dispatcher implementations "the order of a claim"
     [
@@ -89,4 +119,10 @@ let tests implementations =
         "asks for the oldest resource's text first, so that the newest \
          resource's is handed out first"
         oldest_asked_first;
+      case
+        "hands out a text of the rule's that somebody's job waits for where \
+         that job stands"
+        in_the_place_of_who_waits;
+      case "hands it out in its own place again once nobody waits for it"
+        once_nobody_waits;
     ]

@@ -349,6 +349,12 @@ Of the pending jobs a claim matches, it takes:
 
 A job that was put back to `pending` keeps its `created`, and so its place. The order is by the records
 alone, and not by what the broker delivered when, so a restart changes nothing of it.
+
+**A text that somebody's job waits for has that job's place.** Where a rule asked for a text, and a pending
+job with no `rule` is [kept back](#what-a-job-needs) for it, the job for the text stands among those of the
+first kind, where the job that waits stands: the first of them, if there are more. So it is counted as that
+person's own ask, made when they asked for the job that waits. When none waits for it any longer, it stands
+where it stood.
 *Held by `dispatcher/order`.*
 
 ### `job:complete`
@@ -831,8 +837,9 @@ A job somebody asks for has a random id.
 `transient` or with no class, of whatever resources, none of the rule's jobs is given to a claim until the
 next hourly look at everything. So a worker that is broken does not use up what may be tried of every
 resource in an afternoon. A job of the rule's that ends in any other way begins the count again. The jobs
-stay in the queue, `pending`. What people asked for is given out all the same. The count is kept in memory
-alone, and a dispatcher that starts begins again.
+stay in the queue, `pending`. What people asked for is given out all the same, and so is a text that
+[somebody's job waits for](#in-what-order): a worker is woken for it as soon as one does. The count is kept in
+memory alone, and a dispatcher that starts begins again.
 
 **What it logs.** One line for each job it asks for, `A job asked for by a rule`, with the rule, the
 resource, the job's id and number, and why: that there is no text, or that the one there is of earlier bytes,

@@ -413,6 +413,13 @@ let pauses w =
     D.created ~resource_id:(D.resource_id ()) owner "yield" (D.text_of_a_pdf ())
   in
   Check.equal "what a person asked for is handed out" (str asked_for)
+    (str (D.id_of (D.claimed worker [ texts ])));
+  (* So is a text of the rule's, once somebody's job waits for it. *)
+  ignore
+    (mark ~resource_id:next.id owner [ motivation "highlighting" ] : string);
+  ignore (D.woken w (D.rules_job next) : Bus_stream.frame);
+  Check.equal "the text somebody's job waits for is handed out"
+    (str (D.rules_job next))
     (str (D.id_of (D.claimed worker [ texts ])))
 
 let begins_the_count_again w =
@@ -519,7 +526,7 @@ let tests implementations =
         case
           "hands out none of a rule's jobs, and wakes nobody for one, after as \
            many failures in a row as the rule says; what a person asked for is \
-           handed out"
+           handed out, and so is a text that somebody's job waits for"
           pauses;
       ]
   @ with_dispatcher implementations "the rule's count of failures"

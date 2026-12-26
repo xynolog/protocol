@@ -98,7 +98,8 @@ job type's retry budget from
   and why, where no text will come; and nothing is handed out on a guess while the
   Archivist is away.
 - **The order of a claim** ([`order.ml`](order.ml)): what people asked for, as
-  they asked for it, and then a rule's jobs, the newest first.
+  they asked for it, and then a rule's jobs, the newest first; and a text of a
+  rule's that somebody's job waits for in that job's place.
 - **Concluding an attempt** ([`conclude.ml`](conclude.ml)), **progress and
   checkpoints** ([`progress.ml`](progress.ml)), **cancellation**
   ([`cancel.ml`](cancel.ml)) and **status** ([`status.ml`](status.ml)): each
