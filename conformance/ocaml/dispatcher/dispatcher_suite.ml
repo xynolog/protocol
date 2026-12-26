@@ -1,6 +1,8 @@
 (* The dispatcher suite: one module for each file of cases, each its own
    worlds. *)
 
+module Instrument = Instrument
+
 let suite : Xynolog_conformance.Suite.t =
   {
     name = "dispatcher";

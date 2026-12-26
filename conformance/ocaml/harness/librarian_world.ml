@@ -375,20 +375,31 @@ let annotated t resource_id annotation_id =
             ("annotationId", `String annotation_id);
           ]))
 
+(* A resource a case made with [content]: its id, once the world knows what it
+   holds. *)
+let made t content resource_id =
+  Hashtbl.replace t.contents resource_id content;
+  resource_id
+
 (* Upload [content] as a resource: its id, once the record holds it. *)
 let created t ?(name = "A resource") ?(format = "text/plain") ?(by = person_sub)
     content =
-  let resource_id =
-    Archivist_world.created t.kb (person_did t ~sub:by ())
-      [
-        ("name", name);
-        ("storageUri", "file://librarian/" ^ Fresh.uuid ());
-        ("format", format);
-      ]
-      content
-  in
-  Hashtbl.replace t.contents resource_id content;
-  resource_id
+  made t content
+    (Archivist_world.created t.kb (person_did t ~sub:by ())
+       [
+         ("name", name);
+         ("storageUri", "file://librarian/" ^ Fresh.uuid ());
+         ("format", format);
+       ]
+       content)
+
+(* Add [content] to a conversation as the message of a turn: its resource's id,
+   once the record holds it. *)
+let said t ?prior ?run conversation_id turn name content =
+  made t content
+    (Conversing.said t.kb ~did:(person_did t ()) conversation_id turn
+       (Conversing.message ?prior ?run name)
+       content)
 
 (* Give a resource, as a person, the anchored text that says [words]. *)
 let read_by_hand t resource_id words =

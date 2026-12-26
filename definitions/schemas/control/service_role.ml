@@ -23,7 +23,6 @@ let v =
            String_literal "vectors";
            String_literal "identity";
            String_literal "identity-store";
-           String_literal "browser";
            String_literal "worker";
            String_literal "inference";
            String_literal "embedding";

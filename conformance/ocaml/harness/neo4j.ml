@@ -60,9 +60,7 @@ let connect ~host ~password ~database =
     Driver.connect ~uri
       ~auth:
         (Neodriver_eio.Conn.basic_auth ~principal:user ~credentials:password ())
-      (Run.net ())
-      (Eio.Stdenv.mono_clock (Run.env ()))
-      (Run.sw ())
+      (Run.net ()) (Run.mono_clock ()) (Run.sw ())
   with
   | Ok driver -> { host; user; password; database; driver }
   | Error error -> failed ("connecting to " ^ uri) error
@@ -177,23 +175,31 @@ let over_http t statement parameters =
 let run t ?(parameters = []) statement =
   ignore (over_bolt t statement parameters : Yojson.Safe.t list list)
 
-(* The records of [statement], read both ways, which must agree. *)
+(* The records of [statement], read both ways, which must agree. What a
+   service writes between the two reads is in the second alone, so the two
+   disagree only where another read over Bolt finds what the first did. *)
 let agreed t ?(parameters = []) statement =
-  let bolt = over_bolt t statement parameters
-  and http = over_http t statement parameters in
+  let over_bolt () = over_bolt t statement parameters in
   let shown records =
     Yojson.Safe.to_string (`List (List.map (fun r -> `List r) records))
   in
-  if bolt <> http then
-    failwith
-      (Printf.sprintf
-         "neo4j: %s read over Bolt and over the Query API disagree:\n\
-          Bolt: %s\n\
-          HTTP: %s"
-         statement
-         (Call.shown (shown bolt))
-         (Call.shown (shown http)));
-  bolt
+  let rec after bolt =
+    let http = over_http t statement parameters in
+    if bolt = http then bolt
+    else
+      let again = over_bolt () in
+      if again <> bolt then after again
+      else
+        failwith
+          (Printf.sprintf
+             "neo4j: %s read over Bolt and over the Query API disagree:\n\
+              Bolt: %s\n\
+              HTTP: %s"
+             statement
+             (Call.shown (shown bolt))
+             (Call.shown (shown http)))
+  in
+  after (over_bolt ())
 
 (* Empty the database, as a wiped volume leaves it. *)
 let clear t = run t "MATCH (n) DETACH DELETE n"

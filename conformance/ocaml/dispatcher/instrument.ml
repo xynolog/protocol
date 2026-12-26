@@ -6,44 +6,60 @@ open Xynolog_conformance
 open Support
 open Case
 
-let by_the_dispatcher channel =
-  match (Protocol.operation_for channel).answered_by with
-  | Dispatcher -> true
-  | _ -> false
+type scene = {
+  creator : D.client;
+  holder : D.client;
+  worker : D.client;
+  id : string;  (** The worker of [worker]'s account, which takes [marks]. *)
+  job : string;  (** One that no worker here takes, which waits. *)
+}
 
-let said channel = ("instrument", `List [ `Assoc [ ("name", str channel) ] ])
+let marks = "highlighting"
+let of_it s members = ("jobId", str s.job) :: members
 
-(* Each says it was sent with a thing of its own name. *)
+(* Each request that may say what it was made with, in the order they are made:
+   who makes it, what it says, and the type of the event it adds. *)
+let requests =
+  [
+    ( "job:take",
+      (fun s -> s.holder),
+      (fun s -> of_it s [ ("lastAttempt", `Int 0) ]),
+      "job:assigned" );
+    ( "job:cancel-requested",
+      (fun s -> s.creator),
+      (fun s -> of_it s []),
+      "job:cancel-accepted" );
+    ( "job:settle",
+      (fun s -> s.holder),
+      (fun s -> of_it s [ ("attempt", `Int 1); ("outcome", str "released") ]),
+      "job:cancelled" );
+    ( "job:claim",
+      (fun s -> s.worker),
+      (fun s -> [ ("worker", str s.id) ]),
+      "job:assigned" );
+  ]
+
+(* Every request of the dispatcher's that says what it was made with here,
+   which harness-test holds to those that may. *)
+let channels = List.map (fun (channel, _, _, _) -> channel) requests
+
 let recorded_with_each w =
-  let creator = D.person w "creator" and holder = D.person w "holder" in
-  let sent = ref [] in
-  let ask client channel members =
-    sent := channel :: !sent;
-    D.request client channel (`Assoc (said channel :: members))
-  in
-  let accepted client channel members type_ =
-    let job = D.must_accept channel (ask client channel members) in
-    last_event w job type_ [ said channel ]
-  in
-  let of_it = ("jobId", str (mark creator [ motivation "commenting" ])) in
-  accepted holder "job:take" [ of_it; ("lastAttempt", `Int 0) ] "job:assigned";
-  accepted creator "job:cancel-requested" [ of_it ] "job:cancel-accepted";
-  accepted holder "job:settle"
-    [ of_it; ("attempt", `Int 1); ("outcome", str "released") ]
-    "job:cancelled";
-  let worker = D.worker w "marker" and id = Fresh.uuid () in
+  let creator = D.person w "creator" and worker = D.worker w "marker" in
+  let id = Fresh.uuid () in
   ignore
-    (D.registered worker [ D.entry ~id [ D.marks "highlighting" ] ]
-      : Yojson.Safe.t list);
-  ignore (mark creator [ motivation "highlighting" ] : string);
-  let held = D.given worker (ask worker "job:claim" [ ("worker", str id) ]) in
-  last_event w held.job "job:assigned" [ said "job:claim" ];
-  Check.equal "the requests that may say what they were made with"
-    (sorted
-       (units
-          (List.filter by_the_dispatcher
-             (Protocol.tables ()).bus_registry.instrument.takes)))
-    (sorted (units !sent))
+    (D.registered worker [ D.entry ~id [ D.marks marks ] ] : Yojson.Safe.t list);
+  let job = mark creator [ motivation "commenting" ] in
+  ignore (mark creator [ motivation marks ] : string);
+  let scene = { creator; holder = D.person w "holder"; worker; id; job } in
+  List.iter
+    (fun (channel, sender, members, type_) ->
+      (* Each says it was made with a thing of its own name. *)
+      let said = ("instrument", `List [ `Assoc [ ("name", str channel) ] ]) in
+      let answer =
+        D.request (sender scene) channel (`Assoc (said :: members scene))
+      in
+      last_event w (D.job_in answer) type_ [ said ])
+    requests
 
 let tests implementations =
   with_dispatcher implementations "what it was done with"

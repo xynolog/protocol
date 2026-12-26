@@ -9372,91 +9372,6 @@ let v =
               ];
           };
           {
-            module_ = "discovery";
-            docs =
-              "The knowledge bases a launcher manages, as it publishes them: \
-               its document read whole or not at all, absent told from empty, \
-               entries told apart by address, and what changed since it was \
-               last read.";
-            members =
-              [
-                Constant
-                  {
-                    member = "discoveryInterval";
-                    named = Some [ ("python", "DISCOVERY_INTERVAL_MS") ];
-                    names = None;
-                    value = None;
-                  };
-                Constant
-                  {
-                    member = "discoveryUrlPath";
-                    named = Some [ ("go", "DiscoveryURLPath") ];
-                    names = None;
-                    value = Some (`String "/discovery/kbs.json");
-                  };
-                Type
-                  {
-                    member = "DiscoveryAbsentReason";
-                    named = None;
-                    fields_named = None;
-                    fields = None;
-                  };
-                Type
-                  {
-                    member = "DiscoveryRead";
-                    named = None;
-                    fields_named = None;
-                    fields = None;
-                  };
-                Type
-                  {
-                    member = "DiscoveryState";
-                    named = None;
-                    fields_named = None;
-                    fields = None;
-                  };
-                Type
-                  {
-                    member = "DiscoveryAbsent";
-                    named = None;
-                    fields_named = None;
-                    fields = None;
-                  };
-                Type
-                  {
-                    member = "DiscoveryManaged";
-                    named = None;
-                    fields_named = None;
-                    fields = None;
-                  };
-                Type
-                  {
-                    member = "DiscoveryUnchanged";
-                    named = None;
-                    fields_named = None;
-                    fields = None;
-                  };
-                Type
-                  {
-                    member = "DiscoveryTransport";
-                    named = None;
-                    fields_named = None;
-                    fields = None;
-                  };
-                Function { member = "parseDiscoveryDocument"; named = None };
-                Function { member = "textDiscovery"; named = None };
-                Function { member = "httpDiscovery"; named = None };
-                Type
-                  {
-                    member = "DiscoveryDiff";
-                    named = None;
-                    fields_named = None;
-                    fields = None;
-                  };
-                Function { member = "subscribeDiscovery"; named = None };
-              ];
-          };
-          {
             module_ = "testing";
             docs =
               "What a consumer's tests hold a composition and a registry to: \
@@ -9656,7 +9571,6 @@ let v =
                     ("HoverDwell", [ "CoroutineContext" ]);
                     ("SearchPipeline", [ "CoroutineContext" ]);
                     ("Cache", [ "CoroutineContext" ]);
-                    ("httpDiscovery", [ "CoroutineContext" ]);
                     ("FaultyTransport", [ "CoroutineContext" ]);
                     ("ServiceToken", [ "CoroutineContext"; "TimeSource" ]);
                     ("AgentToken", [ "CoroutineContext" ]);
@@ -9690,8 +9604,6 @@ let v =
                     ("Cache", [ "Clock" ]);
                     ("HoverDwell", [ "Clock" ]);
                     ("SearchPipeline", [ "Clock" ]);
-                    ("subscribeDiscovery", [ "Clock" ]);
-                    ("httpDiscovery", [ "Clock" ]);
                     ("retryWithBackoff", [ "Clock" ]);
                     ("signInDevice", [ "Clock" ]);
                     ("renewKept", [ "Clock" ]);
@@ -9724,8 +9636,6 @@ let v =
                     ("Cache", [ "TimeProvider" ]);
                     ("HoverDwell", [ "TimeProvider" ]);
                     ("SearchPipeline", [ "TimeProvider" ]);
-                    ("HttpDiscovery", [ "TimeProvider" ]);
-                    ("SubscribeDiscovery", [ "TimeProvider" ]);
                     ("GetCurrentUserAsync", [ "TimeProvider" ]);
                     ("HttpSessionFactory", [ "TimeProvider" ]);
                     ("XynologBrowserConfig", [ "TimeProvider" ]);
@@ -9749,7 +9659,6 @@ let v =
                     ("WorkerOptions", [ "BusOptions" ]);
                     ("newBus", [ "BusOptions" ]);
                     ("newJob", [ "BusOptions" ]);
-                    ("subscribeDiscovery", [ "DiscoveryOptions" ]);
                     ("retryWithBackoff", [ "RetryOptions" ]);
                     ("newSession", [ "RetryOptions" ]);
                     ("fromIssuedSession", [ "HttpOptions" ]);
@@ -9759,7 +9668,6 @@ let v =
                     ("newServiceTokenKey", [ "IssuerOptions" ]);
                     ("signInAgent", [ "HttpOptions" ]);
                     ("fromKeptSession", [ "HttpOptions" ]);
-                    ("httpDiscovery", [ "RetryOptions" ]);
                     ("newSignInStore", [ "SignInStoreOptions" ]);
                     ("SignInStoreOptions", [ "RetryOptions" ]);
                     ("newHttpSessionFactory", [ "HttpOptions" ]);

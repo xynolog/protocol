@@ -35,7 +35,6 @@ let v =
                                   ~type_:[ String ]
                                   ~enum:
                                     [
-                                      String_literal "Browser";
                                       String_literal "Inference";
                                       String_literal "Issuer";
                                       String_literal "KnowledgeIndex";

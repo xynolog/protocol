@@ -79,22 +79,22 @@ let v =
                an emit: one of the gateway's own operations (who a token is, a \
                media token, the resource metadata, health, status), the wait \
                for a resource's bytes to begin arriving, a read of a \
-               resource's description, a request to the issuer (its discovery, \
-               a grant, a revocation), and a read of a launcher's discovery \
-               document. Unanswered here, the request fails as one that got no \
-               answer. It bounds the read of a refusal's body too, of such a \
-               request or of the request that opens the stream \
-               (`streamOpenTimeoutMs`): a body not read by then is the refusal \
-               with none of the gateway's words, refused, renewed or retried \
-               as any refusal is. Without it, a gateway or an issuer that \
-               accepts a connection and never answers holds a session's start, \
-               and every renewal after it, for as long as the process lives. \
-               An upload has no deadline: how long it takes is how large the \
-               resource is. The gateway waits for the Archivist as the \
-               Archivist's document states (definitions/archivist/openapi.ml): \
-               this deadline is longer than its `connectSeconds` and \
-               `readSeconds` together, which the compiler's protocol rules \
-               (`compiler/lib/protocol_rules.ml`) hold.";
+               resource's description, and a request to the issuer (its \
+               discovery, a grant, a revocation). Unanswered here, the request \
+               fails as one that got no answer. It bounds the read of a \
+               refusal's body too, of such a request or of the request that \
+               opens the stream (`streamOpenTimeoutMs`): a body not read by \
+               then is the refusal with none of the gateway's words, refused, \
+               renewed or retried as any refusal is. Without it, a gateway or \
+               an issuer that accepts a connection and never answers holds a \
+               session's start, and every renewal after it, for as long as the \
+               process lives. An upload has no deadline: how long it takes is \
+               how large the resource is. The gateway waits for the Archivist \
+               as the Archivist's document states \
+               (definitions/archivist/openapi.ml): this deadline is longer \
+               than its `connectSeconds` and `readSeconds` together, which the \
+               compiler's protocol rules (`compiler/lib/protocol_rules.ml`) \
+               hold.";
           };
           {
             name = "requestRetryPauseMs";
@@ -519,18 +519,6 @@ let v =
               "How long a search waits after its query last changed before it \
                asks. A query still being typed is not asked for letter by \
                letter.";
-          };
-          {
-            name = "discoveryIntervalMs";
-            value = Integer 5000;
-            record = None;
-            member = Some "subscribeDiscovery.interval";
-            docs =
-              "How often a launcher's discovery document is read again, unless \
-               a caller says otherwise. A launcher rewrites it on every change \
-               to its stack, so a list of the knowledge bases it manages is a \
-               few seconds behind at worst, and the document is not read \
-               without pause.";
           };
           {
             name = "checksAtOnceCount";

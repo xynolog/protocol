@@ -32,13 +32,13 @@ let held_is what (job : W.job) kb =
 (* Whether the worker's health gives any answer within [seconds], asked
    again and again, as whatever supervises it asks. *)
 let health_answers_within (served : W.served) seconds =
-  let deadline = Run.now () +. seconds in
+  let deadline = Run.steady () +. seconds in
   let rec ask () =
-    let remaining = deadline -. Run.now () in
+    let remaining = deadline -. Run.steady () in
     if remaining <= 0.0 then false
     else
       match
-        Eio.Time.with_timeout (Run.clock ()) remaining (fun () ->
+        Eio.Time.Timeout.run (Run.within remaining) (fun () ->
             Ok (Worker_service.http served.worker "GET" "/health"))
       with
       | Ok (Some _) -> true
@@ -362,7 +362,7 @@ let refuses_one confirmation (w : W.t) =
   let at_second = W.at served second in
   let refused_at =
     Run.eventually "the refusal in its log" 15.0 (fun () ->
-        if kb_logged served "refused" <> [] then Some (Run.now ()) else None)
+        if kb_logged served "refused" <> [] then Some (Run.steady ()) else None)
   in
   logs_refusal served second;
   (* Its stream there is closed, and nothing was said there after the
@@ -390,7 +390,7 @@ let refuses_one confirmation (w : W.t) =
     (Float.max 0.0
        (refused_at
        +. (float_of_int (reconnect_ms ()) /. 1000.0)
-       +. 1.0 -. Run.now ()));
+       +. 1.0 -. Run.steady ()));
   Check.equal "its sign-ins there" (`Int 1)
     (`Int (List.length (W.sign_ins at_second)));
   Check.equal "its streams there" (`Int 1)
@@ -450,7 +450,7 @@ let stream_drops (w : W.t) =
     (fun () -> if Dynarray.length w.own.claims >= 1 then Some () else None);
   let before = grants w.own in
   (* The world's knowledge base's stream drops: it is working there still. *)
-  let cut_at = Run.now () in
+  let cut_at = Run.steady () in
   Client_proxy.cut served.proxy;
   working w.own (List.hd (states served));
   (* It opens its stream again, claims once it is open, and runs a job it is
@@ -478,7 +478,7 @@ let stream_drops (w : W.t) =
   ignore (settled served job : Yojson.Safe.t);
   (* Longer than a knowledge base in trouble waits before it is started
      again: this one was not. *)
-  Run.sleep (Float.max 0.0 (cut_at +. reconnect +. 1.0 -. Run.now ()));
+  Run.sleep (Float.max 0.0 (cut_at +. reconnect +. 1.0 -. Run.steady ()));
   Check.equal "the trouble in its log" (`List [])
     (`List (kb_logged served "trouble"));
   Check.equal "how often its log says the world's is confirmed" (`Int 1)

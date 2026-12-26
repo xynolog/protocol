@@ -81,11 +81,11 @@ const history = await xynolog.browse.annotationHistory(resourceId, annotationId)
 const { name, domain } = await xynolog.browse.kb();
 ```
 
-From the launcher: `xynolog browse`, and `xynolog browse <resourceId> --browser` to open a resource in the Browser.
+From the launcher: `xynolog browse` to list resources, and `xynolog browse <resourceId>` to read one.
 
 ## Channels that stay in the page
 
-`browse:entity-type-clicked`, and the `nav:`, `panel:`, `tabs:`, `shell:` and `settings:` channels, are published on a client's own bus and never cross the wire. They belong to the Browser's interface, not to the protocol. See [react-ui's event internals](https://github.com/xynolog/sdk/tree/main/typescript/react-ui/docs/EVENTS.md).
+`browse:entity-type-clicked`, and the `nav:`, `panel:`, `tabs:`, `shell:` and `settings:` channels, are published on a client's own bus and never cross the wire. They belong to a viewer's interface, not to the protocol. See [react-ui's event internals](https://github.com/xynolog/sdk/tree/main/typescript/react-ui/docs/EVENTS.md).
 
 ## Where it is implemented
 

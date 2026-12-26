@@ -18,7 +18,7 @@
      much it asks for, and the cases have each rule ask for each amount.
 
    And contract/STEWARD.md, outside the model, shows each rule as [print] has
-   it, and nothing else in that form. *)
+   it, and nothing else that could be taken for one. *)
 
 module Rules = Tables.Steward_rules
 module Words = Tables.Steward_words
@@ -33,9 +33,27 @@ let looks_file = "steward/look-cases.json"
 let pauses_file = "steward/pause-cases.json"
 let protocol = "contract/STEWARD.md"
 
-(* A rule as it is printed: its name; the implication, in signs; and what
-   makes its conclusion so. Nobody writes this by hand. *)
+(* A rule as it is printed: the implication, in Lean's notation; and beside it,
+   under the rule's name, what makes its conclusion so, which is no logic.
+   Nobody writes this by hand. *)
 let print (rule : Rules.rules_item) =
+  (* A name as Lean has one: it takes no hyphen. *)
+  let in_lean name =
+    match String.split_on_char '-' name with
+    | first :: rest ->
+        String.concat "" (first :: List.map String.capitalize_ascii rest)
+    | [] -> name
+  in
+  let said word of_ =
+    String.concat " " (in_lean (Rules.word_value word) :: of_)
+  in
+  let variables =
+    List.fold_left
+      (fun found variable ->
+        if List.mem variable found then found else found @ [ variable ])
+      []
+      (List.concat_map (fun (part : Rules.where_item) -> part.of_) rule.where)
+  in
   let applied name of_ =
     Printf.sprintf "%s(%s)" name (String.concat ", " of_)
   in
@@ -54,19 +72,25 @@ let print (rule : Rules.rules_item) =
   in
   String.concat "\n"
     [
-      rule.name;
-      Printf.sprintf "  %s  ⇒  %s"
+      "```lean";
+      Printf.sprintf "def %s : Prop :=" (in_lean rule.name);
+      Printf.sprintf "  ∀ %s, %s → %s"
+        (String.concat " " variables)
         (String.concat " ∧ "
            (List.map
               (fun (part : Rules.where_item) ->
-                (if part.not = None then "" else "¬")
-                ^ applied (Rules.word_value part.word) part.of_)
+                (if part.not = None then "" else "¬ ") ^ said part.word part.of_)
               rule.where))
-        (applied (Rules.word_value rule.holds.word) rule.holds.of_);
+        (said rule.holds.word rule.holds.of_);
+      "```";
+      "";
+      "```";
+      rule.name;
       "  make   " ^ kind rule.make;
       "  for    " ^ applied "creator" rule.for_.of_;
       Printf.sprintf "  retry  %d per %s" rule.retry.count
         (per rule.retry.every_ms);
+      "```";
     ]
 
 (* The rules of the cases' own, as rules. The two tables have one schema for a
@@ -338,42 +362,49 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) (words : Words.t)
     all;
   List.rev !found @ of_rules
 
-(* contract/STEWARD.md, under the repository's [root], shows each of [rules]
-   as it is printed, and no line of a rule's that is not. *)
+(* contract/STEWARD.md, under the repository's [root], shows each of [rules] as
+   it is printed, and nothing else that could be taken for a rule: no other
+   fenced block, in whatever notation, and no implication in its text. *)
 let contract ~root (rules : Rules.t) =
   let refuse message = { Decode.file = protocol; pointer = ""; message } in
   let path = Filename.concat root protocol in
   if not (Sys.file_exists path) then [ refuse "is missing" ]
   else
-    let lines =
-      String.split_on_char '\n'
-        (In_channel.with_open_bin path In_channel.input_all)
+    let page = In_channel.with_open_bin path In_channel.input_all in
+    let printed =
+      List.map
+        (fun (rule : Rules.rules_item) ->
+          let text = print rule in
+          (rule.name, text, Re.compile (Re.str ("\n" ^ text ^ "\n"))))
+        rules.rules
     in
-    let shown =
-      List.filter
-        (fun line -> Re.execp (Re.compile (Re.str "  ⇒  ")) line)
-        lines
-    and page = String.concat "\n" lines in
-    let printed = List.map print rules.rules in
+    let rest =
+      List.fold_left
+        (fun page (_, _, shown) -> Re.replace_string shown ~by:"\n" page)
+        page printed
+    in
+    let fence =
+      Re.compile Re.(seq [ start; rep space; alt [ str "```"; str "~~~" ] ])
+    and implication = Re.compile Re.(alt [ str " → "; str ": Prop" ]) in
+    let _, others =
+      List.fold_left
+        (fun (fenced, others) line ->
+          if Re.execp fence line then (not fenced, others)
+          else if fenced || Re.execp implication line then
+            (fenced, line :: others)
+          else (fenced, others))
+        (false, [])
+        (String.split_on_char '\n' rest)
+    in
     List.filter_map
-      (fun ((rule : Rules.rules_item), text) ->
-        if
-          Re.execp
-            (Re.compile (Re.str (Printf.sprintf "\n```\n%s\n```\n" text)))
-            page
-        then None
+      (fun (name, text, shown) ->
+        if Re.execp shown page then None
         else
           Some
             (refuse
-               (Printf.sprintf "does not show %s as it is printed:\n%s"
-                  rule.name text)))
-      (List.combine rules.rules printed)
-    @ List.filter_map
-        (fun line ->
-          if
-            List.exists
-              (fun text -> List.mem line (String.split_on_char '\n' text))
-              printed
-          then None
-          else Some (refuse (Printf.sprintf "shows what no rule says: %s" line)))
-        shown
+               (Printf.sprintf "does not show %s as it is printed:\n%s" name
+                  text)))
+      printed
+    @ List.rev_map
+        (fun line -> refuse (Printf.sprintf "shows what no rule says: %s" line))
+        others

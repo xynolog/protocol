@@ -140,7 +140,7 @@ let accept t event id data =
                  "a frame on %s with no correlationId carried id %s"
                  frame.channel id))
   | _ -> ());
-  let received = { event; id; frame; at = Run.now () } in
+  let received = { event; id; frame; at = Run.steady () } in
   Dynarray.add_last t.messages received;
   List.iter (fun listener -> listener received) t.listeners;
   Eio.Condition.broadcast t.changed
@@ -279,7 +279,7 @@ let frames ?channel t =
 
 (* The first message, at or after index [from], that [matches] accepts. *)
 let next ?(timeout = 10.0) ?(from = 0) t what matches =
-  let deadline = Run.now () +. timeout in
+  let deadline = Run.steady () +. timeout in
   let rec look () =
     let found = ref None in
     Dynarray.iteri
@@ -290,14 +290,14 @@ let next ?(timeout = 10.0) ?(from = 0) t what matches =
     | Some m -> m
     | None ->
         if t.ended then failwith ("the stream ended before " ^ what);
-        let remaining = deadline -. Run.now () in
+        let remaining = deadline -. Run.steady () in
         if remaining <= 0.0 then
           raise
             (Run.Timed_out
                (Printf.sprintf "timed out after %g s waiting for %s" timeout
                   what));
         ignore
-          (Eio.Time.with_timeout (Run.clock ()) remaining (fun () ->
+          (Eio.Time.Timeout.run (Run.within remaining) (fun () ->
                Ok (Eio.Condition.await_no_mutex t.changed)));
         look ()
   in
@@ -317,16 +317,16 @@ let frame ?timeout ?(matches = fun _ -> true) t channel =
 
 (* Return once the connection has ended, or fail after [timeout] s. *)
 let ends ?(timeout = 10.0) t =
-  let deadline = Run.now () +. timeout in
+  let deadline = Run.steady () +. timeout in
   let rec wait () =
     if not t.ended then (
-      let remaining = deadline -. Run.now () in
+      let remaining = deadline -. Run.steady () in
       if remaining <= 0.0 then
         raise
           (Run.Timed_out
              (Printf.sprintf "the stream was still open after %g s" timeout));
       ignore
-        (Eio.Time.with_timeout (Run.clock ()) remaining (fun () ->
+        (Eio.Time.Timeout.run (Run.within remaining) (fun () ->
              Ok (Eio.Condition.await_no_mutex t.changed)));
       wait ())
   in
