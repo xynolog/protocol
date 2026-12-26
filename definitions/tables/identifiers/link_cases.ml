@@ -455,6 +455,12 @@ let v =
             names = Conversation { conversation_id = "conversations" };
           };
           {
+            why = "whose id begins with a name Windows keeps for itself";
+            link = "xyno:did:web:example.org/conversations/con-2";
+            knowledge_base = "did:web:example.org";
+            names = Conversation { conversation_id = "con-2" };
+          };
+          {
             why = "whose id is 128 characters";
             link =
               "xyno:did:web:example.org/conversations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
@@ -966,6 +972,10 @@ let v =
           {
             why = "nor a capital";
             link = "xyno:did:web:example.org/conversations/C1";
+          };
+          {
+            why = "nor is it a name Windows keeps for itself";
+            link = "xyno:did:web:example.org/conversations/con";
           };
           {
             why = "and is at most 128 characters";

@@ -93,8 +93,11 @@ conversation or its content does ([Conversations](#conversations)).
 
 A conversation's id is 1 to 128 characters of `a-z`, `0-9`, `_` and `-`. It has no capital, because it
 names a directory: where the file system ignores case, two ids that differed in nothing else would name
-the same one. The ids of a conversation's turns, its runs and their tool calls name no file, and are held
-to a resource id's rule. Whoever sends one of these ids chooses it.
+the same one. Nor is it `aux`, `con`, `nul`, `prn`, `com1` to `com9` or `lpt0` to `lpt9`: a knowledge base
+that holds a directory of such a name cannot be checked out on Windows. An id may begin with one of them
+and go on. The ids of a conversation's turns, its runs and their tool calls name no file, and are held to a
+resource id's rule. Whoever sends one of these ids chooses it, and nothing else a sender chooses for a
+conversation names a file: a message's is its resource's id, and a given text's its checksum.
 
 Files are spread over two levels of directories, `<ab>/<cd>`, by the **shard** of a key: a 16-bit
 number written as four lowercase hex digits and split in two. It is computed over the key's UTF-16
@@ -1211,8 +1214,8 @@ implementation need not reproduce any of it.
 - When the renaming fails and the Archivist cannot take its empty file away either, the file stays,
   though the Archivist runs on. The upload it was made for is answered `500`, and any that brings bytes
   to that place later `409`, until somebody takes the file away.
-- A name that some system keeps for itself, as Windows does `con` and `aux`, is refused neither in a
-  storage URI nor as a conversation's id. A knowledge base that holds one cannot be checked out there.
+- A name that some system keeps for itself, as Windows does `con` and `aux`, is not refused in a storage
+  URI. A knowledge base that holds one cannot be checked out there.
 - A refused upload leaves the directories it made for its files.
 - When git refuses one path, nothing of its batch is staged, and no content file of it is staged again.
   It refuses a file that it does not hold yet and that is gone by then, and one that a link leads to

@@ -314,7 +314,9 @@ status 1 before it serves.
   A resource's, an annotation's and a job's id is a name: 1 to 128 letters,
   digits, `_` and `-`, never a URI or a path. So is the id of a turn, a run
   or a tool call of a conversation, and a conversation's own, which has no
-  capital. Whoever did something is named by a DID, and a knowledge base by
+  capital and is no name Windows refuses for a folder
+  ([ARCHIVIST.md](ARCHIVIST.md#identifiers-and-shards)). Whoever did something
+  is named by a DID, and a knowledge base by
   its did:web. Every property that carries an id refers to its kind, so a payload carrying anything else
   fails the validation above and is refused 400. A `scope` is a resource's id and is held to the same rule,
   on an emit and in each `scoped` entry of a subscription; so are an
