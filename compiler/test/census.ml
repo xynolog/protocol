@@ -3481,7 +3481,7 @@ let () =
     (erring
        (List.filter (fun (row : Tables.Dispatcher_messages.errors_item) ->
             row.name <> "text-not-left")))
-    "/cases/20/mark/ended: text-not-left is no error the dispatcher ends a \
+    "/cases/24/mark/ended: text-not-left is no error the dispatcher ends a \
      pending job with";
   refuses ~why:"has an error of the dispatcher's that no case ends a job with"
     "dispatcher/look-cases.json"

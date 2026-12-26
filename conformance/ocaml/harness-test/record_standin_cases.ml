@@ -75,6 +75,36 @@ let reads () =
         = (Protocol.operation_for channel).failure))
     Record_standin.[ resource_read; events_read ]
 
+(* A resource shows the text of its present bytes alone, and keeps the others:
+   one it had is shown again once its bytes are back. *)
+let texts () =
+  let pdf, _ =
+    Record_standin.put (Record_standin.make ()) ~creator "res-texts"
+  in
+  let first = pdf.display.checksum and second = Record_standin.sha256 "b" in
+  let shows what expected =
+    check what
+      (List.filter_map
+         (fun representation ->
+           Option.map Yojson.Safe.Util.to_string
+             (Protocol.at representation [ "contentChecksum" ]))
+         (Yojson.Safe.Util.to_list
+            (Option.get
+               (Protocol.at
+                  (Record_standin.descriptor pdf)
+                  [ "representations" ])))
+      = expected)
+  in
+  let has event = holds "the event" (Record_standin.refusals event) in
+  shows "it has none at first" [];
+  has (Record_standin.updated pdf second);
+  has (Record_standin.text_added ~checksum:first pdf);
+  shows "a text of the bytes before is not shown" [];
+  has (Record_standin.text_added pdf);
+  shows "the text of its bytes is" [ second ];
+  has (Record_standin.updated pdf first);
+  shows "the other is once its bytes are back" [ first ]
+
 let tests =
   List.map
     (fun (name, case) ->
@@ -82,4 +112,5 @@ let tests =
     [
       ("tells of events the record could hold", events);
       ("answers each read as its operation does", reads);
+      ("shows the text of a resource's present bytes alone", texts);
     ]

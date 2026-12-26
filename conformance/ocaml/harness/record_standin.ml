@@ -4,8 +4,8 @@
    told to everyone as the Archivist tells it.
 
    It keeps of a resource what says whether it has its text and what became of
-   jobs for one: its display, its anchored text, whether it is archived, and
-   its log. *)
+   jobs for one: its display, what it has anchored texts of, whether it is
+   archived, and its log. *)
 
 type display = { media_type : string; checksum : string }
 
@@ -14,9 +14,9 @@ type resource = {
   creator : string;  (** The DID of whoever is behind it. *)
   created : string;
   mutable display : display;
-  mutable read_from : string option;
-      (** The checksum of the content its anchored text was read from. Absent
-          where it has none. *)
+  mutable read_from : string list;
+      (** The checksums of the contents it has an anchored text of. The one it
+          shows is that of its display's. *)
   mutable archived : bool;
   mutable log : Yojson.Safe.t list;  (** Its events, the latest first. *)
 }
@@ -56,19 +56,20 @@ let descriptor r =
                ("rel", `String "display");
                ("checksum", `String r.display.checksum);
              ]
-          ::
-          (match r.read_from with
-          | None -> []
-          | Some checksum ->
-              [
-                representation
-                  [
-                    ("mediaType", `String Page_anchored_text.media_type);
-                    ("rel", `String Page_anchored_text.rel);
-                    ("checksum", `String (sha256 ("a text of " ^ checksum)));
-                    ("contentChecksum", `String checksum);
-                  ];
-              ])) );
+          :: List.filter_map
+               (fun checksum ->
+                 if checksum = r.display.checksum then
+                   Some
+                     (representation
+                        [
+                          ("mediaType", `String Page_anchored_text.media_type);
+                          ("rel", `String Page_anchored_text.rel);
+                          ( "checksum",
+                            `String (sha256 ("a text of " ^ checksum)) );
+                          ("contentChecksum", `String checksum);
+                        ])
+                 else None)
+               r.read_from) );
     ]
 
 (* The next event of [r]'s log, of [type_], appended at [at]. *)
@@ -94,9 +95,11 @@ let refusals event = Protocol.against "StoredEventResponse" event
 
 (* What changes [r], and the event that says so. *)
 
-let text_added r =
-  let checksum = r.display.checksum in
-  r.read_from <- Some checksum;
+(* A text read from the content of [checksum], the display's unless it is
+   said. *)
+let text_added ?checksum r =
+  let checksum = Option.value checksum ~default:r.display.checksum in
+  r.read_from <- checksum :: r.read_from;
   append r "yield:representation-added"
     [
       ( "representation",
@@ -124,19 +127,12 @@ let agent did = `Assoc [ ("@id", `String did); ("@type", `String "Person") ]
 
 (* The first event of a resource's log, and the resource: uploaded by
    [creator], made by the job [made_by] for them, or a copy of [copied_from]
-   they made. *)
-let put (t : t) ?(media_type = "application/pdf") ?checksum ?created ?read_from
+   they made. It has a text of its bytes where it [has_text]. *)
+let put (t : t) ?(media_type = "application/pdf") ?created ?(has_text = false)
     ?(archived = false) ?made_by ?copied_from ~creator id =
   let created = match created with Some at -> at | None -> now () in
-  let display =
-    {
-      media_type;
-      checksum =
-        (match checksum with
-        | Some checksum -> checksum
-        | None -> sha256 ("the bytes of " ^ id));
-    }
-  in
+  let display = { media_type; checksum = sha256 ("the bytes of " ^ id) } in
+  let read_from = if has_text then [ display.checksum ] else [] in
   let r = { id; creator; created; display; read_from; archived; log = [] } in
   let given =
     [

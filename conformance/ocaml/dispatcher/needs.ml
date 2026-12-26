@@ -85,9 +85,7 @@ let at_once what make =
 let handed_out_at_once =
   [
     at_once "a PDF that has a text of its bytes, or a decline" (fun w owner ->
-        let id = D.resource_id () in
-        let checksum = Record_standin.sha256 ("the bytes of " ^ id) in
-        D.recorded w owner ~id ~checksum ~read_from:checksum);
+        D.recorded w owner ~has_text:true);
     at_once "a file that is its own text" (fun w owner ->
         D.recorded w owner ~media_type:"text/markdown");
     at_once "a file that has no text, for its worker to say so" (fun w owner ->
@@ -138,13 +136,48 @@ let let_go_by_a_person w =
 let asked_for_with_the_text w =
   let owner = D.person w "owner" in
   let pdf = D.recorded w owner ~archived:true in
-  let text = D.created ~resource_id:pdf.id owner "yield" (D.text_of_a_pdf ()) in
+  let text = D.created ~resource_id:pdf.id owner "yield" (D.text_of pdf) in
   let asker, job_id = on w pdf in
   kept_back w asker job_id;
   let worker = D.worker w "reader" in
   let held = D.claimed worker [ texts ] in
   Check.equal "the job claimed" (str text) (str (D.id_of held));
   D.text_added w pdf;
+  handed_out w job_id
+
+let other_bytes = Record_standin.sha256 "other bytes"
+
+(* The PDF is given new bytes while a worker reads those before: whatever that
+   job then comes to, the mark job waits for the text of the new ones. *)
+let not_by_earlier_bytes finish w =
+  let pdf = D.recorded w (D.person w "owner") in
+  let before = pdf.display.checksum in
+  let asker, job_id = on w pdf in
+  let worker, ref = text_taken w pdf in
+  D.tell w (Record_standin.updated pdf other_bytes);
+  ignore (D.woken w (D.rules_job pdf) : Bus_stream.frame);
+  finish w pdf before worker ref;
+  kept_back w asker job_id;
+  D.text_added w pdf;
+  handed_out w job_id
+
+let a_late_text w pdf checksum worker ref =
+  D.text_added w pdf ~checksum;
+  D.complete worker ref ~result:(`Assoc [ ("anchoredText", str "added") ])
+
+let a_failure _ _ _ worker ref =
+  D.fail worker ref "the file is no PDF"
+    ~extra:[ ("failureClass", str "deterministic") ]
+
+(* The bytes that have a text come back while the job waits for that of the
+   others. *)
+let let_go_by_bytes_that_come_back w =
+  let pdf = D.recorded w (D.person w "owner") ~has_text:true in
+  let before = pdf.display.checksum in
+  D.tell w (Record_standin.updated pdf other_bytes);
+  let asker, job_id = on w pdf in
+  kept_back w asker job_id;
+  D.tell w (Record_standin.updated pdf before);
   handed_out w job_id
 
 let cancelled w =
@@ -165,14 +198,11 @@ let outlasts_a_restart w =
   handed_out w job_id
 
 let put_back w =
-  let owner = D.person w "owner" in
-  let id = D.resource_id () in
-  let checksum = Record_standin.sha256 ("the bytes of " ^ id) in
-  let pdf = D.recorded w owner ~id ~checksum ~read_from:checksum in
+  let pdf = D.recorded w (D.person w "owner") ~has_text:true in
   let asker, job_id = on w pdf in
   ignore (D.woken w job_id : Bus_stream.frame);
   let worker, ref = takes w job_id in
-  D.tell w (Record_standin.updated pdf (Record_standin.sha256 "other bytes"));
+  D.tell w (Record_standin.updated pdf other_bytes);
   D.fail worker ref "it has no anchored text yet";
   ignore
     (D.until_status asker job_id "the job to be put back" "pending"
@@ -274,7 +304,7 @@ let text_not_left w =
   let asker, job_id = on w pdf in
   let worker, ref = text_taken w pdf in
   D.complete worker ref
-    ~result:(`Assoc [ ("anchoredText", str "content-changed") ]);
+    ~result:(`Assoc [ ("anchoredText", str "content-unrecorded") ]);
   ended w asker job_id "text-not-left" ~fill:[ ("jobId", ref.job_id) ]
 
 let archived w =
@@ -332,6 +362,16 @@ let tests implementations =
           "keeps a mark job on an archived PDF back while somebody's job for \
            its text is open"
           asked_for_with_the_text;
+        case
+          "keeps the job back for the text of new bytes, though one of those \
+           before comes late"
+          (not_by_earlier_bytes a_late_text);
+        case
+          "keeps the job back for the text of new bytes, though the job for \
+           those before fails"
+          (not_by_earlier_bytes a_failure);
+        case "lets the job go when bytes that have a text come back"
+          let_go_by_bytes_that_come_back;
         case "cancels a job that is kept back as any pending one" cancelled;
         case "keeps the job back after a restart too" outlasts_a_restart;
         case

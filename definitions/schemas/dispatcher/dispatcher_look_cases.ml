@@ -3,13 +3,13 @@ open Xynolog_protocol_schema
 let job =
   Author.schema
     ~description:
-      "A job, by whose it is. `rule-1` is the first the rule asked for, for a \
-       text of the display's present bytes, `rule-2` the second, and so on: \
-       its id is derived as definitions/tables/jobs/id_cases.ml has it. \
-       `earlier-1` is the first it asked for, for bytes the display had \
-       before. `person` is a job for the resource's text that somebody asked \
-       for, and `maker` the job the resource's `yield:created` cites."
-    ~type_:[ String ] ~pattern:"^(rule-[1-9]|earlier-[1-9]|person|maker)$" ()
+      "A job, by whose it is, for a text of the display's present bytes. \
+       `rule-1` is the first the rule asked for, `rule-2` the second, and so \
+       on: its id is derived as definitions/tables/jobs/id_cases.ml has it. \
+       `person` is one somebody asked for, and `maker` the job the resource's \
+       `yield:created` cites. With `earlier-` before it, it is for bytes the \
+       display had before: of `maker`, those the resource was made with."
+    ~type_:[ String ] ~pattern:"^(earlier-)?(rule-[1-9]|person|maker)$" ()
 
 let instant description =
   Author.schema
@@ -47,13 +47,11 @@ let resource =
       ( "text",
         Author.schema
           ~description:
-            "The anchored text it has: one read from the display's `present` \
-             bytes, or from bytes it had `earlier`. Absent where it has none."
-          ~type_:[ String ]
-          ~enum:[ String_literal "present"; String_literal "earlier" ]
-          () );
+            "Whether it has an anchored text of its display's present bytes, \
+             or a decline in its place."
+          ~type_:[ Boolean ] () );
     ]
-    [ "textSource"; "archived" ]
+    [ "textSource"; "archived"; "text" ]
 
 let queued =
   closed ~description:"A job the queue has."

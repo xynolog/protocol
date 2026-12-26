@@ -766,8 +766,8 @@ three things of its record:
   somebody's resource is done in that person's name, and `rule` says that they did not ask for it.
 - `metadata.id` is [derived](#the-id-of-a-job-a-rule-asks-for).
 
-Its params are those of a job for an anchored text: `mediaType`, the display's, and the `resourceId`. It
-states no `replaces`: a text read from bytes the display had before is replaced without being named.
+Its params are those of a job for an anchored text: `mediaType` and `contentChecksum`, the display's, and
+the `resourceId`. It states no `replaces`: it is asked for where those bytes have no text.
 
 ### When the dispatcher looks
 
@@ -800,9 +800,10 @@ something of a resource it was not asked about; every other job is admitted, cla
 The first of these that holds of a resource says what the dispatcher does:
 
 1. **It is archived, its text is there, or its type has none.** Nothing.
-2. **A job for its text is open,** `pending` or `running`, whoever asked for it; **or the job that made the
-   resource is,** the one its `yield:created` cites in `jobId`, since a job that makes a resource gives it
-   its text ([WORKER-SERVICE.md](WORKER-SERVICE.md#giving-a-resource-its-text)). The dispatcher waits for
+2. **A job for the text of these bytes is open,** `pending` or `running`, whoever asked for it: one whose
+   `contentChecksum` is the display's. **Or the job that made the resource is,** the one its `yield:created`
+   cites in `jobId`, while the display has the bytes that event says, since a job that makes a resource gives
+   it its text ([WORKER-SERVICE.md](WORKER-SERVICE.md#giving-a-resource-its-text)). The dispatcher waits for
    that job, and looks again when it has ended, however it ended.
 3. **It has asked before, for a text of these bytes.** It goes through its own jobs for them, by
    [their ids](#the-id-of-a-job-a-rule-asks-for), from number 1 up. How one stands is as the queue has it,
@@ -816,7 +817,8 @@ The first of these that holds of a resource says what the dispatcher does:
    | a worker had it, the log has no last end of it, and the queue does not have it | the next number, at once. The queue was lost while the worker had the job. The Archivist takes a job's text from the worker its log first names and no other, so the job cannot be given to a second under the same id. This is no failure, and is not counted as one |
 
 A job that was still waiting when the queue was lost is one nothing is known of, and is asked for again
-under the same id. New bytes are a new thing: what became of jobs for the bytes before them says nothing.
+under the same id. New bytes are a new thing: a job for the bytes before them is not waited for, and what
+became of one says nothing. Bytes that the display had before, and has again, have the text they had.
 Whoever wants a text that the rule has given up on asks for it, as for any job.
 
 [`definitions/tables/dispatcher/look_cases.ml`](../definitions/tables/dispatcher/look_cases.ml) has each of
@@ -848,8 +850,7 @@ stay in the queue, `pending`. What people asked for is given out all the same, a
 memory alone, and a dispatcher that starts begins again.
 
 **What it logs.** One line for each job it asks for, `A job asked for by a rule`, with the rule, the
-resource, the job's id and number, and why: that there is no text, or that the one there is of earlier bytes,
-and how the job before it ended, where there was one. One for each resource whose text it will not ask for
+resource, the job's id and number, and how the job before it ended, where there was one. One for each resource whose text it will not ask for
 again, `A rule has given up`, with the job that was the last. One when a rule pauses, `A rule pauses`, and one
 when it goes on, `A rule goes on`. Its gauge `xynolog.job.rule.resources` counts the resources that lack
 their text, by what it does about each.
@@ -871,6 +872,9 @@ A need belongs to the kind of job. No caller states it, and nothing on the wire 
 worker is woken for it. In all else it is as any pending job: the dispatcher holds its message, it is
 announced and listed, it can be cancelled, and it outlasts a restart. Whoever wants to know what it waits for
 looks at its resource, whose text is not there.
+
+**What it needs is the text of the bytes its resource has now.** A text of bytes the display had before lets
+no job go when it comes, and what becomes of a job for one ends none.
 
 **Not knowing counts as lacking.** Until the dispatcher has read its resource, a job that needs something of
 it is kept back, so also where the resource turns out to be its own text.

@@ -65,6 +65,7 @@ let of_an_upload w =
        [
          ("yields", str "anchored-text");
          ("mediaType", str "application/pdf");
+         ("contentChecksum", str pdf.display.checksum);
          ("resourceId", str pdf.id);
        ])
     (Check.at job [ "params" ]);
@@ -99,13 +100,9 @@ let not_for what (make : D.t -> D.client -> Record_standin.resource) =
       only w (make w (D.person w "owner")) [])
 
 let nothing_asked =
-  let read_already w owner =
-    let id = D.resource_id () in
-    let checksum = Record_standin.sha256 ("the bytes of " ^ id) in
-    D.recorded w owner ~id ~checksum ~read_from:checksum
-  in
   [
-    not_for "a PDF that has a text of its bytes, or a decline" read_already;
+    not_for "a PDF that has a text of its bytes, or a decline" (fun w owner ->
+        D.recorded w owner ~has_text:true);
     not_for "an archived PDF" (fun w owner -> D.recorded w owner ~archived:true);
   ]
   @ List.map
@@ -116,15 +113,27 @@ let nothing_asked =
         ("a picture", "image/png");
       ]
 
+let other_bytes = Record_standin.sha256 "other bytes"
+
+(* A job is asked for, of the bytes [pdf] has now, and names no text. *)
+let asked_for_its_bytes w (pdf : Record_standin.resource) =
+  let job = asked w pdf in
+  Check.equal "the bytes it is for" (str pdf.display.checksum)
+    (Check.at job [ "params"; "contentChecksum" ]);
+  lacks "a job for new bytes" job [ "params"; "replaces" ]
+
 let new_bytes w =
   let pdf = D.recorded w (D.person w "owner") in
-  let first = D.rules_job pdf in
+  let before = pdf.display.checksum and first = D.rules_job pdf in
   let worker, ref = taken w pdf in
   D.text_added w pdf;
   D.complete worker ref ~result:(`Assoc [ ("anchoredText", str "added") ]);
-  D.tell w (Record_standin.updated pdf (Record_standin.sha256 "other bytes"));
-  lacks "the job for the new bytes" (asked w pdf) [ "params"; "replaces" ];
-  only w pdf [ first; D.rules_job pdf ]
+  D.tell w (Record_standin.updated pdf other_bytes);
+  let second = D.rules_job pdf in
+  asked_for_its_bytes w pdf;
+  (* The bytes that had a text come back, and it with them. *)
+  D.tell w (Record_standin.updated pdf before);
+  only w pdf [ first; second ]
 
 let states_no_rule w =
   refused_at_door (D.person w "creator") "job:create"
@@ -161,7 +170,7 @@ let cancelled w =
 let a_persons w =
   let owner = D.person w "owner" in
   let pdf = D.recorded w owner ~told:false in
-  let id = D.created ~resource_id:pdf.id owner "yield" (D.text_of_a_pdf ()) in
+  let id = D.created ~resource_id:pdf.id owner "yield" (D.text_of pdf) in
   (pdf, id)
 
 let waits_for_a_persons w =
@@ -175,6 +184,13 @@ let waits_for_a_persons w =
     ~extra:[ ("failureClass", str "deterministic") ];
   ignore (asked w pdf : Yojson.Safe.t)
 
+(* It is given new bytes, and that job is for those it had. *)
+let not_for_earlier_bytes w =
+  let pdf, id = a_persons w in
+  D.tell w (Record_standin.updated pdf other_bytes);
+  asked_for_its_bytes w pdf;
+  only w pdf [ id; D.rules_job pdf ]
+
 (* A PDF that a running job has made, which gives it its text. *)
 let made w =
   let r = D.running ~job:D.Yield w in
@@ -187,6 +203,12 @@ let waits_for_its_maker ~restarted w =
   D.text_added w pdf;
   D.complete r.worker r.ref;
   only w pdf []
+
+let made_and_given_new_bytes w =
+  let _, pdf = made w in
+  only w pdf [];
+  D.tell w (Record_standin.updated pdf other_bytes);
+  asked_for_its_bytes w pdf
 
 let after_its_maker finish w =
   let r, pdf = made w in
@@ -467,7 +489,8 @@ let tests implementations =
     @ nothing_asked
     @ [
         case
-          "asks for the text of new bytes, naming no text they are to replace"
+          "asks for the text of new bytes, naming none it is to replace, and \
+           for nothing when bytes that had a text come back"
           new_bytes;
         case
           "is the one that says a rule asked: the gateway refuses a job:create \
@@ -481,6 +504,14 @@ let tests implementations =
           "waits for a job for the text that somebody asked for, and asks once \
            that has left none"
           waits_for_a_persons;
+        case
+          "asks for the text of new bytes while somebody's job for the text of \
+           those before is open"
+          not_for_earlier_bytes;
+        case
+          "asks for the text of new bytes while the job that made the PDF is \
+           running"
+          made_and_given_new_bytes;
         case "leaves a PDF to the running job that made it"
           (waits_for_its_maker ~restarted:false);
         case

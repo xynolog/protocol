@@ -729,18 +729,23 @@ let tell t event =
 
 (* A resource of the record, a PDF unless [media_type] says otherwise, that
    [creator] is behind. Everyone is told of it unless [told] is false. *)
-let recorded ?(told = true) ?media_type ?checksum ?created ?read_from ?archived
-    ?made_by ?copied_from ?(id = resource_id ()) t (creator : client) =
+let recorded ?(told = true) ?media_type ?created ?has_text ?archived ?made_by
+    ?copied_from ?(id = resource_id ()) t (creator : client) =
   let resource, event =
-    Record_standin.put t.record ?media_type ?checksum ?created ?read_from
-      ?archived ?made_by ?copied_from ~creator:creator.did id
+    Record_standin.put t.record ?media_type ?created ?has_text ?archived
+      ?made_by ?copied_from ~creator:creator.did id
   in
   if told then tell t event;
   resource
 
-(* [resource] is given a text of the bytes its display has now. *)
-let text_added ?(told = true) t resource =
-  let event = Record_standin.text_added resource in
+(* The params of a job for the text of [resource] as it is now. *)
+let text_of (resource : Record_standin.resource) =
+  text_of_a_pdf ~checksum:resource.display.checksum ()
+
+(* [resource] is given a text of the bytes of [checksum], those its display has
+   now unless it is said. *)
+let text_added ?(told = true) ?checksum t resource =
+  let event = Record_standin.text_added ?checksum resource in
   if told then tell t event
 
 (* Have the record's answers about [resource] come late: each says what was so
