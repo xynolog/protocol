@@ -843,18 +843,13 @@ let conversation_apart (w : W.t) =
     Check.at (resource_gathered w id (options [])) [ "response"; "graph" ]
   in
   let before = graph_of resource in
-  let did = W.person_did w () in
   let id = Fresh.uuid () in
   ignore
     (Archivist_world.ask (W.person w "ada") "yield:add-turn"
        (Conversing.of_conversation id
           (Conversing.ids [ ("turnId", "q"); ("resourceId", resource) ]))
       : Yojson.Safe.t);
-  let answer =
-    Conversing.said w.kb ~did id "a"
-      (Conversing.message ~prior:"q" "An answer")
-      tide
-  in
+  let answer = W.said w ~prior:"q" id "a" "An answer" tide in
   W.ready w [ answer ];
   Run.eventually "the graph to hold the conversation" 20.0 (fun () ->
       match
