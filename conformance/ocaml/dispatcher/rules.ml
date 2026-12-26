@@ -87,8 +87,7 @@ let of_an_upload w =
    which is what a worker says it reads. *)
 let of_a_type_with_parameters w =
   let pdf =
-    D.recorded w (D.person w "owner")
-      ~media_type:"Application/PDF; version=1.7"
+    D.recorded w (D.person w "owner") ~media_type:"Application/PDF; version=1.7"
   in
   Check.equal "the type it is for" (str "application/pdf")
     (Check.at (asked w pdf) [ "params"; "mediaType" ]);
