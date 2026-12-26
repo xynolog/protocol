@@ -1036,6 +1036,7 @@ the two ids are the upload's name.
    `instrument` that is not what it must be and a `format` whose media type is not one Xynolog knows are
    refused, each as for `POST /resources`. An id of the path that is not one:
    `400` `{"error":"<conversationId or turnId> is not an id"}`.
+   A `format` that no `Content-Type` carries: `400`, as for `POST /resources`.
 2. **The conversation has a turn under this id.** When the same principal sent it with the same fields and
    the same bytes, its file is put right if it is not those bytes, nothing is recorded, and the answer,
    once the file is [on the disk](#the-working-tree), is `200` `{"resourceId":"<id>"}`. Its `instrument` is

@@ -590,6 +590,14 @@ let uploads_refused w =
     "a message of a type Xynolog does not know"
     (say (message ~format:"application/x-unknown" "Unknown") "?\n");
   List.iter
+    (fun format ->
+      let what = Printf.sprintf "a message whose format is %S" format in
+      let reply = unrecorded w what (say (message ~format "Asked") "one\n") in
+      Check.equal (what ^ ": its status") (`Int 400) (`Int reply.status);
+      Check.contains_text what "format"
+        (A.string_member "error" (json_of what reply)))
+    carried_by_no_header;
+  List.iter
     (fun (what, send) ->
       Check.equal what (`Int 400) (`Int (unrecorded w what send).Call.status))
     [
