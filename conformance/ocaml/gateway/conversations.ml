@@ -239,6 +239,10 @@ let read_through (w : World.t) =
   missing "an id with a capital" "conversation-not-found" conversation_route
     [ c "C-1" ]
     ~asks:false;
+  missing "a name Windows keeps for itself" "conversation-not-found"
+    conversation_route
+    [ c "con" ]
+    ~asks:false;
   missing "what is no run's id" "run-not-found" run_route
     [ c "c-1"; r "r.1" ]
     ~asks:false;
@@ -258,6 +262,7 @@ let read_through (w : World.t) =
     [
       ("c.1", "t-1", "conversationId");
       ("C-1", "t-1", "conversationId");
+      ("con", "t-1", "conversationId");
       ("c-1", "t.1", "turnId");
     ]
 

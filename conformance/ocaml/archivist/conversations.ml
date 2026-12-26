@@ -599,6 +599,8 @@ let uploads_refused w =
       ("a turn whose id is not one", say ~turn:"q.1" (message "Asked") "one\n");
       ( "a conversation whose id has a capital",
         say ~conversation:("C-" ^ c) (message "Asked") "one\n" );
+      ( "a conversation whose id is a name Windows keeps for itself",
+        say ~conversation:"con" (message "Asked") "one\n" );
       ( "an instrument that is empty",
         say (message ~instrument:(`List []) "Asked") "one\n" );
     ];

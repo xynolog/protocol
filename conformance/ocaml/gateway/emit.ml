@@ -610,18 +610,22 @@ let taken_and_refused (w : World.t) kind emit_with =
         (World.emit w token (emit_with c.id)))
     found.accepts
 
-(* Each kind of id, on a channel whose payload carries one and needs nothing
-   else. *)
+(* Each kind of id, on a channel whose payload carries one, and what else that
+   payload needs. *)
 let carriers =
   [
-    ("ResourceId", broadcast, "resourceId");
-    ("AnnotationId", "beckon:sparkle", "annotationId");
-    ("JobId", "job:status-requested", "jobId");
+    ("ResourceId", broadcast, "resourceId", []);
+    ("AnnotationId", "beckon:sparkle", "annotationId", []);
+    ("JobId", "job:status-requested", "jobId", []);
+    ( "ConversationId",
+      "yield:add-turn",
+      "conversationId",
+      [ ("turnId", "t-1"); ("resourceId", "res-1") ] );
   ]
 
-let carrier (kind, channel, property) (w : World.t) =
+let carrier (kind, channel, property, others) (w : World.t) =
   taken_and_refused w kind (fun id ->
-      body channel ~payload:(fields [ (property, id) ]))
+      body channel ~payload:(fields ((property, id) :: others)))
 
 let scope_is_resource (w : World.t) =
   taken_and_refused w "ResourceId" (fun id ->
@@ -1045,7 +1049,7 @@ let tests implementations =
          told_of_the_shape_it_says_it_is;
      ]
     @ List.map
-        (fun ((kind, _, _) as carried) ->
+        (fun ((kind, _, _, _) as carried) ->
           case
             (Printf.sprintf
                "a payload carrying a %s is taken when the kind accepts it and \

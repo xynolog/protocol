@@ -193,16 +193,16 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   which is one resource; every turn, run and call that does not follow from
   what the conversation holds, refused with nothing recorded; a message and a
   given text stored over whatever is at their places, an empty file and one cut
-  short among them; a conversation's id refused for a capital; a message sent
-  again, twice at once, with its file changed by hand and after a crash
-  between its resource and its turn, recorded once, and another under its ids
-  refused; a command sent again likewise; new content refused to a message and
-  to a given text; what a resource was made as, which no upload, command or
-  copy says; a conversation, a run and the list as their streams add up to
-  them, before a restart and after one; the resources listed without those
-  made for conversations, and those alone; and a conversation's stream
-  followed by position, published once for each event, and staged with its
-  messages.
+  short among them; a conversation's id refused for a capital, or as a name
+  Windows keeps for itself; a message sent again, twice at once, with its file
+  changed by hand and after a crash between its resource and its turn,
+  recorded once, and another under its ids refused; a command sent again
+  likewise; new content refused to a message and to a given text; what a
+  resource was made as, which no upload, command or copy says; a conversation,
+  a run and the list as their streams add up to them, before a restart and
+  after one; the resources listed without those made for conversations, and
+  those alone; and a conversation's stream followed by position, published
+  once for each event, and staged with its messages.
 - **The record read by position** ([`events.ml`](events.ml)): a stream's
   events from a sequence number on, a page at a time, across the files it is
   kept in, each answer with the sequence number of the stream's last event;
