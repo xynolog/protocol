@@ -78,7 +78,7 @@ From the launcher: `xynolog frame --entity-type Person --entity-type Organizatio
 
 - The SDK namespace: [sdk/typescript/sdk/src/namespaces/frame.ts](https://github.com/xynolog/sdk/tree/main/typescript/sdk/src/namespaces/frame.ts)
 - What records the events, and how the two vocabularies are projected and read: [the Archivist](../ARCHIVIST.md), in [archivist](https://github.com/xynolog/images/tree/main/archivist/)
-- Where the dispatcher resolves a schema id: [dispatcher/handlers/src/admission.rs](https://github.com/xynolog/images/tree/main/dispatcher/handlers/src/admission.rs)
+- Where the dispatcher resolves a schema id: [images/packages/rust/dispatcher-handlers/src/admission.rs](https://github.com/xynolog/images/tree/main/packages/rust/dispatcher-handlers/src/admission.rs)
 - The entity types a new knowledge base starts with: `DEFAULT_ENTITY_TYPES`, in [archivist/src/main.rs](https://github.com/xynolog/images/tree/main/archivist/src/main.rs)
 - The launcher verb: [cli/internal/launcher/verbs/frame.go](https://github.com/xynolog/cli/tree/main/internal/launcher/verbs/frame.go)
 - The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)
