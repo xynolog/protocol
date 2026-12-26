@@ -83,6 +83,17 @@ let of_an_upload w =
     ]
     (D.assigned w ref.job_id).payload
 
+(* The record has a media type as it was given. The job's is the type alone,
+   which is what a worker says it reads. *)
+let of_a_type_with_parameters w =
+  let pdf =
+    D.recorded w (D.person w "owner")
+      ~media_type:"Application/PDF; version=1.7"
+  in
+  Check.equal "the type it is for" (str "application/pdf")
+    (Check.at (asked w pdf) [ "params"; "mediaType" ]);
+  ignore (taken w pdf : D.client * D.job_ref)
+
 let of_a_copy w =
   let copier = D.person w "copier" in
   let copy = D.recorded w copier ~copied_from:(D.resource_id ()) in
@@ -482,6 +493,10 @@ let tests implementations =
           rule's name, under the id of what it asks for, and its assignment \
           says so"
          of_an_upload;
+       case
+         "asks for the text of a PDF whose media type is recorded with a \
+          parameter, and in capitals, as for any PDF's"
+         of_a_type_with_parameters;
        case "asks for the text of a copy, for whoever made it" of_a_copy;
        case "asks for the text of a PDF that is back from the archive"
          back_from_the_archive;

@@ -774,7 +774,8 @@ one:
 
 **How a resource comes to its text is its display's media type's to say,** as the `textSource` of
 [`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml), and the rule
-names no type:
+names no type. The type is taken without its parameters and in lower case, since the record has it as it was
+given: `application/pdf; version=1.7` is a PDF's.
 
 | `textSource` | The resource's text | Asked for |
 |---|---|---|
@@ -792,8 +793,8 @@ three things of its record:
   somebody's resource is done in that person's name, and `rule` says that they did not ask for it.
 - `metadata.id` is [derived](#the-id-of-a-job-a-rule-asks-for).
 
-Its params are those of a job for an anchored text: `mediaType` and `contentChecksum`, the display's, and
-the `resourceId`. It states no `replaces`: it is asked for where those bytes have no text.
+Its params are those of a job for an anchored text: `mediaType`, the type so taken, `contentChecksum`, the
+display's, and the `resourceId`. It states no `replaces`: it is asked for where those bytes have no text.
 
 ### When the dispatcher looks
 
@@ -825,7 +826,7 @@ something of a resource it was not asked about; every other job is admitted, cla
 
 The first of these that holds of a resource says what the dispatcher does:
 
-1. **It is archived, its text is there, or its type has none.** Nothing.
+1. **It is archived, its text is there, or it has no display, or one of a type that has none.** Nothing.
 2. **A job for the text of these bytes is open,** `pending` or `running`, whoever asked for it: one whose
    `contentChecksum` is the display's. **Or the job that made the resource is,** the one its `yield:created`
    cites in `jobId`, while the display has the bytes that event says, since a job that makes a resource gives
@@ -912,7 +913,7 @@ is asked for. Then:
 | The resource | The job |
 |---|---|
 | has its text, a decline among them | a worker may have it. A decline is for the worker to report ([WORKER-SERVICE.md](WORKER-SERVICE.md#declines)) |
-| is of a type that has no text, or is none the record has | the same: the worker fails it, and says why |
+| has no display, or one of a type that has no text, or is none the record has | the same: the worker fails it, and says why |
 | has none, and [a job that makes it is open](#what-it-finds), or is asked for now | is kept back |
 | has none, and none is being made | ends |
 
