@@ -7,7 +7,16 @@ let v =
          [
            ( "resourceId",
              Author.schema ~ref_:(Author.ref Resource_id.v)
-               ~description:"The resource ID to generate a media token for" ()
-           );
+               ~description:"The resource whose file the token opens." () );
+           ( "checksum",
+             Author.schema
+               ~description:
+                 "The one file of it that the token opens: the `checksum` of \
+                  its Representation. Whether the resource has it is not \
+                  looked up."
+               ~type_:[ String ]
+               ~pattern:("^" ^ Representation.checksum ^ "$")
+               () );
          ]
-       ~required:[ "resourceId" ] ())
+       ~required:[ "resourceId"; "checksum" ]
+       ())

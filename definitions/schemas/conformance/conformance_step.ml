@@ -374,6 +374,7 @@ let v =
                          String_literal "conversation-run";
                          String_literal "uploaded";
                          String_literal "added";
+                         String_literal "address-opened";
                          String_literal "refuse";
                          String_literal "unanswered";
                          String_literal "answer-lost";

@@ -34,7 +34,9 @@ let v =
                   display's, or those of a content it had before, as when it \
                   was given new content while the text was read. The upload is \
                   refused where the display never had them."
-               ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
+               ~type_:[ String ]
+               ~pattern:("^" ^ Representation.checksum ^ "$")
+               () );
            ( "replaces",
              Author.schema
                ~description:
@@ -42,7 +44,9 @@ let v =
                   of, which is the one read from the same bytes. Absent where \
                   there is none. The upload is refused where those bytes have \
                   another by now."
-               ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
+               ~type_:[ String ]
+               ~pattern:("^" ^ Representation.checksum ^ "$")
+               () );
            ( "jobId",
              Author.schema ~ref_:(Author.ref Job_id.v)
                ~description:

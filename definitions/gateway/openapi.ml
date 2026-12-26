@@ -172,13 +172,14 @@ let v =
                        definitions/tables/gateway/media_token.ml states it: \
                        signed by the gateway's own key ring (`JWT_SECRET`), \
                        which signs nothing else, naming the knowledge base \
-                       whose gateway minted it and one of its resources. \
-                       Accepted only by `GET /api/resources/{id}` of that \
-                       knowledge base's gateway, and only for the resource it \
-                       names: a gateway sharing the ring but serving another \
-                       knowledge base refuses it — for `<img>`, media players, \
-                       PDF.js and download links, which are given an address \
-                       and nothing else.";
+                       whose gateway minted it, one of its resources and one \
+                       file of that, by its checksum. Accepted only by `GET \
+                       /api/resources/{id}` of that knowledge base's gateway, \
+                       and only for the file it names, which the read's \
+                       `checksum` names too: a gateway sharing the ring but \
+                       serving another knowledge base refuses it — for \
+                       `<img>`, media players, PDF.js and download links, \
+                       which are given an address and nothing else.";
                   } );
             ];
           parameters =

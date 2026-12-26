@@ -11,12 +11,14 @@ let v =
             operation_id = "createMediaToken";
             summary = "Generate Media Token";
             description =
-              "A short-lived, resource-scoped media token (see the \
-               `mediaToken` scheme) for a `?token=` query parameter on `GET \
-               /api/resources/{id}`, for `<img>`, media players, PDF.js and \
-               download links, which are given an address and nothing else. It \
-               reads any of the resource's representations. Requires a bearer \
-               token.";
+              "A media token (see the `mediaToken` scheme) for the `token` \
+               query parameter of `GET /api/resources/{id}`, for `<img>`, \
+               media players, PDF.js and download links, which are given an \
+               address and nothing else. It reads one file of one resource, \
+               the one `checksum` names, and the read names that `checksum` \
+               too. The Archivist is asked nothing: a token for a file the \
+               resource does not have is minted, and what it opens is a 404. \
+               Requires a bearer token.";
             tags = Some [ "Authentication" ];
             security = [ [ ("bearerAuth", []) ] ];
             parameters =

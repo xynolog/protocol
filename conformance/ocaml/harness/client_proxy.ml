@@ -10,14 +10,15 @@
    - it ends the client's connections from outside ([cut]), and refuses new
      ones ([down]) until told otherwise ([up]): a dropped stream and an
      outage, as the client meets them;
-   - it keeps a request waiting ([hold], [release]), answers one itself with
-     a refusal a case scripted ([answer]), reads one whole and ends its
+   - it keeps a request waiting ([hold], [release]), answers one itself as
+     a case scripted ([answer]), reads one whole and ends its
      connection with no answer ([leave_unanswered]), passes one on and ends
      its connection with none of the gateway's answer written
      ([lose_answer]), and passes a stream on a few bytes at a time
      ([rechunk]);
-   - it writes onto the client's stream a frame the gateway never sends
-     ([carry]), as a client meets one from a gateway newer or older than it.
+   - it writes onto the client's stream, or onto every one it has open, a
+     frame the gateway never sends ([carry]), as a client meets one from a
+     gateway newer or older than it.
 
    Everything else passes through, streams included. The gateway behind it
    is the real one. [answer] and [carry] are the two places the proxy speaks
@@ -576,13 +577,22 @@ let lose_answer t matches times =
 (* Pass every stream on [bytes] at a time, each piece written on its own. *)
 let rechunk t bytes = t.pieces <- Some bytes
 
-(* Write a bus-event whose data is [data] onto the stream opened last of
-   those still open, between two of the events the gateway writes, and
-   record it among the events that stream carried. It carries no id. *)
-let carry t data =
-  match List.rev t.streams with
-  | (_, write) :: _ -> write ("event: bus-event\ndata: " ^ data ^ "\n\n")
-  | [] -> failwith "no stream is open to carry the frame"
+(* Write a bus-event whose data is [data] between two of the events the
+   gateway writes, and record it among the events of each stream it is
+   written onto. With an [id] that is every stream still open, as the gateway
+   sends one event under one id on both streams of a handoff. With none it is
+   the one opened last alone: a client could not tell two for one event. *)
+let carry ?id t data =
+  let streams, id_line =
+    match id with
+    | Some id -> (t.streams, "id: " ^ id ^ "\n")
+    | None -> (List.take 1 (List.rev t.streams), "")
+  in
+  if streams = [] then failwith "no stream is open to carry the frame";
+  List.iter
+    (fun (_, write) ->
+      write ("event: bus-event\n" ^ id_line ^ "data: " ^ data ^ "\n\n"))
+    streams
 
 (* A proxy in front of the gateway at [gateway], on a port of 127.0.0.1 the
    system picks. *)
