@@ -132,6 +132,14 @@ let representation stored bytes =
           );
         ])
 
+(* Whether a resource whose display has the checksum [display] shows this file
+   of its: any but an anchored text that says it was read from another content. A
+   case may give one that does not say. *)
+let shows ~display stored =
+  match stored.read_from with
+  | None -> true
+  | Some read_from -> display = Some read_from
+
 (* The checksums of the contents that these events of a resource's log say its
    display was given. *)
 let contents_recorded events =
@@ -141,6 +149,11 @@ let contents_recorded events =
       | Some (`String ("yield:created" | "yield:cloned" | "yield:updated")) ->
           Option.map Yojson.Safe.Util.to_string
             (Protocol.at event [ "payload"; "contentChecksum" ])
+      | Some (`String "yield:representation-added")
+        when Protocol.at event [ "payload"; "representation"; "rel" ]
+             = Some (`String "display") ->
+          Option.map Yojson.Safe.Util.to_string
+            (Protocol.at event [ "payload"; "representation"; "checksum" ])
       | _ -> None)
     events
 
@@ -390,14 +403,12 @@ let start (issuer : Issuer.t) =
     Option.value stored.recorded_as ~default:(sha256 bytes)
   in
   (* The file of the resource [id] that has this checksum, and its bytes: its
-     display, or one added since it was made, but for an anchored text of
-     another content than the display's. Those its own upload brought beside the
-     display are in that upload alone. *)
+     display, or one added since it was made that it shows. Those its own upload
+     brought beside the display are in that upload alone. *)
   let held id checksum =
     let display = Option.bind (Hashtbl.find_opt resources id) bytes_of in
     let shown (stored, _) =
-      stored.rel <> Page_anchored_text.rel
-      || stored.read_from = Option.map recorded_checksum display
+      shows ~display:(Option.map recorded_checksum display) stored
     in
     List.find_opt
       (fun file -> recorded_checksum file = checksum)
