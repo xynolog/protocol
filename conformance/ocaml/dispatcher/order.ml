@@ -77,6 +77,7 @@ let oldest_asked_first w =
     (D.worker w "reader")
     [ id 2; id 0; id 1 ]
 
+(* Its turn is the asker's, and it is still the owner's. *)
 let in_the_place_of_who_waits w =
   let owner = D.person w "owner" in
   let older = D.recorded w owner in
@@ -92,7 +93,13 @@ let in_the_place_of_who_waits w =
   handed_out_as "the jobs, as they are handed out" (D.worker w "reader")
     [ first; D.rules_job older; last; newer ];
   Check.equal "the job that waits" (str "pending")
-    (str (D.status_now owner waits))
+    (str (D.status_now owner waits));
+  Check.matching "the assignment of the text's job"
+    [ ("requester", str owner.did); ("rule", str (Rule_jobs.name ())) ]
+    (D.assigned w (D.rules_job older)).payload;
+  Check.matching "the text's job"
+    [ ("userId", str owner.did); ("rule", str (Rule_jobs.name ())) ]
+    (Check.at (D.status_of owner (D.rules_job older)) [ "metadata" ])
 
 let once_nobody_waits w =
   let owner = D.person w "owner" in
@@ -123,7 +130,7 @@ let tests implementations =
         oldest_asked_first;
       case
         "hands out a text of the rule's that somebody's job waits for where \
-         that job stands"
+         that job stands, and still for whoever is behind the resource"
         in_the_place_of_who_waits;
       case "hands it out in its own place again once nobody waits for it"
         once_nobody_waits;

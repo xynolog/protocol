@@ -100,7 +100,8 @@ job type's retry budget from
   nor does a slow answer from it hold up another job.
 - **The order of a claim** ([`order.ml`](order.ml)): what people asked for, as
   they asked for it, and then a rule's jobs, the newest first; and a text of a
-  rule's that somebody's job waits for in that job's place.
+  rule's that somebody's job waits for in that job's place, and still for
+  whoever is behind the resource.
 - **Concluding an attempt** ([`conclude.ml`](conclude.ml)), **progress and
   checkpoints** ([`progress.ml`](progress.ml)), **cancellation**
   ([`cancel.ml`](cancel.ml)) and **status** ([`status.ml`](status.ml)): each

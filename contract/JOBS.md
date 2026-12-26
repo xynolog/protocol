@@ -352,9 +352,13 @@ alone, and not by what the broker delivered when, so a restart changes nothing o
 
 **A text that somebody's job waits for has that job's place.** Where a rule asked for a text, and a pending
 job with no `rule` is [kept back](#what-a-job-needs) for it, the job for the text stands among those of the
-first kind, where the job that waits stands: the first of them, if there are more. So it is counted as that
-person's own ask, made when they asked for the job that waits. When none waits for it any longer, it stands
-where it stood.
+first kind, where the job that waits stands: the first of them, if there are more. When none waits for it any
+longer, it stands where it stood.
+
+**A job that waits changes when a text is made, and never whom it is for.** The job for the text keeps its
+requester, who is [whoever is behind the resource](#what-the-dispatcher-asks-for-itself), and its `rule`. Its
+turn alone goes by the job that waits, and nothing records that it did. Whoever asks for the text itself has a
+job of their own for it, in their name.
 *Held by `dispatcher/order`.*
 
 ### `job:complete`
