@@ -278,9 +278,6 @@ let of_an_earlier_content w =
   answered "the earlier content's, added late" of_first (again ());
   answered "the late one sent again" of_first
     (Conversations.unrecorded w "the late one sent again" again);
-  let uri = text_place w id first in
-  Check.equal "the late one's storage-uri entry" (uri_entry uri id)
-    (Support.present uri (A.storage_uri_entry w uri));
   List.iter
     (fun (what, stated) ->
       refused w id "representation-text-replaced"
@@ -292,6 +289,14 @@ let of_an_earlier_content w =
       ("one that names the present content's", read_from ~replaces:present first);
     ];
   let both what =
+    List.iter
+      (fun content ->
+        let uri = text_place w id content in
+        Check.equal
+          (what ^ ": the storage-uri entry of each")
+          (uri_entry uri id)
+          (Support.present uri (A.storage_uri_entry w uri)))
+      [ first; second ];
     Check.equal
       (what ^ ": the earlier content's file")
       (str late)
@@ -333,33 +338,47 @@ let by_hand w =
   let text = saying "By hand" in
   let removed bytes =
     ("yield:representation-removed", [ ("checksum", str (A.sha256 bytes)) ])
+  and put_in rel format uri bytes =
+    ( "yield:representation-added",
+      [
+        ( "representation",
+          `Assoc
+            [
+              ("mediaType", str format);
+              ("checksum", str (A.sha256 bytes));
+              ("byteSize", `Int (String.length bytes));
+              ("rel", str rel);
+              ("storageUri", str uri);
+            ] );
+      ] )
   in
+  let displaying = put_in "display" "application/pdf" uri in
   answered "the text" (held w id first text)
     (A.add w (ada w) id (read_from first) text);
   Representations.recorded_by_hand w id [ removed first ];
   shows w id "with no display" [] [ text ];
   Representations.recorded_by_hand w id
     [
-      ( "yield:representation-added",
-        [
-          ( "representation",
-            `Assoc
-              [
-                ("mediaType", str "application/pdf");
-                ("checksum", str (A.sha256 first));
-                ("byteSize", `Int (String.length first));
-                ("rel", str "display");
-                ("storageUri", str uri);
-              ] );
-        ] );
+      displaying first;
+      put_in "anchored-text" anchored
+        (text_place w id "nothing said")
+        (saying "Read from nothing said");
     ];
-  shows w id "with its display again" [ held w id first text ] [];
+  shows w id "with its display again, and a text that says no content"
+    [ held w id first text ]
+    [ saying "Read from nothing said" ];
   turned_to second;
   Representations.recorded_by_hand w id [ removed text ];
   turned_to first;
   shows w id "its text taken out while it had other content" [] [ text ];
   answered "one added where none is left" (held w id first text)
-    (A.add w (ada w) id (read_from first) text)
+    (A.add w (ada w) id (read_from first) text);
+  let drawn = first ^ ", by another hand" and late = saying "Late" in
+  Representations.recorded_by_hand w id [ removed first; displaying drawn ];
+  turned_to second;
+  answered "one of a display that was put in by hand" (held w id drawn late)
+    (A.add w (ada w) id (read_from drawn) late);
+  shows w id "once that display has other content" [] [ late ]
 
 let not_taken w =
   let content = "%PDF-1.7 not taken" and text = saying "No" in

@@ -265,15 +265,16 @@ event that makes the resource, and only for one it makes [for a conversation](#c
 and no command states it: a `madeAs` in one is read past, as any member or field its schema does not name
 is. A copy of such a resource is not one, and has none.
 
-**A resource shows the anchored text of its present content, and no other.** An
-[anchored text](#the-http-surface) belongs to the content it was read from, by its `contentChecksum`. The
-text of a content is the one the stream last added for it, as the events since have left it. After each
-event the descriptor has the text of the content the display has then, and has none where that content has
-none or there is no display. So new content takes the old one's text out of the descriptor, and content
-that comes back brings its own with it, though no event adds one. A view built again from the stream says
-the same. The view says nothing of the contents there were before, or of their texts. Where those are
-asked for, as by an event that brings a content back or an upload of a text read from one, they are read
-from the stream.
+**A resource shows the anchored text of its present content, and no other.** An [anchored
+text](#the-http-surface) belongs to the content it was read from, by its `contentChecksum`. The text of
+a content is the one the stream last added for it, as the events since have left it. An event that
+states no `contentChecksum` adds a text of no content, which is never shown; no upload makes such an
+event. After each event the descriptor has the text of the content the display has then, and has none
+where that content has none or there is no display. So new content takes the old one's text out of the
+descriptor, and content that comes back brings its own with it, though no event adds one. A view built
+again from the stream says the same. The view says nothing of the contents there were before, or of
+their texts. Where those are asked for, as by an event that brings a content back or an upload of a text
+read from one, they are read from the stream.
 
 Every event of a resource's stream adds 1 to the view's `annotations.version`, sets
 `annotations.updatedAt` to the event's timestamp, and raises `lastSequence` to the event's sequence
