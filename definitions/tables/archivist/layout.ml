@@ -28,12 +28,14 @@ let v =
          `chosenFiles` is where the file of a resource is when the Archivist \
          chooses its place: a `message`'s, filed by its conversation's id, a \
          `givenText`'s, which is not sharded, and an `anchoredText`'s, filed \
-         by the id of the resource it is of. A resource's view is JSON \
-         indented by two spaces, as `view.schema` names it, and so is each of \
-         `projections`, what the vocabulary's stream and the principals' add \
-         up to, as its `schema` names it, and each entry of the storage-uri \
-         index, as `storageUriIndex.schema` names it; a projection file that \
-         is absent reads as empty.";
+         by the id of the resource it is of and named by the content it was \
+         read from, whose checksum is its `{contentChecksum}`. A given text's \
+         is its own. A resource's view is JSON indented by two spaces, as \
+         `view.schema` names it, and so is each of `projections`, what the \
+         vocabulary's stream and the principals' add up to, as its `schema` \
+         names it, and each entry of the storage-uri index, as \
+         `storageUriIndex.schema` names it; a projection file that is absent \
+         reads as empty.";
       streams =
         {
           resource =
@@ -73,7 +75,8 @@ let v =
           anchored_text =
             {
               tree = Root;
-              path = ".xynolog/anchored-text/{shard}/{resourceId}.json";
+              path =
+                ".xynolog/anchored-text/{shard}/{resourceId}/{contentChecksum}.json";
             };
         };
       event_file =

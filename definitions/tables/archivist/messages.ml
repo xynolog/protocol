@@ -875,10 +875,9 @@ let v =
               status = 409;
               code = None;
               situation =
-                "An anchored text whose `contentChecksum` is not that of the \
-                 resource's display.";
-              error =
-                "This text was read from other content than the resource has";
+                "An anchored text whose `contentChecksum` is that of no \
+                 content the resource's log has given its display.";
+              error = "This text was read from content the resource never had";
             };
             {
               name = "representation-text-replaced";
@@ -888,10 +887,10 @@ let v =
               code = None;
               situation =
                 "An anchored text whose `replaces` is not the checksum of the \
-                 one the resource has, or that has none where the resource has \
-                 one: `{checksum}` is the checksum of the one it has, or \
-                 `none`.";
-              error = "The resource has another anchored text: {checksum}";
+                 one its content has, or that has none where its content has \
+                 one: `{checksum}` is the checksum of the one that content \
+                 has, or `none`.";
+              error = "This content has another anchored text: {checksum}";
             };
             {
               name = "representation-no-resource";

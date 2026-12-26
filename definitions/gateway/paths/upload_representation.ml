@@ -40,16 +40,18 @@ let v =
                text with the place of each word, where the display's media \
                type is one whose text is derived. Its upload states \
                AnchoredTextFields. It names no place, since the Archivist \
-               chooses it, and says what bytes it was read from. A resource \
-               has at most one: a newer one takes the place of the one its \
-               `replaces` names. A worker's cites, as `jobId`, the job it is \
-               for.\n\n\
+               chooses it, and says what bytes it was read from. Those have at \
+               most one: a newer one takes the place of the one its `replaces` \
+               names. A worker's cites, as `jobId`, the job it is for. The \
+               resource shows the one of its display's present bytes. One read \
+               from bytes the display had before is kept as theirs, and \
+               answered so, and the resource shows it if they come back.\n\n\
                **A repeat.** A resource holds the same bytes once. An upload \
                of bytes the resource holds stores and records nothing, and is \
                answered with the representation that holds them, so an upload \
                may be sent again without being recorded twice. An anchored \
-               text is a repeat where the resource's own has the same bytes \
-               and was stated the same, by the same caller.\n\n\
+               text is a repeat where the one of its content has the same \
+               bytes and was stated the same, by the same caller.\n\n\
                Bytes travel on this HTTP request, never on the bus.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ] ];
@@ -139,9 +141,9 @@ let v =
                     "Another file is at `storageUri`, of this resource, of \
                      another or of none, or a resource holds one there that is \
                      gone. An addition replaces no file. Or an anchored text \
-                     was read from other bytes than the display's, or the \
-                     resource has another than the one it `replaces`. Nothing \
-                     is stored or recorded. Final." );
+                     was read from bytes the display never had, or those bytes \
+                     have another than the one it `replaces`. Nothing is \
+                     stored or recorded. Final." );
                 ("429", Ref (Author.file_ref Too_many_requests.v));
                 ( "500",
                   refuses

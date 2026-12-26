@@ -96,11 +96,11 @@ let display storage_uri media_type =
   file_as ~rel:"display" storage_uri media_type
 
 (* An anchored text of the resource [id], read from content of [read_from]. It
-   is at a place of the stand-in's own: where one goes is the Archivist's to
-   choose, and nobody's to count on. *)
+   is at a place of the stand-in's own, one for each content: where one goes is
+   the Archivist's to choose, and nobody's to count on. *)
 let anchored_text ?language ?instrument ?by id read_from =
   {
-    storage_uri = "file://anchored-text/" ^ id;
+    storage_uri = Printf.sprintf "file://anchored-text/%s/%s" id read_from;
     media_type = Page_anchored_text.media_type;
     rel = Page_anchored_text.rel;
     language;
@@ -132,20 +132,36 @@ let representation stored bytes =
           );
         ])
 
-(* What adding [file] as the anchored text of the resource [id] comes to, as
-   ARCHIVIST.md § The HTTP surface says: the one the resource has from then on,
+(* The checksums of the contents that these events of a resource's log say its
+   display was given. *)
+let contents_recorded events =
+  List.filter_map
+    (fun event ->
+      match Protocol.at event [ "type" ] with
+      | Some (`String ("yield:created" | "yield:cloned" | "yield:updated")) ->
+          Option.map Yojson.Safe.Util.to_string
+            (Protocol.at event [ "payload"; "contentChecksum" ])
+      | _ -> None)
+    events
+
+(* What adding [file] as an anchored text of the resource [id] comes to, as
+   ARCHIVIST.md § The HTTP surface says: the one its content has from then on,
    and whether this upload put it there; or the refusal, by its name in
-   definitions/tables/archivist/messages.ml, with what fills it. [display] and
-   [held] are the resource's own display and anchored text, each with its
-   bytes. *)
-let text_added ~display ~held ~by id fields file =
+   definitions/tables/archivist/messages.ml, with what fills it. [display] is
+   the resource's own, with its bytes, [had] the checksums of the contents it
+   was given, and [texts] the anchored texts it was given, each with
+   its bytes, one at most of a content. *)
+let text_added ~display ~had ~texts ~by id fields file =
   let field name = List.assoc_opt name fields in
+  let read_from = List.assoc "contentChecksum" fields in
+  let held =
+    List.find_opt (fun (text, _) -> text.read_from = Some read_from) texts
+  in
   let of_held = Option.map (fun (_, bytes) -> sha256 bytes) held in
   let added =
     anchored_text ?language:(field "language")
       ?instrument:(Option.map Yojson.Safe.from_string (field "instrument"))
-      ~by id
-      (List.assoc "contentChecksum" fields)
+      ~by id read_from
   in
   match (Page_anchored_text.unpacked file, display) with
   | exception Failure why ->
@@ -154,7 +170,8 @@ let text_added ~display ~held ~by id fields file =
   | _, Some ({ media_type; _ }, _)
     when not (Page_anchored_text.is_derived media_type) ->
       Error ("representation-text-not-derived", [ ("type", media_type) ])
-  | _, Some (_, content) when added.read_from <> Some (sha256 content) ->
+  | _, Some (_, content) when not (List.mem read_from (sha256 content :: had))
+    ->
       Error ("representation-text-of-other-content", [])
   | _ when held = Some (added, file) -> Ok (added, false)
   | _ when field "replaces" <> of_held ->
@@ -358,21 +375,31 @@ let start (issuer : Issuer.t) =
   let content = Hashtbl.create 16 in
   let resources = Hashtbl.create 16 in
   let beside = Hashtbl.create 16 in
+  let events = Hashtbl.create 16 in
+  let uploads = Dynarray.create () in
   let files_beside id = Option.value ~default:[] (Hashtbl.find_opt beside id) in
   let bytes_of stored =
     Option.map
       (fun bytes -> (stored, bytes))
       (Hashtbl.find_opt content stored.storage_uri)
   in
+  let recorded_checksum (stored, bytes) =
+    Option.value stored.recorded_as ~default:(sha256 bytes)
+  in
   (* The file of the resource [id] that has this checksum, and its bytes: its
-     display, or one added since it was made. Those its own upload brought
-     beside the display are in that upload alone. *)
+     display, or one added since it was made, but for an anchored text of
+     another content than the display's. Those its own upload brought beside the
+     display are in that upload alone. *)
   let held id checksum =
+    let display = Option.bind (Hashtbl.find_opt resources id) bytes_of in
+    let shown (stored, _) =
+      stored.rel <> Page_anchored_text.rel
+      || stored.read_from = Option.map recorded_checksum display
+    in
     List.find_opt
-      (fun (stored, bytes) ->
-        Option.value stored.recorded_as ~default:(sha256 bytes) = checksum)
-      (List.filter_map bytes_of
-         (Option.to_list (Hashtbl.find_opt resources id) @ files_beside id))
+      (fun file -> recorded_checksum file = checksum)
+      (Option.to_list display
+      @ List.filter shown (List.filter_map bytes_of (files_beside id)))
   in
   (* The file of the resource [id] that is [file] once [by] has added it with
      [fields], and whether this puts it there. *)
@@ -381,12 +408,19 @@ let start (issuer : Issuer.t) =
     if field "rel" = Some Page_anchored_text.rel then
       text_added ~by id fields file
         ~display:(Option.bind (Hashtbl.find_opt resources id) bytes_of)
-        ~held:
-          (Option.bind
-             (List.find_opt
+        ~had:
+          (contents_recorded
+             (Option.value ~default:[] (Hashtbl.find_opt events id))
+          @ List.filter_map
+              (fun (upload : upload) ->
+                if upload.resource_id = id then Some (sha256 upload.file)
+                else None)
+              (Dynarray.to_list uploads))
+        ~texts:
+          (List.filter_map bytes_of
+             (List.filter
                 (fun stored -> stored.rel = Page_anchored_text.rel)
-                (files_beside id))
-             bytes_of)
+                (files_beside id)))
     else
       match held id (sha256 file) with
       | Some (stored, _) -> Ok (stored, false)
@@ -405,10 +439,8 @@ let start (issuer : Issuer.t) =
               },
               true )
   in
-  let events = Hashtbl.create 16 in
   let descriptions = Hashtbl.create 16 in
   let annotations = Hashtbl.create 16 in
-  let uploads = Dynarray.create () in
   let additions = Dynarray.create () in
   let said = Dynarray.create () in
   let conversations = Hashtbl.create 16 in

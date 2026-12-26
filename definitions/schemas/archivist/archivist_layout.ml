@@ -204,8 +204,9 @@ let v =
                    ( "anchoredText",
                      Author.schema
                        ~description:
-                         "A resource's anchored text. It is named by its \
-                          resource, which has at most one."
+                         "The anchored text of one content of a resource, \
+                          which has at most one: it is named by the resource \
+                          and by that content's checksum."
                        ~type_:[ Object ]
                        ~properties:
                          [
@@ -221,7 +222,7 @@ let v =
                                  "Its path in its tree, `/`-separated."
                                ~type_:[ String ]
                                ~pattern:
-                                 "^[^{}]*\\{shard\\}/\\{resourceId\\}\\.json$"
+                                 "^[^{}]*\\{shard\\}/\\{resourceId\\}/\\{contentChecksum\\}\\.json$"
                                () );
                          ]
                        ~required:[ "tree"; "path" ]

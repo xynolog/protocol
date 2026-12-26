@@ -3,7 +3,8 @@
    has, whoever added it, each time the resource is given another; it says what
    it decided of one with words in it, and of one that says the document was
    declined (§ What it decides); it decides nothing, and leaves the points there
-   are, while there is no text; each point says which text it was cut from, and
+   are, while there is no text of the bytes the resource has, though a text of
+   earlier ones is added; it indexes the text of bytes that come back; each point says which text it was cut from, and
    has the payload table's mark where that text was read from pixels; and it adds
    no text itself.
 
@@ -114,6 +115,51 @@ let new_bytes (w : W.t) =
     (`List (resource_points w id));
   indexes w id changed "What was read from the bytes it has now."
 
+let page line = Pdf.of_pages [ [ line ] ]
+
+let late_text (w : W.t) =
+  let before = W.events_processed (W.health w) in
+  let id, checksum = recorded_pdf w in
+  indexes w id checksum "What was read from the first bytes.";
+  let points = resource_points w id in
+  let second = W.updated w id (page "What the second page draws") in
+  let third = W.updated w id (page "What the third page draws") in
+  ignore
+    (W.read_late_by_hand w id ~read_from:second
+       (Page_anchored_text.saying "What was read, too late, from the second.")
+      : string);
+  (* The PDF, its text, its new bytes twice, and the late text. *)
+  nothing_more w ~count:(before + 5) ~decided:1 id;
+  Check.equal "its points, once a text of earlier bytes is added" (`List points)
+    (`List (resource_points w id));
+  indexes w id third "What was read from the third bytes."
+
+let bytes_back (w : W.t) =
+  let first = page "What the first page draws" in
+  let id = W.created w first pdf in
+  let checksum = Archivist_world.sha256 first in
+  let words = "What was read from the bytes that come back." in
+  indexes w id checksum words;
+  let changed = W.updated w id (page "What is drawn for a while") in
+  indexes w id changed "What was read from the bytes it had for a while.";
+  let back = W.updated w id first in
+  Check.equal "the bytes that came back" (str checksum) (str back);
+  Check.equal "the decision of the bytes that came back"
+    (decision id checksum "indexed")
+    (W.settled w ~nth:3 id);
+  Check.equal "its points' text, and what each was cut from"
+    (`List
+       [
+         `List
+           [
+             str words;
+             str (Archivist_world.sha256 (Page_anchored_text.saying words));
+           ];
+       ])
+    (cut_from w id);
+  Check.equal "how many anchored texts it was given" (`Int 2)
+    (`Int (List.length (W.anchored_texts_added w id)))
+
 let tests implementations =
   in_world implementations "pdf"
     ~category:[ "a Smelter, and a resource whose text is derived" ]
@@ -150,4 +196,12 @@ let tests implementations =
          nothing, until somebody gives it a text read from them, which it then \
          indexes in their place"
         new_bytes;
+      Case.case
+        "keeps the points of a PDF whose bytes changed, and signals nothing, \
+         when somebody adds a text read from bytes it had before"
+        late_text;
+      Case.case
+        "indexes a PDF whose earlier bytes come back from the text those bytes \
+         have, though nobody adds one"
+        bytes_back;
     ]
