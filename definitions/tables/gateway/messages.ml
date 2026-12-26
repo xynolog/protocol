@@ -50,8 +50,9 @@ let v =
             code = None;
             situation =
               "A media token `GET /api/resources/{id}` does not accept: \
-               expired, of another knowledge base, of another resource, or not \
-               one.";
+               expired, of another knowledge base, of another resource, of \
+               another file than the read names or on a read that names none, \
+               or not one.";
             error = "Invalid media token";
             hint = None;
           };

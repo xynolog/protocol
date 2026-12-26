@@ -170,7 +170,7 @@ language's SDK offers the same operations in its own idiom.
 
 **`IContentTransport`**: `putBinary`, `putRepresentation`, `putMessage`, `putGivenText`, `getBinary`, `getBinaryStream`, `getResourceGraph`, `getAnnotations`, `getAnchoredText`, `getConversation`, `getConversationRun` and `dispose`.
 
-**`IGatewayOperations`**: `getCurrentUser`, `getMediaToken`, `getProtectedResourceMetadata`, `healthCheck` and `getStatus`.
+**`IGatewayOperations`**: `getCurrentUser`, `getMediaUrl`, `getProtectedResourceMetadata`, `healthCheck` and `getStatus`.
 
 The lists above are held to the interfaces. This compiles only while each list names exactly its interface's members:
 
@@ -187,7 +187,7 @@ export const content: Exactly<IContentTransport,
   | 'getBinary' | 'getBinaryStream' | 'getResourceGraph' | 'getAnnotations' | 'getAnchoredText'
   | 'getConversation' | 'getConversationRun' | 'dispose'> = true;
 export const gateway: Exactly<IGatewayOperations,
-  'getCurrentUser' | 'getMediaToken' | 'getProtectedResourceMetadata' | 'healthCheck' | 'getStatus'> = true;
+  'getCurrentUser' | 'getMediaUrl' | 'getProtectedResourceMetadata' | 'healthCheck' | 'getStatus'> = true;
 ```
 
 `ITransport` is the bus. `IContentTransport` carries bytes, which never
@@ -717,7 +717,13 @@ Bytes do not ride the bus.
   *Held by `sdk/wire/content-read`.*
 - Each of the gateway's own operations is one request to its own path,
   carrying the client's token.
-  *Held by `sdk/wire/gateway-operations`.*
+  *Held by `sdk/wire/gateway-operations`, `sdk/wire/media-url`.*
+- The address of one file of a resource, for what is given an address and
+  nothing else, is made of the client's base URL and the token the gateway
+  mints for that file ([TRANSPORT-HTTP.md](./TRANSPORT-HTTP.md), An address
+  that opens one file). With it comes how long it is good for, as the gateway
+  said it.
+  *Held by `sdk/wire/media-url`.*
 - An answer with a fault fails as `error`, with the answer's status,
   saying it is not its declared body and naming its first fault, as
   § Identity says a fault is named; it is reported on the error stream too.

@@ -10,8 +10,8 @@
    - it ends the client's connections from outside ([cut]), and refuses new
      ones ([down]) until told otherwise ([up]): a dropped stream and an
      outage, as the client meets them;
-   - it keeps a request waiting ([hold], [release]), answers one itself with
-     a refusal a case scripted ([answer]), reads one whole and ends its
+   - it keeps a request waiting ([hold], [release]), answers one itself as
+     a case scripted ([answer]), reads one whole and ends its
      connection with no answer ([leave_unanswered]), passes one on and ends
      its connection with none of the gateway's answer written
      ([lose_answer]), and passes a stream on a few bytes at a time

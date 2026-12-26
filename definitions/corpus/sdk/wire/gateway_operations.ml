@@ -5,33 +5,19 @@ let v =
   Author.case Places.Wire "gateway-operations"
     {
       about =
-        "each gateway operation is one request to its own path, carrying the \
-         client's token, and resolves with what the gateway answered";
+        "the gateway's health, its status, the current user and the \
+         protected-resource metadata are each one request to its own path, the \
+         status and the current user carrying the client's token, and resolve \
+         with what the gateway answered";
       source =
         "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own \
          operations; definitions/gateway/paths: get_health.ml, get_status.ml, \
-         get_current_user.ml, create_media_token.ml, \
-         get_protected_resource_metadata.ml";
+         get_current_user.ml, get_protected_resource_metadata.ml";
       planes = None;
       tier = None;
       telemetry = None;
       steps =
         [
-          Backend
-            {
-              backend = Content;
-              with_ =
-                Some
-                  [
-                    ("resource", `Assoc [ ("$var", `String "r1") ]);
-                    ("mediaType", `String "image/png");
-                    ( "bytes",
-                      `String
-                        "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
-                    );
-                  ];
-              turned_away = None;
-            };
           Driver
             {
               driver = "open";
@@ -155,30 +141,6 @@ let v =
               token = None;
               headers = None;
               answer = Some (`Assoc [ ("$var", `String "metadata") ]);
-              as_ = None;
-              follows = None;
-              waited = None;
-            };
-          Driver
-            {
-              driver = "media-token";
-              with_ = Some [ ("resource", `Assoc [ ("$var", `String "r1") ]) ];
-              returns = Some (`Assoc [ ("$var", `String "media") ]);
-              fails = None;
-              as_ = None;
-            };
-          Wire
-            {
-              wire = "POST /api/tokens/media";
-              at = None;
-              status = Some 200;
-              params = None;
-              body =
-                Some
-                  (`Assoc [ ("resourceId", `Assoc [ ("$var", `String "r1") ]) ]);
-              token = Some (`Assoc [ ("$var", `String "token") ]);
-              headers = None;
-              answer = Some (`Assoc [ ("$var", `String "media") ]);
               as_ = None;
               follows = None;
               waited = None;
