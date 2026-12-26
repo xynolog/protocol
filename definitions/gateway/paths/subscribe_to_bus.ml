@@ -130,12 +130,7 @@ let v =
                     Limits
                       [
                         ("baseline", Count 64);
-                        ( "roles",
-                          Limits
-                            [
-                              ("xynolog-service", Unlimited);
-                              ("xynolog-worker", Unlimited);
-                            ] );
+                        ("roles", Limits [ ("xynolog-service", Unlimited) ]);
                       ] );
                   ("streamLeaseSeconds", Count 30);
                 ];

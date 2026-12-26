@@ -2320,7 +2320,6 @@ module Start = struct
     layer : Places.layer;
     subject : string;
     participant_did : string;
-    participant_roles : string list;
   }
 
   let person { world; subject; _ } =
@@ -2357,7 +2356,6 @@ module Start = struct
       ( "client",
         fun start -> `String (World.person_did start.world start.subject) );
       ("participant", fun start -> `String start.participant_did);
-      ("participantRoles", fun start -> texts start.participant_roles);
       ( "resourceScopedChannels",
         fun _ ->
           texts
@@ -2428,9 +2426,7 @@ let run_case world command (case : Corpus.case) =
       emitting = None;
     }
   in
-  let start : Start.t =
-    { world; layer; subject; participant_did; participant_roles }
-  in
+  let start : Start.t = { world; layer; subject; participant_did } in
   List.iter
     (fun (name, value) -> Bindings.bind run.bindings name (value start))
     Start.given;

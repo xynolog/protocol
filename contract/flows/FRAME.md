@@ -32,7 +32,7 @@ Both belong to the knowledge base as a whole and to no resource. They are record
 
 **The vocabulary only grows.** There is no operation that removes an entity type or a tag schema.
 
-**Adding what is there changes nothing, and the answer says so.** An entity type the vocabulary has, or a tag schema equal to the one with its id, is not recorded again: no event is written or published. So a skill or a script can add its vocabulary each time it starts, with nothing to check first. Concurrent adds need no coordination: of several callers who add the same thing at once, one is told that it was new. [ARCHIVIST.md](../ARCHIVIST.md#vocabulary-profiles-and-jobs) says when two are equal.
+**Adding what is there changes nothing, and the answer says so.** An entity type the vocabulary has, or a tag schema equal to the one with its id, is not recorded again: no event is written or published. So a skill or a script can add its vocabulary each time it starts, with nothing to check first. Concurrent adds need no coordination: of several callers who add the same thing at once, one is told that it was new. [ARCHIVIST.md](../ARCHIVIST.md#vocabulary-and-profiles) says when two are equal.
 
 **A tag schema is replaced whole, by id.** Registering a schema that differs from the one with its id replaces it.
 

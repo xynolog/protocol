@@ -422,9 +422,7 @@ let lists ~roles (reg : R.t) =
            with \"_\" and a letter"
           field)
     [
-      ("/trace/field", reg.trace.field);
-      ("/stamps/emitter", reg.stamps.emitter);
-      ("/stamps/roles", reg.stamps.roles);
+      ("/trace/field", reg.trace.field); ("/stamps/emitter", reg.stamps.emitter);
     ];
   List.rev !problems
 

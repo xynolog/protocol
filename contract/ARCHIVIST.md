@@ -301,7 +301,7 @@ theirs.
 | `mark:entity-tag-removed` | It is removed |
 | `mark:archived` | `archived` becomes `true`. The storage-uri entry stays |
 | `mark:unarchived` | `archived` becomes `false` |
-| `job:started`, `job:assigned`, `job:completed`, `job:failed`, `job:cancelled` | Nothing but the three counters above |
+| `job:started`, `job:assigned`, `job:cancel-accepted`, `job:released`, `job:completed`, `job:failed`, `job:cancelled` | Nothing but the three counters above |
 | `frame:entity-type-added` | `entitytypes.json` gains the payload's `entityType`, once, and is sorted |
 | `frame:tag-schema-added` | `tagschemas.json` gains the payload's `schema`, in place of one with the same `id` if it holds one, and is sorted by `id` |
 | `principal:profiled` | `profiles.json` records the principal's DID, the event's `userId`, as `{name, since}`: the payload's `name` and the event's timestamp |
@@ -447,7 +447,7 @@ A failure that cannot be sent is logged.
 
 | Command | Reply | On failure | Appends |
 |---|---|---|---|
-| `yield:create` | `yield:create-ok` `{resourceId}` | `yield:create-failed` | `yield:created`, then `mark:body-updated` when the command names both the source resource and the source annotation |
+| `yield:create` | `yield:create-ok` `{resourceId}` | `yield:create-failed` | `yield:created`, then its [link](#resources): `mark:body-updated` when the command names a source annotation, or `mark:added` when it is for a job and names none |
 | `yield:clone-persist` | `yield:clone-persist-ok` `{resourceId}` | `yield:clone-persist-failed` | `yield:cloned` |
 | `yield:update` | `yield:update-ok` `{resourceId}` | `yield:update-failed` | `yield:updated` |
 | `mark:create-request` | `mark:create-ok` `{annotationId}` | `mark:create-failed` | `mark:added` |
@@ -467,11 +467,7 @@ A failure that cannot be sent is logged.
 | `conversation:call-tools` | `conversation:call-tools-ok` | `conversation:call-tools-failed` | `conversation:tools-called` |
 | `conversation:return-tool` | `conversation:return-tool-ok` | `conversation:return-tool-failed` | `conversation:tool-returned` |
 | `conversation:end-run` | `conversation:end-run-ok` | `conversation:end-run-failed` | `conversation:run-ended` |
-| `job:start` | none | none | `job:started` |
-| `job:assign` | none | none | `job:assigned` |
-| `job:complete` | none | none | `job:completed` |
-| `job:fail` | none | none | `job:failed` |
-| `job:conclude` | none | none | `job:cancelled`, or `job:failed` |
+| `job:append` | `job:append-ok` `{count, events, made?}` | `job:append-failed` | the [job event](#a-job) it carries, when the log has as many of the job's events as it says |
 
 A failure reply is `{message}`, the reason in words. [`definitions/tables/archivist/messages.ml`](../definitions/tables/archivist/messages.ml) states the words of each refusal this document quotes, of each error its HTTP surface answers with, and of each message it logs that a reader relies on; `<channel>` in a refusal is the command's channel. Commands on one channel are handled one at a
 time, in the order they arrive; commands on different channels are not ordered against each other. What
@@ -481,11 +477,15 @@ Appends never interleave: the events of a command that go in one stream are
 begun, whichever channels they came on. A command that carries no `_userId` is refused, or
 dropped when its channel has no reply.
 
+**A resource the Archivist does not hold has no log, and no command begins one for it** but the one that
+makes the resource. A command that would record an event of any other fails with `code` `not-found` and
+message `Resource not found`. That is looked at in the step that appends, so nothing comes between.
+
 ### Attribution
 
 Every recorded resource and annotation says who is behind it. The **requester** is who asked; the
 **executor** is who sent the command, a person or software alike. They differ when a command is sent
-to fulfil a job: the requester is then whoever the job was assigned for.
+for a job: the requester is then whoever the job is for.
 
 - `creator` is the requester, as an agent.
 - `generator` is the executor, as an agent: who made it.
@@ -499,17 +499,30 @@ that DID, and its `@type`, `Software` for a DID of the form `did:web:<domain>:ag
 command or an upload that has one of the three all the same is not refused for it. It is read past, as
 any member or field its schema does not name is. An [annotation](#annotations) that has one is refused.
 
-**A command that cites a job** (`jobId`) is checked against the log of the resource it writes on,
-or, for `yield:create`, of the resource it names in `generatedFrom.resourceId`. Either:
+**A write for a job** names the job and the attempt its sender holds, `jobId` and `attempt`: a
+`yield:create`, a `mark:commit`, a `mark:create-request`, or [an upload](#the-http-surface). No write has to
+be for a job, and anybody may write for one they hold. It is checked against the log of the resource it
+writes on, or, for one that makes a resource, of the resource it names in `generatedFrom.resourceId`. When
+the first event of that log is a `yield:created` that cites the job, the job made the resource, and it is
+the log of the resource that was made from, `generatedFrom.resourceId` there, that says how the job stands.
+The first of these that is so refuses it, and nothing is stored or recorded:
 
-- the log holds a `job:assigned` for that job, and its `holder` is the sender. The requester is
-  that event's `requester`; or
-- the job made the resource: the log's first event is a `yield:created` that cites the job in its
-  `jobId`, and that event's sender is this command's. The requester is that event's `creator`.
+1. It has one of the two and not the other: `<channel> refused: a write for a job names both \`jobId\` and
+   \`attempt\``.
+2. It makes a resource and names none it was made from: `yield:create refused: a create citing a job must
+   name the source resource its job was assigned on (generatedFrom.resourceId)`.
+3. The log holds no `job:assigned` of the job, and the job did not make the resource: `<channel> refused:
+   cites job <id>, but the log of <resourceId> holds no assignment of it, and the job did not make it`.
+4. The `holder` of the job's last `job:assigned` is not the sender: `<channel> refused: job <id>'s recorded
+   holder is <did>, not the writer <did>`.
+5. The attempt is not that `job:assigned`'s, or [is over](#a-job): `<channel> refused: attempt <n> of job
+   <id> is not open`.
+6. It is not [what the job is for](#what-a-job-is-for): `<channel> refused: job <id> does not ask for this
+   of <resourceId>`.
 
-Otherwise: `<channel> refused: cites job <id>, but the log of <resourceId> holds no assignment of it, and
-the job did not make it`, or `<channel> refused: job <id>'s recorded holder is <did>, not the writer <did>`,
-where the holder is the assignment's `holder` or the sender of the `yield:created`.
+The requester is the `requester` of that `job:assigned`. **It is checked twice:** before any bytes are
+stored, and again in the step that appends, which nothing comes between. So once an attempt's end is in the
+log, nothing more is recorded for that attempt, in any log.
 
 ### What it was done with
 
@@ -534,24 +547,35 @@ gateway verified. Of this the record says only that they said it.
 
 **`yield:create`** records a resource whose content is already in the working tree at `storageUri`.
 
-- A sender holding the worker role must cite its job: `yield:create refused: a worker-role emitter
-  must cite the job it fulfils in \`jobId\``. A create that cites a job must name the resource the
-  job was assigned on: `yield:create refused: a create citing a job must name the source resource
-  its job was assigned on (generatedFrom.resourceId)`.
+- One for a job is held to [what a write for a job is](#attribution). **A job makes one resource,** whose
+  id is the first 32 hex digits of the SHA-256 of the compact JSON array `[jobId]`: whoever made it, how, and
+  in which attempt says nothing of it. When that resource is there and the command would record what the
+  event that made it holds, the same fields, [the same `instrument`](#what-it-was-done-with) and the same
+  checksum among them, it records no resource and is answered as the first was. Otherwise it is refused:
+  `yield:create refused: job <id> has made <resourceId>, from other fields or other content`. Both come
+  before the place is looked at.
 - The place is no resource's yet, [by whatever name](#the-working-tree): otherwise `Another resource is
   at this storage URI: <uri>`, whether or not its file is still there, and before what is there is
   looked at.
 - The content is registered against the command's checksum.
 - The event's payload is `name`, `format`, `contentChecksum`, `contentByteSize`, `storageUri`,
   `entityTypes` (empty when none), `language` when given, `isDraft` (`false` when not given),
-  `jobId` when the command cites a job, `generatedFrom` when the command names the source resource
+  `jobId` when the command is for a job, `generatedFrom` when the command names the source resource
   (with `annotationId` when it names the source annotation too), `generationPrompt` and `originatedFrom` when given,
   `generator`, `creator`, `wasAttributedTo`.
-- When the command names both the source resource and the source annotation, the new resource is
-  then linked from that annotation: a `mark:body-updated` adding a `SpecificResource` whose `source`
-  is the new resource, with `purpose` `linking`. The link is recorded before the reply is sent. If
-  it cannot be recorded, the Archivist logs
-  `A generated resource was not linked from its annotation` and still replies `yield:create-ok`.
+- **The new resource is then linked** from what it was made from, before the reply is sent:
+  - from the source annotation, when the command names one with its resource: a `mark:body-updated` adding a
+    `SpecificResource` whose `source` is the new resource, with `purpose` `linking`;
+  - from the source resource, when the command is for a job and names no annotation: a `mark:added` of the
+    annotation [`definitions/tables/annotations/builder_cases.ml`](../definitions/tables/annotations/builder_cases.ml)
+    states of a resource as a whole, `motivation` `linking`, whose body is that same `SpecificResource`, with
+    the job's `jobId`. Its `id` is derived as that of any annotation a job makes
+    ([WORKER-CONTRACT A2](WORKER-CONTRACT.md#committing-annotations)), with the empty string as its `anchor`.
+
+  A command that names an annotation of a resource the Archivist does not hold is refused, `code`
+  `not-found` and message `Resource not found`. When the link cannot be recorded, the command fails with why.
+  The resource is there by then, so a create for a job that is said again records the link that is missing,
+  and no second one. A link that somebody has removed since is not missing.
 
 **`yield:clone-persist`** records a copy: as `yield:create`, without the job rules, `isDraft` and
 `originatedFrom`, and with `parentResourceId` in place of the generation fields. The requester is
@@ -582,20 +606,24 @@ never sent on an annotation`, where the member is the first it has of `creator`,
 
 **`mark:create-request`** carries the parts of an annotation, and the Archivist assembles it: a new
 id, `created` and `modified` at the time of assembly, and the request's motivation, target and body.
-The target's resource must have content that can be annotated: `"<media type>" cannot be annotated`. A target whose resource the Archivist holds no view of, or whose view holds no display, names no media type: it fails with `code` `not-found` and message `Resource not found`.
+The target's resource must have content that can be annotated: `"<media type>" cannot be annotated`. One whose view holds no display names no media type: it fails with `code` `not-found` and message `Resource not found`.
 The reply follows the append.
 
 **`mark:commit`** records a batch. An annotation whose id the resource's view already holds is
-skipped, so a batch sent twice records once. A sender holding the worker role must cite its job:
-`mark:commit refused: a worker-role emitter must cite the job it fulfils in \`jobId\``. The reply's
-`persisted` and `annotationIds` are the batch as sent, whether or not each was new.
+skipped, so a batch sent twice records once. The reply's `persisted` and `annotationIds` are the batch as
+sent, whether or not each was new.
+
+**An annotation is recorded on the resource it targets.** One whose target's `source` is another resource
+than the command's `resourceId` is refused: `<channel> refused: an annotation is recorded on the resource it
+targets, <source>, and not on <resourceId>`. The `mark:added` of an annotation that is made
+[for a job](#attribution) says so, by its `jobId`.
 
 **What is deleted while a job runs stays deleted.** A commit that cites a job also skips an annotation
-that the resource held until it was removed, after the job was first assigned or, on a resource the job
-made, at any time. A removal of what the resource does not hold removes nothing. The job's worker may
-send a batch again ([WORKER-CONTRACT A5](WORKER-CONTRACT.md#committing-annotations)), and a retry,
-which is assigned again, may make the same annotations: neither brings back what somebody has deleted
-since. A job first assigned after the removal records the annotation, and so does a commit that cites
+that the resource held until it was removed, after the job was first taken or, on a resource the job
+made, at any time. A removal of what the resource does not hold removes nothing. The job's holder may
+send a batch again ([WORKER-CONTRACT A5](WORKER-CONTRACT.md#committing-annotations)), and a later attempt
+may make the same annotations: neither brings back what somebody has deleted
+since. A job first taken after the removal records the annotation, and so does a commit that cites
 no job.
 
 **`mark:delete`** and **`mark:update-body`** record the removal or the body operations as sent.
@@ -682,7 +710,7 @@ has a result takes no other.
 **`conversation:end-run`** records that a run ended without an answer. The event is
 `conversation:run-ended` `{conversationId, runId, outcome, reason?}`, as sent. The run must be open.
 
-### Vocabulary, profiles and jobs
+### Vocabulary and profiles
 
 **`frame:add-entity-type`** and **`frame:add-tag-schema`** record the type or the schema in the
 vocabulary's stream when that changes the vocabulary, and the reply's `changed` says whether it did.
@@ -700,27 +728,52 @@ the principal's DID, not its own, as its `_userId`. One whose `_userId` is no
 [`PrincipalDid`](../definitions/schemas/components/schemas/principal_did.ml), the knowledge base's own DID
 among them, is dropped, as one with no `_userId` is.
 
-**`job:start`**, **`job:assign`**, **`job:complete`**, **`job:fail`** and **`job:conclude`** record
-the lifecycle of a job in the stream of the resource it runs on. Payloads: `job:started` `{jobId,
-jobType, yields?, annotationId?}`; `job:assigned` `{jobId, jobType, yields?, resourceId, holder,
-requester}`, each with `yields` where it is a `yield` job's;
-`job:completed` `{jobId, jobType, annotationId?, result, attempt?}`; `job:failed` `{jobId, jobType,
-annotationId?, error, attempt?, failureClass?, willRetry?}`; `job:cancelled` `{jobId, jobType,
-requester, cancelledBy?}`. A member the command's schema does not name is read past and not recorded,
-`durability` too, which workers of earlier releases send with `job:complete` and `job:fail`. An event
-that was recorded with it is served as it was recorded.
+### A job
 
-**`job:conclude`** is the dispatcher's, for an end no worker's frame states
-([JOBS.md](JOBS.md#jobconclude)). One whose `outcome` is `cancelled` is recorded as `job:cancelled`,
-with no `cancelledBy` when it has none; one whose `outcome` is `failed`, the dead-worker sweep's, as
-`job:failed` `{jobId, jobType, attempt, error, failureClass, willRetry}`.
+**A job is told of in the log of its resource,** which for a job that makes a resource is the one it is made
+from. The dispatcher decides what is said ([JOBS.md](JOBS.md)), and the Archivist writes it. The Archivist
+knows of a job what that log says, and keeps nothing else.
 
-A completion is its verb's. A `job:complete` whose `jobType` is not the one the stream records for
-that job, in the first `job:assigned` or `job:started` that names it, is not recorded: the
-Archivist logs `job:complete of another verb than the job's`, the words the dispatcher logs for the
-same completion. Nor is a `yield` job's whose `result` is of another thing than that event says the job
-`yields`, and of that it logs `job:complete of another thing than the job yields`. A decline, or no
-`result`, is of either. A completion of a job the stream records neither of is recorded.
+| Event | Says, beside `jobId`, `jobType`, `yields` for a `yield` job, `annotationId` for one about an annotation, and `instrument` |
+|---|---|
+| `job:assigned` | `attempt`, `holder`, `requester`, and `askedOf` when it was asked of somebody by name |
+| `job:cancel-accepted` | `attempt`, `holder`, `cancelRequestedBy` |
+| `job:released` | `attempt`, `holder` |
+| `job:completed` | `attempt`, `holder`, `result` when the holder gave one, `made` |
+| `job:failed` | `attempt`, `holder`, `error`, `failureClass` when it was judged, `willRetry`, `made` |
+| `job:cancelled` | `requester`, `askedOf`, `cancelRequestedBy`, `made`, and `attempt` and `holder`, both or neither: neither when nobody held the job |
+
+An **attempt** is one time that somebody took the job. It is open from its `job:assigned` until a
+`job:released`, `job:completed`, `job:failed` or `job:cancelled`, whichever comes first. A
+`job:cancel-accepted` leaves it open. `instrument` stands in the payload, as what whoever sent the request
+that the event records did it with, because the event's own `userId` is the dispatcher's.
+
+**`job:append`** `{resourceId, jobId, after, event?}` has one of these appended.
+
+- **The event is appended only when the log has `after` of the job's events.** Those are the events of the
+  table, and one more once the job has made its resource. With any other number nothing is appended. Without
+  an `event` nothing is, whatever the number.
+- **It is answered alike either way,** with how the job stands by then: `count`, the number of its events;
+  `events`, those of its last attempt, from its `job:assigned` on, or the `job:cancelled` of a job that
+  nobody has taken; and `made`. So the dispatcher learns what it did not know, and decides again.
+- **`made` is what was made for the job, by the record.** For a `mark` job it is `{annotations}`, how many the
+  log has a `mark:added` with the job's `jobId` of that the resource still holds. For a job that makes a
+  resource, `{resourceId, resourceName}`. For one that makes a text, `{anchoredText}`, the checksum of the last
+  that was added with its `jobId`, whatever became of it since. It is absent when nothing was made of the
+  last two, and when the log has no event of the job. On an event that ends an attempt the Archivist puts what it
+  is by then, in place of any the command states, but on `job:released`, which has none.
+- A resource the Archivist does not hold: `code` `not-found` and message `Resource not found`.
+
+#### What a job is for
+
+| A job that | Annotations | A resource | An anchored text |
+|---|---|---|---|
+| marks | on its resource | none | none |
+| yields a `resource` | on the one it made | one, made from its resource | of the one it made |
+| yields an `anchored-text` | none | none | of its resource |
+
+A resource that is made for a job about an annotation names that annotation as the one it was made for, and
+one made for a job about none names none.
 
 ### Clone tokens
 
@@ -841,7 +894,6 @@ themselves.
 
 1. The `Xynolog-Principal` header names who the resource is attributed to; without it: `400`
    `{"error":"Xynolog-Principal is required: the record attributes every resource to someone"}`.
-   `Xynolog-Roles` lists that principal's roles, separated by commas.
 2. The `Idempotency-Key` header names the upload, the same on every attempt at it. Without it,
    or with one that is not visible ASCII, or of a length outside the header's `minLength` and
    `maxLength` in the [API](../definitions/archivist/openapi.ml): `400`, whose `error` names
@@ -864,28 +916,31 @@ themselves.
    `instrument` of its own is named and not only `representationFields`.
 4. **The key names the resource.** Its id is the first 32 hex digits of the SHA-256 of the JSON
    array `[principal, key]`, so the same key from two principals names two resources. An upload
-   for a resource already being recorded waits for it. A resource whose stream holds events was
-   made by an upload with this key, and its display is neither stored nor recorded again, nor refused
-   for its place, whatever is there by now. The answer is the first of these that fits:
+   for a resource already being recorded waits for it. **For an upload for a job, the job names it,**
+   as it does [for `yield:create`](#resources), whatever its key. A resource whose stream holds events was
+   made by an upload with this key, or for this job, and its display is neither stored nor recorded again,
+   nor refused for its place, whatever is there by now. The answer is the first of these that fits:
    - `422` `{"error":"This Idempotency-Key names a resource recorded from other fields or other bytes"}`
      when it is a copy's key and this upload has no clone token, or a new resource's and it has one.
-   - `500`, with the refusal, when this upload has no clone token and `yield:create` refuses its sender
-     or the job it cites ([Resources](#resources), [Attribution](#attribution)).
+   - The refusal of its job, as in step 5.
    - `200` `{"resourceId":"<id>"}` when this upload would record what the event that made it
      holds: the same fields, [the same `instrument`](#what-it-was-done-with) among them, and the
      same bytes of the display. A copy is held to the parent and entity types it was recorded with,
      since its clone token was spent in making it.
-   - `422`, as above, otherwise.
+   - `422` otherwise, as above, or for a job with `yield:create`'s refusal of another resource for it
+     ([Resources](#resources)).
 
    The Archivist remembers a key for as long as the resource it made, across restarts, and
-   remembers nothing else of it. Before that `200`, the upload's further files go through steps 6, 7
-   and 9. One the resource holds is not added again, and one it lacks is, as when a crash came before
+   remembers nothing else of it. Before that `200`, a link that is missing is recorded, and the upload's further files go through steps
+   6, 7 and 9. One the resource holds is not added again, and one it lacks is, as when a crash came before
    its record. One whose place has been taken since refuses the repeat, `409`, and the resource stays
    as it was.
 5. **What the record would refuse is refused before any file is stored,** and before any place is looked
-   at: `500`, with the refusal, for a sender or a job that `yield:create` refuses
-   ([Resources](#resources), [Attribution](#attribution)), or, with a `cloneToken`, for a token that
-   `yield:clone-create` refuses ([Clone tokens](#clone-tokens)). A file stored for nothing would keep
+   at. For a job, by [what a write for a job is held to](#attribution), with `yield:create`'s refusal:
+   `412` for a job or an attempt that the principal does not hold, the third, fourth and fifth there, and
+   `400` for the others. `404` `{"error":"Resource not found"}` for a source annotation of a resource
+   the Archivist does not hold. `500`, with the refusal, for a `cloneToken` that `yield:clone-create`
+   refuses ([Clone tokens](#clone-tokens)). A file stored for nothing would keep
    its place from others.
 6. **No file of an upload replaces one.** The display is refused as an added file is for its place
    (step 5 of the next section), and then each further file, in the order of the parts, as an added one
@@ -899,13 +954,14 @@ themselves.
    looked at.
 7. **Every file is stored before anything is recorded,** each at its place. One that cannot be stored,
    as one whose name is too long, refuses the whole upload, `500`, and so does one whose place has been
-   taken since step 6, `409`. When an upload that brings further files or makes a copy is refused here,
+   taken since step 6, `409`. When an upload that brings further files, makes a copy or is for a job is refused here,
    or in step 8 before its resource is recorded, the files it stored, its display among them, are taken
    out of the working tree again, though not the directories made for them ([Known defects](#known-defects)).
    A place that has other bytes by then has somebody's own file, which stays.
 8. With a `cloneToken`, the copy is recorded as `yield:clone-create` does. Otherwise the resource is
-   recorded as `yield:create` does, with the principal as the sender. Either is recorded under the
-   key's id; on the bus, each mints a fresh one.
+   recorded as `yield:create` does, with the principal as the sender, its link among it. Either is
+   recorded under the id of step 4; on the bus, one that is for no job mints a fresh one. A job that is
+   refused only now is answered as in step 5.
 9. Each further file is staged and recorded, in the order of the parts, by the principal, as the next
    section records one. One whose record is refused leaves the resource without it
    ([Known defects](#known-defects)).
@@ -964,18 +1020,17 @@ text of a content of the resource's display, with the place of each word, or a d
 none. Each content the display has had has at most one, and the resource shows
 [its present content's](#how-each-event-changes-the-views). There is one only where the display's text is
 derived. A display whose bytes are its text, as Markdown's are, has none. Whoever may add a file may add
-one, and a worker adds one for a job. After steps 1 to 3 above, whose schema refuses a `storageUri`:
+one, for a job or not. After steps 1 to 3 above, whose schema refuses a `storageUri`:
 
-1. **A job that is cited is one that gives this resource its text.** `Xynolog-Roles` lists the
-   principal's roles, as for `POST /resources`. A principal holding the worker role whose upload has no
-   `jobId`: `403` `{"error":"A worker cites the job an anchored text is for"}`. A `jobId` is checked as
-   [a command's](#attribution) is, against the log of this resource. A job the log holds no
-   `job:assigned` of, and that did not make the resource: `403`
-   `{"error":"The log of <resourceId> holds no assignment of job <id>, and the job did not make it"}`. One
-   that somebody else holds: `403` `{"error":"Job <id>'s recorded holder is <did>, not <did>"}`. One whose
-   `job:assigned` does not say that it `yields` an anchored text: `403`
-   `{"error":"Job <id> yields no anchored text"}`. This comes first, so that a worker is told that a job
-   is not its own before it is told anything of the resource's text.
+1. **One for a job is held to [what a write for a job is](#attribution),** against the log of this resource,
+   in the same order. One of `jobId` and `attempt` alone: `400` `{"error":"A text for a job names both
+   \`jobId\` and \`attempt\`"}`. A job the log holds no `job:assigned` of, and that did not make the
+   resource: `412` `{"error":"The log of <resourceId> holds no assignment of job <id>, and the job did not
+   make it"}`. One that somebody else holds: `412` `{"error":"Job <id>'s recorded holder is <did>, not
+   <did>"}`. An attempt that is not the job's last, or is over: `412` `{"error":"Attempt <n> of job <id> is not
+   open"}`. One that is not for the text of this resource: `400` `{"error":"Job <id> does not ask for the text
+   of <resourceId>"}`. This comes first, so that a holder is told that a job is theirs no more before they are
+   told anything of the resource's text.
 2. Bytes that do not unpack: `400` `{"error":"The file is not an anchored text: <why>"}`. What unpacks, and
    to what, is in
    [`definitions/tables/text/unpack_cases.ml`](../definitions/tables/text/unpack_cases.ml).
@@ -996,9 +1051,10 @@ one, and a worker adds one for a job. After steps 1 to 3 above, whose schema ref
    to read does not write over one that was added meanwhile. Nothing is stored. The text of another
    content is never in the way, and never written over. No other refusal of an anchored text is a `409`,
    so its sender knows this one by its status.
-7. The file is stored at [its place](#the-working-tree) and staged, and `yield:representation-added` is
-   recorded, with the principal as its sender, the upload's `instrument`, and the `jobId` it cites, when it
-   cites one. Its `representation` is
+7. One for a job is checked once more, as in step 1, since its place may have a file already. Then the file
+   is stored at [its place](#the-working-tree) and staged, and `yield:representation-added` is
+   recorded, with the principal as its sender, the upload's `instrument`, and the `jobId` of the job it is
+   for, when it is for one. Its `representation` is
    `mediaType` (the `format`), `checksum`, `byteSize`, `rel`, `contentChecksum`, `language` when given,
    `storageUri`, and `conformsTo`, the `$id` of the schema the bytes are. That is so for the bytes that
    content has already too, where anything else step 5 compares is not the same.
@@ -1152,16 +1208,12 @@ implementation need not reproduce any of it.
   `POST /resources/{id}/representations`, though its descriptor is answered. Until the next rebuild
   the storage-uri index may have no entry for the event's file, so that another resource may be given
   its place. An upload sent again is answered `200` all the same, and what was to follow the event is
-  not done: the resource a copy was made of is not archived nor its clone token spent, and an
-  annotation is not linked to the resource made for it.
-- Of the commands that record an event on a resource they name, only `mark:create-request` and
-  `yield:update` check that the resource exists. Any other that names an unknown id begins a stream
-  for it. `mark:delete` does not check that the annotation exists.
+  not done: the resource a copy was made of is not archived nor its clone token spent.
+- `mark:delete` does not check that the annotation exists.
 - `yield:create` and `yield:clone-persist` record the size the command states, not the size of the
   file. `yield:update` records the command's checksum and size after checking the checksum, and an
   update with no size removes the size recorded.
 - `mark:commit` records the annotations before the one it refuses, and replies failed.
-- `job:started` does not record the command's `attempt`.
 - A command on the bus that is in hand when the Archivist is told to stop, or waits for an upload then,
   may be neither recorded nor answered.
 - An event recorded just before the Archivist exits may never be published. Who follows the record

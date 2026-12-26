@@ -836,7 +836,7 @@ let v =
            ( "stamps",
              Author.schema
                ~description:
-                 "The members of an emitted payload the gateway writes."
+                 "The member of an emitted payload the gateway writes."
                ~type_:[ Object ]
                ~properties:
                  [
@@ -850,12 +850,8 @@ let v =
                      Author.schema
                        ~description:"The member that names the emitter."
                        ~type_:[ String ] ~min_length:1 () );
-                   ( "roles",
-                     Author.schema
-                       ~description:"The member that holds its token's roles."
-                       ~type_:[ String ] ~min_length:1 () );
                  ]
-               ~required:[ "meaning"; "emitter"; "roles" ]
+               ~required:[ "meaning"; "emitter" ]
                ~additional_properties:(Boolean_schema false) () );
          ]
        ~required:

@@ -21,13 +21,11 @@ here exists, or that each case of the worker suite is named by a rule.
 
 ## What a worker is
 
-A worker signs in as an agent, an account whose token carries the
-`xynolog-worker` role and no other
-([RBAC.md § A worker is no service](./RBAC.md#a-worker-is-no-service)); the
-dispatcher refuses a claim from anyone who does not carry it
-([JOBS.md § `job:claim`](./JOBS.md#jobclaim)). What it is called is the `name`
+A worker is anybody who takes jobs as they come. It signs in as an agent,
+whose account needs no role
+([RBAC.md § A worker is no service](./RBAC.md#a-worker-is-no-service)). What it is called is the `name`
 in its token, which is its issuer's to give
-([EVENT-BUS.md § Identity](./EVENT-BUS.md#identity-_userid-and-_roles-are-gateway-stamped)).
+([EVENT-BUS.md § Identity](./EVENT-BUS.md#identity-_userid-is-gateway-stamped)).
 It holds one job at a time. A process that runs several jobs at once runs
 several workers, and they may share one sign-in and one stream: the Worker
 service is one agent, with a worker for each engine it runs

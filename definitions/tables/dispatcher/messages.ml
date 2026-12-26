@@ -57,17 +57,6 @@ let v =
             message = "a yield job takes no parameter {params}";
           };
           {
-            name = "not-a-worker";
-            operation = "job:claim";
-            code = Some Unauthorized;
-            situation =
-              "A `job:claim` whose `_roles` does not hold the worker role, \
-               checked before the queue is consulted.";
-            message =
-              "job:claim refused: the caller is not a worker for this \
-               knowledge base";
-          };
-          {
             name = "none-pending";
             operation = "job:claim";
             code = Some None_pending;

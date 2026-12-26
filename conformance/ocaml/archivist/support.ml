@@ -550,12 +550,11 @@ let whole ?(extra = []) text resource_id exact =
 let id_of annotation = A.string_member "id" annotation
 let ids annotations = `List (List.map (fun a -> str (id_of a)) annotations)
 
-(* A mark:commit of [annotations] on [id], citing [job_id] when given. *)
-let commit ?job_id id annotations =
+(* A mark:commit of [annotations] on [id], with [cited], the members that say
+   which job it is for, when it is for one. *)
+let commit ?(cited = []) id annotations =
   `Assoc
-    ([ ("resourceId", str id) ]
-    @ (match job_id with Some j -> [ ("jobId", str j) ] | None -> [])
-    @ [ ("annotations", `List annotations) ])
+    ([ ("resourceId", str id) ] @ cited @ [ ("annotations", `List annotations) ])
 
 (* The id of the annotation [c] asks to be made on [id] by [request]. *)
 let marked (c : A.client) id request =

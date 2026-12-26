@@ -28,17 +28,5 @@ let v =
                   gateway. Clients do not set this. The dispatcher records it \
                   as the holder on job:assigned."
                () );
-           ( "_roles",
-             Author.schema
-               ~description:
-                 "The claimant's capabilities (the token's `roles`), injected \
-                  by the /bus/emit gateway. Clients do not set this. The \
-                  dispatcher authorizes the claim by capability — it admits \
-                  the claim only when this carries the worker role — so a \
-                  claimant that is not a worker for this knowledge base is \
-                  refused before the queue is consulted."
-               ~type_:[ Array ]
-               ~items:(Author.schema ~type_:[ String ] ())
-               () );
          ]
        ~required:[ "accepts" ] ())

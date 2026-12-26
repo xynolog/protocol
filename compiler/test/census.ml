@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 425
+let classified_on_the_model = 426
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -1220,7 +1220,7 @@ let () =
                  List.filteri (fun i _ -> i < List.length names - 1) names)
                s.enum;
          }))
-    "/enum/13: is nothing, where bus/registry.json's channels audience.scoped \
+    "/enum/15: is nothing, where bus/registry.json's channels audience.scoped \
      lists, each once and in its order, have job:cancelled";
   refuses ~why:"names an operation the registry does not have"
     "client/types/OperationName.json"
@@ -3312,8 +3312,13 @@ let () =
   refuses ~why:"opens a result" "components/schemas/JobDeclined.json"
     (schema "components/schemas/JobDeclined.json" (fun s ->
          { s with additional_properties = None }))
-    "/: https://xynolog.org/protocol/JobDeclined.json is open: another result \
-     would decode as it";
+    "/: https://xynolog.org/protocol/JobDeclined.json is open: another member \
+     of JobResult would decode as it";
+  refuses ~why:"opens what was made" "components/schemas/AnnotationsMade.json"
+    (schema "components/schemas/AnnotationsMade.json" (fun s ->
+         { s with additional_properties = None }))
+    "/: https://xynolog.org/protocol/AnnotationsMade.json is open: another \
+     member of JobMade would decode as it";
   refuses ~why:"has a result state a kind" "components/schemas/JobDeclined.json"
     (schema "components/schemas/JobDeclined.json"
        (properties (fun m -> m @ [ ("kind", string_schema) ])))

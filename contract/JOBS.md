@@ -346,7 +346,7 @@ schema. A completion that is well formed for one verb and names a running job of
 effect: the dispatcher logs `job:complete of another verb than the job's`, and the job stays
 `running`. The Archivist records no `job:completed` for it, and logs the same words, when the
 resource's stream holds the job's `job:assigned` or `job:started`
-([ARCHIVIST.md](ARCHIVIST.md#vocabulary-profiles-and-jobs)).
+([ARCHIVIST.md](ARCHIVIST.md#a-job)).
 
 **And it is of what the job yields.** The resource a job made completes one that yields a resource, and
 what became of a text completes one that yields an anchored text. A decline, or no `result`, completes
@@ -671,7 +671,7 @@ says so. It is emitted once the transition is written, under the dispatcher's id
 
 Registry kind `event`, audience `everyone`: a client following a job hears its end however it came,
 and a resource's viewers filter by `resourceId`. The Stower records it in the resource's stream, as
-`job:cancelled` or as `job:failed` ([ARCHIVIST.md](ARCHIVIST.md#vocabulary-profiles-and-jobs)), and
+`job:cancelled` or as `job:failed` ([ARCHIVIST.md](ARCHIVIST.md#a-job)), and
 the dispatcher does not subscribe to it, so it never reaches the queue as a `job:fail` of its own. A
 frame that lost the race for a job concludes nothing: only the one whose transition was written does.
 
@@ -828,7 +828,7 @@ failure is told from a `deterministic` one so that whoever reads the failure can
 would not answer" from "the job broke" without reading the error's text. The class is stated on the
 `job:fail` frame or the sweep's `job:conclude`, on the `job:failed` event the Archivist records of
 either
-([ARCHIVIST.md](ARCHIVIST.md#vocabulary-profiles-and-jobs)), on the dispatcher's record of a job that
+([ARCHIVIST.md](ARCHIVIST.md#a-job)), on the dispatcher's record of a job that
 failed for good, and in that job's status. The dead-worker sweep, which no worker's `job:fail` tells,
 states `transient`.
 

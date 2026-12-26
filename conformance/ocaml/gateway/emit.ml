@@ -100,12 +100,9 @@ let stamped (w : World.t) =
   let stamps = (Protocol.tables ()).bus_registry.stamps in
   let watcher = watch w [ broadcast ] in
   let person = World.person w "stamped" in
-  let worker, worker_did = World.worker w "stamp-model" in
+  let agent, agent_did = World.agent w ~roles:[] "stamp-model" in
   let forged =
-    [
-      (stamps.emitter, `String "did:web:forged.example:users:mallory");
-      (stamps.roles, `List [ `String "xynolog-admin" ]);
-    ]
+    [ (stamps.emitter, `String "did:web:forged.example:users:mallory") ]
   in
   let emitted token =
     let marker = Fresh.uuid () in
@@ -126,28 +123,9 @@ let stamped (w : World.t) =
   Check.equal "the person's stamp"
     (`String (World.person_did w "stamped"))
     (Check.at from_person.payload [ stamps.emitter ]);
-  Check.that "a person's token with no roles is stamped with none"
-    (member from_person stamps.roles = None);
-  let from_worker = emitted worker in
-  Check.equal "the worker's stamp" (`String worker_did)
-    (Check.at from_worker.payload [ stamps.emitter ]);
-  (* The roles its account holds, as its token carries them. *)
-  Check.equal "the worker's roles"
-    (`List (List.map (fun role -> `String role) (Protocol.worker_roles ())))
-    (Check.at from_worker.payload [ stamps.roles ]);
-  (* A person may hold a role as an agent may, and more than one; the
-     issuer's token carries them. *)
-  let two_roles =
-    `List
-      [ `String (Protocol.service_role ()); `String (Protocol.worker_role ()) ]
-  in
-  let roled = World.person w ~claims:[ ("roles", two_roles) ] "stamped-roled" in
-  let from_roled = emitted roled in
-  Check.equal "the roled person's stamp"
-    (`String (World.person_did w "stamped-roled"))
-    (Check.at from_roled.payload [ stamps.emitter ]);
-  Check.equal "the roled person's roles" two_roles
-    (Check.at from_roled.payload [ stamps.roles ])
+  let from_agent = emitted agent in
+  Check.equal "the agent's stamp" (`String agent_did)
+    (Check.at from_agent.payload [ stamps.emitter ])
 
 let concurrent (w : World.t) =
   let watcher = watch w [ broadcast ] in
@@ -894,8 +872,6 @@ let reaches_nobody (w : World.t) =
     (match member frame "message" with Some (`String _) -> true | _ -> false);
   Check.that "the failure carries no emitter's stamp"
     (member frame (Protocol.tables ()).bus_registry.stamps.emitter = None);
-  Check.that "the failure carries no roles"
-    (member frame (Protocol.tables ()).bus_registry.stamps.roles = None);
   Bus_stream.quiet other_client failure 0.5;
   (* A request with no correlationId has nobody to answer. *)
   status "an uncorrelated request" 202
@@ -1049,9 +1025,8 @@ let tests implementations =
           whole, on either plane"
          largest;
        case
-         "the gateway stamps the verified emitter as _userId and its token's \
-          roles as _roles, whoever issued the token, over whatever the caller \
-          wrote"
+         "the gateway stamps the verified emitter as _userId, whoever issued \
+          the token, over whatever the caller wrote"
          stamped;
        case
          "concurrent emits by different principals are each stamped with their \

@@ -149,14 +149,6 @@ let claims_with_its_filters (w : W.t) =
                    ("answered", by_of c.answered);
                  ])
              claims)));
-  (* Each claim carries the roles of the agent's account, as its token
-     carries them. *)
-  List.iter
-    (fun (c : W.claim) ->
-      Check.equal "the roles its claim carried"
-        (strs (Protocol.worker_roles ()))
-        c.roles)
-    claims;
   (* On the wire a claim is its filters and nothing else, said to no
      scope. *)
   Check.equal "its claims on the wire"

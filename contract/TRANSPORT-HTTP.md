@@ -192,8 +192,7 @@ nothing either covers.
 
 A limit on a principal does not ask whether it is a person or an agent. It
 states a baseline and a coefficient per role, and a role changes the
-coefficient whoever holds it: `xynolog-service` and `xynolog-worker` are
-unlimited. A refusal by a limit names it in the body's `code` and says in
+coefficient whoever holds it: `xynolog-service` is unlimited. A refusal by a limit names it in the body's `code` and says in
 `Retry-After` how many seconds to wait; a client waits at least that long.
 One code is not a wait: `refusal-rate` answers only a request whose token
 has already been refused, and a client that can renew its token renews it
@@ -220,15 +219,12 @@ Both routes require a valid JWT (`Authorization: Bearer …`); the
 - 403: an emit on a channel only a role's holders may emit, by a principal
   whose token does not carry the role (`emit-forbidden` in
   [`definitions/tables/gateway/messages.ml`](../definitions/tables/gateway/messages.ml); the bus registry's `mayEmit`).
-  And an anchored text that a worker adds for no job, or for one that is
-  not its own or does not give the resource its text, in the Archivist's
-  words ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)). No other route
+  No other route
   answers 403: every authenticated principal may subscribe to every
   broadcast channel. See "Known gaps".
 
-The gateway stamps `_userId` (the verified principal's DID) and `_roles`
-(the token's capabilities, when it holds any) onto every emitted payload,
-clearing anything the caller wrote there: the `stamps` of
+The gateway stamps `_userId` (the verified principal's DID) onto every
+emitted payload, over anything the caller wrote there: the `stamps` of
 [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml). This is the contract's identity rule; the gateway
 is its mechanism over HTTP.
 

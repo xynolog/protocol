@@ -16,44 +16,41 @@ let v =
           display's present bytes."
        ~type_:[ Object ]
        ~properties:
-         [
-           ( "format",
-             Author.schema
-               ~description:
-                 "The media type of an anchored text, which no upload gives a \
-                  file of another `rel`. The bytes are a PageAnchoredText."
-               ~type_:[ String ]
-               ~enum:[ String_literal Page_anchored_text.media_type ]
-               () );
-           ( "rel",
-             Author.schema ~type_:[ String ] ~enum:[ String_literal role ] () );
-           ( "contentChecksum",
-             Author.schema
-               ~description:
-                 "The checksum of the bytes this text was read from: the \
-                  display's, or those of a content it had before, as when it \
-                  was given new content while the text was read. The upload is \
-                  refused where the display never had them."
-               ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
-           ( "replaces",
-             Author.schema
-               ~description:
-                 "The checksum of the anchored text this one takes the place \
-                  of, which is the one read from the same bytes. Absent where \
-                  there is none. The upload is refused where those bytes have \
-                  another by now."
-               ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
-           ( "jobId",
-             Author.schema ~ref_:(Author.ref Job_id.v)
-               ~description:
-                 "The job this text is added for: one that yields it, or the \
-                  one that made the resource. The knowledge base records it, \
-                  holds the upload to that job, and refuses a worker-role \
-                  upload that cites none. Absent for a person's own."
-               () );
-           as_any_file "language";
-           as_any_file "instrument";
-         ]
+         ([
+            ( "format",
+              Author.schema
+                ~description:
+                  "The media type of an anchored text, which no upload gives a \
+                   file of another `rel`. The bytes are a PageAnchoredText."
+                ~type_:[ String ]
+                ~enum:[ String_literal Page_anchored_text.media_type ]
+                () );
+            ( "rel",
+              Author.schema ~type_:[ String ] ~enum:[ String_literal role ] ()
+            );
+            ( "contentChecksum",
+              Author.schema
+                ~description:
+                  "The checksum of the bytes this text was read from: the \
+                   display's, or those of a content it had before, as when it \
+                   was given new content while the text was read. The upload \
+                   is refused where the display never had them."
+                ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
+            ( "replaces",
+              Author.schema
+                ~description:
+                  "The checksum of the anchored text this one takes the place \
+                   of, which is the one read from the same bytes. Absent where \
+                   there is none. The upload is refused where those bytes have \
+                   another by now."
+                ~type_:[ String ] ~pattern:"^[0-9a-f]{64}$" () );
+          ]
+         @ Job_attempt.cited_in_a_form
+             "The job this text is made for: one that yields it, or the one \
+              that made the resource. The knowledge base takes it from the \
+              job's holder alone. Absent when the uploader adds it on their \
+              own account."
+         @ [ as_any_file "language"; as_any_file "instrument" ])
        ~required:[ "format"; "rel"; "contentChecksum" ]
        ~not_:(Author.schema ~required:[ "storageUri" ] ())
        ())

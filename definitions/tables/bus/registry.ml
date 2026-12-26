@@ -193,11 +193,16 @@ let v =
               "beckon:sparkle";
               "job:started";
               "job:assigned";
+              "job:cancel-accepted";
+              "job:released";
               "job:completed";
               "job:failed";
               "job:cancelled";
               "job:start";
               "job:assign";
+              "job:append";
+              "job:append-ok";
+              "job:append-failed";
               "job:report-progress";
               "job:complete";
               "job:fail";
@@ -413,11 +418,16 @@ let v =
               "beckon:sparkle";
               "job:started";
               "job:assigned";
+              "job:cancel-accepted";
+              "job:released";
               "job:completed";
               "job:failed";
               "job:cancelled";
               "job:start";
               "job:assign";
+              "job:append";
+              "job:append-ok";
+              "job:append-failed";
               "job:report-progress";
               "job:complete";
               "job:fail";
@@ -2331,6 +2341,28 @@ let v =
             };
           Stored_event
             {
+              channel = "job:cancel-accepted";
+              event = "job:cancel-accepted";
+              payload = "JobCancelAcceptedPayload";
+              enriched = None;
+              stream = resource;
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Stored_event
+            {
+              channel = "job:released";
+              event = "job:released";
+              payload = "JobReleasedPayload";
+              enriched = None;
+              stream = resource;
+              validate = None;
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Stored_event
+            {
               channel = "job:completed";
               event = "job:completed";
               payload = "JobCompletedPayload";
@@ -2379,6 +2411,30 @@ let v =
               channel = "job:assign";
               schema = "JobAssignCommand";
               validate = Some "JobAssignCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:append";
+              schema = "JobAppendCommand";
+              validate = Some "JobAppendCommand";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:append-ok";
+              schema = "JobAppendOk";
+              validate = Some "JobAppendOk";
+              docs = { lead = []; trailing = "" };
+              schema_docs = { lead = []; trailing = "" };
+            };
+          Schema
+            {
+              channel = "job:append-failed";
+              schema = "CommandError";
+              validate = None;
               docs = { lead = []; trailing = "" };
               schema_docs = { lead = []; trailing = "" };
             };
@@ -3246,6 +3302,13 @@ let v =
               };
           };
           {
+            request = "job:append";
+            result = "job:append-ok";
+            failure = "job:append-failed";
+            answered_by = Archivist;
+            docs = { lead = []; trailing = "" };
+          };
+          {
             request = "conversation:start-run";
             result = "conversation:start-run-ok";
             failure = "conversation:start-run-failed";
@@ -3657,6 +3720,8 @@ let v =
               "mark:unarchived";
               "job:started";
               "job:assigned";
+              "job:cancel-accepted";
+              "job:released";
               "job:completed";
               "job:failed";
               "job:cancelled";
@@ -3732,6 +3797,8 @@ let v =
               "mark:unarchived";
               "job:started";
               "job:assigned";
+              "job:cancel-accepted";
+              "job:released";
               "job:completed";
               "job:failed";
               "job:cancelled";
@@ -3789,6 +3856,7 @@ let v =
               "conversation:start-run";
               "frame:add-entity-type";
               "frame:add-tag-schema";
+              "job:append";
               "job:assign";
               "job:cancel";
               "job:cancel-requested";
@@ -3964,6 +4032,8 @@ let v =
                     "principal:profiled";
                     "job:started";
                     "job:assigned";
+                    "job:cancel-accepted";
+                    "job:released";
                     "job:completed";
                     "job:failed";
                     "job:cancelled";
@@ -3973,6 +4043,7 @@ let v =
                     "conversation:tools-called";
                     "conversation:tool-returned";
                     "conversation:run-ended";
+                    "job:append";
                     "job:assign";
                     "job:queued";
                     "job:conclude";
@@ -4067,7 +4138,8 @@ let v =
                   "It is the dispatcher's account of what became of a job. The \
                    dispatcher does none of the job's work, and who asked for \
                    it, held it or cancelled it is in the payload.";
-                channels = [ "job:announce"; "job:assign"; "job:conclude" ];
+                channels =
+                  [ "job:announce"; "job:append"; "job:assign"; "job:conclude" ];
               };
               {
                 why =
@@ -4101,16 +4173,12 @@ let v =
       stamps =
         {
           meaning =
-            "The members of an emitted payload that name who emitted it, which \
+            "The member of an emitted payload that names who emitted it, which \
              the gateway writes on every payload `POST /bus/emit` takes, after \
              its schema has held it and in place of anything the emitter put \
-             there. `emitter` holds the DID the gateway names the emitter by \
-             (definitions/tables/principals/cases.ml). `roles` holds the roles \
-             of the emitter's token, and is written only when the token holds \
-             any: a payload whose emitter's token holds none carries no such \
-             member. A failure frame the gateway delivers itself carries \
-             neither.";
+             there: the DID the gateway names the emitter by \
+             (definitions/tables/principals/cases.ml). A failure frame the \
+             gateway delivers itself does not carry it.";
           emitter = "_userId";
-          roles = "_roles";
         };
     }

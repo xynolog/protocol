@@ -127,7 +127,6 @@ type commit = {
    and the job it was answered with. *)
 type claim = {
   claimed_by : Yojson.Safe.t;
-  roles : Yojson.Safe.t;
   accepts : Yojson.Safe.t list;
   mutable answered : string option;
 }
@@ -554,12 +553,7 @@ let answer kb (frame : Bus_stream.frame) =
         match member "accepts" payload with `List filters -> filters | _ -> []
       in
       let claim =
-        {
-          claimed_by = member "_userId" payload;
-          roles = member "_roles" payload;
-          accepts;
-          answered = None;
-        }
+        { claimed_by = member "_userId" payload; accepts; answered = None }
       in
       Dynarray.add_last kb.claims claim;
       match Option.bind kb.hooks.claim (fun refuse -> refuse ()) with
@@ -736,7 +730,6 @@ let kb_account kb =
       (`Assoc
          [
            ("by", c.claimed_by);
-           ("roles", c.roles);
            ("accepts", `List c.accepts);
            ( "answered",
              match c.answered with Some id -> str id | None -> `Null );

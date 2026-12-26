@@ -130,26 +130,20 @@ is `'found' in result`. A completion is narrower. `job:complete` is told apart b
 `jobType` and carries its verb's result, a `MarkJobResult` or a `YieldJobResult`: its
 verb's own result or a decline, and the decline is the one with `declined`.
 
-## Identity: `_userId` and `_roles` are gateway-stamped
+## Identity: `_userId` is gateway-stamped
 
-Commands that mutate state need to know who is making them. The convention: clients **never** set `_userId` or `_roles` themselves. The `/bus/emit` gateway verifies the bearer token, builds the principal from its claims, and stamps both onto the payload before forwarding it onto the bus — clearing whatever a caller wrote there first:
+Commands that mutate state need to know who is making them. The convention: clients **never** set `_userId` themselves. The `/bus/emit` gateway verifies the bearer token, builds the principal from its claims, and stamps it onto the payload before forwarding it onto the bus — over whatever a caller wrote there:
 
 ```rust
 // gateway/src/routes/bus.rs
-payload.remove("_roles");
 payload.insert("_userId".to_owned(), json!(principal.did));
-if let Some(roles) = principal.roles.as_ref().filter(|r| !r.is_empty()) {
-    payload.insert("_roles".to_owned(), json!(roles));
-}
 ```
 
 `_userId` is the **verified emitter** — the one identity fact on an event, and the only identity a handler may honour. Beside that stamp the gateway emits `principal:profile` when the emitter's token carries a name, a person's or an agent's, carrying the display name it just verified, and it is recorded only when the name has changed. Nobody else may emit it, so what a principal is called is what its issuer calls it, a person and an agent alike. A token that carries no name tells the record nothing: the name last recorded stays, and a principal never named has no profile. A profile is the one fact *about* an identity rather than an act, and it is why an artifact can carry a bare DID and still be read as a name. Every other provenance fact is derived from it: who *requested* a piece of work is read from the job the write cites (`jobId`), joined to the dispatcher's own `job:assigned` record, never from anything the emitter wrote in the payload. A person's DID is `did:web:<site domain>:users:<subject>`, the subject being the issuer claim the knowledge base's `subjectClaim` selects; an agent's, when its token's `kind` claim is `agent`, is `did:web:<site domain>:agents:<subject>` — the same authority and the same shape, so a person's act and an agent's act are recorded the same way.
 
-`_roles` is the token's capabilities (a worker's `xynolog-worker`): a **transient** authorization fact the dispatcher reads to authorize a `job:claim`. It is never persisted as provenance.
-
 In the schema, `_userId` is **optional** with the canonical description "Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this." Handlers reading the channel can rely on `_userId` being present for any payload that came through the gateway — and treat its absence as a malformed event: the Stower refuses a `yield:create` that carries none.
 
-The underscore prefix is the convention's marker — anything starting with `_` on a payload is gateway plumbing, not consumer-supplied data. The `stamps` of [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml) name the two members, and its `trace` the third, which carries a relayed frame's trace. This applies uniformly across every command schema that needs auth context: `MarkCommitCommand`, `MarkArchiveCommand`, `YieldCreateCommand`, `YieldCloneCreateCommand`, `JobCompleteCommand`, etc.
+The underscore prefix is the convention's marker — anything starting with `_` on a payload is gateway plumbing, not consumer-supplied data. The `stamps` of [`definitions/tables/bus/registry.ml`](../definitions/tables/bus/registry.ml) name that member, and its `trace` the other, which carries a relayed frame's trace. This applies uniformly across every command schema that needs auth context: `MarkCommitCommand`, `MarkArchiveCommand`, `YieldCreateCommand`, `YieldCloneCreateCommand`, `JobCompleteCommand`, etc.
 
 **What the emitter used is the emitter's to say.** A command that is somebody's act may carry an `instrument`, a list of what it was done with: a model and its settings, an application, a pen ([`Instrument`](../definitions/schemas/components/schemas/instrument.ml)). It has no underscore, because it is no stamp: the gateway relays it as it came, and nothing checks it. Each channel that can be an act says in the registry's `instrument` whether its payload takes one, or why it does not. The event records it beside `userId`, and the two are never mixed ([ARCHIVIST.md § What it was done with](./ARCHIVIST.md#what-it-was-done-with)).
 

@@ -1,5 +1,4 @@
-(* Claiming (JOBS.md § job:claim, § job:assign): only a worker may claim; a
-   claim names the jobs it takes by fields of the job description and is
+(* Claiming (JOBS.md § job:claim, § job:assign): a claim names the jobs it takes by fields of the job description and is
    atomic; nothing to claim is a decline; an accepted claim hands out the
    whole running record and is recorded as an assignment. *)
 
@@ -63,31 +62,6 @@ let whole_record w =
     (Check.at assignment.payload [ "_userId" ]);
   Check.that "the assignment's _userId is not the worker's"
     (Check.at assignment.payload [ "_userId" ] <> str worker.did)
-
-let not_a_worker who w =
-  let creator = D.person w "creator" in
-  let job_id = mark creator [ motivation "highlighting" ] in
-  let answer = D.claim (who w) (D.every_job ()) in
-  Check.equal "the reply's channel" (str "job:claim-failed")
-    (str answer.channel);
-  Check.matching "the refusal" (refused_as "not-a-worker") answer.payload;
-  Check.equal "the job's status" (str "pending")
-    (str (D.status_now creator job_id));
-  Check.equal "the job a worker claims" (str job_id)
-    (str (D.id_of (D.claimed (D.worker w "rightful") (D.every_job ()))))
-
-let roles_from_token w =
-  let person = D.person w "pretender" in
-  ignore (mark (D.person w "creator") [ motivation "highlighting" ] : string);
-  let answer =
-    D.request person "job:claim"
-      (`Assoc
-         [
-           ("accepts", `List (D.every_job ()));
-           ("_roles", `List [ str (Protocol.worker_role ()) ]);
-         ])
-  in
-  Check.matching "the refusal" (refused_as "not-a-worker") answer.payload
 
 let assignments (w : D.t) =
   List.length (Bus_stream.frames ~channel:"job:assign" w.observer)
@@ -266,38 +240,19 @@ let tests implementations =
          "hands a worker the whole running record, then records the assignment \
           under the dispatcher's name"
          whole_record;
+       case "declines when nothing is pending, and records no assignment"
+         declines;
+       case
+         "hands a claim for one motivation no job of another, and no yield job"
+         one_motivation;
+       case "hands a claim for yield jobs no mark job" yields_only;
+       case
+         "hands a claim for texts no job that yields a resource, and one for \
+          those no job that yields a text"
+         one_thing_yielded;
+       case "hands over a job that matches any one of a claim's filters"
+         any_filter;
      ]
-    @ List.map
-        (fun (who, make) ->
-          case
-            (Printf.sprintf
-               "refuses %s, before the queue is consulted: the pending job \
-                stays for a worker"
-               who)
-            (not_a_worker make))
-        [
-          ("a person", fun w -> D.person w "not-a-worker");
-          ( "a sidecar holding the service role only",
-            fun w -> D.sidecar w "not-a-worker" );
-        ]
-    @ [
-        case
-          "refuses a person who writes the worker role into the claim: roles \
-           come from the token alone"
-          roles_from_token;
-        case "declines when nothing is pending, and records no assignment"
-          declines;
-        case
-          "hands a claim for one motivation no job of another, and no yield job"
-          one_motivation;
-        case "hands a claim for yield jobs no mark job" yields_only;
-        case
-          "hands a claim for texts no job that yields a resource, and one for \
-           those no job that yields a text"
-          one_thing_yielded;
-        case "hands over a job that matches any one of a claim's filters"
-          any_filter;
-      ]
     @ List.map
         (fun (what, claim) ->
           case (Printf.sprintf "refuses at the door a claim that %s" what)

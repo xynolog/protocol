@@ -24,7 +24,6 @@ let v =
                 "resourceId";
                 "parentResourceId";
                 "sourceResourceId";
-                "resultResourceId";
                 "scope";
                 "wasDerivedFrom";
                 "excludeResourceId";

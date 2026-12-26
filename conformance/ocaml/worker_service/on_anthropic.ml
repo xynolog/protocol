@@ -50,7 +50,7 @@ let yield_job kb name asked =
    [resource_id]. *)
 let first_program resource_id =
   text_annotation resource_id "highlighting"
-    (annotation_id_of resource_id "highlighting"
+    (Annotation_id.derived resource_id "highlighting"
        (str "23:40:the first program"))
     ~start:23 ~stop:40 ~prefix:"Ada Lovelace published "
     ~suffix:
@@ -153,7 +153,7 @@ let asks_once_then_each (w : W.t) =
                  [
                    first_program resource_id;
                    text_annotation resource_id "highlighting"
-                     (annotation_id_of resource_id "highlighting"
+                     (Annotation_id.derived resource_id "highlighting"
                         (str "354:360:London"))
                      ~start:354 ~stop:360
                      ~prefix:
@@ -472,7 +472,7 @@ let linking_four_at_once (w : W.t) =
     (sorted (asked ()));
   let reference kind ~start ~stop ~prefix ~suffix exact =
     text_annotation resource_id "linking"
-      (annotation_id_of ~body:(entity kind) resource_id "linking"
+      (Annotation_id.derived ~body:(entity kind) resource_id "linking"
          (str (Printf.sprintf "%d:%d:%s" start stop exact)))
       ~start ~stop ~prefix ~suffix ~body:(entity kind) exact
   in

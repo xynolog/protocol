@@ -84,12 +84,7 @@ let base : R.t =
         meaning = "Where a relayed frame carries its trace.";
         field = "_carried";
       };
-    stamps =
-      {
-        meaning = "Who emitted a payload.";
-        emitter = "_emitter";
-        roles = "_held";
-      };
+    stamps = { meaning = "Who emitted a payload."; emitter = "_emitter" };
   }
 
 (* A registry with one of its parts changed. *)
@@ -562,9 +557,9 @@ let trace =
           so a name that begins with \"_\" and a letter");
     case "a stamp whose name does not begin with _"
       (refuses
-         { base with stamps = { base.stamps with roles = "held" } }
-         "/stamps/roles: is \"held\": it is a payload field the bus writes, so \
-          a name that begins with \"_\" and a letter");
+         { base with stamps = { base.stamps with emitter = "emitter" } }
+         "/stamps/emitter: is \"emitter\": it is a payload field the bus \
+          writes, so a name that begins with \"_\" and a letter");
   ]
 
 (* The base registry with its operation's docs led by [blocks]. *)

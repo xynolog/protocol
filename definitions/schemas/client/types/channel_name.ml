@@ -168,11 +168,16 @@ let v =
            String_literal "beckon:sparkle";
            String_literal "job:started";
            String_literal "job:assigned";
+           String_literal "job:cancel-accepted";
+           String_literal "job:released";
            String_literal "job:completed";
            String_literal "job:failed";
            String_literal "job:cancelled";
            String_literal "job:start";
            String_literal "job:assign";
+           String_literal "job:append";
+           String_literal "job:append-ok";
+           String_literal "job:append-failed";
            String_literal "job:report-progress";
            String_literal "job:complete";
            String_literal "job:fail";

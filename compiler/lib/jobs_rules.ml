@@ -17,16 +17,18 @@
      that yields a resource alone has: its context;
    - a filter is closed and names fields the job description has, a mark
      filter always states its motivation, and a yield filter what is yielded;
-   - JobResult has no discriminant, and its members are closed, state no
-     kind and share no required member, so none is mistaken for another; the
-     results the verbs report are, together, exactly its members;
+   - JobResult and JobMade have no discriminant, and the members of each are
+     closed, state no kind and share no required member, so none is mistaken
+     for another; the results the verbs report are, together, exactly
+     JobResult's members;
    - the layout's record is a component;
    - the retry budgets (jobs/budgets.json) have one row for a mark job and
      one for each thing a yield job yields;
    - each refusal the dispatcher's messages (dispatcher/messages.json) state
      is of an operation the registry says the dispatcher answers;
    - Job's discriminator is its members, each one's status the value that
-     selects it, and JobConclusion's is its members, each one's outcome;
+     selects it, JobConclusion's is its members, each one's outcome, and
+     JobAppendEvent's its members, each one's type;
    - a FailedJobConclusion is a JobFailCommand: JobFailCommand is open, and
      a failed conclusion requires what a job:fail requires, and states each
      member the two share as a job:fail states it, so a follower reads the
@@ -332,36 +334,44 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
         refuse file "/properties/params"
           "a yield filter does not always state what is yielded"
   | None -> ());
-  (* A result has no discriminant, so its members are told apart by what each
-     alone carries: closed, with no required member in common. *)
-  let results_file = component "JobResult" in
-  let results = schema results_file in
-  if Option.is_some (at "/discriminator" results) then
-    refuse results_file "/discriminator"
-      "JobResult has a discriminant of its own";
-  let result_refs =
-    match at "/oneOf" results with
-    | Some (`List members) ->
-        List.filter_map (fun m -> text (at "/$ref" m)) members
-    | _ -> []
+  (* A union with no discriminant of its own, whose members are told apart by
+     what each alone carries: closed, with no kind and no required member in
+     common. Its members. *)
+  let told_by_what_each_carries name =
+    let union_file = component name in
+    let union = schema union_file in
+    if Option.is_some (at "/discriminator" union) then
+      refuse union_file "/discriminator" "%s has a discriminant of its own" name;
+    let refs =
+      match at "/oneOf" union with
+      | Some (`List members) ->
+          List.filter_map (fun m -> text (at "/$ref" m)) members
+      | _ -> []
+    in
+    let required = Hashtbl.create 8 in
+    List.iter
+      (fun ref ->
+        let file = resolve ids union_file ref in
+        let member = schema file in
+        if at "/additionalProperties" member <> Some (`Bool false) then
+          refuse file "" "%s is open: another member of %s would decode as it"
+            ref name;
+        if List.mem "kind" (keys (at "/properties" member)) then
+          refuse file "/properties/kind" "%s states a kind" ref;
+        List.iter
+          (fun name ->
+            match Hashtbl.find_opt required name with
+            | Some other ->
+                refuse file "/required" "%s and %s both require %s" ref other
+                  name
+            | None -> Hashtbl.replace required name ref)
+          (texts (at "/required" member)))
+      refs;
+    refs
   in
-  let required = Hashtbl.create 8 in
-  List.iter
-    (fun ref ->
-      let file = resolve ids results_file ref in
-      let result = schema file in
-      if at "/additionalProperties" result <> Some (`Bool false) then
-        refuse file "" "%s is open: another result would decode as it" ref;
-      if List.mem "kind" (keys (at "/properties" result)) then
-        refuse file "/properties/kind" "%s states a kind" ref;
-      List.iter
-        (fun name ->
-          match Hashtbl.find_opt required name with
-          | Some other ->
-              refuse file "/required" "%s and %s both require %s" ref other name
-          | None -> Hashtbl.replace required name ref)
-        (texts (at "/required" result)))
-    result_refs;
+  let results_file = component "JobResult" in
+  let result_refs = told_by_what_each_carries "JobResult" in
+  ignore (told_by_what_each_carries "JobMade" : string list);
   (* A completion carries its verb's result. What is stored is any verb's
      (JobResult), so the verbs' results are, together, exactly its members. *)
   let reported =
@@ -485,7 +495,9 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
     (fun (union, property) ->
       ignore
         (told_apart union property : (string * (string * Yojson.Safe.t)) list))
-    [ ("Job", "status"); ("JobConclusion", "outcome") ];
+    [
+      ("Job", "status"); ("JobConclusion", "outcome"); ("JobAppendEvent", "type");
+    ];
   (* A document's schema, followed through what it refers to, into what it
      lists and into each of a union's members: a part stated in a file of its own
      is held as the rest is. A member that a oneOf says is there in this case and

@@ -34,7 +34,7 @@ let id_cases () =
             (shown c.resource_id c.motivation c.anchor)
             (str c.id)
             (str
-               (annotation_id_of ?body:c.body c.resource_id
+               (Annotation_id.derived ?body:c.body c.resource_id
                   (T.motivation_value c.motivation)
                   (str c.anchor)))
       | T.Refused c ->
@@ -42,11 +42,11 @@ let id_cases () =
             (shown c.resource_id c.motivation c.anchor
             ^ " is refused, its body holding a whole number past 2^53")
             (match
-               annotation_id_of ~body:c.body c.resource_id
+               Annotation_id.derived ~body:c.body c.resource_id
                  (T.motivation_value c.motivation)
                  (str c.anchor)
              with
-            | exception Past_2_53 _ -> true
+            | exception Annotation_id.Past_2_53 _ -> true
             | _ -> false))
     cases
 
@@ -111,10 +111,6 @@ let end_to_end (w : W.t) =
   Check.equal "who the gateway named its upload's principal"
     (str (W.did w.own))
     (str upload.principal);
-  (* The roles of the worker's account, as its token carries them. *)
-  Check.equal "the roles its upload carries"
-    (str (String.concat "," (Protocol.worker_roles ())))
-    (match upload.roles with Some roles -> str roles | None -> `Null);
   let yielded = upload.resource_id in
   (* First, on the source: a link to what was made of it, an annotation of
      the resource as a whole, and so anchored nowhere on it. Then, on what
@@ -140,7 +136,7 @@ let end_to_end (w : W.t) =
   in
   let citation start stop exact =
     text_annotation yielded "linking"
-      (annotation_id_of ~body:cited yielded "linking"
+      (Annotation_id.derived ~body:cited yielded "linking"
          (str (Printf.sprintf "%d:%d:%s" start stop exact)))
       ~start ~stop ~body:cited exact
   in
@@ -161,8 +157,8 @@ let end_to_end (w : W.t) =
                        ("type", str "Annotation");
                        ( "id",
                          str
-                           (annotation_id_of ~body:linked case_source "linking"
-                              (str "")) );
+                           (Annotation_id.derived ~body:linked case_source
+                              "linking" (str "")) );
                        ("motivation", str "linking");
                        ("target", `Assoc [ ("source", str case_source) ]);
                        ("body", linked);
@@ -475,7 +471,7 @@ let cites_passages (w : W.t) =
   let citation start stop exact passage =
     let body = body passage in
     text_annotation upload.resource_id "linking"
-      (annotation_id_of ~body upload.resource_id "linking"
+      (Annotation_id.derived ~body upload.resource_id "linking"
          (str (Printf.sprintf "%d:%d:%s" start stop exact)))
       ~start ~stop ~body exact
   in

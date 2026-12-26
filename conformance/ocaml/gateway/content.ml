@@ -109,7 +109,6 @@ let upload_whole { world = w; _ } =
   Check.that "the Archivist was sent every byte" (recorded.file = every_byte);
   Check.that "the upload is the uploader's"
     (recorded.principal = World.person_did w "uploader");
-  Check.that "a person's upload carries no roles" (recorded.roles = None);
   Check.that "the gateway called the Archivist as itself"
     (azp (last_call w (fun c -> c.meth = "POST" && c.path = "/resources"))
     = Some World.gateway_client);
@@ -202,7 +201,6 @@ let addition_whole { world = w; _ } =
   Check.that "the Archivist was sent every byte" (sent.added_file = every_byte);
   Check.that "the addition is the adder's"
     (sent.added_by = World.person_did w "adder");
-  Check.that "a person's addition carries no roles" (sent.added_as = None);
   Check.that "the Archivist was sent the key as it came" (sent.added_under = key);
   Check.that "the gateway called the Archivist as itself"
     (azp
@@ -294,36 +292,39 @@ let anchored_text_added { world = w; _ } =
         [ ("checksum", checksum (Page_anchored_text.saying "a fox")) ] );
     ]
 
-(* A worker's text goes to the Archivist with the job it cites and the roles its
-   account holds, by which it is judged there. *)
-let anchored_text_of_a_worker { world = w; _ } =
+(* A text made for a job goes to the Archivist with the job and the attempt it
+   cites, by which it is judged there. *)
+let anchored_text_for_a_job { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
   store w id "application/pdf";
-  let roles = Protocol.worker_roles () in
-  let token, did = World.agent w ~roles "reads-files" in
-  let reply =
+  let token, did = World.agent w ~roles:[] "reads-files" in
+  let cited = [ ("jobId", "job-2"); ("attempt", "1") ] in
+  let add () =
     World.add w token id
       (form
          ~file:(Page_anchored_text.saying "a fox", Page_anchored_text.media_type)
-         (("jobId", "job-2") :: Page_anchored_text.stated (checksum every_byte)))
+         (cited @ Page_anchored_text.stated (checksum every_byte)))
   in
-  status "a worker's anchored text" 202 reply;
+  let reply = add () in
+  status "an anchored text for a job" 202 reply;
   conforms "POST" added reply;
   let sent =
     Dynarray.get w.archivist.additions
       (Dynarray.length w.archivist.additions - 1)
   in
-  Check.that "the addition is the worker's" (sent.added_by = did);
-  Check.equal "the roles the Archivist is told of"
-    (`String (String.concat "," roles))
-    (match sent.added_as with Some roles -> `String roles | None -> `Null);
-  Check.that "the job it cites goes with it"
-    (List.assoc_opt "jobId" sent.added_fields = Some "job-2");
-  let refusal = Protocol.archivist_error "representation-text-uncited" in
+  Check.that "the addition is its sender's" (sent.added_by = did);
+  List.iter
+    (fun (name, value) ->
+      Check.that
+        (Printf.sprintf "the %s it cites goes with it" name)
+        (List.assoc_opt name sent.added_fields = Some value))
+    cited;
+  let refusal = Protocol.archivist_error "representation-text-not-the-holder" in
   let words =
     Yojson.Safe.Util.to_string
       (Check.at
-         (Protocol.archivist_error_body "representation-text-uncited" [])
+         (Protocol.archivist_error_body "representation-text-not-the-holder"
+            [ ("jobId", "job-2"); ("holder", "another"); ("writer", did) ])
          [ "error" ])
   in
   with_mode
@@ -331,14 +332,8 @@ let anchored_text_of_a_worker { world = w; _ } =
       w.archivist.mode.refuse_additions <- Some (refusal.status, words))
     ~reset:(fun () -> w.archivist.mode.refuse_additions <- None)
     (fun () ->
-      let reply =
-        World.add w token id
-          (form
-             ~file:
-               (Page_anchored_text.saying "a fox", Page_anchored_text.media_type)
-             (Page_anchored_text.stated (checksum every_byte)))
-      in
-      status "one the Archivist finds cites no job" 403 reply;
+      let reply = add () in
+      status "one for a job its sender does not hold" 412 reply;
       conforms "POST" added reply;
       Check.equal "the error" (`String words) (`String (error_of reply)))
 
@@ -397,36 +392,23 @@ let small_upload ?(extra = []) () =
      ]
     @ extra)
 
-let worker_upload { world = w; _ } =
+let upload_for_a_job { world = w; _ } =
   let watcher = profile_watcher w in
+  let uploader, did = World.agent w ~roles:[] "uploads-for-a-job" in
+  let cited =
+    [ ("sourceResourceId", "res-source"); ("jobId", "job-2"); ("attempt", "1") ]
+  in
+  let reply = World.upload w uploader (small_upload ~extra:cited ()) in
+  status "an upload for a job" 202 reply;
+  conforms "POST" "/resources" reply;
+  let recorded = last_upload w in
+  Check.that "the upload is its sender's" (recorded.principal = did);
   List.iter
-    (fun (who, roles) ->
-      let uploader, did = World.agent w ~roles ("uploads-as-" ^ who) in
-      let reply =
-        World.upload w uploader
-          (form
-             ~file:("# generated", "text/markdown")
-             [
-               ("name", "Generated");
-               ("format", "text/markdown");
-               ( "storageUri",
-                 Printf.sprintf "file://uploads/%s.md" (Fresh.uuid ()) );
-               ("jobId", "job-2");
-             ])
-      in
-      status (who ^ "'s upload") 202 reply;
-      let recorded = last_upload w in
-      Check.that (who ^ "'s upload is its own") (recorded.principal = did);
-      (* The roles its account holds, as its token carries them. *)
-      Check.equal
-        ("the roles the record is told of " ^ who)
-        (`String (String.concat "," roles))
-        (match recorded.roles with Some r -> `String r | None -> `Null))
-    [
-      ("a-worker", Protocol.worker_roles ());
-      ( "a-holder-of-two-roles",
-        [ Protocol.service_role (); Protocol.worker_role () ] );
-    ];
+    (fun (name, value) ->
+      Check.that
+        (Printf.sprintf "the %s it cites goes with it" name)
+        (List.assoc_opt name recorded.fields = Some value))
+    cited;
   Bus_stream.quiet watcher "principal:profile" 0.5
 
 let malformed_upload { world = w; _ } =
@@ -480,7 +462,7 @@ let refused_upload { world = w; _ } =
           Check.equal "the error" (`String reason) (`String (error_of reply))))
     [
       (409, "Another file is at this storage URI: file://a.drawing");
-      (500, "a worker-role emitter must cite the job it fulfils");
+      (500, "The record could not be written");
     ];
   with_mode
     ~set:(fun () -> w.archivist.mode.refuses_gateway <- true)
@@ -583,17 +565,17 @@ let pipe_by_checksum { world = w; _ } =
       ("an empty checksum", "");
     ]
 
-let pipe_for_a_worker { world = w; _ } =
+let pipe_for_an_agent { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
   store w id "text/markdown";
-  let worker, _ = World.worker w "reading-model" in
-  let reply = read_bytes w worker id in
-  status "the pipe, for a worker" 200 reply;
+  let agent, _ = World.agent w ~roles:[] "reading-model" in
+  let reply = read_bytes w agent id in
+  status "the pipe, for an agent" 200 reply;
   conforms "GET" "/resources/{id}" reply;
   Check.that "the pipe serves the bytes verbatim" (reply.text = every_byte);
   Check.equal "its content type" (`String "text/markdown")
     (`String (required_header "content-type" reply));
-  (* The Archivist is asked by the gateway, as itself: the worker shows the
+  (* The Archivist is asked by the gateway, as itself: the agent shows the
      Archivist nothing, and needs no address for it. *)
   Check.that "the gateway read the bytes as itself"
     (azp
@@ -973,13 +955,13 @@ let tests implementations =
          and one it does not take is refused in its words"
         anchored_text_added;
       case
-        "a worker's anchored text carries its roles and the job it cites to \
-         the Archivist, whose refusal of one is a 403 in its words"
-        anchored_text_of_a_worker;
+        "an anchored text made for a job goes to the Archivist with the job \
+         and the attempt it cites, whose refusal of one is a 412 in its words"
+        anchored_text_for_a_job;
       case
-        "an upload carries its uploader's roles to the record, be it one, as a \
-         worker's, or two, and a token carrying no name publishes no profile"
-        worker_upload;
+        "an upload made for a job goes to the Archivist with the job and the \
+         attempt it cites, and a token carrying no name publishes no profile"
+        upload_for_a_job;
       case
         "an upload the Archivist finds malformed is a 400 carrying its reason"
         malformed_upload;
@@ -992,10 +974,8 @@ let tests implementations =
         "the pipe serves the stored bytes verbatim, with the stored media type \
          and the declared headers"
         pipe_verbatim;
-      case
-        "the pipe serves a worker's agent the stored bytes, as it serves a \
-         person"
-        pipe_for_a_worker;
+      case "the pipe serves an agent the stored bytes, as it serves a person"
+        pipe_for_an_agent;
       case
         "a representation is read by its checksum, from the pipe and its media \
          alias, and a checksum the resource has none of is a 404"

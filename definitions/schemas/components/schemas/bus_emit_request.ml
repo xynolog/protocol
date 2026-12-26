@@ -20,9 +20,8 @@ let v =
              Author.schema
                ~description:
                  "The channel's payload, validated against the schema its \
-                  registry entry names. `_userId` and `_roles` are the \
-                  gateway's to write: whatever a caller puts there is \
-                  replaced."
+                  registry entry names. `_userId` is the gateway's to write: \
+                  whatever a caller puts there is replaced."
                ~type_:[ Object ] ~additional_properties:(Boolean_schema true) ()
            );
            ( "scope",

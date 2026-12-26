@@ -350,7 +350,7 @@ let expect_citation yielded claim annotation =
          ("type", str "Annotation");
          ( "id",
            str
-             (annotation_id_of ~body:cited yielded "linking"
+             (Annotation_id.derived ~body:cited yielded "linking"
                 (str
                    (Printf.sprintf "%d:%d:%s" claim.start claim.stop claim.exact)))
          );

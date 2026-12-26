@@ -14,14 +14,6 @@ let v =
                  "The emitter's verified DID, injected by the gateway. Clients \
                   do not set this."
                () );
-           ( "_roles",
-             Author.schema
-               ~description:
-                 "The emitter's roles, injected by the gateway when it has \
-                  any. Clients do not set this."
-               ~type_:[ Array ]
-               ~items:(Author.schema ~type_:[ String ] ())
-               () );
            ( "jobType",
              Author.schema ~type_:[ String ] ~enum:[ String_literal "mark" ] ()
            );

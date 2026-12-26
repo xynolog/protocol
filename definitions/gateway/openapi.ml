@@ -128,10 +128,10 @@ let v =
                          claims and the roles. A token whose claims do not \
                          make a `UserId` names no principal and is refused. \
                          Whatever route it reaches, the verified holder's DID \
-                         is what `POST /bus/emit` stamps as `_userId`, and the \
-                         token's `roles` what it stamps as `_roles`. How every \
-                         name here is formed — the encoding exactly, with \
-                         cases — is definitions/tables/principals/cases.ml.\n\n\
+                         is what `POST /bus/emit` stamps as `_userId`. How \
+                         every name here is formed — the encoding exactly, \
+                         with cases — is \
+                         definitions/tables/principals/cases.ml.\n\n\
                          **Refused requests.** A request whose credential is \
                          refused is counted against the holder its token \
                          names, read without verifying it: the claim the \
@@ -531,6 +531,36 @@ let v =
                 Author.ref Definitions_schemas.Job_started_payload.v );
               ( "JobAssignedPayload",
                 Author.ref Definitions_schemas.Job_assigned_payload.v );
+              ("JobAttempt", Author.ref Definitions_schemas.Job_attempt.v);
+              ( "JobCancelAcceptedPayload",
+                Author.ref Definitions_schemas.Job_cancel_accepted_payload.v );
+              ( "JobReleasedPayload",
+                Author.ref Definitions_schemas.Job_released_payload.v );
+              ("JobMade", Author.ref Definitions_schemas.Job_made.v);
+              ( "AnnotationsMade",
+                Author.ref Definitions_schemas.Annotations_made.v );
+              ("ResourceMade", Author.ref Definitions_schemas.Resource_made.v);
+              ( "AnchoredTextMade",
+                Author.ref Definitions_schemas.Anchored_text_made.v );
+              ( "JobAppendCommand",
+                Author.ref Definitions_schemas.Job_append_command.v );
+              ( "JobAppendEvent",
+                Author.ref Definitions_schemas.Job_append_event.v );
+              ( "AssignedJobAppend",
+                Author.ref Definitions_schemas.Assigned_job_append.v );
+              ( "CancelAcceptedJobAppend",
+                Author.ref Definitions_schemas.Cancel_accepted_job_append.v );
+              ( "ReleasedJobAppend",
+                Author.ref Definitions_schemas.Released_job_append.v );
+              ( "CompletedJobAppend",
+                Author.ref Definitions_schemas.Completed_job_append.v );
+              ( "FailedJobAppend",
+                Author.ref Definitions_schemas.Failed_job_append.v );
+              ( "CancelledJobAppend",
+                Author.ref Definitions_schemas.Cancelled_job_append.v );
+              ("JobAppendOk", Author.ref Definitions_schemas.Job_append_ok.v);
+              ( "JobAppendOkResponse",
+                Author.ref Definitions_schemas.Job_append_ok_response.v );
               ( "PrincipalProfileCommand",
                 Author.ref Definitions_schemas.Principal_profile_command.v );
               ( "PrincipalProfiledPayload",

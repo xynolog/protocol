@@ -166,9 +166,6 @@ let v =
                                 ("resourceId", `String "res-1");
                                 ( "_userId",
                                   `Assoc [ ("$var", `String "participant") ] );
-                                ( "_roles",
-                                  `Assoc
-                                    [ ("$var", `String "participantRoles") ] );
                                 ( "_trace",
                                   `Assoc
                                     [

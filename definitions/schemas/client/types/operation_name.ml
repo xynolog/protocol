@@ -37,6 +37,7 @@ let v =
            String_literal "job:limits-requested";
            String_literal "job:cancel-requested";
            String_literal "job:claim";
+           String_literal "job:append";
            String_literal "conversation:start-run";
            String_literal "conversation:call-tools";
            String_literal "conversation:return-tool";

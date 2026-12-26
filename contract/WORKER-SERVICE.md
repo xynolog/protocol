@@ -143,7 +143,7 @@ the name each clause gives it.
 
 A Worker service is an **agent** at each knowledge base its document's
 `knowledgeBases` names: the account that knowledge base's issuer holds the
-worker's key on, signed in, holding the worker role and no other ([RBAC.md §
+worker's key on, signed in, holding no role ([RBAC.md §
 A worker is no service](./RBAC.md#a-worker-is-no-service)). At each it runs
 one **engine** for each entry of that knowledge base's `engines`. Most are a
 provider and a model, with the jobs the service does with them and where the

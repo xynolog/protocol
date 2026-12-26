@@ -556,11 +556,9 @@ result and failure channels are the registry's.
 Every command that needs to know who sent it reads the emitter's DID from
 `_userId`, a field stamped on the payload on its way to the bus. A client
 does not set it, and a handler honours no identity a client supplied.
-`_roles`, stamped beside it, is the token's capabilities: authorization for
-this emit, never provenance.
 
-- A gateway verifies the caller's token and stamps both, clearing whatever
-  the caller wrote there.
+- A gateway verifies the caller's token and stamps it, over whatever the
+  caller wrote there.
   *Held by `gateway/emit`.*
 - A transport in the same process as the services stamps the identity of
   the process it runs as.
