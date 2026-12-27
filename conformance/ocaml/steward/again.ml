@@ -36,24 +36,23 @@ let of_job number type_ ago said pdf =
     ]
     @ said )
 
-(* The PDF's bytes are given to it. *)
-let given ago (pdf : Record_standin.resource) =
-  ("yield:updated", ago, [ ("contentChecksum", str pdf.display.checksum) ])
-
 (* Whoever had it, in the one attempt it had. *)
 let of_its_holder =
   [
     ("attempt", `Int 1); ("holder", str "did:web:record.example:agents:reader");
   ]
 
-(* The job ended with [word] of the text, or with nothing said of it. *)
-let completed ?word number ago =
+(* The job completed with [result], by the PDF. *)
+let completed result number ago pdf =
   of_job number "job:completed" ago
-    (of_its_holder
-    @
-    match word with
-    | Some word -> [ ("result", `Assoc [ ("anchoredText", str word) ]) ]
-    | None -> [])
+    (of_its_holder @ [ ("result", result pdf) ])
+    pdf
+
+(* It read other bytes, which the display had when it began. *)
+let of_others _ = came_to "added" other_bytes
+
+(* It found the file to hold bytes that nobody has recorded. *)
+let of_none _ = `Assoc [ ("anchoredText", str "content-unrecorded") ]
 
 let assigned number ago =
   of_job number "job:assigned" ago
@@ -83,14 +82,7 @@ let given_up =
     ( "once the answer to a job for it was withheld",
       [ assigned 1 long_ago; failed 1 long_ago ~failure_class:"withheld" ] );
     ( "once a job for it completed and left none",
-      [ assigned 1 long_ago; completed 1 long_ago ] );
-    ( "once a job found the file to be another one, and no event has given it \
-       these bytes since",
-      [
-        given (long_ago + 60);
-        assigned 1 long_ago;
-        completed 1 long_ago ~word:"content-unrecorded";
-      ] );
+      [ assigned 1 long_ago; completed added 1 long_ago ] );
     ( "once a job for it was cancelled before a worker had it",
       [
         of_job 1 "job:cancelled" long_ago
@@ -101,6 +93,8 @@ let given_up =
       ] );
     ( "within a day of a failure for a passing reason",
       [ assigned 1 day; failed 1 (day - 60) ~failure_class:"transient" ] );
+    ( "within a day of a job that found bytes nobody has recorded",
+      [ assigned 1 day; completed of_none 1 (day - 60) ] );
     ( "once three have failed for a passing reason",
       List.concat_map
         (fun number ->
@@ -125,9 +119,11 @@ let asked_again =
     ( "a day after a failure of no class",
       [ assigned 1 (2 * day); failed 1 (day + 60) ],
       2 );
-    ( "at once where the file was another one when a worker looked, and an \
-       event gave it these bytes after the job was taken",
-      [ assigned 1 180; given 160; completed 1 150 ~word:"content-unrecorded" ],
+    ( "a day after a job that found bytes nobody has recorded",
+      [ assigned 1 (2 * day); completed of_none 1 (day + 60) ],
+      2 );
+    ( "at once where the job for it read other bytes",
+      [ assigned 1 180; completed of_others 1 150 ],
       2 );
     ( "at once where a worker had a job the queue no longer has",
       [ assigned 1 60 ],

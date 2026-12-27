@@ -279,7 +279,7 @@ let could_not_be_made (w : W.t) job =
     (taken
     @ [
         ended "2026-01-01T00:00:02.000Z";
-        ("result", `Assoc [ ("anchoredText", str "other-content") ]);
+        ("result", `Assoc [ ("anchoredText", str "content-unrecorded") ]);
       ]);
   text_job_beside w job "failed"
     (taken @ [ ended "2026-01-01T00:00:03.000Z"; ("error", str why) ])

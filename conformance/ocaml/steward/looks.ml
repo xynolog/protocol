@@ -38,13 +38,13 @@ let oldest_asked_first w =
     (units (List.map (fun nth -> D.rules_job (List.nth pdfs nth)) [ 2; 0; 1 ]))
     (units (List.map (fun _ -> (D.claimed worker [ texts ]).id) pdfs))
 
-(* The queue has a person's job for the text before the Steward is there. *)
+(* The queue has the rule's job before the Steward is there, and a worker has
+   it. *)
 let what_the_queue_had w =
-  let owner = D.person w "owner" in
-  let pdf = D.recorded w owner ~told:false in
-  let id = D.created ~resource_id:pdf.id owner "yield" (D.text_of pdf) in
+  let pdf = D.recorded w (D.person w "owner") in
+  ignore (taken w pdf : D.held);
   D.restart_dispatcher w;
-  only w pdf [ id ]
+  only w pdf [ D.rules_job pdf ]
 
 let told_by_a_mark_job w =
   let pdf = D.recorded w (D.person w "owner") ~told:false in

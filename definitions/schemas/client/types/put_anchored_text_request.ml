@@ -7,8 +7,8 @@ let v =
          "What uploading a resource's anchored text is handed: its bytes, a \
           PageAnchoredText, and what the upload states of them. The transport \
           states the rest of AnchoredTextFields, which is the same for every \
-          one: its `format` and its `rel`. RepresentationUpload is the \
-          multipart body the content transport sends of it."
+          one: its `format` and its `rel`. AnchoredTextUpload is the multipart \
+          body the content transport sends of it."
        ~type_:[ Object ]
        ~properties:
          (( "file",

@@ -60,12 +60,10 @@ let for_a_text ?extra resource_id =
 (* A job:create of [job], under a key of its own. *)
 let asking_for job = `Assoc [ ("key", str (Fresh.uuid ())); ("job", job) ]
 
-(* What a rule says of the job it asks for, for the text of [resource_id]: its
-   id. *)
+(* What a rule says of the job it asks for, for the text of [resource_id], while
+   its bytes are of one checksum: its id. *)
 let rules_id resource_id =
-  Rule_jobs.derived ~resource_id
-    ~checksum:(D.text (D.text_of_a_pdf ()) [ "contentChecksum" ])
-    1
+  Rule_jobs.derived ~resource_id ~checksum:(String.make 64 'c') 1
 
 (* That job, asked for as the Steward asks, for [requester], and the resource a
    new one unless it is named: its id. *)

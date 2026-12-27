@@ -97,11 +97,8 @@ let v =
                       ( "multipart/form-data",
                         {
                           schema =
-                            Author.schema
-                              ~ref_:
-                                (Author.ref
-                                   Definitions_schemas.Representation_upload.v)
-                              ();
+                            Definitions_schemas.Anchored_text_upload
+                            .or_representation_upload;
                         } );
                     ];
                 };
@@ -115,8 +112,9 @@ let v =
                        Definitions_schemas.Add_representation_response.v) );
                 ( "400",
                   refuses
-                    "The upload is not multipart/form-data, or not a \
-                     RepresentationUpload (a field it requires is missing, or \
+                    "The upload is not multipart/form-data, or not what its \
+                     `rel` says it is, a RepresentationUpload or an \
+                     AnchoredTextUpload (a field it requires is missing, or \
                      one is not what it must be, `rel` `display` among them); \
                      `instrument` is not what it must be; the format's base \
                      media type is not a SupportedMediaType; `storageUri` \

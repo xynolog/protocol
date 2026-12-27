@@ -17,4 +17,4 @@ let v =
            ])
        ~required:
          [ "jobId"; "jobType"; "attempt"; "holder"; "cancelRequestedBy" ]
-       ~one_of:Yielded.of_a_yield_job ())
+       ~one_of:Job_yield.of_a_yield_job ())

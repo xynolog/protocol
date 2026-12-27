@@ -46,7 +46,7 @@ let v =
                                         );
                                         ( "yields",
                                           Author.schema
-                                            ~ref_:(Author.ref Yielded.v) () );
+                                            ~ref_:(Author.ref Job_yield.v) () );
                                         ( "mediaType",
                                           Author.schema
                                             ~ref_:

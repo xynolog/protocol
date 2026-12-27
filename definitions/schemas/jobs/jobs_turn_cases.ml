@@ -12,7 +12,7 @@ let job =
           Author.schema ~description:"Its `metadata.id`." ~type_:[ String ] ()
         );
         ("jobType", Author.schema ~ref_:(Author.ref Job_type.v) ());
-        Yielded.beside_job_type;
+        Job_yield.beside_job_type;
         ( "resourceId",
           Author.schema ~ref_:(Author.ref Resource_id.v)
             ~description:"The `resourceId` of its params." () );

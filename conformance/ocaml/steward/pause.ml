@@ -82,7 +82,7 @@ let goes_on w =
   let held = taken w newer in
   only w older [];
   D.text_added w newer;
-  reads held;
+  reports held (added newer);
   ignore (asked w older : Yojson.Safe.t);
   D.logged w [ "A rule goes on"; Rule_jobs.name () ]
 
@@ -96,7 +96,7 @@ let begins_the_count_again w =
   let read = D.recorded w (D.person w "owner") in
   let held = taken w read in
   D.text_added w read;
-  reads held;
+  reports held (added read);
   ignore (broken w : Record_standin.resource);
   ignore (asked w (D.recorded w (D.person w "owner")) : Yojson.Safe.t)
 

@@ -22,22 +22,27 @@ let v =
          (table). E: a filled form, whose fields' values are part of the text \
          (form). A document that cannot be parsed is declined as corrupt, an \
          encrypted one as encrypted, and one of more than `largestPdfBytes` \
-         bytes as too-large, by its size and with none of it parsed. A scanned \
-         document nothing is read from is declined as no-text-layer. WHAT IS \
-         NOT STATED. A case states what any reader of its document finds. It \
-         does not state the text whole, an offset, a place on a page, how many \
+         bytes as too-large, by its size and with none of it parsed. One whose \
+         text has more than `largestTextWords` words is declined as too-large \
+         as well, and need not be read past that number: a word is an entry of \
+         `words` in the `lines` of a PageAnchoredText. A scanned document \
+         nothing is read from is declined as no-text-layer. WHAT IS NOT \
+         STATED. A case states what any reader of its document finds. It does \
+         not state the text whole, an offset, a place on a page, how many \
          items there are, the order two columns are read in, or how sure the \
          OCR engine was: readers differ in where a space falls and in how a \
          line is cut into runs. No case's fixture has a character in its \
          pixels, so no case has text read by OCR, and no case's fixture is \
          encrypted, so no case is declined as encrypted: this table holds \
-         neither. READING A CASE. `fixture` names a file in the directory \
-         `fixtures`, given from the root of the repository. The files are kept \
-         in the repository: worker/tools/fixtures/scripts/make-pdf-fixtures.py \
-         writes them, the same bytes on every run, and says what is drawn on \
-         each page of each. Every one of them has a case but two, which \
-         `heldBeside` names by what each is: `encrypted` asks for a password, \
-         and `legibleScan` is a scan whose pixels are words \
+         neither. Nor has it a document of too many words, which every \
+         Worker's own tests hold its count to. READING A CASE. `fixture` names \
+         a file in the directory `fixtures`, given from the root of the \
+         repository. The files are kept in the repository: \
+         worker/tools/fixtures/scripts/make-pdf-fixtures.py writes them, the \
+         same bytes on every run, and says what is drawn on each page of each. \
+         Every one of them has a case but two, which `heldBeside` names by \
+         what each is: `encrypted` asks for a password, and `legibleScan` is a \
+         scan whose pixels are words \
          (worker/tools/fixtures/scripts/make-legible-scan.py). Whoever runs \
          the table holds a case of each beside it. A case with `bytes` in \
          place of `fixture` is of a document that is no file: `utf8` is a text \
@@ -67,6 +72,7 @@ let v =
       held_beside =
         { encrypted = "encrypted.pdf"; legible_scan = "legible-scan.pdf" };
       largest_pdf_bytes = 209715200;
+      largest_text_words = 1500000;
       cases =
         [
           Read

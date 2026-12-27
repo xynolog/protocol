@@ -14,4 +14,4 @@ let v =
              Job_assigned_payload.holder "The DID of whoever gave the job back.";
            ])
        ~required:[ "jobId"; "jobType"; "attempt"; "holder" ]
-       ~one_of:Yielded.of_a_yield_job ())
+       ~one_of:Job_yield.of_a_yield_job ())

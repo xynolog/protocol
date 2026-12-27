@@ -36,7 +36,7 @@ let names_as_the_spec (_ : W.t) =
             (Check.at (schema "MarkJobParams") [ "discriminator"; "mapping" ])))
   in
   let job_types = Check.at (schema "JobType") [ "enum" ] in
-  let yielded = Check.at (schema "Yielded") [ "enum" ] in
+  let yielded = Check.at (schema "JobYield") [ "enum" ] in
   let providers = Check.at (schema "InferenceProvider") [ "enum" ] in
   let span_row name =
     match
@@ -181,7 +181,7 @@ let traffic otlp (w : W.t) =
   let unread = "res-ws-telemetry-unread" in
   let page = Pdf.of_pages [ [ "A page to read" ] ] in
   W.pdf ~bytes:page w.own unread;
-  let read = text_job w.own unread page in
+  let read = text_job w.own unread in
   let served =
     W.start
       ~engines:(W.everything w @ [ W.reader [ "application/pdf" ] ])

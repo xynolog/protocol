@@ -372,7 +372,7 @@ let resource ?(media_type = "text/markdown") ?name kb id text =
   Hashtbl.replace archivist.resources id
     (Archivist_standin.display (storage_uri id) media_type);
   Hashtbl.replace archivist.content (storage_uri id) text;
-  describe ?name kb id media_type
+  describe ?name ~checksum:(Archivist_standin.sha256 text) kb id media_type
 
 (* ── A resource's anchored text ──────────────────────────────────────── *)
 

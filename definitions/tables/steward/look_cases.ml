@@ -74,7 +74,7 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -106,24 +106,22 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "earlier-rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "earlier-rule-1";
-                    event = Job_completed;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = Some Added;
-                  };
+                {
+                  job = "earlier-rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "earlier-rule-1";
+                  event = Job_completed;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = Some Others;
+                };
               ];
             does = Asks { asks = "rule-1" };
           };
@@ -135,24 +133,22 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "earlier-rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "earlier-rule-1";
-                    event = Job_failed;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = Some Deterministic;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
+                {
+                  job = "earlier-rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "earlier-rule-1";
+                  event = Job_failed;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = Some Deterministic;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
             does = Asks { asks = "rule-1" };
           };
@@ -171,7 +167,7 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -192,14 +188,17 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
             does = Waits { waits = "rule-1" };
           };
           {
-            why = "a job for its text is open, which somebody asked for";
+            why =
+              "a job for its text is open, which somebody asked for: which \
+               bytes that one will read nobody knows, so the rule asks all the \
+               same";
             rule = "resource-text";
             resource =
               Some { text_source = "derived"; archived = false; text = false };
@@ -213,11 +212,11 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
-            does = Waits { waits = "person" };
+            does = Asks { asks = "rule-1" };
           };
           {
             why =
@@ -236,30 +235,7 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
-                };
-              ];
-            log = [];
-            does = Asks { asks = "rule-1" };
-          };
-          {
-            why =
-              "a job for the text of bytes it had before is open, which \
-               somebody asked for";
-            rule = "resource-text";
-            resource =
-              Some { text_source = "derived"; archived = false; text = false };
-            queue =
-              [
-                {
-                  job = "earlier-person";
-                  status = Pending;
-                  by_name = None;
-                  by_hand = None;
-                  stop_asked = None;
-                  completed_at = None;
-                  failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -280,7 +256,7 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -303,7 +279,7 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -324,7 +300,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -358,7 +334,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = Some Deterministic;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -381,36 +357,34 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-03T11:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-06-03T11:00:00.000Z";
-                    failure_class = Some Transient;
-                    will_retry = Some true;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-03T11:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-06-03T11:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some true;
+                  about = None;
+                };
               ];
             does = Waits { waits = "rule-1" };
           };
           {
             why =
-              "the job completed, and there is no text: it is not asked for \
-               again";
+              "the job read these bytes, and there is no text: it is not asked \
+               for again";
             rule = "resource-text";
             resource =
               Some { text_source = "derived"; archived = false; text = false };
@@ -424,7 +398,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = None;
-                  anchored_text = None;
+                  about = Some These;
                 };
               ];
             log = [];
@@ -439,24 +413,22 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_completed;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_completed;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = Some These;
+                };
               ];
             does = Gives_up { gives_up = "rule-1" };
           };
@@ -475,7 +447,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = Some Deterministic;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -489,24 +461,22 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = Some Deterministic;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = Some Deterministic;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
             does = Gives_up { gives_up = "rule-1" };
           };
@@ -519,33 +489,30 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = Some Withheld;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = Some Withheld;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
             does = Gives_up { gives_up = "rule-1" };
           };
           {
             why =
-              "the job found that the file held bytes the record does not say \
-               it has, and no event has given the display its bytes since a \
-               worker took it, as where somebody changed the file by hand: it \
-               is not asked for again";
+              "the job found no content of the record to read, as where \
+               somebody changed the file by hand, an hour ago: that is as good \
+               as a failure for a passing reason";
             rule = "resource-text";
             resource =
               Some { text_source = "derived"; archived = false; text = false };
@@ -559,28 +526,105 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = None;
-                  anchored_text = Some Content_unrecorded;
+                  about = None;
                 };
               ];
+            log = [];
+            does = Later { later = "rule-1" };
+          };
+          {
+            why = "the same, a whole day after it, by the log alone";
+            rule = "resource-text";
+            resource =
+              Some { text_source = "derived"; archived = false; text = false };
+            queue = [];
             log =
               [
-                Given { given = "2026-06-03T10:00:00.000Z" };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-03T10:57:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-02T11:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_completed;
+                  at = "2026-06-02T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
               ];
-            does = Gives_up { gives_up = "rule-1" };
+            does = Asks { asks = "rule-2" };
           };
           {
             why =
-              "the same, but the display was given these bytes after a worker \
-               took the job, and before it ended: no worker has read them";
+              "two failed for a passing reason, and the third found no content \
+               to read: it is not asked for again";
+            rule = "resource-text";
+            resource =
+              Some { text_source = "derived"; archived = false; text = false };
+            queue = [];
+            log =
+              [
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_assigned;
+                  at = "2026-05-31T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_failed;
+                  at = "2026-05-31T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_assigned;
+                  at = "2026-06-02T11:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_completed;
+                  at = "2026-06-02T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+              ];
+            does = Gives_up { gives_up = "rule-3" };
+          };
+          {
+            why =
+              "the job read other bytes, which the display had then, and these \
+               came back an hour ago: nobody has read them, and they are asked \
+               for at once";
             rule = "resource-text";
             resource =
               Some { text_source = "derived"; archived = false; text = false };
@@ -594,257 +638,203 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = None;
-                  anchored_text = Some Content_unrecorded;
+                  about = Some Others;
                 };
               ];
+            log = [];
+            does = Asks { asks = "rule-2" };
+          };
+          {
+            why = "the same, by the log alone";
+            rule = "resource-text";
+            resource =
+              Some { text_source = "derived"; archived = false; text = false };
+            queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-03T10:57:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Given { given = "2026-06-03T10:59:00.000Z" };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_completed;
+                  at = "2026-05-25T12:02:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = Some Others;
+                };
               ];
             does = Asks { asks = "rule-2" };
           };
           {
             why =
-              "the job found the display to have other bytes, and these came \
-               back after it: the text is asked for again, by the log alone";
+              "asked for again so, and the second job read these bytes and \
+               left no text";
             rule = "resource-text";
             resource =
               Some { text_source = "derived"; archived = false; text = false };
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_completed;
-                    at = "2026-05-25T12:02:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = Some Other_content;
-                  };
-                Given { given = "2026-05-25T12:03:00.000Z" };
-              ];
-            does = Asks { asks = "rule-2" };
-          };
-          {
-            why =
-              "the job was tried twice, and these bytes came back between the \
-               two: the second attempt has seen them";
-            rule = "resource-text";
-            resource =
-              Some { text_source = "derived"; archived = false; text = false };
-            queue = [];
-            log =
-              [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-05-25T12:02:00.000Z";
-                    failure_class = None;
-                    will_retry = Some true;
-                    anchored_text = None;
-                  };
-                Given { given = "2026-05-25T12:03:00.000Z" };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:04:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_completed;
-                    at = "2026-05-25T12:06:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = Some Content_unrecorded;
-                  };
-              ];
-            does = Gives_up { gives_up = "rule-1" };
-          };
-          {
-            why =
-              "asked for again so, and the second job ended so too, with no \
-               such event since";
-            rule = "resource-text";
-            resource =
-              Some { text_source = "derived"; archived = false; text = false };
-            queue = [];
-            log =
-              [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_completed;
-                    at = "2026-05-25T12:02:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = Some Other_content;
-                  };
-                Given { given = "2026-05-25T12:03:00.000Z" };
-                Job_event
-                  {
-                    job = "rule-2";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:04:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-2";
-                    event = Job_completed;
-                    at = "2026-05-25T12:06:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = Some Content_unrecorded;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_completed;
+                  at = "2026-05-25T12:02:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = Some Others;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:04:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_completed;
+                  at = "2026-05-25T12:06:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = Some These;
+                };
               ];
             does = Gives_up { gives_up = "rule-2" };
           };
           {
-            why =
-              "three jobs ended so, and these bytes came back after each: none \
-               is a failure, and none is counted as one";
+            why = "three jobs read other bytes: none of them counts for these";
             rule = "resource-text";
             resource =
               Some { text_source = "derived"; archived = false; text = false };
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_completed;
-                    at = "2026-05-25T12:01:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = Some Other_content;
-                  };
-                Given { given = "2026-05-25T12:02:00.000Z" };
-                Job_event
-                  {
-                    job = "rule-2";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:03:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-2";
-                    event = Job_completed;
-                    at = "2026-05-25T12:04:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = Some Other_content;
-                  };
-                Given { given = "2026-05-25T12:05:00.000Z" };
-                Job_event
-                  {
-                    job = "rule-3";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:06:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-3";
-                    event = Job_completed;
-                    at = "2026-05-25T12:07:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = Some Other_content;
-                  };
-                Given { given = "2026-05-25T12:08:00.000Z" };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_completed;
+                  at = "2026-05-25T12:01:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = Some Others;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:03:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_completed;
+                  at = "2026-05-25T12:04:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = Some Others;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:06:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_completed;
+                  at = "2026-05-25T12:07:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = Some Others;
+                };
               ];
             does = Asks { asks = "rule-4" };
           };
           {
             why =
-              "the job read these bytes and would fail again, and they were \
-               given to the display once more: what it found of them holds";
+              "one job read other bytes, and two failed for a passing reason \
+               since: that makes two";
             rule = "resource-text";
             resource =
               Some { text_source = "derived"; archived = false; text = false };
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-05-25T12:02:00.000Z";
-                    failure_class = Some Deterministic;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
-                Given { given = "2026-05-25T12:03:00.000Z" };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_completed;
+                  at = "2026-05-25T12:02:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = Some Others;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_assigned;
+                  at = "2026-05-31T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_failed;
+                  at = "2026-05-31T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_assigned;
+                  at = "2026-06-02T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_failed;
+                  at = "2026-06-02T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
-            does = Gives_up { gives_up = "rule-1" };
+            does = Asks { asks = "rule-4" };
           };
           {
             why =
@@ -862,7 +852,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = Some Deterministic;
-                  anchored_text = None;
+                  about = None;
                 };
                 {
                   job = "person";
@@ -872,11 +862,11 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
-            does = Waits { waits = "person" };
+            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why = "somebody cancelled the job";
@@ -893,7 +883,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -909,15 +899,14 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_cancelled;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_cancelled;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
               ];
             does = Gives_up { gives_up = "rule-1" };
           };
@@ -936,7 +925,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = Some Transient;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -950,24 +939,22 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-01T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-06-02T12:00:00.001Z";
-                    failure_class = Some Transient;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-01T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-06-02T12:00:00.001Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
             does = Later { later = "rule-1" };
           };
@@ -979,24 +966,22 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-01T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-06-02T12:00:00.000Z";
-                    failure_class = Some Transient;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-01T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-06-02T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
             does = Asks { asks = "rule-2" };
           };
@@ -1008,24 +993,22 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-01T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-06-01T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-01T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-06-01T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
             does = Asks { asks = "rule-2" };
           };
@@ -1044,29 +1027,27 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-01T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-06-01T12:00:00.000Z";
-                    failure_class = Some Transient;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-01T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-06-01T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
             does = Waits { waits = "rule-2" };
           };
@@ -1078,42 +1059,38 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-31T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-05-31T12:00:00.000Z";
-                    failure_class = Some Transient;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-2";
-                    event = Job_assigned;
-                    at = "2026-06-01T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-2";
-                    event = Job_failed;
-                    at = "2026-06-01T12:00:00.000Z";
-                    failure_class = Some Transient;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-31T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-05-31T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_assigned;
+                  at = "2026-06-01T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_failed;
+                  at = "2026-06-01T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
             does = Asks { asks = "rule-3" };
           };
@@ -1125,82 +1102,75 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = Some Transient;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-2";
-                    event = Job_assigned;
-                    at = "2026-05-31T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-2";
-                    event = Job_failed;
-                    at = "2026-05-31T12:00:00.000Z";
-                    failure_class = Some Transient;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-3";
-                    event = Job_assigned;
-                    at = "2026-06-02T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-3";
-                    event = Job_failed;
-                    at = "2026-06-02T12:00:00.000Z";
-                    failure_class = Some Transient;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-05-25T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_assigned;
+                  at = "2026-05-31T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_failed;
+                  at = "2026-05-31T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_assigned;
+                  at = "2026-06-02T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_failed;
+                  at = "2026-06-02T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
             does = Gives_up { gives_up = "rule-3" };
           };
           {
             why =
-              "the queue was cleared while a worker had the job: the record \
-               holds that worker to its id, so another is asked for, at once";
+              "the queue was cleared while a worker had the job: another is \
+               asked for, at once";
             rule = "resource-text";
             resource =
               Some { text_source = "derived"; archived = false; text = false };
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-03T11:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-03T11:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
               ];
             does = Asks { asks = "rule-2" };
           };
@@ -1212,24 +1182,22 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-03T11:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_released;
-                    at = "2026-06-03T11:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-03T11:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_released;
+                  at = "2026-06-03T11:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
               ];
             does = Asks { asks = "rule-2" };
           };
@@ -1243,24 +1211,22 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-03T11:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_failed;
-                    at = "2026-06-03T11:00:00.000Z";
-                    failure_class = Some Transient;
-                    will_retry = Some true;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-03T11:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_failed;
+                  at = "2026-06-03T11:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some true;
+                  about = None;
+                };
               ];
             does = Asks { asks = "rule-2" };
           };
@@ -1274,81 +1240,32 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-06-02T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-2";
-                    event = Job_assigned;
-                    at = "2026-06-02T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-3";
-                    event = Job_assigned;
-                    at = "2026-06-02T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-02T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_assigned;
+                  at = "2026-06-02T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_assigned;
+                  at = "2026-06-02T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
               ];
             does = Asks { asks = "rule-4" };
-          };
-          {
-            why =
-              "a job for its text is open, which was asked of somebody by \
-               name: nothing waits for a person";
-            rule = "resource-text";
-            resource =
-              Some { text_source = "derived"; archived = false; text = false };
-            queue =
-              [
-                {
-                  job = "person";
-                  status = Pending;
-                  by_name = Some ();
-                  by_hand = None;
-                  stop_asked = None;
-                  completed_at = None;
-                  failure_class = None;
-                  anchored_text = None;
-                };
-              ];
-            log = [];
-            does = Asks { asks = "rule-1" };
-          };
-          {
-            why =
-              "a job for its text is running, which a person took by its id: \
-               nor for this one";
-            rule = "resource-text";
-            resource =
-              Some { text_source = "derived"; archived = false; text = false };
-            queue =
-              [
-                {
-                  job = "person";
-                  status = Running;
-                  by_name = None;
-                  by_hand = Some ();
-                  stop_asked = None;
-                  completed_at = None;
-                  failure_class = None;
-                  anchored_text = None;
-                };
-              ];
-            log = [];
-            does = Asks { asks = "rule-1" };
           };
           {
             why =
@@ -1367,7 +1284,30 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
+                };
+              ];
+            log = [];
+            does = Asks { asks = "rule-1" };
+          };
+          {
+            why =
+              "the job that made it was given back, and is asked of somebody \
+               by name: nothing waits for a person";
+            rule = "resource-text";
+            resource =
+              Some { text_source = "derived"; archived = false; text = false };
+            queue =
+              [
+                {
+                  job = "maker";
+                  status = Pending;
+                  by_name = Some ();
+                  by_hand = None;
+                  stop_asked = None;
+                  completed_at = None;
+                  failure_class = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -1390,34 +1330,11 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
             does = Waits { waits = "rule-1" };
-          };
-          {
-            why =
-              "a job for its text is open, which somebody asked for, and its \
-               worker was asked to stop: nothing waits for that one";
-            rule = "resource-text";
-            resource =
-              Some { text_source = "derived"; archived = false; text = false };
-            queue =
-              [
-                {
-                  job = "person";
-                  status = Running;
-                  by_name = None;
-                  by_hand = None;
-                  stop_asked = Some ();
-                  completed_at = None;
-                  failure_class = None;
-                  anchored_text = None;
-                };
-              ];
-            log = [];
-            does = Asks { asks = "rule-1" };
           };
           {
             why =
@@ -1436,7 +1353,7 @@ let v =
                   stop_asked = Some ();
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -1459,7 +1376,7 @@ let v =
                   stop_asked = Some ();
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -1482,73 +1399,11 @@ let v =
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
             does = Nothing;
-          };
-          {
-            why =
-              "the job added a text, which is gone, and these bytes were given \
-               to the display once more: a worker has read them";
-            rule = "resource-text";
-            resource =
-              Some { text_source = "derived"; archived = false; text = false };
-            queue = [];
-            log =
-              [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_completed;
-                    at = "2026-05-25T12:02:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = Some Added;
-                  };
-                Given { given = "2026-05-25T12:03:00.000Z" };
-              ];
-            does = Gives_up { gives_up = "rule-1" };
-          };
-          {
-            why = "the same of a job that said nothing of the text";
-            rule = "resource-text";
-            resource =
-              Some { text_source = "derived"; archived = false; text = false };
-            queue = [];
-            log =
-              [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-25T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_completed;
-                    at = "2026-05-25T12:02:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Given { given = "2026-05-25T12:03:00.000Z" };
-              ];
-            does = Gives_up { gives_up = "rule-1" };
           };
           {
             why =
@@ -1560,42 +1415,38 @@ let v =
             queue = [];
             log =
               [
-                Job_event
-                  {
-                    job = "rule-1";
-                    event = Job_assigned;
-                    at = "2026-05-30T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-2";
-                    event = Job_assigned;
-                    at = "2026-05-31T12:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-3";
-                    event = Job_assigned;
-                    at = "2026-06-01T11:00:00.000Z";
-                    failure_class = None;
-                    will_retry = None;
-                    anchored_text = None;
-                  };
-                Job_event
-                  {
-                    job = "rule-3";
-                    event = Job_failed;
-                    at = "2026-06-01T12:00:00.000Z";
-                    failure_class = Some Transient;
-                    will_retry = Some false;
-                    anchored_text = None;
-                  };
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-05-30T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-2";
+                  event = Job_assigned;
+                  at = "2026-05-31T12:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_assigned;
+                  at = "2026-06-01T11:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-3";
+                  event = Job_failed;
+                  at = "2026-06-01T12:00:00.000Z";
+                  failure_class = Some Transient;
+                  will_retry = Some false;
+                  about = None;
+                };
               ];
             does = Asks { asks = "rule-4" };
           };
@@ -1634,7 +1485,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.001Z";
                   failure_class = Some Transient;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -1655,7 +1506,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = Some Transient;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];
@@ -1678,7 +1529,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T09:00:00.000Z";
                   failure_class = Some Transient;
-                  anchored_text = None;
+                  about = None;
                 };
                 {
                   job = "rule-2";
@@ -1688,7 +1539,7 @@ let v =
                   stop_asked = None;
                   completed_at = Some "2026-06-03T10:30:00.000Z";
                   failure_class = Some Transient;
-                  anchored_text = None;
+                  about = None;
                 };
               ];
             log = [];

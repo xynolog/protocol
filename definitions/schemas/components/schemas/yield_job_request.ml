@@ -16,8 +16,8 @@ let v =
          (Author.discriminator
             ~mapping:
               [
-                (Yielded.resource, Generation_job_request.v);
-                (Yielded.anchored_text, Anchored_text_job_params.v);
+                (Job_yield.resource, Generation_job_request.v);
+                (Job_yield.anchored_text, Anchored_text_job_params.v);
               ]
             "yields")
        ())

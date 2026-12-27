@@ -5,7 +5,7 @@ let of_the_job =
   [
     ("jobId", Author.schema ~ref_:(Author.ref Job_id.v) ());
     ("jobType", Author.schema ~ref_:(Author.ref Job_type.v) ());
-    Yielded.beside_job_type;
+    Job_yield.beside_job_type;
     ( "annotationId",
       Author.schema
         ~ref_:(Author.ref Annotation_id.v)
@@ -61,4 +61,4 @@ let v =
            ]
          @ for_whom @ [ asked_of ])
        ~required:[ "jobId"; "jobType"; "attempt"; "holder"; "requester" ]
-       ~one_of:Yielded.of_a_yield_job ())
+       ~one_of:Job_yield.of_a_yield_job ())

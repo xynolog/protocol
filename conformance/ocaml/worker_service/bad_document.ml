@@ -2,8 +2,7 @@
    (WORKER-SERVICE.md § A process for each document): a scan that breaks the
    process reading its pixels, keeps it busy without end, or has it answer with
    what is no answer, take all the memory there is, or answer without end; and a
-   model's source that
-   takes all the memory there is to compile. Each time that one reading ends, or
+   model's source that takes all the memory there is to compile. Each time that one reading ends, or
    that one compile, and another job the worker holds meanwhile goes on to its
    end.
 
@@ -74,17 +73,17 @@ let with_reader (w : W.t) =
     w
 
 (* A worker whose reader of pixels does [does] goes on with its other job. The
-   job for the scan's text fails, once the process has ended twice, in [within]
-   seconds, with nothing added; and nothing that the process started is left. *)
-let outlives does ~within name (w : W.t) =
-  let within = within () in
+   job for the text of [scan] fails within [within] seconds, with [stated] and
+   with nothing added; and nothing that a process started is left. [logged] looks
+   at what the worker logged of it. *)
+let fails_alone does ~within ~scan ~stated ?(logged = fun _ _ -> ()) name
+    (w : W.t) =
   Reader_standin.with_one (fun _ -> does) @@ fun _ ->
   let served = with_reader w in
   goes_on w served @@ fun () ->
   let id = "res-ws-bad-" ^ name in
-  let scan = held_beside (fun beside -> beside.legible_scan) in
   W.pdf ~bytes:scan w.own id;
-  let job = text_job w.own id scan in
+  let job = text_job w.own id in
   let began = Run.steady () in
   W.announce w.own job;
   let by = ended ~within:(within +. 15.0) served job in
@@ -100,33 +99,53 @@ let outlives does ~within name (w : W.t) =
            | _ -> "")));
   let rest, said = failure_of (settled_text ~outcome:"failed" served job) in
   Check.equal "its failure" (failed job) rest;
-  let stated =
-    error "reader-ended-again"
-      [
-        ("job", "yield");
-        ("resourceId", id);
-        ("program", Reader_standin.program);
-        ("why", "");
-      ]
-  in
-  says "its error" said stated;
+  says "its error" said (stated id);
   Check.that
     (Printf.sprintf "it was over in %g seconds: it took %g" within took)
     (took <= within);
   Check.equal "how many texts it added" (`Int 0)
     (`Int (List.length (additions w)));
-  ignore
-    (expect_logged served "reader-ended"
-       [
-         [
-           ("program", Reader_standin.program);
-           ("jobId", job.id);
-           ("resourceId", id);
-         ];
-       ]
-      : Yojson.Safe.t list);
+  logged served job;
   Run.eventually "every process that ran as the reader to be gone" 20.0
     (fun () -> if Reader_standin.running () = [] then Some () else None)
+
+(* The scan has one page, whose process ends twice. *)
+let outlives does ~within name w =
+  fails_alone does ~within:(within ())
+    ~scan:(held_beside (fun beside -> beside.legible_scan))
+    ~stated:(fun id ->
+      error "reader-ended-again"
+        [
+          ("job", "yield");
+          ("resourceId", id);
+          ("program", Reader_standin.program);
+          ("why", "");
+        ])
+    ~logged:(fun served job ->
+      ignore
+        (expect_logged served "reader-ended"
+           [
+             [
+               ("program", Reader_standin.program);
+               ("jobId", job.id);
+               ("resourceId", job.resource_id);
+             ];
+           ]
+          : Yojson.Safe.t list))
+    name w
+
+(* A scan of four pages, each of which takes all the time a page has, twice. It
+   is over in half of what they come to: a page's own limit alone would let it
+   have all of that. *)
+let outlives_every_page w =
+  let pages = 4 in
+  fails_alone Never_ends
+    ~within:(float_of_int pages *. a_page ())
+    ~scan:(Pdf.placing ~pages ~times:1 ~width:800 ~height:600 ())
+    ~stated:(fun id ->
+      error "document-overdue"
+        [ ("job", "yield"); ("resourceId", id); ("pages", string_of_int pages) ])
+    "every-page" w
 
 (* One image as large as any that is read, 48000000 pixels, placed forty times on
    one page: 144 MB each time it is decoded, and under 6 GB in all, from a file
@@ -137,15 +156,19 @@ let places_one_image_many_times (w : W.t) =
   let served = with_reader w in
   ( goes_on w served @@ fun () ->
     let id = "res-ws-bad-many-times" in
-    let bytes = Pdf.placing ~times:40 ~width:8000 ~height:6000 in
+    let bytes = Pdf.placing ~times:40 ~width:8000 ~height:6000 () in
     W.pdf ~bytes w.own id;
-    let job = text_job w.own id bytes in
+    let job = text_job w.own id in
     W.announce w.own job;
     Check.equal "how the job ended" (str "completed")
       (str (ended ~within:300.0 served job));
     Check.equal "its completion"
       (completed job
-         [ ("declined", `Bool true); ("reason", str "no-text-layer") ])
+         [
+           ("declined", `Bool true);
+           ("reason", str "no-text-layer");
+           ("contentChecksum", str (Archivist_standin.sha256 bytes));
+         ])
       (settled_text served job) );
   let held = Process.most_held served.worker.process in
   Check.that
@@ -206,6 +229,10 @@ let tests implementations =
         "goes on when a scan keeps the process that reads its pixels for ever"
         ~timeout:420.0
         (outlives Never_ends ~within:for_its_time "never-ends");
+      case
+        "goes on when each page of a scan takes all its time, and ends it as a \
+         whole"
+        ~timeout:600.0 outlives_every_page;
       case
         "goes on when a scan has the process that reads its pixels answer with \
          what is no table"

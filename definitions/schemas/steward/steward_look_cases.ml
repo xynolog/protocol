@@ -3,14 +3,15 @@ open Xynolog_protocol_schema
 let job =
   Author.schema
     ~description:
-      "A job, by whose it is, for a text of the display's present bytes. \
-       `rule-1` is the first the case's rule asked for, `rule-2` the second, \
-       and so on: its id is derived as definitions/tables/steward/id_cases.ml \
-       has it. `person` is one somebody asked for, and `maker` the job the \
-       resource's `yield:created` cites. With `earlier-` before it, it is for \
-       bytes the display had before: of `maker`, those the resource was made \
-       with."
-    ~type_:[ String ] ~pattern:"^(earlier-)?(rule-[1-9]|person|maker)$" ()
+      "A job, by whose it is, for the resource's text. `rule-1` is the first \
+       the case's rule asked for, for the display's present bytes, `rule-2` \
+       the second, and so on: its id is derived as \
+       definitions/tables/steward/id_cases.ml has it. `earlier-rule-1` is one \
+       it asked for, for bytes the display had before. `person` is one \
+       somebody asked for. `maker` is the job the resource's `yield:created` \
+       cites, and `earlier-maker` that job where the display has other bytes \
+       by now than the resource was made with."
+    ~type_:[ String ] ~pattern:"^((earlier-)?(rule-[1-9]|maker)|person)$" ()
 
 let instant description =
   Author.schema
@@ -26,10 +27,16 @@ let flag = Author.schema ~type_:[ Boolean ] ~enum:[ Bool_literal true ] ()
 let stated description =
   Author.schema ~description ~type_:[ Boolean ] ~enum:[ Bool_literal true ] ()
 
-let came_to =
-  Author.schema
-    ~ref_:(Author.ref_at Anchored_text_job_done.v "/properties/anchoredText")
-    ~description:"What a job that completed said became of the text." ()
+let about =
+  ( "about",
+    Author.schema
+      ~description:
+        "Which content the result of a job that completed names, by its \
+         `contentChecksum`: `these`, the display's present bytes, or `others`. \
+         Absent where it names none, and where the job has not completed."
+      ~type_:[ String ]
+      ~enum:[ String_literal "these"; String_literal "others" ]
+      () )
 
 (* One of several, each told by the one member it always has. *)
 let outcome title ?(beside = []) name value description =
@@ -71,12 +78,12 @@ let queued =
       ("stopAsked", stated "Stated where it has a `cancelRequested`.");
       ("completedAt", instant "When it ended. Absent where it has not.");
       ("failureClass", Author.schema ~ref_:(Author.ref Failure_class.v) ());
-      ("anchoredText", came_to);
+      about;
     ]
     [ "job"; "status" ]
 
 let of_a_job =
-  closed ~title:"JobEvent" ~description:"An event that tells of a job."
+  closed ~description:"An event that tells of a job."
     [
       ("job", job);
       ( "event",
@@ -96,16 +103,9 @@ let of_a_job =
         Author.schema
           ~description:"On a `job:failed`: whether the job is tried again."
           ~type_:[ Boolean ] () );
-      ("anchoredText", came_to);
+      about;
     ]
     [ "job"; "event"; "at" ]
-
-let of_the_bytes =
-  outcome "Given" "given"
-    (instant "When it was recorded.")
-    "An event that gives the display its present bytes, a `yield:updated` or \
-     an added display with their checksum. The resource's first event is not \
-     stated."
 
 let v =
   Author.table_schema "steward" "look-cases"
@@ -141,10 +141,7 @@ let v =
                       ( "log",
                         Author.schema
                           ~description:"In the order they were recorded."
-                          ~type_:[ Array ]
-                          ~items:
-                            (Author.schema ~one_of:[ of_a_job; of_the_bytes ] ())
-                          () );
+                          ~type_:[ Array ] ~items:of_a_job () );
                       ( "does",
                         Author.schema
                           ~one_of:
@@ -156,7 +153,7 @@ let v =
                                  open no longer.";
                               outcome "Asks" "asks" job "It asks for that job.";
                               outcome "Later" "later" job
-                                "That job failed for a passing reason, and it \
+                                "That job ended for a passing reason, and it \
                                  is too soon to ask again.";
                               outcome "GivesUp" "givesUp" job
                                 "It does not ask again for a text of these \

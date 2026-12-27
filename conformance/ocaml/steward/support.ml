@@ -42,13 +42,17 @@ let taken ?number w resource =
   ignore (asked ?number w resource : Yojson.Safe.t);
   claimed w (D.rules_job ?number resource)
 
-(* Whoever has a job for a text says that it is made. *)
-let reads (held : D.held) =
-  ignore
-    (D.complete held ~result:(`Assoc [ ("anchoredText", str "added") ])
-      : Yojson.Safe.t)
-
 let other_bytes = Record_standin.sha256 "other bytes"
+
+(* What a job for a text reports: what became of it, and the content it is
+   about. *)
+let came_to word checksum =
+  `Assoc [ ("anchoredText", str word); ("contentChecksum", str checksum) ]
+
+let added (pdf : Record_standin.resource) = came_to "added" pdf.display.checksum
+
+(* Whoever has a job for a text ends it with that. *)
+let reports held result = ignore (D.complete held ~result : Yojson.Safe.t)
 let transient = [ ("failureClass", str "transient") ]
 
 (* A person asks for [resource] to be annotated: who, and the job's id. *)

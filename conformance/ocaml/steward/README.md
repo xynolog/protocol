@@ -38,11 +38,12 @@ those of them that say something of the whole.
 
 - **What it asks for** ([`texts.ml`](texts.ml)): the text of an upload, a copy, a
   file back from the archive and new bytes, for whom, under which id and in the
-  rule's name; what it asks nothing for; which job it waits for instead, and that
-  it waits for none for bytes the resource had before, nor for one that was
-  asked to stop, or that a person has or was asked for by name; and that somebody's `mark`
-  job then waits for the text and is handed out after it, though nobody asks
-  again.
+  rule's name; what it asks nothing for; that it asks again for bytes that come
+  back and that nobody has read; that it waits for the job that made a PDF,
+  unless that is asked to stop or a person has it, and for nobody else's; that it
+  asks for nothing more while a person has the rule's own job; and that
+  somebody's `mark` job then waits for the text and is handed out after it,
+  though nobody asks again.
 - **What becomes of it** ([`again.ml`](again.ml)): how a job ended that has the
   Steward ask again, and when, or not at all, by what the resource's log tells,
   one that is larger than a message among them, and by what the queue has.

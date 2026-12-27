@@ -8,7 +8,7 @@
      no other way;
    - a job description and a filter are each told apart by exactly JobType, a
      mark job's parameters by exactly Motivation, and a yield job's by exactly
-     Yielded, each member stating the one value that selects it; and a
+     JobYield, each member stating the one value that selects it; and a
      motivation's parameters are closed, and a text job's;
    - a text job is of a file whose text is derived: DerivedTextMediaType is
      the types media-types/registry.json calls so;
@@ -69,7 +69,7 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
   let at pointer json = Decode.at_pointer pointer json in
   let job_types = texts (at "/enum" (schema (component "JobType"))) in
   let motivations = texts (at "/enum" (schema (component "Motivation"))) in
-  let yielded = texts (at "/enum" (schema (component "Yielded"))) in
+  let yielded = texts (at "/enum" (schema (component "JobYield"))) in
   let cancellation_file = component "JobCancelRequest" in
   let cancellation = schema cancellation_file in
   if
@@ -159,8 +159,8 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
   let marks =
     partitions "MarkJobParams" "motivation" motivations "Motivation"
   in
-  let yields = partitions "YieldJobParams" "yields" yielded "Yielded" in
-  let asked = partitions "YieldJobRequest" "yields" yielded "Yielded" in
+  let yields = partitions "YieldJobParams" "yields" yielded "JobYield" in
+  let asked = partitions "YieldJobRequest" "yields" yielded "JobYield" in
   List.iter
     (fun (motivation, (file, params)) ->
       if at "/additionalProperties" params <> Some (`Bool false) then

@@ -26,16 +26,14 @@ let ended_beside_an_earlier w =
   let resource_id = D.resource_id () in
   let creator = D.person w "creator" in
   let worker = D.worker w "reader" in
-  let claimed checksum =
-    let job_id =
-      D.created ~resource_id creator "yield" (D.text_of_a_pdf ~checksum ())
-    in
+  let claimed () =
+    let job_id = D.created ~resource_id creator "yield" (D.text_of_a_pdf ()) in
     let held = D.claimed worker [ D.texts "application/pdf" ] in
     Check.equal "the text's job claimed" (str job_id) (str held.id);
     held
   in
-  let first = claimed (String.make 64 'd') in
-  let last = claimed (String.make 64 'e') in
+  let first = claimed () in
+  let last = claimed () in
   let completes held = ignore (D.complete held ~result:added : Yojson.Safe.t) in
   completes last;
   D.pause ~seconds:2.5 ();

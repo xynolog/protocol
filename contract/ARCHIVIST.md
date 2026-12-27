@@ -996,7 +996,9 @@ themselves.
 
 **`POST /resources/{id}/representations`** adds a file to a resource as one of its representations. It
 takes `multipart/form-data` with a `file` part and the fields of a
-[`RepresentationUpload`](../definitions/schemas/components/schemas/representation_upload.ml).
+[`RepresentationUpload`](../definitions/schemas/components/schemas/representation_upload.ml), or, where
+its `rel` is `anchored-text`, of an
+[`AnchoredTextUpload`](../definitions/schemas/components/schemas/anchored_text_upload.ml).
 
 1. `Xynolog-Principal` and `Idempotency-Key` are required as for `POST /resources`, and refused as
    there. The Archivist adds for any principal it is sent, and keeps nothing of the key: what makes

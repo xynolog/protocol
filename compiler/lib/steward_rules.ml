@@ -60,7 +60,7 @@ let print (rule : Rules.rules_item) =
   let kind (make : Rules.make) =
     applied
       (Rules.job_type_value make.job_type)
-      (Option.to_list (Option.map Rules.yielded_value make.yields) @ make.of_)
+      (Option.to_list (Option.map Rules.job_yield_value make.yields) @ make.of_)
   in
   let per ms =
     let units =
@@ -106,7 +106,7 @@ let own (cases : Cases.t) : Rules.rules_item list =
   and job_type : Cases.job_type -> Rules.job_type = function
     | Mark -> Mark
     | Yield -> Yield
-  and yielded : Cases.yielded -> Rules.yielded = function
+  and job_yield : Cases.job_yield -> Rules.job_yield = function
     | Resource -> Resource
     | Anchored_text -> Anchored_text
   in
@@ -117,7 +117,7 @@ let own (cases : Cases.t) : Rules.rules_item list =
     { word = word w; of_ }
   and make ({ job_type = j; yields; of_ } : Cases.steward_rules_make) :
       Rules.make =
-    { job_type = job_type j; yields = Option.map yielded yields; of_ }
+    { job_type = job_type j; yields = Option.map job_yield yields; of_ }
   and for_ ({ of_ } : Cases.steward_rules_for) : Rules.for_ = { of_ }
   and retry ({ count; every_ms } : Cases.steward_rules_retry) : Rules.retry =
     { count; every_ms }
@@ -215,11 +215,11 @@ let rule_refusals (words : Words.t) file pointer (rule : Rules.rules_item) =
       let made =
         kind
           (Words.job_type_value made_by.job_type)
-          (Option.map Words.yielded_value made_by.yields)
+          (Option.map Words.job_yield_value made_by.yields)
       and asked =
         kind
           (Rules.job_type_value rule.make.job_type)
-          (Option.map Rules.yielded_value rule.make.yields)
+          (Option.map Rules.job_yield_value rule.make.yields)
       in
       if made <> asked then
         refuse "/make" "%s is made so by a %s job, and not by a %s"

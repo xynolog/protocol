@@ -12,7 +12,6 @@ let v =
        [
          ("yields", `String "anchored-text");
          ("mediaType", `String "application/pdf");
-         ("contentChecksum", `String checksum);
        ]
      in
      let job = held 1 ~verb:Yield ~asked ~revision:2 in

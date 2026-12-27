@@ -40,7 +40,6 @@ let as_it_says w =
        [
          ("yields", str "anchored-text");
          ("mediaType", str "application/pdf");
-         ("contentChecksum", Check.at (D.text_of_a_pdf ()) [ "contentChecksum" ]);
          ("resourceId", str resource_id);
        ])
     (Check.at held [ "params" ]);

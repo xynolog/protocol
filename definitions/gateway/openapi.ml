@@ -667,6 +667,8 @@ let v =
                 Author.ref Definitions_schemas.Anchored_text_fields.v );
               ( "RepresentationUpload",
                 Author.ref Definitions_schemas.Representation_upload.v );
+              ( "AnchoredTextUpload",
+                Author.ref Definitions_schemas.Anchored_text_upload.v );
               ( "RepresentationAddedPayload",
                 Author.ref Definitions_schemas.Representation_added_payload.v );
               ( "RepresentationRemovedPayload",
@@ -783,7 +785,7 @@ let v =
                 Author.ref Definitions_schemas.Tagging_job_params.v );
               ( "GenerationJobRequest",
                 Author.ref Definitions_schemas.Generation_job_request.v );
-              ("Yielded", Author.ref Definitions_schemas.Yielded.v);
+              ("JobYield", Author.ref Definitions_schemas.Job_yield.v);
               ( "DerivedTextMediaType",
                 Author.ref Definitions_schemas.Derived_text_media_type.v );
               ( "AnchoredTextJobParams",

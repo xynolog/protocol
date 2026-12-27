@@ -7,7 +7,7 @@
      actor's engine, which is absent when it has none.
    - The engines' job types are exactly JobType, their mark motivations
      exactly Motivation, and what their yield engines yield is what a model
-     makes: all Yielded names but an anchored text, which is read.
+     makes: all JobYield names but an anchored text, which is read.
    - Each refusal of archivist/messages.json is of operations the registry
      says the Archivist answers, and each route's error is of an operation
      of the Archivist's API. Its refusal of an entity type not registered
@@ -132,7 +132,7 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
       let engine_yields =
         keys (at "/properties/jobs/properties/yield/properties" engines)
       in
-      let made = List.filter (( <> ) read_not_made) (enum "Yielded") in
+      let made = List.filter (( <> ) read_not_made) (enum "JobYield") in
       if List.sort compare engine_yields <> List.sort compare made then
         refuse engines_file "/properties/jobs/properties/yield"
           "the engines' yields are %s, and a model makes %s"

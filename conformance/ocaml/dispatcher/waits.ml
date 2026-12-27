@@ -96,16 +96,15 @@ let until_a_person_takes_it w =
   ignore (D.taken (D.person w "reads-by-hand") text : D.held);
   let_go w job_id ~before
 
-(* A resource with two texts in a worker's hands, a rule's and then one of other
-   bytes that somebody asked for, and a mark job on it that waits: the first, the
+(* A resource with two jobs for its text in a worker's hands, a rule's and then
+   one that somebody asked for, and a mark job on it that waits: the first, the
    last, and the mark job. *)
 let waiting_beside_two w =
   let resource_id = D.resource_id () in
   let first = text_claimed w (asked_by_a_rule w ~resource_id) in
   let last =
     text_claimed w
-      (D.created ~resource_id (D.person w "owner") "yield"
-         (D.text_of_a_pdf ~checksum:(String.make 64 'd') ()))
+      (D.created ~resource_id (D.person w "owner") "yield" (D.text_of_a_pdf ()))
   in
   let _, job_id = on w resource_id in
   ignore

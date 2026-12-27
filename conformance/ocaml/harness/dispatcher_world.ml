@@ -619,14 +619,13 @@ let generation ?(extra = []) resource_id =
   in
   `Assoc (List.filter (fun (k, _) -> not (List.mem_assoc k extra)) given @ extra)
 
-(* The params of a yield job that yields the anchored text of a PDF whose bytes
-   have [checksum], with [extra] over them. *)
-let text_of_a_pdf ?(checksum = String.make 64 'c') ?(extra = []) () =
+(* The params of a yield job that yields the anchored text of a PDF, with [extra]
+   over them. *)
+let text_of_a_pdf ?(extra = []) () =
   let given =
     [
       ("yields", `String "anchored-text");
       ("mediaType", `String "application/pdf");
-      ("contentChecksum", `String checksum);
     ]
   in
   `Assoc (List.filter (fun (k, _) -> not (List.mem_assoc k extra)) given @ extra)
@@ -869,10 +868,6 @@ let recorded ?(told = true) ?media_type ?created ?has_text ?archived ?made_by
   in
   if told then tell t event;
   resource
-
-(* The params of a job for the text of [resource] as it is now. *)
-let text_of (resource : Record_standin.resource) =
-  text_of_a_pdf ~checksum:resource.display.checksum ()
 
 (* [resource] is given a text of the bytes of [checksum], those its display has
    now unless it is said. *)

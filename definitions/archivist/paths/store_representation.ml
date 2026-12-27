@@ -93,11 +93,8 @@ let v =
                       ( "multipart/form-data",
                         {
                           schema =
-                            Author.schema
-                              ~ref_:
-                                (Author.ref
-                                   Definitions_schemas.Representation_upload.v)
-                              ();
+                            Definitions_schemas.Anchored_text_upload
+                            .or_representation_upload;
                         } );
                     ];
                 };
@@ -112,8 +109,9 @@ let v =
                 ( "400",
                   refuses
                     "`Xynolog-Principal` or `Idempotency-Key` is missing; the \
-                     body is not multipart/form-data, or not a \
-                     RepresentationUpload (`rel` `display` among them); \
+                     body is not multipart/form-data, or not what its `rel` \
+                     says it is, a RepresentationUpload or an \
+                     AnchoredTextUpload (`rel` `display` among them); \
                      `instrument` is not what it must be; the base media type \
                      is not supported; `storageUri` names no place a file may \
                      be added at; or an anchored text does not unpack, names a \
