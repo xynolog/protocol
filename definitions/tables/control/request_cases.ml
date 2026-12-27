@@ -388,6 +388,254 @@ let v =
                    });
           };
           {
+            name = "workers list needs no target: the workers are the machine's";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":29,\"method\":\"workers.list\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
+            answer = Some (Result { id = `Int 29 });
+          };
+          {
+            name = "a worker is added with a name and its models' provider";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":30,\"method\":\"workers.add\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"name\":\"cloud\",\"inference\":\"anthropic\"}}";
+            answer = Some (Result { id = `Int 30 });
+          };
+          {
+            name =
+              "a worker's name is lower-case letters, digits and inner hyphens";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":31,\"method\":\"workers.add\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"name\":\"My \
+               Cloud\",\"inference\":\"anthropic\"}}";
+            answer =
+              Some
+                (Error
+                   {
+                     id = Some (`Int 31);
+                     error =
+                       {
+                         code = -32602;
+                         data =
+                           Some
+                             {
+                               code = "control.invalid-params";
+                               retryable = false;
+                               fields = Some [ "/name" ];
+                               supported = None;
+                             };
+                       };
+                   });
+          };
+          {
+            name =
+              "a worker is added with a provider the launcher writes documents \
+               for";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":32,\"method\":\"workers.add\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"name\":\"cloud\",\"inference\":\"mistral\"}}";
+            answer =
+              Some
+                (Error
+                   {
+                     id = Some (`Int 32);
+                     error =
+                       {
+                         code = -32602;
+                         data =
+                           Some
+                             {
+                               code = "control.invalid-params";
+                               retryable = false;
+                               fields = Some [ "/inference" ];
+                               supported = None;
+                             };
+                       };
+                   });
+          };
+          {
+            name = "a worker is not added without its models' provider";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":33,\"method\":\"workers.add\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"name\":\"cloud\"}}";
+            answer =
+              Some
+                (Error
+                   {
+                     id = Some (`Int 33);
+                     error =
+                       {
+                         code = -32602;
+                         data =
+                           Some
+                             {
+                               code = "control.invalid-params";
+                               retryable = false;
+                               fields = Some [ "/inference" ];
+                               supported = None;
+                             };
+                       };
+                   });
+          };
+          {
+            name = "a worker is removed by its name";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":34,\"method\":\"workers.remove\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"name\":\"cloud\"}}";
+            answer = Some (Result { id = `Int 34 });
+          };
+          {
+            name = "a worker is switched on for a local root named explicitly";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":35,\"method\":\"workers.give\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"name\":\"cloud\",\"target\":{\"kind\":\"local\",\"root\":\"/kb\"}}}";
+            answer = Some (Result { id = `Int 35 });
+          };
+          {
+            name =
+              "a worker is not switched on for a root the launcher would have \
+               to guess";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":36,\"method\":\"workers.give\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"name\":\"cloud\",\"target\":{\"kind\":\"local\"}}}";
+            answer =
+              Some
+                (Error
+                   {
+                     id = Some (`Int 36);
+                     error =
+                       {
+                         code = -32602;
+                         data =
+                           Some
+                             {
+                               code = "control.invalid-params";
+                               retryable = false;
+                               fields = Some [ "/target/root" ];
+                               supported = None;
+                             };
+                       };
+                   });
+          };
+          {
+            name = "a worker is switched off for a local root named explicitly";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":37,\"method\":\"workers.withdraw\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"name\":\"cloud\",\"target\":{\"kind\":\"local\",\"root\":\"/kb\"}}}";
+            answer = Some (Result { id = `Int 37 });
+          };
+          {
+            name =
+              "a worker is not switched off for no knowledge base in particular";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":38,\"method\":\"workers.withdraw\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"name\":\"cloud\"}}";
+            answer =
+              Some
+                (Error
+                   {
+                     id = Some (`Int 38);
+                     error =
+                       {
+                         code = -32602;
+                         data =
+                           Some
+                             {
+                               code = "control.invalid-params";
+                               retryable = false;
+                               fields = Some [ "/target" ];
+                               supported = None;
+                             };
+                       };
+                   });
+          };
+          {
+            name =
+              "the workers a local root lets in are listed apart from its \
+               people";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":39,\"method\":\"identity.workers.list\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"target\":{\"kind\":\"local\",\"root\":\"/kb\"}}}";
+            answer = Some (Result { id = `Int 39 });
+          };
+          {
+            name = "a worker somebody else runs is let in by its public key";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":40,\"method\":\"identity.workers.grant\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"target\":{\"kind\":\"local\",\"root\":\"/kb\"},\"name\":\"alice\",\"key\":\"{\\\"keys\\\":[]}\"}}";
+            answer = Some (Result { id = `Int 40 });
+          };
+          {
+            name = "a worker is not let in without a key";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":41,\"method\":\"identity.workers.grant\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"target\":{\"kind\":\"local\",\"root\":\"/kb\"},\"name\":\"alice\"}}";
+            answer =
+              Some
+                (Error
+                   {
+                     id = Some (`Int 41);
+                     error =
+                       {
+                         code = -32602;
+                         data =
+                           Some
+                             {
+                               code = "control.invalid-params";
+                               retryable = false;
+                               fields = Some [ "/key" ];
+                               supported = None;
+                             };
+                       };
+                   });
+          };
+          {
+            name = "a worker somebody else runs is taken out by its name";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"identity.workers.revoke\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"target\":{\"kind\":\"local\",\"root\":\"/kb\"},\"name\":\"alice\"}}";
+            answer = Some (Result { id = `Int 42 });
+          };
+          {
+            name = "a stop may name one worker";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":43,\"method\":\"stack.stop\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"worker\":\"cloud\"}}";
+            answer = Some (Result { id = `Int 43 });
+          };
+          {
+            name = "a start names a worker as a worker is named";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":44,\"method\":\"stack.start\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"worker\":\"Cloud\"}}";
+            answer =
+              Some
+                (Error
+                   {
+                     id = Some (`Int 44);
+                     error =
+                       {
+                         code = -32602;
+                         data =
+                           Some
+                             {
+                               code = "control.invalid-params";
+                               retryable = false;
+                               fields = Some [ "/worker" ];
+                               supported = None;
+                             };
+                       };
+                   });
+          };
+          {
+            name =
+              "a service is not one worker of it: logs name a worker by worker";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":45,\"method\":\"logs.follow\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\",\"workers\":[\"cloud\"]}}";
+            answer =
+              Some
+                (Error
+                   {
+                     id = Some (`Int 45);
+                     error =
+                       {
+                         code = -32602;
+                         data =
+                           Some
+                             {
+                               code = "control.invalid-params";
+                               retryable = false;
+                               fields = Some [ "/workers" ];
+                               supported = None;
+                             };
+                       };
+                   });
+          };
+          {
             name =
               "useradd accepts a supplied password only when generation is off";
             line =
