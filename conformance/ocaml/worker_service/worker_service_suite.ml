@@ -2,6 +2,8 @@
    world of its own. A world's ports are the system's to pick, so files run
    side by side. *)
 
+module Yield_pdf = Yield_pdf
+
 let suite : Xynolog_conformance.Suite.t =
   {
     name = "worker-service";

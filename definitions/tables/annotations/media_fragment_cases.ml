@@ -34,25 +34,25 @@ let v =
          plus. Two names are read, each exactly as it is here: `t` and `xywh`. \
          A piece of any other name counts for nothing (`T`, `track`, `id`), \
          and so does one whose value is not what its name takes. Of several \
-         that are, the last counts, where an RFC 3778 value has the first \
-         (region_cases.ml). A `t` is a start; a start, a comma and an end; or \
-         a comma and an end, whose start is 0; with `npt:` before all of it or \
-         not. A time is seconds, one digit or more; or minutes and seconds, \
-         `mm:ss`; or hours, minutes and seconds, `h:mm:ss`, the hours one \
-         digit or more; the minutes and the seconds of the last two are two \
-         digits each, `00` to `59`. After the seconds of any come, or do not, \
-         a point and digits, or a point alone. The two times need not be in \
-         one form. The digits are `0` to `9` alone, and nothing else is in a \
-         time: no sign, no exponent, no white space. A time too large to read \
-         as a finite double is none. A `t` whose start is not before its end \
-         is none, so a moment is no part. A time in SMPTE's form or a clock's \
-         is none either: only the advanced specification has them. An `xywh` \
-         is `x`, `y`, a width and a height, four whole numbers with commas \
-         between, with `pixel:` or `percent:` before them or neither, which is \
-         `pixel:`. Each is digits alone and at most 9007199254740991. The \
-         width and the height are above 0. In percent, `x` and the width come \
-         to 100 at most, and so do `y` and the height. An `xywh` with no `t` \
-         is that rectangle for the whole recording. What is past the \
+         that are, the last counts, where a PDF's value has the first \
+         (pdf_fragment_cases.ml). A `t` is a start; a start, a comma and an \
+         end; or a comma and an end, whose start is 0; with `npt:` before all \
+         of it or not. A time is seconds, one digit or more; or minutes and \
+         seconds, `mm:ss`; or hours, minutes and seconds, `h:mm:ss`, the hours \
+         one digit or more; the minutes and the seconds of the last two are \
+         two digits each, `00` to `59`. After the seconds of any come, or do \
+         not, a point and digits, or a point alone. The two times need not be \
+         in one form. The digits are `0` to `9` alone, and nothing else is in \
+         a time: no sign, no exponent, no white space. A time too large to \
+         read as a finite double is none. A `t` whose start is not before its \
+         end is none, so a moment is no part. A time in SMPTE's form or a \
+         clock's is none either: only the advanced specification has them. An \
+         `xywh` is `x`, `y`, a width and a height, four whole numbers with \
+         commas between, with `pixel:` or `percent:` before them or neither, \
+         which is `pixel:`. Each is digits alone and at most 9007199254740991. \
+         The width and the height are above 0. In percent, `x` and the width \
+         come to 100 at most, and so do `y` and the height. An `xywh` with no \
+         `t` is that rectangle for the whole recording. What is past the \
          recording's end or outside its picture is for the reader that draws \
          it, which knows both, and is in no case here. WRITTEN is the value \
          written of a span from `start` to `end`, in seconds, or null where \

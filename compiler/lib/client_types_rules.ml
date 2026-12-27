@@ -19,8 +19,9 @@
    - annotations/reader-cases.json's [readers] are, in order, what its
      schema says a case [reads], and each is a reader of client/surface.json's
      annotations module or one of its functions that reads an annotation
-     ([is…]); annotations/builder-cases.json's [builders] are, in order, the
-     module's other functions.
+     ([is…]). Of the module's other functions, those that
+     annotations/pdf-fragment-cases.json's [functions] names are in its order,
+     and annotations/builder-cases.json's [builders] are, in order, the rest.
    - DeviceCode is what control/UserAction.json carries less its
      [requestId], its [expiresInSeconds] named [expiresIn].
    - A method's [shape] in client/ClientSurface.json is, in order, one of the
@@ -295,14 +296,16 @@ let refusals ~ids ~files ~(read_json : string -> Yojson.Safe.t option) =
     | _ -> ());
   let reader_cases = "annotations/reader-cases.json" in
   let builder_cases = "annotations/builder-cases.json" in
+  let pdf_cases = "annotations/pdf-fragment-cases.json" in
   with_files
     [
       "client/surface.json";
       reader_cases;
       "annotations/AnnotationsReaderCases.json";
       builder_cases;
+      pdf_cases;
     ] (function
-    | [ surface; readers_table; readers_schema; builders_table ] ->
+    | [ surface; readers_table; readers_schema; builders_table; pdf_table ] ->
         let members =
           List.concat_map
             (fun m ->
@@ -345,8 +348,7 @@ let refusals ~ids ~files ~(read_json : string -> Yojson.Safe.t option) =
                  module does not have"
                 reader)
           readers;
-        let builders = texts (at "/builders" builders_table) in
-        let surface_builders =
+        let others =
           List.filter_map
             (member_of (fun kind name ->
                  if kind = "function" && not (reads_an_annotation name) then
@@ -354,6 +356,16 @@ let refusals ~ids ~files ~(read_json : string -> Yojson.Safe.t option) =
                  else None))
             members
         in
+        let functions = texts (at "/functions" pdf_table) in
+        let surface_functions, surface_builders =
+          List.partition (fun name -> List.mem name functions) others
+        in
+        if functions <> surface_functions then
+          refuse pdf_cases "/functions"
+            "functions %s are not, in order, those of them that \
+             client/surface.json's annotations module has, %s"
+            (words functions) (words surface_functions);
+        let builders = texts (at "/builders" builders_table) in
         if builders <> surface_builders then
           refuse builder_cases "/builders"
             "builders %s are not client/surface.json's other annotations \

@@ -100,18 +100,6 @@ let error_row name : Xynolog_protocol.Tables.Dispatcher_messages.errors_item =
       failwith
         ("definitions/tables/dispatcher/messages.ml states no error " ^ name)
 
-(* [x] as the shortest decimal that reads back as it, without a fraction
-   when it is whole. *)
-let shortest x =
-  if Float.is_integer x then Printf.sprintf "%.0f" x
-  else
-    let rec at precision =
-      let text = Printf.sprintf "%.*g" precision x in
-      if precision >= 17 || float_of_string text = x then text
-      else at (precision + 1)
-    in
-    at 1
-
 (* Wait out a frame's handling, where a one-way frame has no reply to wait on,
    or nothing is to come of it. *)
 let pause ?(seconds = 0.5) () = Run.sleep seconds
