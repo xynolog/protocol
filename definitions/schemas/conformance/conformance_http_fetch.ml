@@ -21,5 +21,10 @@ let v =
                   (conformance/sdk/README.md, \"Values\"): JSON by nature. The \
                   values its path and its query carried."
                () );
+           ( "status",
+             Author.schema
+               ~description:
+                 "The status it was answered: 200 where the case does not say."
+               ~type_:[ Integer ] ~minimum:100. ~maximum:599. () );
          ]
        ~required:[ "fetch" ] ~additional_properties:(Boolean_schema false) ())

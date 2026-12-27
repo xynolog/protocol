@@ -1,5 +1,11 @@
 open Xynolog_protocol_schema
 
+let declined =
+  ( "declined",
+    Author.schema
+      ~ref_:(Author.ref Extraction_declined_reason.v)
+      ~description:"Why extraction yielded nothing, by class." () )
+
 let v =
   Author.component "ExtractionDeclined"
     (Author.schema
@@ -18,9 +24,6 @@ let v =
                ~type_:[ String ]
                ~enum:[ String_literal "declined" ]
                () );
-           ( "declined",
-             Author.schema
-               ~ref_:(Author.ref Extraction_declined_reason.v)
-               ~description:"Why extraction yielded nothing, by class." () );
+           declined;
          ]
        ~required:[ "kind"; "declined" ] ())

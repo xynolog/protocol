@@ -15,12 +15,6 @@
    Smelter, from what a case records through the Archivist. A case stages a
    store that lags by stopping its writer.
 
-   One read does not reach the real Archivist by itself: a Librarian reads a
-   resource's anchored text from the gateway, and the gateway of an
-   Archivist world asks the harness's stand-in Archivist. For every resource
-   a case makes, the world has the stand-in answer what the real Archivist
-   answers.
-
    The operations a Librarian answers are those the registry says it
    answers (answeredBy); nothing here restates them. *)
 
@@ -382,11 +376,9 @@ let annotated t resource_id annotation_id =
           ]))
 
 (* A resource a case made with [content]: its id, once the world knows what it
-   holds and the stand-in answers its anchored text. *)
+   holds. *)
 let made t content resource_id =
   Hashtbl.replace t.contents resource_id content;
-  Hashtbl.replace t.kb.world.archivist.anchored_texts resource_id (fun () ->
-      Archivist_world.anchored_text t.kb resource_id);
   resource_id
 
 (* Upload [content] as a resource: its id, once the record holds it. *)
@@ -408,6 +400,13 @@ let said t ?prior ?run conversation_id turn name content =
     (Conversing.said t.kb ~did:(person_did t ()) conversation_id turn
        (Conversing.message ?prior ?run name)
        content)
+
+(* Give a resource, as a person, the anchored text that says [words]. *)
+let read_by_hand t resource_id words =
+  ignore
+    (Archivist_world.read_as t.kb (person_did t ()) resource_id
+       (Page_anchored_text.saying words)
+      : string)
 
 (* How many code points [text] holds: a selector counts in them. *)
 let code_points text =
@@ -826,7 +825,6 @@ let assemble (implementations : Implementations.t) =
                    ("vectors", vectors);
                    ( "chunking",
                      `Assoc [ ("chunkSize", `Int 512); ("overlap", `Int 64) ] );
-                   ("pdfsAtOnce", `Int 1);
                    ("cursorsPath", cursors);
                    ("port", `Int Services.smelter_port);
                  ]

@@ -60,33 +60,37 @@ let v =
          the resource's id (`resourceId`), the chunk's index (`chunkIndex`), \
          the chunk's `text`, the checksum of the bytes the text came from \
          (`contentChecksum`), the media type those bytes were read as, with \
-         whatever parameters it stated (`mediaType`), and the resource's \
-         `entityTypes`. An annotation is one point of the annotations: its \
-         vector is the embedding of the text it quotes, and its payload is its \
-         id (`annotationId`), its resource's (`resourceId`), its `motivation`, \
-         its `entityTypes` and that `text`. What is remembered of a declined \
-         resource is one point of the declined: its vector is the one number \
-         0, and its payload is the resource's id (`resourceId`), the checksum \
-         of the bytes that gave no text (`contentChecksum`), the media type \
-         they were read as (`mediaType`) and the `reason`. `machineRead` is \
-         `true` in the payload of a point whose text was read from pixels and \
-         is not there otherwise: it is never `false`. A payload has no other \
-         member: it does not say which model made the vector, or how the text \
-         was cut, which the index's stamp is there to say. Entity types are \
-         carried in the order given, and a checksum, a media type and a reason \
-         as they are given: nothing here works one out. AN ID. `qdrantId` is \
-         the id Qdrant keys a point by, and Qdrant takes only a UUID or a \
-         whole number. It is the MD5 of a key's UTF-8 bytes, its 32 \
-         hexadecimal digits in lower case, written in a UUID's groups of 8, 4, \
-         4, 4 and 12 with no bit changed to mark a version or a variant. A \
-         chunk's key is the resource's id, a hyphen and the chunk's index in \
-         decimal digits; an annotation's key is its id; and the key of what is \
-         remembered of a declined resource is the resource's id. An in-memory \
-         store keys a point by the key itself, unhashed, and each store \
-         answers its own key as a search result's `id`; nothing that searches \
-         reads it. So an id is stated for Qdrant alone, and no `result` here \
-         has an `id`. A resource's id and an annotation's are 1 to 128 of the \
-         letters, the digits, `_` and `-` \
+         whatever parameters it stated (`mediaType`), the resource's \
+         `entityTypes`, and, where the text was derived, the checksum of the \
+         anchored text it is (`anchoredTextChecksum`). An annotation is one \
+         point of the annotations: its vector is the embedding of the text it \
+         quotes, and its payload is its id (`annotationId`), its resource's \
+         (`resourceId`), its `motivation`, its `entityTypes` and that `text`. \
+         What is remembered of a declined resource is one point of the \
+         declined: its vector is the one number 0, and its payload is the \
+         resource's id (`resourceId`), the checksum of the bytes that gave no \
+         text (`contentChecksum`), the media type they were read as \
+         (`mediaType`), the `reason`, and the checksum of the resource's \
+         anchored text where it has one (`anchoredTextChecksum`): one that \
+         says it was declined, or one with no text in it to index. \
+         `machineRead` is `true` in the payload of a point whose text was read \
+         from pixels and is not there otherwise: it is never `false`. A \
+         payload has no other member: it does not say which model made the \
+         vector, or how the text was cut, which the index's stamp is there to \
+         say. Entity types are carried in the order given, and a checksum, a \
+         media type and a reason as they are given: nothing here works one \
+         out. AN ID. `qdrantId` is the id Qdrant keys a point by, and Qdrant \
+         takes only a UUID or a whole number. It is the MD5 of a key's UTF-8 \
+         bytes, its 32 hexadecimal digits in lower case, written in a UUID's \
+         groups of 8, 4, 4, 4 and 12 with no bit changed to mark a version or \
+         a variant. A chunk's key is the resource's id, a hyphen and the \
+         chunk's index in decimal digits; an annotation's key is its id; and \
+         the key of what is remembered of a declined resource is the \
+         resource's id. An in-memory store keys a point by the key itself, \
+         unhashed, and each store answers its own key as a search result's \
+         `id`; nothing that searches reads it. So an id is stated for Qdrant \
+         alone, and no `result` here has an `id`. A resource's id and an \
+         annotation's are 1 to 128 of the letters, the digits, `_` and `-` \
          (definitions/tables/identifiers/kinds.ml), so no key has any other \
          character and its UTF-8 bytes are its ASCII ones; a store that hashed \
          a key's UTF-16 code units would still get every id here wrong. A text \
@@ -94,13 +98,14 @@ let v =
          in a text here to be carried as itself. READING A CASE. Each case has \
          one of seven parts. `resourceStored`: a resource's `resourceId`, its \
          `chunks` (each an `index`, a `text` and an `embedding`), its \
-         `contentChecksum`, the `mediaType` its bytes were read as, its \
-         `entityTypes`, and `machineRead` where the caller says how the text \
-         was read; then the `points` they become, one for each chunk in the \
-         chunks' order, and the `stamp` the resource then has, which is what \
-         its points say of it as a whole: the checksum, the media type, the \
-         entity types and the mark. A point is stated as its `qdrantId`, its \
-         `payload`, whole, and the `result` a search by the point's own \
+         `contentChecksum`, its `anchoredTextChecksum` where its text was \
+         derived, the `mediaType` its bytes were read as, its `entityTypes`, \
+         and `machineRead` where the caller says how the text was read; then \
+         the `points` they become, one for each chunk in the chunks' order, \
+         and the `stamp` the resource then has, which is what its points say \
+         of it as a whole: the checksum, the anchored text's, the media type, \
+         the entity types and the mark. A point is stated as its `qdrantId`, \
+         its `payload`, whole, and the `result` a search by the point's own \
          embedding answers of it: the `score`, which is 1, the `resourceId`, \
          the `text`, the `entityTypes`, the `annotationId` of an annotation's \
          point, and `machineRead` where the point is marked. \
@@ -109,7 +114,8 @@ let v =
          `embedding`, and `machineRead` where the caller says it; then the one \
          `point` it becomes. `declineStored`: a declined resource's \
          `resourceId`, the `contentChecksum` of the bytes that gave no text, \
-         the `mediaType` they were read as and the `reason`; then the one \
+         its `anchoredTextChecksum` where it has an anchored text, the \
+         `mediaType` the bytes were read as and the `reason`; then the one \
          `point` of the declined it becomes, stated as its `qdrantId` and its \
          `payload`, whole, and with no `result`: nothing searches it. \
          `stampRead`: a point's `payload`, and the `stamp` read from it. A \
@@ -184,6 +190,7 @@ let v =
                       };
                     ];
                   content_checksum = "checksum-1";
+                  anchored_text_checksum = None;
                   media_type = "text/markdown; charset=utf-8";
                   entity_types = [ "Person"; "Event" ];
                   machine_read = None;
@@ -197,6 +204,7 @@ let v =
                             chunk_index = 0;
                             text = "Black Hawk led the Sauk.";
                             content_checksum = "checksum-1";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown; charset=utf-8";
                             entity_types = [ "Person"; "Event" ];
                             machine_read = None;
@@ -218,6 +226,7 @@ let v =
                             chunk_index = 1;
                             text = "The war ended in 1832.";
                             content_checksum = "checksum-1";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown; charset=utf-8";
                             entity_types = [ "Person"; "Event" ];
                             machine_read = None;
@@ -235,6 +244,7 @@ let v =
                   stamp =
                     {
                       content_checksum = "checksum-1";
+                      anchored_text_checksum = None;
                       media_type = "text/markdown; charset=utf-8";
                       entity_types = [ "Person"; "Event" ];
                       machine_read = None;
@@ -246,7 +256,9 @@ let v =
               why =
                 "text that was read from pixels is marked on every point made \
                  of it, and the mark is on the stamp and on what a search \
-                 answers";
+                 answers. A text that was derived is an anchored text, and \
+                 each of its points and the stamp have its checksum, which no \
+                 search answers";
               resource_stored =
                 {
                   resource_id = "res-2";
@@ -264,6 +276,7 @@ let v =
                       };
                     ];
                   content_checksum = "checksum-2";
+                  anchored_text_checksum = Some "text-2";
                   media_type = "application/pdf";
                   entity_types = [ "Place" ];
                   machine_read = Some true;
@@ -277,6 +290,7 @@ let v =
                             chunk_index = 0;
                             text = "Read from the first scanned page.";
                             content_checksum = "checksum-2";
+                            anchored_text_checksum = Some "text-2";
                             media_type = "application/pdf";
                             entity_types = [ "Place" ];
                             machine_read = Some ();
@@ -298,6 +312,7 @@ let v =
                             chunk_index = 1;
                             text = "Read from the second scanned page.";
                             content_checksum = "checksum-2";
+                            anchored_text_checksum = Some "text-2";
                             media_type = "application/pdf";
                             entity_types = [ "Place" ];
                             machine_read = Some ();
@@ -315,6 +330,7 @@ let v =
                   stamp =
                     {
                       content_checksum = "checksum-2";
+                      anchored_text_checksum = Some "text-2";
                       media_type = "application/pdf";
                       entity_types = [ "Place" ];
                       machine_read = Some ();
@@ -338,6 +354,7 @@ let v =
                       };
                     ];
                   content_checksum = "checksum-3";
+                  anchored_text_checksum = None;
                   media_type = "text/markdown";
                   entity_types = [ "Place" ];
                   machine_read = Some false;
@@ -351,6 +368,7 @@ let v =
                             chunk_index = 0;
                             text = "Typed by a person.";
                             content_checksum = "checksum-3";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -368,6 +386,7 @@ let v =
                   stamp =
                     {
                       content_checksum = "checksum-3";
+                      anchored_text_checksum = None;
                       media_type = "text/markdown";
                       entity_types = [ "Place" ];
                       machine_read = None;
@@ -399,6 +418,7 @@ let v =
                       };
                     ];
                   content_checksum = "checksum-4";
+                  anchored_text_checksum = None;
                   media_type = "text/markdown";
                   entity_types = [ "Place" ];
                   machine_read = None;
@@ -414,6 +434,7 @@ let v =
                               "A treble clef 𝄞 opens the staff, and a note 🎵 \
                                follows it.";
                             content_checksum = "checksum-4";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -437,6 +458,7 @@ let v =
                             chunk_index = 1;
                             text = "The staff has five lines.";
                             content_checksum = "checksum-4";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -454,6 +476,7 @@ let v =
                   stamp =
                     {
                       content_checksum = "checksum-4";
+                      anchored_text_checksum = None;
                       media_type = "text/markdown";
                       entity_types = [ "Place" ];
                       machine_read = None;
@@ -477,6 +500,7 @@ let v =
                       };
                     ];
                   content_checksum = "checksum-5";
+                  anchored_text_checksum = None;
                   media_type = "text/markdown";
                   entity_types = [];
                   machine_read = None;
@@ -490,6 +514,7 @@ let v =
                             chunk_index = 0;
                             text = "Tagged with nothing.";
                             content_checksum = "checksum-5";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [];
                             machine_read = None;
@@ -507,6 +532,7 @@ let v =
                   stamp =
                     {
                       content_checksum = "checksum-5";
+                      anchored_text_checksum = None;
                       media_type = "text/markdown";
                       entity_types = [];
                       machine_read = None;
@@ -535,6 +561,7 @@ let v =
                       };
                     ];
                   content_checksum = "checksum-6";
+                  anchored_text_checksum = None;
                   media_type = "text/markdown";
                   entity_types = [ "Place" ];
                   machine_read = None;
@@ -548,6 +575,7 @@ let v =
                             chunk_index = 9;
                             text = "The tenth chunk.";
                             content_checksum = "checksum-6";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -569,6 +597,7 @@ let v =
                             chunk_index = 10;
                             text = "The eleventh chunk.";
                             content_checksum = "checksum-6";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -586,6 +615,7 @@ let v =
                   stamp =
                     {
                       content_checksum = "checksum-6";
+                      anchored_text_checksum = None;
                       media_type = "text/markdown";
                       entity_types = [ "Place" ];
                       machine_read = None;
@@ -797,6 +827,7 @@ let v =
                 {
                   resource_id = "res-7";
                   content_checksum = "checksum-7";
+                  anchored_text_checksum = None;
                   media_type = "image/png";
                   reason = "no text was read from the image";
                   point =
@@ -806,8 +837,35 @@ let v =
                         {
                           resource_id = "res-7";
                           content_checksum = "checksum-7";
+                          anchored_text_checksum = None;
                           media_type = "image/png";
                           reason = "no text was read from the image";
+                        };
+                    };
+                };
+            };
+          Decline_stored
+            {
+              why =
+                "a document that was declined has an anchored text that says \
+                 so, and what is remembered of it has that text's checksum too";
+              decline_stored =
+                {
+                  resource_id = "res-8";
+                  content_checksum = "checksum-8";
+                  anchored_text_checksum = Some "text-8";
+                  media_type = "application/pdf";
+                  reason = "encrypted";
+                  point =
+                    {
+                      qdrant_id = "b4e1ba63-527b-6b88-0537-67a77aeba6fc";
+                      payload =
+                        {
+                          resource_id = "res-8";
+                          content_checksum = "checksum-8";
+                          anchored_text_checksum = Some "text-8";
+                          media_type = "application/pdf";
+                          reason = "encrypted";
                         };
                     };
                 };
@@ -816,8 +874,9 @@ let v =
             {
               why =
                 "a stamp is what a point's payload says of its resource as a \
-                 whole: the checksum, the media type, the entity types and the \
-                 mark. The chunk's index and its text are no part of it";
+                 whole: the checksum, the anchored text's, the media type, the \
+                 entity types and the mark. The chunk's index and its text are \
+                 no part of it";
               stamp_read =
                 {
                   payload =
@@ -826,7 +885,8 @@ let v =
                       chunk_index = 0;
                       text = "Read from a scan.";
                       content_checksum = Some "checksum-1";
-                      media_type = Some "text/markdown";
+                      anchored_text_checksum = Some "text-1";
+                      media_type = Some "application/pdf";
                       entity_types = Some [ "Person"; "Event" ];
                       machine_read = Some ();
                     };
@@ -834,7 +894,8 @@ let v =
                     Some
                       {
                         content_checksum = Some "checksum-1";
-                        media_type = Some "text/markdown";
+                        anchored_text_checksum = Some "text-1";
+                        media_type = Some "application/pdf";
                         entity_types = [ "Person"; "Event" ];
                         machine_read = Some ();
                       };
@@ -844,7 +905,8 @@ let v =
             {
               why =
                 "a point with no mark has a stamp with none: its text was not \
-                 read from pixels";
+                 read from pixels. Nor has one with no anchored text's \
+                 checksum: its text was decoded";
               stamp_read =
                 {
                   payload =
@@ -853,6 +915,7 @@ let v =
                       chunk_index = 0;
                       text = "Typed by a person.";
                       content_checksum = Some "checksum-1";
+                      anchored_text_checksum = None;
                       media_type = Some "text/markdown";
                       entity_types = Some [ "Person"; "Event" ];
                       machine_read = None;
@@ -861,6 +924,7 @@ let v =
                     Some
                       {
                         content_checksum = Some "checksum-1";
+                        anchored_text_checksum = None;
                         media_type = Some "text/markdown";
                         entity_types = [ "Person"; "Event" ];
                         machine_read = None;
@@ -880,6 +944,7 @@ let v =
                       chunk_index = 0;
                       text = "Typed by a person.";
                       content_checksum = None;
+                      anchored_text_checksum = None;
                       media_type = Some "text/markdown";
                       entity_types = Some [ "Person"; "Event" ];
                       machine_read = None;
@@ -888,6 +953,7 @@ let v =
                     Some
                       {
                         content_checksum = None;
+                        anchored_text_checksum = None;
                         media_type = Some "text/markdown";
                         entity_types = [ "Person"; "Event" ];
                         machine_read = None;
@@ -907,6 +973,7 @@ let v =
                       chunk_index = 0;
                       text = "Typed by a person.";
                       content_checksum = Some "checksum-1";
+                      anchored_text_checksum = None;
                       media_type = None;
                       entity_types = Some [ "Person"; "Event" ];
                       machine_read = None;
@@ -915,6 +982,7 @@ let v =
                     Some
                       {
                         content_checksum = Some "checksum-1";
+                        anchored_text_checksum = None;
                         media_type = None;
                         entity_types = [ "Person"; "Event" ];
                         machine_read = None;
@@ -934,6 +1002,7 @@ let v =
                       chunk_index = 0;
                       text = "Typed by a person.";
                       content_checksum = Some "checksum-1";
+                      anchored_text_checksum = None;
                       media_type = Some "text/markdown";
                       entity_types = None;
                       machine_read = None;
@@ -942,6 +1011,7 @@ let v =
                     Some
                       {
                         content_checksum = Some "checksum-1";
+                        anchored_text_checksum = None;
                         media_type = Some "text/markdown";
                         entity_types = [];
                         machine_read = None;
@@ -961,6 +1031,7 @@ let v =
                       chunk_index = 0;
                       text = "Typed by a person.";
                       content_checksum = Some "checksum-1";
+                      anchored_text_checksum = None;
                       media_type = Some "text/markdown";
                       entity_types = Some [ "Person"; "Event" ];
                       machine_read = None;
@@ -1059,7 +1130,7 @@ let v =
               why =
                 "a result read from a point of the resources is the score the \
                  search gave it, the resource's id, the chunk's text and the \
-                 entity types: it says neither which chunk it is, nor the \
+                 entity types: it says neither which chunk it is, nor a \
                  checksum, nor the media type";
               result_read =
                 {
@@ -1070,7 +1141,8 @@ let v =
                       chunk_index = Some 3;
                       text = "The war ended in 1832.";
                       content_checksum = Some "checksum-1";
-                      media_type = Some "text/markdown";
+                      anchored_text_checksum = Some "text-1";
+                      media_type = Some "application/pdf";
                       entity_types = [ "Person"; "Event" ];
                       annotation_id = None;
                       motivation = None;
@@ -1102,6 +1174,7 @@ let v =
                       chunk_index = None;
                       text = "Black Hawk";
                       content_checksum = None;
+                      anchored_text_checksum = None;
                       media_type = None;
                       entity_types = [ "Person" ];
                       annotation_id = Some "ann-1";
@@ -1132,6 +1205,7 @@ let v =
                       chunk_index = Some 0;
                       text = "Read from the first scanned page.";
                       content_checksum = Some "checksum-2";
+                      anchored_text_checksum = None;
                       media_type = Some "application/pdf";
                       entity_types = [ "Place" ];
                       annotation_id = None;

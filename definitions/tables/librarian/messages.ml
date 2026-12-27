@@ -387,7 +387,7 @@ let v =
             level = Warn;
             situation =
               "A gather of a resource whose bytes the Smelter decided nothing \
-               of within the settle bound (LIBRARIAN.md § The two waits): \
+               of within the settle bound (LIBRARIAN.md § The waits): \
                `{resourceId}` is the resource.";
             message =
               "Gather degraded: no similar passages, the vector index did not \

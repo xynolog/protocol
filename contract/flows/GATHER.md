@@ -66,7 +66,7 @@ It is kept current as a [live query](../CACHE-SEMANTICS.md) is.
 
 **The optional parts are optional.** The relationship summary, and a resource's summary, are absent when the model fails or there is no text to give it. With no vectors for a passage there is no semantic context. A gathered context is complete without them.
 
-**Gather waits for what was just written, briefly.** A resource that was only just written may not be in the graph or the vector index yet. Gather waits for the graph, within a bound, and fails if the graph does not catch up. A gather around a resource also waits for the vector index to settle, within a bound, and gives the context without `semanticContext` if it does not. See [The two waits](../LIBRARIAN.md#the-two-waits).
+**Gather waits for what was just written, briefly.** A resource that was only just written may not be in the graph or the vector index yet. Gather waits for the graph, within a bound, and fails if the graph does not catch up. It waits for the text of a PDF that has none yet, and a gather around a resource for the vector index to settle, within one bound, and gives the context without the text or without `semanticContext` if they do not come. See [The waits](../LIBRARIAN.md#the-waits).
 
 **The context is independently useful.** [Match](MATCH.md) searches with it and [Yield](YIELD.md) generates from it, and nothing ties it to either.
 

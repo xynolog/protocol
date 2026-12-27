@@ -72,6 +72,19 @@ let payload_member word name =
              (Protocol.module_of payload_table)
              name word)
 
+(* A payload member the table states for some points of a collection and not
+   for others. *)
+let optional_member word name =
+  let has payload = member name payload <> `Null in
+  let payloads = stated_payloads word in
+  if List.exists has payloads && not (List.for_all has payloads) then name
+  else
+    failwith
+      (Printf.sprintf
+         "%s does not state %s in some points of the %s and not others"
+         (Protocol.module_of payload_table)
+         name word)
+
 (* A payload member the table states for some point of a collection, one a
    point may be without, with the one value it has wherever it is there: a
    mark, which a point carries or does not. *)

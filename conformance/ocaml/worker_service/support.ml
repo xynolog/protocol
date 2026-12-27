@@ -922,6 +922,25 @@ let expect_sequence served expected =
   Check.equal "what it asked the gateway for" (strs expected)
     (strs (W.sequence served))
 
+(* A look at what the record says of a resource. *)
+let look = "emit browse:resource-requested"
+
+(* What a job that waited for a text asked of the gateway, in order, with each
+   run of looks as one: how often it looks is not fixed. *)
+let expect_waited served expected =
+  let rec one_look = function
+    | a :: (b :: _ as rest) when a = look && b = look -> one_look rest
+    | a :: rest -> a :: one_look rest
+    | [] -> []
+  in
+  Check.equal "what it asked the gateway for, each run of looks as one"
+    (strs expected)
+    (strs (one_look (W.sequence served)))
+
+(* The time [name] states in definitions/tables/client/timing.ml, in
+   seconds. *)
+let seconds name = float_of_int (Protocol.client_timing name) /. 1000.
+
 (* What a mark job that made nothing asked of the gateway, in order. *)
 let made_nothing (job : W.job) =
   [

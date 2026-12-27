@@ -264,6 +264,7 @@ let v =
               fetch = "GET /resources/{id}/annotations";
               params =
                 Some (`Assoc [ ("id", `Assoc [ ("$var", `String "r1") ]) ]);
+              status = None;
             };
           Reaches
             {

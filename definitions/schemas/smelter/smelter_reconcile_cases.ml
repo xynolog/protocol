@@ -5,8 +5,8 @@ let v =
     (Author.schema
        ~description:
          "definitions/tables/smelter/reconcile_cases.ml: the work a Smelter \
-          plans when it starts, from what its vector index, the catalog and \
-          its anchored-text store hold."
+          plans when it starts, from what its vector index and the catalog \
+          hold."
        ~type_:[ Object ]
        ~properties:
          [
@@ -68,6 +68,18 @@ let v =
                                                     registry lists."
                                                  ~type_:[ String ] ~min_length:1
                                                  () );
+                                             ( "anchoredTextChecksum",
+                                               Author.schema
+                                                 ~ref_:
+                                                   (Author.local
+                                                      "/properties/cases/items/properties/index/properties/resources/items/properties/checksum")
+                                                 ~description:
+                                                   "The checksum of the \
+                                                    anchored text this was \
+                                                    made from. Absent where it \
+                                                    was made from none, and \
+                                                    where nothing says."
+                                                 () );
                                              ( "entityTypes",
                                                Author.schema
                                                  ~description:
@@ -114,6 +126,12 @@ let v =
                                                    (Author.local
                                                       "/properties/cases/items/properties/index/properties/resources/items/properties/mediaType")
                                                  () );
+                                             ( "anchoredTextChecksum",
+                                               Author.schema
+                                                 ~ref_:
+                                                   (Author.local
+                                                      "/properties/cases/items/properties/index/properties/resources/items/properties/anchoredTextChecksum")
+                                                 () );
                                            ]
                                          ~required:
                                            [ "id"; "checksum"; "mediaType" ]
@@ -153,20 +171,6 @@ let v =
                               ]
                             ~required:[ "resources"; "declined"; "annotations" ]
                             ~additional_properties:(Boolean_schema false) () );
-                        ( "anchored",
-                          Author.schema
-                            ~description:
-                              "The keys of the anchored-text store: each the \
-                               checksum of the bytes an entry was derived \
-                               from."
-                            ~type_:[ Array ]
-                            ~items:
-                              (Author.schema
-                                 ~ref_:
-                                   (Author.local
-                                      "/properties/cases/items/properties/index/properties/resources/items/properties/checksum")
-                                 ())
-                            () );
                         ( "catalog",
                           Author.schema
                             ~description:
@@ -198,6 +202,35 @@ let v =
                                            (Author.local
                                               "/properties/cases/items/properties/index/properties/resources/items/properties/checksum")
                                          () );
+                                     ( "anchoredText",
+                                       Author.schema
+                                         ~description:
+                                           "The resource's anchored text, as \
+                                            its descriptor states it. Absent \
+                                            where it has none."
+                                         ~type_:[ Object ]
+                                         ~properties:
+                                           [
+                                             ( "checksum",
+                                               Author.schema
+                                                 ~ref_:
+                                                   (Author.local
+                                                      "/properties/cases/items/properties/index/properties/resources/items/properties/checksum")
+                                                 () );
+                                             ( "contentChecksum",
+                                               Author.schema
+                                                 ~ref_:
+                                                   (Author.local
+                                                      "/properties/cases/items/properties/index/properties/resources/items/properties/checksum")
+                                                 ~description:
+                                                   "The checksum of the bytes \
+                                                    it was read from."
+                                                 () );
+                                           ]
+                                         ~required:
+                                           [ "checksum"; "contentChecksum" ]
+                                         ~additional_properties:
+                                           (Boolean_schema false) () );
                                      ( "entityTypes",
                                        Author.schema
                                          ~ref_:
@@ -259,7 +292,9 @@ let v =
                                      Author.schema
                                        ~description:
                                          "Index the resource's text in place \
-                                          of whatever points it has."
+                                          of whatever points it has: where it \
+                                          is derived, from the anchored text \
+                                          it has."
                                        ~type_:[ Object ]
                                        ~properties:
                                          [
@@ -286,26 +321,6 @@ let v =
                                              Author.schema ~type_:[ String ]
                                                ~enum:
                                                  [ String_literal "restamp" ]
-                                               () );
-                                           ( "resource",
-                                             Author.schema
-                                               ~ref_:(Author.ref Resource_id.v)
-                                               () );
-                                         ]
-                                       ~required:[ "kind"; "resource" ]
-                                       ~additional_properties:
-                                         (Boolean_schema false) ();
-                                     Author.schema
-                                       ~description:
-                                         "Derive the resource's anchored text \
-                                          again."
-                                       ~type_:[ Object ]
-                                       ~properties:
-                                         [
-                                           ( "kind",
-                                             Author.schema ~type_:[ String ]
-                                               ~enum:
-                                                 [ String_literal "reanchor" ]
                                                () );
                                            ( "resource",
                                              Author.schema
@@ -421,7 +436,7 @@ let v =
                                  ())
                             () );
                       ]
-                    ~required:[ "why"; "index"; "anchored"; "catalog"; "work" ]
+                    ~required:[ "why"; "index"; "catalog"; "work" ]
                     ~additional_properties:(Boolean_schema false) ())
                () );
          ]

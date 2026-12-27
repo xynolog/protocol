@@ -14,10 +14,11 @@ let v =
          done in order, on an index that holds nothing and states no stamp. \
          `resourcePut` gives a resource's `chunks` (each an `index`, a `text` \
          and an `embedding`), the `contentChecksum` of the bytes they came \
-         from, the `mediaType` those bytes were read as, its `entityTypes`, \
-         and `machineRead` when the text was read from pixels: the resource's \
-         points become these, every point it had before is gone, and so is \
-         whatever the index remembered of a decline of it. \
+         from, the `anchoredTextChecksum` of the anchored text they are when \
+         the text was derived, the `mediaType` the bytes were read as, its \
+         `entityTypes`, and `machineRead` when the text was read from pixels: \
+         the resource's points become these, every point it had before is \
+         gone, and so is whatever the index remembered of a decline of it. \
          `entityTypesRewritten` sets the entity types on every point of a \
          resource's chunks and changes nothing else, and \
          `annotationEntityTypesRewritten` sets them on the one point of the \
@@ -32,7 +33,8 @@ let v =
          point of every annotation on a resource. `resourceDeclined` is of a \
          resource whose bytes gave no text to index: it takes every point of \
          the resource's chunks, and has the index remember in their place the \
-         `contentChecksum` of those bytes, the `mediaType` they were read as \
+         `contentChecksum` of those bytes, the `anchoredTextChecksum` when the \
+         resource has an anchored text, the `mediaType` the bytes were read as \
          and the `reason`, each as it is given. A resource has points or is \
          remembered so, and never both; one declined again is remembered as it \
          was last declined; and the points of annotations on it are touched by \
@@ -58,14 +60,15 @@ let v =
          together: what is remembered of a decline is no point, and is not \
          counted. `stampsListed` answers the stamp of every resource that has \
          points, by its id: the `contentChecksum`, the `mediaType`, the \
-         `entityTypes`, and `machineRead` where its points are marked. \
-         `stampRead` answers the stamp of the one resource `resourceId`, and \
-         has no `answers` where that resource has no points. \
-         `annotationStampsListed` answers the stamp of every annotation that \
-         has a point, by its id: the `resourceId` its point says it is on, and \
-         the `entityTypes` its point carries, in their order. `declinedListed` \
-         answers what the index remembers of every declined resource, by its \
-         id: the `contentChecksum`, the `mediaType` and the `reason`. \
+         `entityTypes`, and the `anchoredTextChecksum` and `machineRead` where \
+         its points have them. `stampRead` answers the stamp of the one \
+         resource `resourceId`, and has no `answers` where that resource has \
+         no points. `annotationStampsListed` answers the stamp of every \
+         annotation that has a point, by its id: the `resourceId` its point \
+         says it is on, and the `entityTypes` its point carries, in their \
+         order. `declinedListed` answers what the index remembers of every \
+         declined resource, by its id: the `contentChecksum`, the `mediaType`, \
+         the `reason`, and the `anchoredTextChecksum` where it has one. \
          `indexStampRead` answers the stamp the index states, and has no \
          `answers` where it states none: nothing has made it anew. The stamps \
          listed, of resources and of annotations, and the declined listed are \
@@ -160,6 +163,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -176,6 +180,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -250,6 +255,7 @@ let v =
                         ( "res-a",
                           {
                             content_checksum = "checksum-a";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -257,6 +263,7 @@ let v =
                         ( "res-b",
                           {
                             content_checksum = "checksum-b";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Person" ];
                             machine_read = None;
@@ -304,6 +311,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a1";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = Some ();
@@ -320,6 +328,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -336,6 +345,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a2";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -375,6 +385,7 @@ let v =
                       Some
                         {
                           content_checksum = "checksum-a2";
+                          anchored_text_checksum = None;
                           media_type = "text/markdown";
                           entity_types = [ "Event" ];
                           machine_read = None;
@@ -387,6 +398,7 @@ let v =
                         ( "res-a",
                           {
                             content_checksum = "checksum-a2";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Event" ];
                             machine_read = None;
@@ -394,6 +406,7 @@ let v =
                         ( "res-b",
                           {
                             content_checksum = "checksum-b";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Person" ];
                             machine_read = None;
@@ -426,6 +439,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a1";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -442,6 +456,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -451,6 +466,7 @@ let v =
                     resource_id = "res-a";
                     chunks = [];
                     content_checksum = "checksum-a2";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -484,6 +500,7 @@ let v =
                         ( "res-b",
                           {
                             content_checksum = "checksum-b";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Person" ];
                             machine_read = None;
@@ -610,6 +627,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = Some ();
@@ -626,6 +644,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -655,6 +674,7 @@ let v =
                       Some
                         {
                           content_checksum = "checksum-a";
+                          anchored_text_checksum = None;
                           media_type = "text/markdown";
                           entity_types = [ "Question"; "Event" ];
                           machine_read = Some ();
@@ -667,6 +687,7 @@ let v =
                       Some
                         {
                           content_checksum = "checksum-b";
+                          anchored_text_checksum = None;
                           media_type = "text/markdown";
                           entity_types = [ "Place" ];
                           machine_read = None;
@@ -829,6 +850,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -847,6 +869,7 @@ let v =
                         ( "res-a",
                           {
                             content_checksum = "checksum-a";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -892,6 +915,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -1095,6 +1119,7 @@ let v =
                       Some
                         {
                           content_checksum = "checksum-a";
+                          anchored_text_checksum = None;
                           media_type = "text/markdown";
                           entity_types = [ "Place" ];
                           machine_read = None;
@@ -1122,6 +1147,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -1189,6 +1215,7 @@ let v =
                         ( "res-a",
                           {
                             content_checksum = "checksum-a";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -1222,6 +1249,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -1238,6 +1266,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -1292,6 +1321,7 @@ let v =
                         ( "res-b",
                           {
                             content_checksum = "checksum-b";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Person" ];
                             machine_read = None;
@@ -1357,6 +1387,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -1451,6 +1482,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -1541,6 +1573,7 @@ let v =
                       Some
                         {
                           content_checksum = "checksum-a";
+                          anchored_text_checksum = None;
                           media_type = "text/markdown";
                           entity_types = [ "Place" ];
                           machine_read = None;
@@ -1565,6 +1598,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -1593,6 +1627,7 @@ let v =
                         ( "res-a",
                           {
                             content_checksum = "checksum-a";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -1629,6 +1664,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -1645,6 +1681,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -1661,6 +1698,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place"; "Person" ];
                     machine_read = None;
@@ -1677,6 +1715,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-d";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -1693,6 +1732,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-e";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -1789,6 +1829,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -1805,6 +1846,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -1821,6 +1863,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place"; "Person" ];
                     machine_read = None;
@@ -1837,6 +1880,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-d";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -1853,6 +1897,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-e";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -1949,6 +1994,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -1965,6 +2011,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -1981,6 +2028,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place"; "Person" ];
                     machine_read = None;
@@ -1997,6 +2045,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-d";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -2013,6 +2062,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-e";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -2149,6 +2199,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -2165,6 +2216,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -2274,6 +2326,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -2290,6 +2343,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -2489,6 +2543,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -2505,6 +2560,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -2521,6 +2577,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place"; "Person" ];
                     machine_read = None;
@@ -2537,6 +2594,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-d";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -2553,6 +2611,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-e";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -2633,6 +2692,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -2649,6 +2709,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -2665,6 +2726,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place"; "Person" ];
                     machine_read = None;
@@ -2681,6 +2743,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-d";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -2697,6 +2760,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-e";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -2786,6 +2850,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -2802,6 +2867,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -2818,6 +2884,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place"; "Person" ];
                     machine_read = None;
@@ -2834,6 +2901,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-d";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -2850,6 +2918,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-e";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -2918,6 +2987,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -2934,6 +3004,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -2950,6 +3021,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place"; "Person" ];
                     machine_read = None;
@@ -2966,6 +3038,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-d";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -2982,6 +3055,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-e";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -3041,6 +3115,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -3057,6 +3132,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -3073,6 +3149,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -3132,6 +3209,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -3148,6 +3226,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -3164,6 +3243,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -3228,6 +3308,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -3284,6 +3365,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -3300,6 +3382,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -3316,6 +3399,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-d";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [];
                     machine_read = None;
@@ -3387,6 +3471,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -3408,6 +3493,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -3424,6 +3510,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -3519,6 +3606,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -3535,6 +3623,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -3551,6 +3640,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -3567,6 +3657,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-d";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -3625,6 +3716,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -3660,6 +3752,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Question" ];
                     machine_read = None;
@@ -3676,6 +3769,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Question" ];
                     machine_read = None;
@@ -3692,6 +3786,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Article" ];
                     machine_read = None;
@@ -3708,6 +3803,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-d";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Article"; "Place" ];
                     machine_read = None;
@@ -3790,6 +3886,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -3806,6 +3903,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -3822,6 +3920,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-c";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Event" ];
                     machine_read = None;
@@ -3868,6 +3967,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -3886,6 +3986,7 @@ let v =
                   {
                     resource_id = "res-b";
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "image/png";
                     reason = "no text was read from the image";
                   };
@@ -3983,6 +4084,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -4001,6 +4103,7 @@ let v =
                   {
                     resource_id = "res-b";
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "image/png";
                     reason = "no text was read from the image";
                   };
@@ -4032,6 +4135,7 @@ let v =
                         ( "res-a",
                           {
                             content_checksum = "checksum-a";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -4054,6 +4158,7 @@ let v =
                         ( "res-b",
                           {
                             content_checksum = "checksum-b";
+                            anchored_text_checksum = None;
                             media_type = "image/png";
                             reason = "no text was read from the image";
                           } );
@@ -4114,6 +4219,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -4132,6 +4238,7 @@ let v =
                   {
                     resource_id = "res-b";
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "image/png";
                     reason = "no text was read from the image";
                   };
@@ -4209,6 +4316,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown; charset=utf-8";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -4225,6 +4333,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/plain";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -4241,6 +4350,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -4256,6 +4366,7 @@ let v =
                       Some
                         {
                           content_checksum = "checksum-a";
+                          anchored_text_checksum = None;
                           media_type = "text/markdown; charset=utf-8";
                           entity_types = [ "Place" ];
                           machine_read = None;
@@ -4268,6 +4379,7 @@ let v =
                       Some
                         {
                           content_checksum = "checksum-b";
+                          anchored_text_checksum = None;
                           media_type = "text/markdown";
                           entity_types = [ "Person" ];
                           machine_read = None;
@@ -4280,6 +4392,7 @@ let v =
                         ( "res-a",
                           {
                             content_checksum = "checksum-a";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown; charset=utf-8";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -4287,6 +4400,7 @@ let v =
                         ( "res-b",
                           {
                             content_checksum = "checksum-b";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Person" ];
                             machine_read = None;
@@ -4322,6 +4436,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a1";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -4338,6 +4453,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Person" ];
                     machine_read = None;
@@ -4356,6 +4472,7 @@ let v =
                   {
                     resource_id = "res-a";
                     content_checksum = "checksum-a2";
+                    anchored_text_checksum = None;
                     media_type = "image/png";
                     reason = "no text was read from the image";
                   };
@@ -4396,6 +4513,7 @@ let v =
                         ( "res-b",
                           {
                             content_checksum = "checksum-b";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Person" ];
                             machine_read = None;
@@ -4409,6 +4527,7 @@ let v =
                         ( "res-a",
                           {
                             content_checksum = "checksum-a2";
+                            anchored_text_checksum = None;
                             media_type = "image/png";
                             reason = "no text was read from the image";
                           } );
@@ -4456,6 +4575,7 @@ let v =
                   {
                     resource_id = "res-a";
                     content_checksum = "checksum-a1";
+                    anchored_text_checksum = None;
                     media_type = "image/png";
                     reason = "no text was read from the image";
                   };
@@ -4463,6 +4583,7 @@ let v =
                   {
                     resource_id = "res-b";
                     content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
                     media_type = "image/png";
                     reason = "no text was read from the image";
                   };
@@ -4470,6 +4591,7 @@ let v =
                   {
                     resource_id = "res-c";
                     content_checksum = "checksum-c1";
+                    anchored_text_checksum = None;
                     media_type = "application/pdf";
                     reason = "no page of the document gave text";
                   };
@@ -4477,6 +4599,7 @@ let v =
                   {
                     resource_id = "res-d";
                     content_checksum = "checksum-d1";
+                    anchored_text_checksum = None;
                     media_type = "image/png";
                     reason = "no text was read from the image";
                   };
@@ -4492,6 +4615,7 @@ let v =
                         };
                       ];
                     content_checksum = "checksum-a2";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -4501,6 +4625,7 @@ let v =
                   {
                     resource_id = "res-c";
                     content_checksum = "checksum-c2";
+                    anchored_text_checksum = None;
                     media_type = "image/tiff";
                     reason = "no text was read from the image";
                   };
@@ -4509,6 +4634,7 @@ let v =
                     resource_id = "res-d";
                     chunks = [];
                     content_checksum = "checksum-d2";
+                    anchored_text_checksum = None;
                     media_type = "text/markdown";
                     entity_types = [ "Place" ];
                     machine_read = None;
@@ -4541,6 +4667,7 @@ let v =
                         ( "res-a",
                           {
                             content_checksum = "checksum-a2";
+                            anchored_text_checksum = None;
                             media_type = "text/markdown";
                             entity_types = [ "Place" ];
                             machine_read = None;
@@ -4556,8 +4683,120 @@ let v =
                         ( "res-c",
                           {
                             content_checksum = "checksum-c2";
+                            anchored_text_checksum = None;
                             media_type = "image/tiff";
                             reason = "no text was read from the image";
+                          } );
+                      ];
+                  };
+              ];
+          };
+          {
+            why =
+              "the index says which anchored text it was given: of a resource \
+               whose text was derived, of one that was declined, and of the \
+               first again once another text of the same bytes took its place. \
+               One whose text was decoded has none";
+            writes =
+              [
+                Resource_put
+                  {
+                    resource_id = "res-a";
+                    chunks =
+                      [
+                        {
+                          index = 0;
+                          text = "misread frorn a scan";
+                          embedding = [ 1.; 0. ];
+                        };
+                      ];
+                    content_checksum = "checksum-a";
+                    anchored_text_checksum = Some "text-a1";
+                    media_type = "application/pdf";
+                    entity_types = [];
+                    machine_read = Some ();
+                  };
+                Resource_put
+                  {
+                    resource_id = "res-b";
+                    chunks =
+                      [
+                        {
+                          index = 0;
+                          text = "the chunk of b";
+                          embedding = [ 0.; 1. ];
+                        };
+                      ];
+                    content_checksum = "checksum-b";
+                    anchored_text_checksum = None;
+                    media_type = "text/markdown";
+                    entity_types = [];
+                    machine_read = None;
+                  };
+                Resource_declined
+                  {
+                    resource_id = "res-c";
+                    content_checksum = "checksum-c";
+                    anchored_text_checksum = Some "text-c";
+                    media_type = "application/pdf";
+                    reason = "encrypted";
+                  };
+                Resource_put
+                  {
+                    resource_id = "res-a";
+                    chunks =
+                      [
+                        {
+                          index = 0;
+                          text = "misread from a scan";
+                          embedding = [ 1.; 0. ];
+                        };
+                      ];
+                    content_checksum = "checksum-a";
+                    anchored_text_checksum = Some "text-a2";
+                    media_type = "application/pdf";
+                    entity_types = [];
+                    machine_read = None;
+                  };
+              ];
+            reads =
+              [
+                Stamp_read
+                  {
+                    resource_id = "res-a";
+                    answers =
+                      Some
+                        {
+                          content_checksum = "checksum-a";
+                          anchored_text_checksum = Some "text-a2";
+                          media_type = "application/pdf";
+                          entity_types = [];
+                          machine_read = None;
+                        };
+                  };
+                Stamp_read
+                  {
+                    resource_id = "res-b";
+                    answers =
+                      Some
+                        {
+                          content_checksum = "checksum-b";
+                          anchored_text_checksum = None;
+                          media_type = "text/markdown";
+                          entity_types = [];
+                          machine_read = None;
+                        };
+                  };
+                Declined_listed
+                  {
+                    answers =
+                      [
+                        ( "res-c",
+                          {
+                            content_checksum = "checksum-c";
+                            anchored_text_checksum = Some "text-c";
+                            media_type = "application/pdf";
+                            reason = "encrypted";
                           } );
                       ];
                   };

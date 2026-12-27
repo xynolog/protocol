@@ -80,7 +80,7 @@ two actors, the Matcher and the Gatherer
 ([`LibrarianEngineConfig`](../definitions/schemas/librarian/librarian_engine_config.ml):
 its engine, a provider and a model; the address the provider is reached at, and the name
 of the variable that holds its key, for a provider that takes one); the
-settle bound, which is how long a gather of a resource waits for the Smelter,
+settle bound, which is how long a request waits for the Smelter,
 in milliseconds; the semantic floor, a number from 0 to 1, which is the least
 score a resource needs to be found by meaning; the port its health answers
 on; and how it logs.
@@ -167,7 +167,9 @@ resource's description and the sequence number of its last event,
 for the people a reply names, `browse:conversations-requested` for what the
 conversations a reply names are called); a resource's bytes from the Archivist's own
 `GET /resources/{id}/content`, as its service account; and a resource's
-anchored text from the gateway's `GET /resources/{id}/anchored-text`.
+anchored text as an SDK reads it
+([W3C-SELECTORS.md](W3C-SELECTORS.md#the-anchored-text-of-a-resource)), its
+bytes from the gateway's `GET /resources/{id}`.
 
 - **It answers eight operations,** each on its result channel, or on its
   failure channel with a message, under the correlation id of the request:
@@ -199,7 +201,7 @@ anchored text from the gateway's `GET /resources/{id}/anchored-text`.
   [`definitions/tables/librarian/followed.ml`](../definitions/tables/librarian/followed.ml) lists,** by which
   it knows how far the Weaver has applied a resource's events and what the
   Smelter decided of a resource's bytes
-  ([The two waits](#the-two-waits)). It follows no recorded event. A signal
+  ([The waits](#the-waits)). It follows no recorded event. A signal
   whose payload is not its channel's is logged and passed by
   (`signal-malformed`).
   *Held by `librarian/answers/tests/answers/librarian.rs` and `librarian/answers/tests/answers/messages.rs`.*
@@ -572,7 +574,7 @@ failure, and is the rule.
   the build fails at once, and nothing waits.
   *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`.*
 - **A resource the views hold and the graph database does not is waited
-  for** ([The two waits](#the-two-waits)).
+  for** ([The waits](#the-waits)).
   *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs` and `librarian/barriers`.*
 
 ### The lists read off a graph
@@ -602,10 +604,11 @@ reads them through its own code, and its runner of the table is
   resource, but for the focal annotation,** each once.
   *Held by `librarian/answers/tests/answers/derive_views_cases.rs` and each SDK's runner of the table.*
 
-## The two waits
+## The waits
 
-A gather reads stores that are written after the record. It waits for each,
-within a bound, and nothing else it does waits.
+A gather reads stores that are written after the record, and texts that are
+added after the content they are read from. It waits for each, within a
+bound, and nothing else it does waits.
 
 - **It keeps, for each resource, the highest sequence number `weave:applied`
   has signalled, and the last decision `smelt:settled` has signalled.** What
@@ -628,6 +631,21 @@ within a bound, and nothing else it does waits.
   not missing. It is logged as a warning (`graph-behind`) and counted
   (`xynolog.gather.degraded`, `projection` `graph`).
   *Held by `librarian/answers/tests/answers/knowledge_graph_cases.rs`, by `librarian/answers/tests/answers/messages.rs`, for the line, and by `librarian/barriers`, for the failure and its message.*
+- **The wait for a text that is derived.** Where a resource whose text is
+  derived has no text read from its display's bytes yet (`not-yet`), whoever
+  reads it, a gather or an annotation's summary, waits for `smelt:settled` to
+  state a decision of exactly those bytes, and then reads the text again,
+  once: the Smelter says so when the text is there, whoever added it
+  ([SMELTER.md](./SMELTER.md#the-anchored-text)). A decision the Librarian
+  already keeps ends the wait at once. Nothing waits for a resource that is
+  archived, or for one whose description states no checksum: the Smelter
+  decides nothing of them. A text that does not come in time is a text that is
+  not there.
+  *Held by `librarian/answers/tests/answers/resource_text.rs`, and by `librarian/barriers`, for a PDF that was just added and for an archived one.*
+- **All that one request waits for the Smelter, for its texts and for the
+  index together, is the settle bound at most.** So a gather of many resources
+  whose texts are not there waits no longer than a gather of one.
+  *Held by `librarian/answers/tests/answers/resource_gather.rs`.*
 - **The wait for the index, which only a gather of a resource makes, and
   only for bytes the Smelter has decided nothing of yet.** When the index
   answers no match for the resource, nothing waits for a resource whose
@@ -685,16 +703,16 @@ order of the rules below.
   *Held by `librarian/answers/tests/answers/annotation_gather.rs`, and by `librarian/gather`, for a link to a resource that has a view.*
 - **The selected text is cut from the resource's text,** when
   `includeSourceContext` is true. A resource with no stored bytes fails the
-  gather. A resource whose text is not there, a PDF the Smelter has not yet
-  derived the text of or a media type with none, gives no selected text, and
-  the gather goes on.
+  gather. A resource whose text is not there, a PDF that has no anchored text
+  once the wait for one is over ([The waits](#the-waits)), one whose anchored
+  text says why there is none, or a media type with none, gives no selected
+  text, and the gather goes on.
   *Held by `librarian/answers/tests/answers/annotation_gather.rs`, and by `librarian/gather`, for a text that is there, with and without the option.*
 - **A resource's text is its bytes decoded, read from the Archivist, where
-  its media type says its bytes are its text; its anchored text, read from
-  the gateway, where its text is derived; and nothing where the media type
-  has no text**
+  its media type says its bytes are its text; its anchored text, where its
+  text is derived; and nothing where the media type has no text**
   ([`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml)).
-  A read of bytes that fails fails the gather.
+  A read of either that fails fails the gather.
   *Held by `librarian/answers/tests/answers/resource_text.rs`, and by `librarian/gather`, for a text and for a PDF.*
 - **The cut is the selection, and `contextWindow` of text before it and after
   it, counted in Unicode code points,** as
@@ -807,7 +825,7 @@ order of the rules below.
   the resource's own stored vectors, without those of the entity types the
   request excludes. Nothing is embedded. Where the index answers no match
   and does not hold the resource's bytes yet, the gather waits for the index
-  ([The two waits](#the-two-waits)).
+  ([The waits](#the-waits)).
   *Held by `librarian/answers/tests/answers/resource_gather.rs`, `librarian/gather` and `librarian/barriers`.*
 - **Each match is named by its resource's view, and one whose resource has
   no view, a view that cannot be read, or a view that states an empty name,
@@ -971,7 +989,7 @@ This one states them together.
   *Held by `librarian/answers/tests/answers/annotation_gather.rs`, `librarian/answers/tests/answers/resource_gather.rs`, `librarian/answers/tests/answers/summary.rs`, `librarian/answers/tests/answers/referenced_by.rs`, `librarian/answers/tests/answers/score_cases.rs`, `librarian/answers/tests/answers/reference_search.rs` and `librarian/answers/tests/answers/search_cases.rs`.*
 - **A gather that goes without a part is answered, logged as a warning and
   counted** on `xynolog.gather.degraded`, by what it went without
-  ([The two waits](#the-two-waits)).
+  ([The waits](#the-waits)).
   *Held by `librarian/answers/tests/answers/annotation_gather.rs` and `librarian/answers/tests/answers/resource_gather.rs`.*
 - **A search that goes without a source is answered, logged as a warning and
   counted** on `xynolog.search.degraded`, by the `source` it went without:
@@ -1274,10 +1292,10 @@ store and each model ended.
   the first names for it under `sdk`.** Those are what every service says of
   its own process (when it started, how late its loop runs, its memory); a
   span for each frame it sends and each it receives on the bus, and a count
-  of the frames it sent; a span for each read of a resource's anchored text;
+  of the frames it sent; a span for each read of an anchored text's bytes;
   a count, the tokens and the duration of each request of a model; and the
   counts of gathers and of searches that went without something,
-  `xynolog.gather.degraded` ([The two waits](#the-two-waits)) and
+  `xynolog.gather.degraded` ([The waits](#the-waits)) and
   `xynolog.search.degraded`
   ([What a failed read does](#what-a-failed-read-does)). Every span and
   metric it exports is one of those rows, of the row's kind, carrying only
@@ -1342,8 +1360,8 @@ What each telemetry variable does is what the Worker service's does
 
 - **What a store answers when it lags.** A listing, a count of entity types
   and a list of what refers to a resource are each answered as the store
-  holds them then. Only a gather waits, and only for the two things
-  [The two waits](#the-two-waits) names.
+  holds them then. Only a gather and an annotation's summary wait, and only
+  for what [The waits](#the-waits) names.
 - **Requests that are being handled when it stops.** A Librarian that is
   told to stop does not wait for them, and whoever asked is left to the end
   of its own wait.

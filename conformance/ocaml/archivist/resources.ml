@@ -508,9 +508,6 @@ let guarded w =
       ("GET", A.resource_path id "/content", "/resources/{id}/content");
       ("GET", A.resource_path id "/jsonld", "/resources/{id}/jsonld");
       ("GET", A.resource_path id "/annotations", "/resources/{id}/annotations");
-      ( "GET",
-        A.resource_path id "/anchored-text",
-        "/resources/{id}/anchored-text" );
       ("POST", "/resources", "/resources");
       ( "POST",
         A.resource_path id "/representations",

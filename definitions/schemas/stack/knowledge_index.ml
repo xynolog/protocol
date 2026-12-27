@@ -6,8 +6,8 @@ let v =
        ~description:
          "What a knowledge base's record is indexed into, and the services \
           that keep and read the indexes: the Weaver's graph, the Smelter's \
-          vectors and anchored text, and the Librarian that answers from them. \
-          Each can be rebuilt from the record."
+          vectors, and the Librarian that answers from them. Each can be \
+          rebuilt from the record."
        ~type_:[ Object ]
        ~properties:
          [
@@ -292,25 +292,15 @@ let v =
                        ~additional_properties:(Boolean_schema false) () );
                    ( "smelter",
                      Author.schema
-                       ~description:
-                         "The Smelter: it writes the vectors and the anchored \
-                          text."
+                       ~description:"The Smelter: it writes the vectors."
                        ~type_:[ Object ]
                        ~properties:
                          [
                            ("image", Author.schema ~ref_:(Author.ref Image.v) ());
                            ( "resources",
                              Author.schema ~ref_:(Author.ref Resources.v) () );
-                           ( "pdfsAtOnce",
-                             Author.schema
-                               ~description:
-                                 "How many PDFs it works on at once. A page of \
-                                  a scan held for OCR is large; one for each \
-                                  2G of its memory is a reading of what fits."
-                               ~type_:[ Integer ] ~minimum:1.
-                               ~maximum:9007199254740991. () );
                          ]
-                       ~required:[ "image"; "resources"; "pdfsAtOnce" ]
+                       ~required:[ "image"; "resources" ]
                        ~additional_properties:(Boolean_schema false) () );
                    ( "weaver",
                      Author.schema

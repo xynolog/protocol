@@ -220,9 +220,6 @@ let v =
            String_literal "weave:rebuild";
            String_literal "weave:rebuild-ok";
            String_literal "weave:rebuild-failed";
-           String_literal "smelt:rebuild-anchors";
-           String_literal "smelt:rebuild-anchors-ok";
-           String_literal "smelt:rebuild-anchors-failed";
            String_literal "settings:theme-changed";
            String_literal "settings:line-numbers-toggled";
            String_literal "settings:locale-changed";

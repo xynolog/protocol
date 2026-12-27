@@ -132,11 +132,7 @@ let rebuilt (w : A.t) =
   let before = projections w in
   let entry = present "the storage-uri entry" (A.storage_uri_entry w uri) in
   Check.equal "the storage-uri entry" (uri_entry uri id) entry;
-  ignore (Archivist.stop w.archivist : int option);
-  Array.iter
-    (fun entry -> Gateway.remove (w.dirs.state_home // entry))
-    (Sys.readdir w.dirs.state_home);
-  A.restart w;
+  from_the_log w;
   Check.equal "the view, rebuilt" view_before (view w id);
   List.iter2
     (fun (name, was) (_, is) -> Check.equal (name ^ ", rebuilt") was is)

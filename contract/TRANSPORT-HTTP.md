@@ -79,9 +79,8 @@ credentials, health, conversations, and a resource's content: its uploads
 to one), and the reads of its bytes (`GET /resources/{id}`, with `?checksum=`
 for a representation other than its display, and with a `Range` for
 [one range of them](#a-range-of-a-resources-bytes)), of
-its description (`GET /resources/{id}/jsonld`), of its annotations
-(`GET /resources/{id}/annotations`) and of its anchored text
-(`GET /resources/{id}/anchored-text`). A conversation's are the uploads of a
+its description (`GET /resources/{id}/jsonld`) and of its annotations
+(`GET /resources/{id}/annotations`). A conversation's are the uploads of a
 message with its turn (`PUT /conversations/{conversationId}/turns/{turnId}`)
 and of a text a model is given (`POST /given-texts`), and the reads of
 a conversation (`GET /conversations/{conversationId}`) and of a run of one

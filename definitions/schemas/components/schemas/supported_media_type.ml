@@ -47,6 +47,7 @@ let v =
            String_literal "image/tiff";
            String_literal "image/x-icon";
            String_literal "application/vnd.apple.drawing";
+           String_literal Page_anchored_text.media_type;
            String_literal "video/mp4";
            String_literal "video/mpeg";
            String_literal "video/webm";

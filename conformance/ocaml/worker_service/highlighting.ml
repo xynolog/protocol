@@ -70,8 +70,6 @@ let end_to_end (w : W.t) =
   Check.equal "what it asked of the record"
     (`List [ `Assoc [ ("resourceId", str resource_id) ] ])
     (`List (W.payloads served "browse:resource-requested"));
-  Check.equal "the anchored text it read" (`List [])
-    (strs (W.anchored_text_reads w.own));
   (* What it asked its model: its limits once, and one generation over the
      whole text. *)
   expect_shows w [ model ];

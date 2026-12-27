@@ -6,18 +6,17 @@ let v =
     {
       comment =
         "Where a key is filed: the two directory levels `<ab>/<cd>` under \
-         which the event log files a resource's stream and the views file its \
-         view (key: the resource id), the event log files a principal's stream \
-         (key: the principal's DID), the storage-uri index files an entry \
-         (key: its `uri`), and the anchored-text store files an entry (key: \
-         the content checksum). The shard is a 16-bit number written as four \
-         lowercase hex digits and split in two. It is computed over the key's \
-         UTF-16 code units: start at 0; for each unit, multiply by 31 and add \
-         the unit, keeping the low 32 bits as a signed integer; take the \
-         absolute value; take it modulo 65536. Every implementation that \
-         writes or reads these files runs every case and fails on any \
-         difference; the Archivist is the one service that does. Add a case \
-         here before changing any implementation.";
+         which the event log files a resource's stream, the views file its \
+         view and the working tree its anchored texts (key: the resource id), \
+         the event log files a principal's stream (key: the principal's DID), \
+         and the storage-uri index files an entry (key: its `uri`). The shard \
+         is a 16-bit number written as four lowercase hex digits and split in \
+         two. It is computed over the key's UTF-16 code units: start at 0; for \
+         each unit, multiply by 31 and add the unit, keeping the low 32 bits \
+         as a signed integer; take the absolute value; take it modulo 65536. \
+         Every implementation that writes or reads these files runs every case \
+         and fails on any difference; the Archivist is the one service that \
+         does. Add a case here before changing any implementation.";
       cases =
         [
           { why = "the empty key"; key = ""; shard = "00/00" };
@@ -48,12 +47,6 @@ let v =
             why = "a hash that goes negative before the absolute value";
             key = "zzzzzzzz";
             shard = "a3/00";
-          };
-          {
-            why = "a content checksum, as the anchored-text store keys entries";
-            key =
-              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
-            shard = "f7/3b";
           };
           {
             why = "a storage URI";

@@ -822,9 +822,10 @@ let pdf_preview (w : W.t) =
   let text = "It floats, and traps what swims past.\n" in
   let pdf =
     W.created w
-      (Pdf.of_pages [ [ "A bladderwort in flower"; "drawn from the dyke" ] ])
+      (Pdf.of_pages [ [ "What the page itself draws" ] ])
       ~name:"Bladderwort plate" ~format:"application/pdf"
   in
+  W.read_by_hand w pdf "A bladderwort in flower drawn from the dyke.";
   let notes = W.created w text ~name:"Bladderwort notes" in
   W.woven w [ pdf; notes ];
   let page = page_of w [ ("search", `String "bladderwort") ] in

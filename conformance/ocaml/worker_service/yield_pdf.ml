@@ -2,10 +2,10 @@
    writes, compiled, and repaired where the compiler refuses it; the PDF it
    uploads; and the citations it commits on it, each where its claim is on
    the page. The compiler is the service's own, the [typst] its image
-   carries. The PDF's text is a Smelter's, which the stand-in Archivist
-   answers as this file states it: what a Smelter read out of the PDF that
-   [typst] 0.15.1 makes of [written], each word and its rectangle measured
-   once and written here to a hundredth of a point. *)
+   carries. The PDF's anchored text is this file's to give it, once the PDF is
+   made: what was once read out of the PDF that [typst] 0.15.1 makes of
+   [written], each word and its rectangle measured once and written here to a
+   hundredth of a point. *)
 
 open Xynolog_conformance
 open Support
@@ -121,35 +121,31 @@ let page_text =
        page)
   ^ " \n"
 
-(* The Smelter's answer: [page_text], and each word's place in it and on the
-   page [on] says its line is on. *)
+(* The page's anchored text: [page_text], and each word's place in it and on
+   the page [on] says its line is on. *)
 let read_of_the_page ?(on = fun _ -> 1) () =
   let at = ref 0 in
-  let item line (word, x, width) =
+  let packed (word, x, width) =
     let start = !at in
     let stop = start + code_points word in
     at := stop + 1;
+    `List [ `Float x; `Float width; `Int start; `Int stop ]
+  in
+  let line_of line =
     `Assoc
       [
-        ("start", `Int start);
-        ("end", `Int stop);
-        ("page", `Int (on line));
-        ("x", `Float x);
+        ("p", `Int (on line));
         ("y", `Float line.y);
-        ("width", `Float width);
-        ("height", `Float line.height);
+        ("h", `Float line.height);
+        ("words", `List (List.map packed line.words));
       ]
   in
   `Assoc
     [
-      ("kind", str "extracted");
+      ("text", str page_text);
+      ("lines", `List (List.map line_of page));
       ("method", str "pdf-text-layer");
       ("pdfClass", str "A");
-      ("text", str page_text);
-      ( "items",
-        `List
-          (List.concat_map (fun line -> List.map (item line) line.words) page)
-      );
     ]
 
 type rectangle = { x : float; y : float; width : float; height : float }
@@ -204,11 +200,10 @@ let never_built =
 
 let pdf_job (w : W.t) = yield_job w.own ~source:case_source (params "yield-pdf")
 
-(* Have the gateway answer [answer] whenever it is asked for the text of what
-   the job makes. Its id is known once it is uploaded, which is before its
-   link from the source is acknowledged, and the job asks for its text after
-   that. *)
-let reads_as (w : W.t) answer =
+(* Have [described] run once the job's PDF is made, with the PDF. That is
+   before its link from the source is acknowledged, and the job looks for the
+   PDF's text after that. *)
+let once_made (w : W.t) described =
   let archivist = w.own.world.archivist in
   w.own.hooks <-
     {
@@ -218,21 +213,29 @@ let reads_as (w : W.t) answer =
           (fun _ ->
             Dynarray.iter
               (fun (u : Archivist_standin.upload) ->
-                Hashtbl.replace archivist.anchored_texts u.resource_id answer)
+                if not (Hashtbl.mem w.own.descriptors u.resource_id) then (
+                  W.describe_made w.own u;
+                  described u.resource_id))
               archivist.uploads;
             None);
     }
 
-let absent kind = `Assoc [ ("kind", str kind) ]
+(* The PDF has [text] from when it is made. *)
+let reads_as (w : W.t) text =
+  once_made w (fun id -> ignore (W.give_text w.own id text : Yojson.Safe.t))
 
-(* What a job that cites asks of the gateway, its PDF's text read [reads]
-   times, and then what [settles] it. *)
-let asked ?(reads = 1) ?(cites = true) (upload : Archivist_standin.upload) =
+(* What a job that has a citation to make asks of the gateway: its upload, its
+   link, [reads], what it asks to read the PDF's text, and then what settles
+   it. *)
+let asked ?(cites = true) reads =
   [ "emit job:claim"; "emit job:start"; "POST /resources"; "emit mark:commit" ]
-  @ List.init reads (fun _ ->
-      "GET /resources/" ^ upload.resource_id ^ "/anchored-text")
+  @ reads
   @ (if cites then [ "emit mark:commit" ] else [])
   @ [ "emit job:complete"; "emit job:claim" ]
+
+(* The read of [text], which the job's PDF has. *)
+let read_once (upload : Archivist_standin.upload) text =
+  [ look; W.text_read upload.resource_id text ]
 
 (* The job's reports: its last, [last] times. *)
 let reports ?(last = 1) ?(truncated = false) job =
@@ -401,12 +404,13 @@ let made_at pdf =
 let end_to_end (w : W.t) =
   let job = pdf_job w in
   Ollama.script w.ollama [ answer written ];
-  reads_as w (read_of_the_page ~on:(fun _ -> 1));
+  let text = read_of_the_page () in
+  reads_as w text;
   let served = W.start w in
   let completion = settled served job in
   expect_generations w.ollama [ generation model "yield-pdf" ];
   let upload = upload_of w in
-  expect_sequence served (asked upload);
+  expect_sequence served (asked (read_once upload text));
   Check.that "what it uploaded is a PDF"
     (String.starts_with ~prefix:"%PDF-" upload.file);
   (* 1700000000 seconds after 1970 began. *)
@@ -447,8 +451,8 @@ let cites_nothing (w : W.t) =
   let served = W.start w in
   ignore (settled served first : Yojson.Safe.t);
   ignore (settled served second : Yojson.Safe.t);
-  Check.equal "the texts it asked for" (`List [])
-    (strs (W.anchored_text_reads w.own));
+  Check.equal "the descriptions it asked for" (`List [])
+    (`List (W.payloads served "browse:resource-requested"));
   (* The link from the source of each, and nothing on what was made. *)
   expect_commits_count w 2;
   match uploads w with
@@ -495,7 +499,7 @@ let asked_to_repair (w : W.t) n source =
 let repaired (w : W.t) =
   let job = pdf_job w in
   Ollama.script w.ollama [ answer broken; answer written ];
-  reads_as w (read_of_the_page ~on:(fun _ -> 1));
+  reads_as w (read_of_the_page ());
   let served = W.start w in
   let completion = settled served job in
   expect_generations_count w 2;
@@ -642,7 +646,7 @@ let cut_off_and_whole (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   let upload = upload_of w in
-  expect_sequence served (asked ~reads:0 ~cites:false upload);
+  expect_sequence served (asked ~cites:false []);
   expect_progress served job (reports ~truncated:true job);
   Check.equal "its completion" (generated job upload ~truncated:true) completion
 
@@ -661,68 +665,118 @@ let drops_for served (job : W.job) (upload : Archivist_standin.upload) =
   | [ line ] -> text_of (member "reason" line)
   | _ -> failwith "it said it once"
 
+(* The job's last report, said for the [count]th time. *)
+let last_report served job ~count ~timeout =
+  let last = Check.canonical (List.hd (List.rev (reports job))) in
+  ignore
+    (W.emitted ~count ~timeout
+       ~matches:(fun e -> Check.canonical e.payload = last)
+       served "job:report-progress"
+      : W.emitted)
+
+(* The text is added once the job has said its last report again: it waits,
+   and says that it does. *)
 let there_later (w : W.t) =
   let job = pdf_job w in
   Ollama.script w.ollama [ answer written ];
-  let asks = ref 0 in
-  reads_as w (fun () ->
-      incr asks;
-      if !asks < 3 then absent "not-yet" else read_of_the_page ());
+  once_made w ignore;
   let served = W.start w in
-  let completion = settled served job in
+  last_report served job ~count:2
+    ~timeout:(20. +. seconds "inferenceHeartbeatMs");
   let upload = upload_of w in
-  expect_sequence served (asked ~reads:3 upload);
+  let text = read_of_the_page () in
+  W.add_text w.own upload.resource_id text;
+  let completion = settled served job in
+  expect_waited served (asked (read_once upload text));
   expect_cited w served [ first_program; source_name; two_lines; never_built ];
-  (* Its last report is said again before each further asking. *)
-  expect_progress served job (reports ~last:3 job);
+  expect_progress served job (reports ~last:2 job);
   Check.equal "its completion"
     (generated job upload ~cited:4 ~dropped:1 ~truncated:false)
     completion
 
-(* A PDF whose text is not to be had: the job completes with its resource and
-   without its citations, having asked [reads] times, and says why. *)
-let without_citations (w : W.t) ~reads answer reason =
-  let job = pdf_job w in
-  Ollama.script w.ollama [ Support.answer written ];
-  reads_as w answer;
-  let served = W.start w in
-  let completion = settled served job in
-  let upload = upload_of w in
-  expect_sequence served (asked ~reads ~cites:false upload);
-  Check.equal "why its log says there is no text" (str reason)
-    (str (drops_for served job upload));
-  expect_progress served job (reports ~last:reads job);
-  Check.equal "its completion"
-    (generated job upload ~dropped:5 ~truncated:false)
-    completion
-
-let never_there (w : W.t) =
-  without_citations w
-    ~reads:(Protocol.client_timing "generatedTextAsksCount")
-    (fun () -> absent "not-yet")
-    "not-yet"
-
-let not_to_be_had answer reason (w : W.t) =
-  without_citations w ~reads:1 (fun () -> answer) reason
-
-(* Every asking for the text fails. The resource exists, and the job
-   completes: it is not the job that failed. *)
-let asking_fails (w : W.t) =
-  let job = pdf_job w in
-  Ollama.script w.ollama [ answer written ];
-  w.own.world.archivist.mode.anchored_text_fails <- true;
-  let served = W.start w in
-  let completion = settled served job in
+(* Hold that the job completed with its resource and without its citations,
+   and that its log says why; what it says is returned. *)
+let without_citations (w : W.t) served job completion =
   let upload = upload_of w in
   expect_commits_count w 1;
-  Check.equal "the resource whose text it asked for"
-    (strs [ upload.resource_id ])
-    (strs (List.sort_uniq compare (W.anchored_text_reads w.own)));
-  ignore (drops_for served job upload : string);
-  expect_progress served job (reports job);
   Check.equal "its completion"
     (generated job upload ~dropped:5 ~truncated:false)
-    completion
+    completion;
+  drops_for served job upload
+
+let never_there (w : W.t) =
+  let job = pdf_job w in
+  Ollama.script w.ollama [ answer written ];
+  once_made w ignore;
+  let served = W.start w in
+  last_report served job ~count:1 ~timeout:20.;
+  let reported = Run.steady () in
+  let wait = seconds "generatedTextWaitMs" in
+  ignore
+    (W.emitted ~timeout:(wait +. 20.) ~matches:(about_job job) served
+       "job:complete"
+      : W.emitted);
+  let waited = Run.steady () -. reported in
+  Check.that
+    (Printf.sprintf "it completed %.1f s after it had made its PDF" waited)
+    (waited >= wait -. 0.5);
+  let completion = settled served job in
+  expect_waited served (asked ~cites:false [ look ]);
+  Check.equal "why its log says there is no text" (str "not-yet")
+    (str (without_citations w served job completion));
+  (* It says its last report again throughout. The one that falls due as the
+     wait ends may come or not. *)
+  let again = int_of_float (wait /. seconds "inferenceHeartbeatMs") in
+  let said = List.length (W.progress served job.id) in
+  let first = List.length (reports ~last:0 job) in
+  Check.that
+    (Printf.sprintf "it said its last report %d times" (said - first))
+    (said - first = again || said - first = again + 1);
+  expect_progress served job (reports ~last:(said - first) job)
+
+let declined (w : W.t) =
+  let job = pdf_job w in
+  Ollama.script w.ollama [ answer written ];
+  let text = `Assoc [ ("declined", str "too-large") ] in
+  reads_as w text;
+  let served = W.start w in
+  let completion = settled served job in
+  expect_sequence served (asked ~cites:false (read_once (upload_of w) text));
+  Check.equal "why its log says there is no text" (str "too-large")
+    (str (without_citations w served job completion));
+  expect_progress served job (reports job)
+
+(* The PDF is given other content, an image, as soon as it is made. *)
+let replaced (w : W.t) =
+  let job = pdf_job w in
+  Ollama.script w.ollama [ answer written ];
+  once_made w (fun id ->
+      W.describe
+        ~checksum:(Archivist_standin.sha256 "an image")
+        w.own id "image/png");
+  let served = W.start w in
+  let completion = settled served job in
+  expect_sequence served (asked ~cites:false [ look ]);
+  Check.equal "why its log says there is no text" (str "no-map")
+    (str (without_citations w served job completion));
+  expect_progress served job (reports job)
+
+(* The description names a text whose file is not there: the read begins again
+   from the description once, and then fails. The resource exists, and the job
+   completes: it is not the job that failed. *)
+let reading_fails (w : W.t) =
+  let job = pdf_job w in
+  Ollama.script w.ollama [ answer written ];
+  let text = read_of_the_page () in
+  once_made w (fun id ->
+      ignore (W.give_text w.own id text : Yojson.Safe.t);
+      Hashtbl.remove w.own.world.archivist.beside id);
+  let served = W.start w in
+  let completion = settled served job in
+  let read = read_once (upload_of w) text in
+  expect_sequence served (asked ~cites:false (read @ read));
+  ignore (without_citations w served job completion : string);
+  expect_progress served job (reports job)
 
 (* The page's last line is read on another page than the compiler put it on:
    the claim that ends on it, and the one that is all on it, are at no place
@@ -731,7 +785,8 @@ let elsewhere (w : W.t) =
   let job = pdf_job w in
   Ollama.script w.ollama [ answer written ];
   let last = List.nth page 3 in
-  reads_as w (read_of_the_page ~on:(fun line -> if line == last then 2 else 1));
+  reads_as w
+    (read_of_the_page ~on:(fun line -> if line == last then 2 else 1) ());
   let served = W.start w in
   let completion = settled served job in
   let upload = upload_of w in
@@ -768,7 +823,7 @@ let placed_nothing (w : W.t) source =
   let upload = upload_of w in
   Check.that "what it uploaded is a PDF"
     (String.starts_with ~prefix:"%PDF-" upload.file);
-  expect_sequence served (asked ~reads:0 ~cites:false upload);
+  expect_sequence served (asked ~cites:false []);
   Check.equal "its completion"
     (generated job upload ~dropped:1 ~truncated:false)
     completion;
@@ -831,27 +886,17 @@ let tests implementations =
        case "keeps a source its model was cut off in that compiles"
          cut_off_and_whole;
        case
-         "asks again for a text that is not there yet, saying its last report \
-          again"
+         "waits for a text that is not there yet, saying its last report again"
          there_later;
        case
-         "completes without its citations a job whose PDF's text never \
-          arrives, having asked as often as the timing table states"
-         never_there;
+         "completes without its citations a job whose PDF's anchored text says \
+          why there is no text"
+         declined;
+       case
+         "completes without its citations a job whose PDF is replaced with an \
+          image as soon as it is made"
+         replaced;
      ]
-    @ List.map
-        (fun (what, answer, reason) ->
-          case
-            ("completes without its citations a job whose PDF the Smelter "
-           ^ what)
-            (not_to_be_had answer reason))
-        [
-          ( "declines",
-            `Assoc [ ("kind", str "declined"); ("declined", str "too-large") ],
-            "too-large" );
-          ("has no map of", absent "no-map", "no-map");
-          ("does not know", absent "unknown", "unknown");
-        ]
     @ [
         case
           "drops a citation whose claim is not where the compiler says it \
@@ -867,7 +912,16 @@ let tests implementations =
       ~category:[ "a yield job to PDF" ]
       [
         case
-          "completes without its citations a job that cannot ask for its PDF's \
+          "completes without its citations a job that cannot read its PDF's \
            text"
-          asking_fails;
+          reading_fails;
+      ]
+  (* It takes the whole of a job's wait, beside the other cases. *)
+  @ in_world implementations "yield-pdf-unread-in-time"
+      ~category:[ "a yield job to PDF" ]
+      [
+        case ~timeout:200.0
+          "completes without its citations a job whose PDF has no text by the \
+           end of its wait, saying its last report again throughout"
+          never_there;
       ]

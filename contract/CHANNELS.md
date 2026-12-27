@@ -77,7 +77,7 @@ A request, answered on its result or its failure channel. The reply reaches only
 | Conversations | `conversation:start-run`, `conversation:call-tools`, `conversation:return-tool`, `conversation:end-run` | writes |
 | Jobs | `job:create`, `job:claim`, `job:cancel-requested` | writes |
 | Jobs | `job:status-requested`, `job:list-requested`, `job:limits-requested` | reads |
-| Rebuilds | `weave:rebuild`, `smelt:rebuild-anchors` | writes |
+| Rebuilds | `weave:rebuild` | writes |
 
 Each request's result and failure channels are named in the registry's `operations`, and so is the one service that answers it, its `answeredBy`. Most follow one pattern: `-requested` answers on `-result` and `-failed`, and a command answers on `-ok` and `-failed`.
 

@@ -67,9 +67,11 @@ let v =
                    ( "settleTimeoutMs",
                      Author.schema
                        ~description:
-                         "How long a gather around a resource waits for the \
-                          Smelter's decision on it before answering without \
-                          similar passages, in milliseconds."
+                         "How long one request waits for the Smelter, in \
+                          milliseconds: for the text of a resource whose text \
+                          is derived, and, in a gather around a resource, for \
+                          its decision on the resource, before the request is \
+                          answered without the text or the similar passages."
                        ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991.
                        () );
                  ]

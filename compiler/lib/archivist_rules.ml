@@ -7,18 +7,15 @@
      actor's engine, which is absent when it has none.
    - The engines' job types are exactly JobType, and their mark motivations
      exactly Motivation.
-   - The anchored-text entry's provenance is ExtractedText's, and its decline
-     classes are ExtractionDeclined's.
    - Each refusal of archivist/messages.json is of operations the registry
      says the Archivist answers, and each route's error is of an operation
      of the Archivist's API. Its refusal of an entity type not registered
      is the dispatcher's, word for word (dispatcher/messages.json).
-   - contract/ARCHIVIST.md names each record schema but the anchored-text
-     entries, ArchivistConfig, each table of archivist/ by its module in
-     definitions/, every persisted event of the bus and every route of
-     Archivist's HTTP surface, as the model holds them. That one reads
-     contract/, outside the model, so the repository's check holds it
-     ([contract]), not [Spec.refusals]. *)
+   - contract/ARCHIVIST.md names each record schema, ArchivistConfig, each
+     table of archivist/ by its module in definitions/, every persisted event
+     of the bus and every route of Archivist's HTTP surface, as the model
+     holds them. That one reads contract/, outside the model, so the
+     repository's check holds it ([contract]), not [Spec.refusals]. *)
 
 let record_schemas =
   [
@@ -28,9 +25,6 @@ let record_schemas =
     "TagSchemasProjection";
     "ProfilesProjection";
     "StorageUriEntry";
-    "AnchoredTextEntry";
-    "AnchoredTextExtractedEntry";
-    "AnchoredTextDeclinedEntry";
   ]
 
 let config_schemas = [ "ArchivistConfig"; "ArchivistEngines"; "Engine" ]
@@ -50,22 +44,6 @@ let texts = function
 
 let keys = function Some (`Assoc members) -> List.map fst members | _ -> []
 let shown words = "[" ^ String.concat "," words ^ "]"
-
-(* [json], read from [file], with each [$ref] naming the file it resolves to:
-   two schemas in different directories that name one schema say the
-   same. *)
-let rec anchored ids file (json : Yojson.Safe.t) : Yojson.Safe.t =
-  match json with
-  | `Assoc members ->
-      `Assoc
-        (List.map
-           (function
-             | "$ref", `String target ->
-                 ("$ref", `String (resolve ids file target))
-             | key, value -> (key, anchored ids file value))
-           members)
-  | `List items -> `List (List.map (anchored ids file) items)
-  | value -> value
 
 let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
   let found = ref [] in
@@ -142,51 +120,6 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
         refuse engines_file "/properties/jobs/properties/mark"
           "the engines' mark motivations are %s, Motivation is %s"
           (shown engine_motivations) (shown motivations)
-  | _ -> ());
-  (match
-     ( schema "AnchoredTextEntry",
-       schema "ExtractedText",
-       schema "ExtractionDeclined" )
-   with
-  | ( Some (entry_file, entry),
-      Some (text_file, extracted_text),
-      Some (declined_file, declined_text) ) -> (
-      let member index =
-        Option.bind
-          (text (at ("/oneOf" / string_of_int index / "$ref") entry))
-          (fun ref ->
-            let file = resolve ids entry_file ref in
-            Option.map
-              (fun json -> (file, anchored ids file json))
-              (read_json file))
-      in
-      match (member 0, member 1) with
-      | Some (extracted_file, extracted), Some (declined_file', declined) ->
-          let provenance =
-            match
-              at "/allOf/1/properties" (anchored ids text_file extracted_text)
-            with
-            | Some (`Assoc properties) ->
-                List.filter (fun (name, _) -> name <> "kind") properties
-            | _ -> []
-          in
-          List.iter
-            (fun (name, property) ->
-              if at ("" / "properties" / name) extracted <> Some property then
-                refuse extracted_file
-                  ("" / "properties" / name)
-                  "AnchoredTextEntry's %s is not ExtractedText's" name)
-            provenance;
-          if
-            at "/properties/declined" declined
-            <> at "/properties/declined"
-                 (anchored ids declined_file declined_text)
-          then
-            refuse declined_file' "/properties/declined"
-              "AnchoredTextEntry's declined is not ExtractionDeclined's"
-      | _ ->
-          refuse entry_file "/oneOf"
-            "AnchoredTextEntry is not an extracted entry or a declined one")
   | _ -> ());
   let messages = "archivist/messages.json" in
   let rows section =
@@ -280,11 +213,6 @@ let contract ~root ~(archivist : Openapi.document) ~table_files ~modules
       if contains term then []
       else [ refuse (Printf.sprintf "does not name %s %s" what term) ]
     in
-    let anchored_entry name =
-      String.starts_with ~prefix:"AnchoredText" name
-      && String.ends_with ~suffix:"Entry" name
-      && name <> "AnchoredTextEntry"
-    in
     let persisted =
       List.filter_map
         (fun (c : Tables.Bus_registry.channels_item) ->
@@ -292,9 +220,7 @@ let contract ~root ~(archivist : Openapi.document) ~table_files ~modules
         registry.channels
     in
     let routes = List.map fst archivist.paths in
-    List.concat_map (named "the schema")
-      (List.filter (fun name -> not (anchored_entry name)) record_schemas
-      @ [ "ArchivistConfig" ])
+    List.concat_map (named "the schema") (record_schemas @ [ "ArchivistConfig" ])
     @ List.concat_map
         (fun table ->
           named "the table's module"

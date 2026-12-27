@@ -245,9 +245,6 @@ let v =
               "weave:rebuild";
               "weave:rebuild-ok";
               "weave:rebuild-failed";
-              "smelt:rebuild-anchors";
-              "smelt:rebuild-anchors-ok";
-              "smelt:rebuild-anchors-failed";
               "settings:theme-changed";
               "settings:line-numbers-toggled";
               "settings:locale-changed";
@@ -472,9 +469,6 @@ let v =
               "weave:rebuild";
               "weave:rebuild-ok";
               "weave:rebuild-failed";
-              "smelt:rebuild-anchors";
-              "smelt:rebuild-anchors-ok";
-              "smelt:rebuild-anchors-failed";
               "bus:resume-gap";
               "session:joined";
               "session:left";
@@ -2863,10 +2857,12 @@ let v =
                                  — \"settled at C\" is read-your-writes for \
                                  exactly that content. NEVER emitted on \
                                  transient failures: an error is not a \
-                                 decision. Consumed by the process-local \
-                                 `SmeltProgress` folds behind the gather and \
-                                 anchored-text barriers. This is the Smelter's \
-                                 single outbound signal.";
+                                 decision. Nor of a resource whose text is \
+                                 derived, until it has an anchored text of its \
+                                 present bytes. Consumed by whoever waits for \
+                                 the content to be indexed, as the Librarian \
+                                 does. This is the Smelter's single outbound \
+                                 signal.";
                             ];
                         };
                     ];
@@ -2918,50 +2914,6 @@ let v =
           Schema
             {
               channel = "weave:rebuild-failed";
-              schema = "CommandError";
-              validate = None;
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "CommandError" };
-            };
-          Schema
-            {
-              channel = "smelt:rebuild-anchors";
-              schema = "SmeltRebuildAnchorsCommand";
-              validate = Some "SmeltRebuildAnchorsCommand";
-              docs =
-                {
-                  lead =
-                    [
-                      String;
-                      Comment
-                        {
-                          comment =
-                            [
-                              String
-                                "Command — rebuild anchored-text artifacts by \
-                                 re-running extraction (every geometry-capable \
-                                 resource when resourceId is absent, one when \
-                                 present). Served by the Smelter, serialized, \
-                                 never destructive, and with ZERO embedding \
-                                 calls — only the derived map is re-made. \
-                                 Correlated request/reply via BUS_OPERATIONS.";
-                            ];
-                        };
-                    ];
-                  trailing = "";
-                };
-              schema_docs = { lead = []; trailing = "" };
-            };
-          Empty
-            {
-              channel = "smelt:rebuild-anchors-ok";
-              validate = None;
-              docs = { lead = []; trailing = "" };
-              schema_docs = { lead = []; trailing = "no fields" };
-            };
-          Schema
-            {
-              channel = "smelt:rebuild-anchors-failed";
               schema = "CommandError";
               validate = None;
               docs = { lead = []; trailing = "" };
@@ -3435,29 +3387,6 @@ let v =
               };
           };
           {
-            request = "smelt:rebuild-anchors";
-            result = "smelt:rebuild-anchors-ok";
-            failure = "smelt:rebuild-anchors-failed";
-            answered_by = Smelter;
-            docs =
-              {
-                lead =
-                  [
-                    String;
-                    Section { section = "SMELT" };
-                    Comment
-                      {
-                        comment =
-                          [
-                            String
-                              "Anchored-text rebuild, served by the Smelter";
-                          ];
-                      };
-                  ];
-                trailing = "";
-              };
-          };
-          {
             request = "yield:create";
             result = "yield:create-ok";
             failure = "yield:create-failed";
@@ -3876,7 +3805,6 @@ let v =
               "mark:update-body";
               "mark:update-entity-types";
               "principal:profile";
-              "smelt:rebuild-anchors";
               "weave:rebuild";
               "yield:add-turn";
               "yield:clone-create";
@@ -3995,7 +3923,6 @@ let v =
               "conversation:return-tool";
               "conversation:end-run";
               "weave:rebuild";
-              "smelt:rebuild-anchors";
             ];
           roles =
             [
@@ -4146,7 +4073,7 @@ let v =
                 why =
                   "It asks a service to make again what the service derives \
                    from the record, and no event records it.";
-                channels = [ "smelt:rebuild-anchors"; "weave:rebuild" ];
+                channels = [ "weave:rebuild" ];
               };
               {
                 why =

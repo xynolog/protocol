@@ -143,9 +143,6 @@ let broken =
     ( "missing the state volume",
       Edit.remove_at [ "stateHome" ],
       Boot_refusals.lacks "stateHome" );
-    ( "missing the anchored-text store",
-      Edit.remove_at [ "anchoredTextDir" ],
-      Boot_refusals.lacks "anchoredTextDir" );
     ( "missing a staging bound",
       Edit.remove_at [ "staging"; "maxWaitMs" ],
       Boot_refusals.lacks "staging.maxWaitMs" );

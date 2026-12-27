@@ -168,7 +168,7 @@ language's SDK offers the same operations in its own idiom.
 
 `Bus` (`@xynolog/core`) is the typed bus over any transport, and a client hands its own out as `client.wire`. Its `request(operation, payload, timeoutMs?, signal?)` is a request and its reply.
 
-**`IContentTransport`**: `putBinary`, `putRepresentation`, `putMessage`, `putGivenText`, `getBinary`, `getBinaryStream`, `getResourceGraph`, `getAnnotations`, `getAnchoredText`, `getConversation`, `getConversationRun` and `dispose`.
+**`IContentTransport`**: `putBinary`, `putRepresentation`, `putAnchoredText`, `putMessage`, `putGivenText`, `getBinary`, `getBinaryStream`, `getResourceGraph`, `getAnnotations`, `getConversation`, `getConversationRun` and `dispose`.
 
 **`IGatewayOperations`**: `getCurrentUser`, `getMediaUrl`, `getProtectedResourceMetadata`, `healthCheck` and `getStatus`.
 
@@ -183,8 +183,8 @@ export const transport: Exactly<ITransport,
   | 'emit' | 'stream' | 'frames' | 'on' | 'isSubscribed'
   | 'baseUrl' | 'state$' | 'errors$' | 'subscribeToResource' | 'trackReply' | 'bridgeInto' | 'dispose'> = true;
 export const content: Exactly<IContentTransport,
-  | 'putBinary' | 'putRepresentation' | 'putMessage' | 'putGivenText'
-  | 'getBinary' | 'getBinaryStream' | 'getResourceGraph' | 'getAnnotations' | 'getAnchoredText'
+  | 'putBinary' | 'putRepresentation' | 'putAnchoredText' | 'putMessage' | 'putGivenText'
+  | 'getBinary' | 'getBinaryStream' | 'getResourceGraph' | 'getAnnotations'
   | 'getConversation' | 'getConversationRun' | 'dispose'> = true;
 export const gateway: Exactly<IGatewayOperations,
   'getCurrentUser' | 'getMediaUrl' | 'getProtectedResourceMetadata' | 'healthCheck' | 'getStatus'> = true;
@@ -192,10 +192,8 @@ export const gateway: Exactly<IGatewayOperations,
 
 `ITransport` is the bus. `IContentTransport` carries bytes, which never
 ride the bus; a resource's description as linked data; a resource's
-annotations, which grow without a bound; and a resource's anchored text,
-the text read out of its content with where each run of it is on a page,
-which is as large as the content it was read from; and a conversation and a
-run of one, which grow as they are added to.
+annotations, which grow without a bound; and a conversation and a run of one,
+which grow as they are added to.
 `IGatewayOperations` is what a gateway answers for itself; a transport with
 no gateway behind it does not implement it.
 
@@ -636,6 +634,10 @@ Bytes do not ride the bus.
   resource's own path, and resolves with the representation the gateway
   answers.
   *Held by `sdk/wire/content-add-representation`, `sdk/wire/representation-answer-lost`, `sdk/wire/representation-refused`.*
+- An anchored text is a file added to a resource, by the same path, and the
+  client says what every one's `format` and `rel` are. Which bytes it was read
+  from, and which text it is in place of, are its caller's to say.
+  *Held by `sdk/wire/content-add-anchored-text`.*
 - A message is an upload to its turn's own path, and a text given to a model
   one to a path every such text has. Each resolves with the id of the
   resource it is.
@@ -710,11 +712,6 @@ Bytes do not ride the bus.
 - The bytes a read returns are the display's, or, given a `checksum`, those
   of the representation of the resource that has it.
   *Held by `sdk/wire/content-read`, for the display's, and `sdk/wire/content-add-representation`, for a `checksum`'s.*
-- A resource's anchored text is what the gateway answers: the text with
-  where each run of it is on a page, or why there is none. That there is
-  none is an answer, never a failure. A read the gateway refuses fails with
-  the refusal's code, as a refused read of a description does.
-  *Held by `sdk/wire/content-read`.*
 - Each of the gateway's own operations is one request to its own path,
   carrying the client's token.
   *Held by `sdk/wire/gateway-operations`, `sdk/wire/media-url`.*

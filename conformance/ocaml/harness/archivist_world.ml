@@ -1,9 +1,10 @@
 (* An Archivist world: an Archivist process and everything it meets — a
    knowledge base's working tree, made fresh and, unless a file says
-   otherwise, a git checkout; a state volume and an anchored-text store
-   beside it; the trusted issuer, which admits the Archivist's service
-   account; and a gateway on the in-process plane, the Archivist's only
-   route to the bus.
+   otherwise, a git checkout; a state volume beside it; the trusted issuer,
+   which admits the Archivist's service account; and a gateway on the
+   in-process plane, the Archivist's only route to the bus. The gateway asks
+   the harness's stand-in Archivist, which is there before the Archivist is,
+   and which passes each request on to it.
 
    Cases meet the Archivist where the rest of Xynolog does: on the bus, as
    people, workers and sidecars emitting through the gateway and reading
@@ -18,7 +19,7 @@ let archivist_client = "xynolog-archivist"
 (* A service account for participants the suite plays. *)
 let participant_client = "conformance-participant"
 
-type dirs = { root : string; state_home : string; anchored_text_dir : string }
+type dirs = { root : string; state_home : string }
 
 type t = {
   world : World.t;
@@ -129,10 +130,7 @@ let placed t (tree : Layout.tree) path ?key fill =
       path fill
   in
   List.fold_left ( // )
-    (match tree with
-    | Root -> t.dirs.root
-    | State_home -> t.dirs.state_home
-    | Anchored_text_dir -> t.dirs.anchored_text_dir)
+    (match tree with Root -> t.dirs.root | State_home -> t.dirs.state_home)
     (String.split_on_char '/' filled)
 
 (* A stream of the event log, by what it is of: a resource by its id, the
@@ -362,12 +360,6 @@ let storage_uri_path t uri =
 let storage_uri_entry t uri =
   document_at (storage_uri_path t uri) (layout ()).storage_uri_index.schema
     "a storage-uri entry"
-
-(* Where the anchored-text store keeps the entry for content of [checksum]. *)
-let anchored_text_entry_path t checksum =
-  let entry = (layout ()).anchored_text_entry in
-  placed t entry.tree entry.path ~key:checksum
-    [ ("{contentChecksum}", checksum) ]
 
 (* Every file under [dir], by its path from there, with its bytes: none
    while [dir] is absent. *)
@@ -662,6 +654,31 @@ let fact ?(timeout = 10.0) ?(matches = fun _ -> true) c type_ =
 
 let origin t = t.archivist.origin
 
+(* What the Archivist answers a request of the gateway's, as it came but for
+   what belongs to the one connection; or None while it is down. *)
+let passed_on t (request : Serve.request) =
+  let of_one_connection =
+    [
+      "host"; "connection"; "keep-alive"; "content-length"; "transfer-encoding";
+    ]
+  in
+  let passing headers =
+    List.filter
+      (fun (name, _) ->
+        not (List.mem (String.lowercase_ascii name) of_one_connection))
+      (Http.Header.to_list headers)
+  in
+  match
+    Call.call ~headers:(passing request.headers)
+      ?body:(if request.body = "" then None else Some request.body)
+      (origin t) request.meth
+      (Uri.to_string
+         (Uri.with_query (Uri.of_string request.path) request.query))
+  with
+  | { status; headers; text; _ } ->
+      Some { Serve.status; headers = passing headers; body = text }
+  | exception (Eio.Io _ | End_of_file) -> None
+
 (* A service account's token: what the Archivist's HTTP surface admits. *)
 let service_token ?(roles = [ Protocol.service_role () ]) t =
   Issuer.service t.world.issuer ~roles participant_client
@@ -824,8 +841,9 @@ let run t id run =
   http t ~route:"/conversations/{conversationId}/runs/{runId}" "GET"
     (conversation_path id ^ "/runs/" ^ Protocol.uri_component run)
 
-(* The places the Archivist chooses, as storage URIs: a message's, and a
-   text's given to a model. *)
+(* The places the Archivist chooses, as storage URIs: a message's, a text's given
+   to a model, and that of the anchored text of a resource that was read from
+   the content of [read_from]. *)
 let message_place t ~conversation resource_id =
   let file = (layout ()).chosen_files.message in
   "file://"
@@ -838,6 +856,13 @@ let given_place t checksum =
   "file://"
   ^ in_tree t (placed t file.tree file.path [ ("{contentChecksum}", checksum) ])
 
+let anchored_text_place t id ~read_from =
+  let file = (layout ()).chosen_files.anchored_text in
+  "file://"
+  ^ in_tree t
+      (placed t file.tree file.path ~key:id
+         [ ("{resourceId}", id); ("{contentChecksum}", read_from) ])
+
 (* A resource's bytes: its display's, or those of the representation
    [checksum] names, asked for with [headers]. *)
 let content t ?checksum ?headers ?at_most id =
@@ -848,6 +873,73 @@ let content t ?checksum ?headers ?at_most id =
   in
   http t ?headers ?at_most ~route:"/resources/{id}/content" "GET"
     (resource_path id ("/content" ^ query))
+
+(* The descriptor of the resource [id], as the record has it now. *)
+let descriptor t id =
+  match view t id with
+  | Some view -> Check.at view [ "resource" ]
+  | None -> failwith ("the record holds no resource " ^ id)
+
+(* The anchored text a reader of the resource [id] takes: what its bytes, read
+   by its checksum, unpack to, or why there is none. *)
+let extraction t id =
+  Result.map
+    (fun checksum ->
+      let reply = content t ~checksum id in
+      if reply.status <> 200 then
+        failwith
+          (Printf.sprintf "the anchored text of %s was not answered: %d %s" id
+             reply.status reply.text);
+      if sha256 reply.text <> checksum then
+        failwith ("the anchored text of " ^ id ^ " has other bytes than it says");
+      Page_anchored_text.unpacked reply.text)
+    (Page_anchored_text.taken (descriptor t id))
+
+(* The same, of a resource that has one. *)
+let extracted t id =
+  match extraction t id with
+  | Ok outcome -> outcome
+  | Error _ -> failwith ("the resource " ^ id ^ " has no anchored text")
+
+(* The checksum of the content the resource [id] has. *)
+let content_checksum t id =
+  match Protocol.display (descriptor t id) with
+  | Some display -> string_member "checksum" display
+  | None -> failwith (id ^ " has no display")
+
+(* The checksum of the anchored text the resource [id] shows. *)
+let anchored_text_checksum t id =
+  List.find_map
+    (fun representation ->
+      if string_member "rel" representation = "anchored-text" then
+        Some (string_member "checksum" representation)
+      else None)
+    (Yojson.Safe.Util.to_list
+       (Check.at (descriptor t id) [ "representations" ]))
+
+(* Add [text], stated as [fields] say, to the resource [id] as [principal]: its
+   checksum, once the record holds it. *)
+let add_text t principal id fields text =
+  let reply = add t principal id fields text in
+  if reply.status <> 200 then
+    failwith
+      (Printf.sprintf "the anchored text was not added: %d %s" reply.status
+         reply.text);
+  sha256 text
+
+(* Give the resource [id] the anchored text [text], as [principal], read from
+   the content it has and in place of the one it has. *)
+let read_as t ?instrument principal id text =
+  add_text t principal id
+    (Page_anchored_text.stated
+       ?replaces:(anchored_text_checksum t id)
+       ?instrument (content_checksum t id))
+    text
+
+(* Give it one read from the content of [read_from], which it had before and
+   which has none. *)
+let read_late_as t principal id ~read_from text =
+  add_text t principal id (Page_anchored_text.stated read_from) text
 
 (* Every stream the log holds, as the Archivist lists them, each with the
    sequence number of its last event. *)
@@ -887,19 +979,6 @@ let read_stream t stream query =
   http t ~route:("/events/" ^ template) "GET"
     ("/events/" ^ Protocol.fill_template template escaped ^ query)
 
-(* A resource's anchored text, read as the gateway reads it; the Archivist
-   must answer it. *)
-let anchored_text t resource_id =
-  let reply =
-    http t ~route:"/resources/{id}/anchored-text" "GET"
-      (resource_path resource_id "/anchored-text")
-  in
-  if reply.status <> 200 then
-    failwith
-      (Printf.sprintf "the anchored text was not answered: %d %s" reply.status
-         reply.text);
-  Option.get reply.json
-
 (* A resource's annotations, as the Archivist answers them over HTTP; None
    for a resource it does not hold. *)
 let annotations t resource_id =
@@ -914,115 +993,6 @@ let annotations t resource_id =
       failwith
         (Printf.sprintf "the annotations were not answered: %d %s" status
            reply.text)
-
-(* ── The Smelter ────────────────────────────────────────────────────── *)
-
-(* State the stamp the anchored-text store's entries are taken under, as
-   the Smelter does when it starts. *)
-let state_stamp t stamp =
-  let stated =
-    http t ~route:"/anchored-text/stamp"
-      ~json:(`Assoc [ ("stamp", `String stamp) ])
-      "PUT" "/anchored-text/stamp"
-  in
-  if stated.status <> 204 then
-    failwith
-      (Printf.sprintf "the stamp was not stated: %d %s" stated.status
-         stated.text)
-
-(* Store an anchored-text entry for a resource's bytes, as the Smelter
-   does: the reply. *)
-let store_anchored_text ?token t resource_id write =
-  http t ?token ~route:"/resources/{id}/anchored-text" ~json:write "PUT"
-    (resource_path resource_id "/anchored-text")
-
-(* The entry the store holds for a resource's content, read with
-   [checksum], as the Smelter reads it back: the reply. *)
-let stored_anchored_text ?token t resource_id checksum =
-  let query =
-    match checksum with Some c -> "?contentChecksum=" ^ c | None -> ""
-  in
-  http t ?token ~route:"/resources/{id}/anchored-text/stored" "GET"
-    (resource_path resource_id "/anchored-text/stored" ^ query)
-
-(* The keys of the store's entries under the stamp last stated, as the
-   Smelter lists them, sorted. *)
-let anchored_text_keys t =
-  let listed =
-    http t ~route:"/anchored-text/entries" "GET" "/anchored-text/entries"
-  in
-  if listed.status <> 200 then
-    failwith
-      (Printf.sprintf "the store's keys were not listed: %d %s" listed.status
-         listed.text);
-  match Protocol.at (Option.get listed.json) [ "checksums" ] with
-  | Some (`List keys) ->
-      List.sort compare
-        (List.map (function `String k -> k | _ -> failwith "a key") keys)
-  | _ -> failwith "the listing holds no checksums"
-
-(* The entry format AnchoredTextExtractedEntry states. *)
-let entry_format () =
-  match
-    Option.bind (Protocol.json_of "archivist/AnchoredTextExtractedEntry.json")
-      (fun schema -> Protocol.at schema [ "properties"; "v"; "enum" ])
-  with
-  | Some (`List [ `Int v ]) -> v
-  | _ -> failwith "AnchoredTextExtractedEntry states no one entry format"
-
-(* [entry], an entry's own members, as the store takes it: in the entry
-   format, under [stamp], and held to AnchoredTextEntry. *)
-let stamped stamp entry =
-  let document =
-    match entry with
-    | `Assoc members ->
-        `Assoc
-          (("v", `Int (entry_format ())) :: ("stamp", `String stamp) :: members)
-    | _ -> failwith "an entry is an object"
-  in
-  match
-    Protocol.refusals (Protocol.service_schema "AnchoredTextEntry") document
-  with
-  | [] -> document
-  | refusals ->
-      failwith
-        (Printf.sprintf
-           "the suite's anchored-text entry is not an AnchoredTextEntry (%s)"
-           (String.concat "; " refusals))
-
-(* A write of [document] to the store, for content of [checksum]. *)
-let entry_write checksum document =
-  `Assoc [ ("contentChecksum", `String checksum); ("entry", document) ]
-
-type outcome = Indexed | Skipped
-
-(* The Smelter, as far as the Archivist meets it: state a stamp, store
-   [entry] under it for content of [checksum], and signal that the resource
-   has settled. The stamp and the entry go through the Archivist's
-   surface. *)
-let smelt t ?entry ?(outcome = Indexed) ?(stamp = "conformance-smelter")
-    resource_id checksum =
-  Option.iter
-    (fun entry ->
-      state_stamp t stamp;
-      let stored =
-        store_anchored_text t resource_id
-          (entry_write checksum (stamped stamp entry))
-      in
-      if stored.status <> 204 then
-        failwith
-          (Printf.sprintf "the anchored-text entry was not stored: %d %s"
-             stored.status stored.text))
-    entry;
-  emit (sidecar t "smelter") "smelt:settled"
-    (`Assoc
-       [
-         ("resourceId", `String resource_id);
-         ("contentChecksum", `String checksum);
-         ( "outcome",
-           `String
-             (match outcome with Indexed -> "indexed" | Skipped -> "skipped") );
-       ])
 
 (* ── The process ────────────────────────────────────────────────────── *)
 
@@ -1105,21 +1075,10 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
       In_process
   in
   let base = Filename.temp_dir "conformance-kb-" "" in
-  let dirs =
-    {
-      root = base // "kb";
-      state_home = base // "state";
-      anchored_text_dir = base // "anchored-text";
-    }
-  in
+  let dirs = { root = base // "kb"; state_home = base // "state" } in
   List.iter
     (fun dir -> Sys.mkdir dir 0o755)
-    [
-      dirs.root;
-      dirs.root // ".xynolog";
-      dirs.state_home;
-      dirs.anchored_text_dir;
-    ];
+    [ dirs.root; dirs.root // ".xynolog"; dirs.state_home ];
   write_file
     (dirs.root // ".xynolog" // "config.yaml")
     (project_file world.kb ~git_sync);
@@ -1135,7 +1094,6 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
         ("identity", `Assoc [ ("issuer", `String world.issuer.origin) ]);
         ("root", `String dirs.root);
         ("stateHome", `String dirs.state_home);
-        ("anchoredTextDir", `String dirs.anchored_text_dir);
         ("engines", engines);
         ("port", `Int (Net.free_port ()));
         ("skipRebuild", `Bool false);
@@ -1175,6 +1133,7 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
     Archivist.start (Archivist.launched ?path_first ~command ~document env)
   in
   let t = { world; base; dirs; archivist; responses = Dynarray.create () } in
+  world.archivist.mode.passes_on <- Some (passed_on t);
   answering t;
   t
 

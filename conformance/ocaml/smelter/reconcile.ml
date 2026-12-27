@@ -1,8 +1,8 @@
 (* What a Smelter finds and mends when it starts
    (SMELTER.md § Reconcile). Each case stops the Smelter, changes the index,
-   the record or the anchored-text store behind its back, starts it again,
-   and reads what the two stores then hold, what its embedding provider was
-   asked, and what its health reports of the pass. With it, that the work of
+   the record or a file of the working tree behind its back, starts it again,
+   and reads what the index and the record then hold, what its embedding
+   provider was asked, and what its health reports of the pass. With it, that the work of
    a reconcile is no event (§ Health), and that an index another cut made is
    made again (§ Boot).
 
@@ -12,15 +12,6 @@
 
 open Xynolog_conformance
 open Support
-
-(* A PDF a case has recorded: its resource, and the checksum of its bytes,
-   which its anchored text is stored under. *)
-type recorded_pdf = { id : string; checksum : string }
-
-(* Every PDF the cases so far have recorded. None is changed or archived
-   afterwards, so each has points of its bytes, and one entry in the
-   anchored-text store. *)
-let pdfs : recorded_pdf list ref = ref []
 
 let indexed what decided =
   Check.like what (`Assoc [ ("outcome", str "indexed") ]) decided
@@ -32,16 +23,15 @@ let indexed_text (w : W.t) name text =
   indexed "the decision" (W.settled w id);
   id
 
-(* Record a PDF of one page that draws [lines], and wait until the Smelter
-   has indexed it. *)
-let indexed_pdf (w : W.t) name lines =
-  let bytes = Pdf.of_pages [ lines ] in
-  let checksum = Archivist_world.sha256 bytes in
-  let id = W.created w bytes pdf ~name in
-  Check.like "the decision"
-    (`Assoc [ ("outcome", str "indexed"); ("contentChecksum", str checksum) ])
-    (W.settled w id);
-  { id; checksum }
+(* Record a PDF, give it the anchored text that says [words], and wait until the
+   Smelter has indexed it: its id. *)
+let indexed_pdf (w : W.t) name words =
+  let id =
+    W.created w (Pdf.of_pages [ [ "What the page itself draws" ] ]) pdf ~name
+  in
+  let _, decided = given_text w id (Page_anchored_text.saying words) in
+  indexed "the decision" decided;
+  id
 
 (* Record an annotation that quotes [exact], and wait until the index holds
    its point: its id. A Smelter signals nothing of an annotation. *)
@@ -232,33 +222,96 @@ let given_entity_type (w : W.t) =
   same "its points" (held w id)
     (List.map (with_entity_types [ "Treaty" ]) held_before)
 
-let anchored_text_lost (w : W.t) =
-  let pdf =
-    indexed_pdf w "Lost its anchored text"
-      [
-        "A page whose text is read from the page itself.";
-        "Where each run of it is on the page is stored beside it.";
-      ]
+let text_added_while_stopped (w : W.t) =
+  let id =
+    indexed_pdf w "Read by a person while stopped"
+      "What an engine read on the page before the Smelter stopped."
   in
-  pdfs := !pdfs @ [ pdf ];
-  let entry =
-    match W.anchored_entry w pdf.checksum with
-    | Some entry -> entry
-    | None -> failwith "the anchored-text store holds no entry of the PDF"
-  in
-  let held_before = held w pdf.id in
+  let words = "What a person read on the page while the Smelter was stopped." in
   ignore (W.stop w : int option);
-  W.lose_anchored_entry w pdf.checksum;
+  let checksum = W.read_by_hand w id (Page_anchored_text.saying words) in
   let before = Ollama_embed.mark w.provider in
   W.start w;
-  expect_only (summary_of w) [ ("resourcesReanchored", count 1) ];
-  Check.equal "the store's entry" entry
-    (match W.anchored_entry w pdf.checksum with Some e -> e | None -> `Null);
+  expect_only (summary_of w) [ ("resourcesEmbedded", count 1) ];
+  asked_only w before [ [ words ] ];
+  Check.equal "its points' text, and what each was cut from"
+    (`List [ `List [ str words; str checksum ] ])
+    (cut_from w id);
+  Check.equal "how many anchored texts it was given" (`Int 2)
+    (`Int (List.length (W.anchored_texts_added w id)))
+
+let read_from_its_text_alone (w : W.t) =
+  let id =
+    indexed_pdf w "Indexed again without being read"
+      "What was read on a page whose own file is then taken away."
+  in
+  let held_before = held w id in
+  ignore (W.stop w : int option);
+  Qdrant.delete_points_of w.index "resources" id;
+  W.without_file (W.content_file w id) (fun () -> W.start w);
+  expect_only (summary_of w) [ ("resourcesEmbedded", count 1) ];
+  same "its points" (held w id) held_before;
+  Check.equal "how many anchored texts it was given" (`Int 1)
+    (`Int (List.length (W.anchored_texts_added w id)))
+
+let without_a_text (w : W.t) =
+  let id =
+    indexed_pdf w "Given new bytes while stopped"
+      "What was read from the bytes it had before the Smelter stopped."
+  in
+  let held_before = held w id in
+  ignore (W.stop w : int option);
+  let changed =
+    W.updated w id (Pdf.of_pages [ [ "What another page draws" ] ])
+  in
+  let recorded = Pdf.of_pages [ [ "What the page itself draws" ] ] in
+  let never_read = W.created w ~name:"Recorded while stopped" recorded pdf in
+  let before = Ollama_embed.mark w.provider in
+  W.start w;
+  expect_only (summary_of w) [];
   nothing_asked w before;
-  same "its points" (held w pdf.id) held_before;
-  (* Its points were not made again, so nothing is decided of it a second
-     time. *)
-  W.unsettled w ~nth:2 pdf.id
+  same "its points" (held w id) held_before;
+  same "the points of one that never had a text" (held w never_read) [];
+  W.unsettled w ~nth:2 ~within:1.0 id;
+  W.unsettled w ~within:1.0 never_read;
+  (* Each is given one: a later case has every PDF of the knowledge base
+     indexed or skipped. *)
+  let indexed_once_given id checksum words =
+    let text, decided = given_text w id (Page_anchored_text.saying words) in
+    Check.equal "the decision" (decision id checksum "indexed") decided;
+    Check.equal "its points' text, and what each was cut from"
+      (`List [ `List [ str words; str text ] ])
+      (cut_from w id)
+  in
+  indexed_once_given id changed "What was read from the bytes it was given.";
+  indexed_once_given never_read (W.sha256 recorded)
+    "What was read from the one recorded meanwhile."
+
+let text_unread (w : W.t) =
+  let id =
+    indexed_pdf w "Its text is out of the tree"
+      "What was read on the page before a person wrote it out."
+  in
+  let held_before = held w id in
+  let words = "What a person wrote out, whose file is then taken away." in
+  ignore (W.stop w : int option);
+  let checksum = W.read_by_hand w id (Page_anchored_text.saying words) in
+  W.without_file (W.anchored_text_file w id) (fun () ->
+      W.start w;
+      expect_only (summary_of w) [ ("resourcesUnavailable", count 1) ];
+      same "its points" (held w id) held_before;
+      Check.equal "the anchored text it has" (str checksum)
+        (match Archivist_world.anchored_text_checksum w.kb id with
+        | Some checksum -> str checksum
+        | None -> `Null);
+      W.unsettled w ~nth:2 ~within:1.0 id;
+      ignore (W.stop w : int option));
+  (* Its file is back, as with the next checkout. *)
+  W.start w;
+  expect_only (summary_of w) [ ("resourcesEmbedded", count 1) ];
+  Check.equal "its points' text, and what each was cut from"
+    (`List [ `List [ str words; str checksum ] ])
+    (cut_from w id)
 
 let archived_while_stopped (w : W.t) =
   let archived =
@@ -360,44 +413,6 @@ let annotated_while_stopped (w : W.t) =
   Check.that "its point has its quotation's vector" (embeds point quote);
   Check.that "the removed annotation has no point"
     (Qdrant.annotation_point w.index removed = None)
-
-let store_cleared (w : W.t) =
-  pdfs :=
-    !pdfs
-    @ [
-        indexed_pdf w "Cleared, a first document"
-          [
-            "The first of two documents recorded before the store was cleared.";
-          ];
-        indexed_pdf w "Cleared, a second document"
-          [
-            "The second of two documents recorded before the store was cleared.";
-          ];
-      ];
-  let files = W.anchored_files w in
-  let entry_of { checksum; _ } =
-    match W.anchored_entry w checksum with
-    | Some e -> e
-    | None -> failwith ("the anchored-text store holds no entry of " ^ checksum)
-  in
-  let entries = List.map entry_of !pdfs in
-  let held_before = List.map (fun { id; _ } -> held w id) !pdfs in
-  ignore (W.stop w : int option);
-  W.clear_anchored_text w;
-  Check.equal "the store's files" (`List []) (strs (W.anchored_files w));
-  let before = Ollama_embed.mark w.provider in
-  W.start w;
-  (* Every PDF still has points of its bytes, so none is indexed again: each
-     has its anchored text derived again, and that is all the pass does. *)
-  expect_only (summary_of w)
-    [ ("resourcesReanchored", count (List.length !pdfs)) ];
-  nothing_asked w before;
-  Check.equal "the store's entries" (`List entries)
-    (`List (List.map entry_of !pdfs));
-  Check.equal "the store's files" (strs files) (strs (W.anchored_files w));
-  List.iter2
-    (fun { id; _ } was -> same "a PDF's points" (held w id) was)
-    !pdfs held_before
 
 let reconcile_no_event (w : W.t) =
   let id =
@@ -531,9 +546,22 @@ let tests implementations =
          one while it was stopped, and embeds nothing"
         given_entity_type;
       Case.case
-        "derives again the anchored text of a PDF whose entry was lost, and \
-         neither embeds nor touches its points"
-        anchored_text_lost;
+        "indexes the anchored text somebody added to a PDF while it was \
+         stopped, and adds none"
+        text_added_while_stopped;
+      Case.case
+        "indexes a PDF whose points were taken out from the anchored text it \
+         has, though the PDF's own file is gone: it is not read"
+        read_from_its_text_alone;
+      Case.case
+        "leaves alone a PDF given new bytes while it was stopped, and one \
+         recorded then, while neither has a text of its bytes, and indexes \
+         each once it is given one"
+        without_a_text;
+      Case.case
+        "leaves a PDF as it was while the file of its anchored text is gone, \
+         and indexes it once the file is back"
+        text_unread;
       Case.case
         "takes out the points of a resource that was archived while it was \
          stopped, and of the annotations on it"
@@ -546,10 +574,6 @@ let tests implementations =
         "indexes an annotation added while it was stopped, and takes out the \
          point of one removed"
         annotated_while_stopped;
-      Case.case
-        "fills again an anchored-text store that was cleared, deriving again \
-         the anchored text of every PDF"
-        store_cleared;
       Case.case
         "counts none of the work of its reconcile among the events it has \
          applied"
