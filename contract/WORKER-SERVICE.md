@@ -1214,7 +1214,8 @@ the job.
   many there are of a thing, nor how large one is. An answer that is not of its form,
   or is over its limit, is one that was never whole. What the service holds of a
   document's answers at once has a limit as well: a page of a few kilobytes can place
-  one large image a thousand times over.
+  one large image a thousand times over. For its text, [W4](#giving-a-resource-its-text)
+  has that limit.
   *Held by `worker-service/bad_document`, for the process that reads the pixels.*
 
 ## Generation
@@ -1495,17 +1496,20 @@ alone.
   grid of cells is written as rows, each row's cells on one line in their order.
   A filled form's values are part of its text. A document that cannot be parsed
   is declined as `corrupt`, an encrypted one as `encrypted`, and a scan in which
-  nothing can be read as `no-text-layer`. The outcome says how the text was got,
-  and of a text read by OCR how sure the engine was.
-  *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan and two of the declines.*
+  nothing can be read as `no-text-layer`. One whose text has more than
+  `largestTextWords` words is declined as `too-large`, since the place of each is held
+  until the text is whole. A word is one that the `lines` of the text have a place for,
+  and the document need not be read past that number. The outcome says how the text was
+  got, and of a text read by OCR how sure the engine was.
+  *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan and two of the declines. That a text of too many words is declined is held by no case.*
 - **W5.** Somebody else's file is opened in [a process of its own](#a-process-for-each-document). One process
   opens the PDF, with what the service brings for that. Another reads the pixels of an
   image: it is `tesseract`, found on the service's `PATH`. How many times either is
-  started for one document is the service's to choose. Both run as a user that can
-  read none of the service's keys, neither where the service holds them nor where
-  what started it does, and can open no connection and send nothing. So a file that takes its process
-  over finds no key, and can tell nobody anything. How that is done is the service's
-  to choose.
+  started for one document is the service's to choose. Both can read none of the
+  service's keys, neither where the service holds them nor where what started it does,
+  and can open no connection and send nothing. So a file that takes its process over
+  finds no key, and can tell nobody anything. How that is done is the service's to
+  choose.
   *Held by `worker-service/text`, for the process that reads the pixels; and by an implementation's own tests, for the one that opens the PDF.*
 - **W6.** A process has `pageReadTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
