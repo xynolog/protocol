@@ -1618,9 +1618,10 @@ section's to say ([E1](#environment), [E3](#environment)), and the rest the
 telemetry table's ([T1](#telemetry)). A provider's library reads those of
 its own, such as a proxy and the certificates it trusts.
 [`definitions/tables/service_environment/variables.ml`](../definitions/tables/service_environment/variables.ml) lists
-these for the Worker service, but the keys its document names. `typst` and
-`tesseract` it finds on its `PATH`, and it tells no process it starts anything of
-its environment ([S2](#a-process-for-each-document)).
+these for the Worker service, but the keys its document names. `PATH` is among them,
+and is where it finds `tesseract`, and no other program, when an entry of its document
+reads files ([W5](#giving-a-resource-its-text)). It tells no process it starts
+anything of its environment ([S2](#a-process-for-each-document)).
 
 - **E1.** `OTEL_EXPORTER_OTLP_ENDPOINT` is the OTLP/HTTP collector the
   service's spans and metrics are exported to ([T1](#telemetry)). Without it,
