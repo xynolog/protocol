@@ -50,7 +50,7 @@ An annotation's `motivation` says why it was made, and decides its body:
 
 **What it was made with is the emitter's to say.** Each of these requests but `job:create` can carry an `instrument`: a model and its settings, an application, a pen. It is recorded on the event as the emitter's own word, and an annotation shows the one it was made with. What a later change was made with is in the annotation's history. A delegation makes no annotation itself: what those of its job were made with is the worker's to say, on its `mark:commit`. See [What it was done with](../ARCHIVIST.md#what-it-was-done-with).
 
-**What is made for a job cites the job, and the attempt at it.** A commit that names a job its sender does not hold, or an attempt that is over, [is refused](../ARCHIVIST.md#attribution).
+**What is made for a job cites the job, and the attempt at it.** A commit that names a job its sender does not hold, or an attempt that is over, [is refused](../ARCHIVIST.md#attribution). An annotation somebody makes by hand for a job they took names it too: `mark.annotation` takes the job's id and the attempt beside what the annotation says, as an upload does. One that names no job is its maker's own, and is not counted among what was made for the job.
 
 **A delegation may be asked for before the resource has its text.** The job is accepted. While a job is making the text it waits for that one, as `pending`, and nobody has to ask again. Where none is yet, or none will be, a worker finds that there is no text: the job is tried once more, and then fails, and says why. See [What a claim passes over](../JOBS.md#what-a-claim-passes-over).
 
