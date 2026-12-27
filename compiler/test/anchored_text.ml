@@ -24,6 +24,7 @@ let words =
     "AnchoredTextAnswer";
     "browse.resourceAnchoredText";
     "resourceAnchoredText";
+    "unpackAnchoredText";
     "TextAnchoredTextCases";
     "anchored-text-cases";
     "anchored-text-read";

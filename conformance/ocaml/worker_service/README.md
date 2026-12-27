@@ -106,6 +106,31 @@ Beside them, shared by every knowledge base's engines:
   Its key reaches the service in the variable the engine's `apiKeyEnv` names,
   which is none the provider's own library reads.
 
+A few cases have the service find a stand-in for `tesseract` first on its
+`PATH` ([harness/reader_standin.ml](../harness/reader_standin.ml)), as a file
+that has broken the program reading its pixels, or has taken it over. In
+`text.ml` the stand-in tries to get at a key, to read the memory of a process
+of the service's own user and to end it, and to reach the network, and answers
+with what came of it, which the service adds as the resource's text. First the
+case itself tries the same and gets all of it, as a program that is kept from
+nothing does: so what the stand-in is refused, the service refused it. In
+`bad_document.ml` it crashes, never ends, answers with what is no table, takes
+memory until it is stopped, or answers until it is stopped. It is this
+harness's program, copied to `/tmp/xynolog-conformance-reader`, and what a copy
+is to do is written into its bytes. Any user can start it, but a service that
+may start only a `tesseract` of a fixed path as another user can't start this
+one, which is the first on its `PATH`. It is asked as `tesseract` is:
+`--version`, `--list-langs`, or an image and where to write, with `tsv` among
+the rest. A service that asks `tesseract` for another output has the stand-in
+taught it. It needs about 350 MiB of address space to start: a service that
+gives `tesseract` less than that refuses to start with it. The two that go on
+until they are stopped end at 4 GiB of memory, of which sixteen processes take
+a share each where it can start them, and at 1 GiB of answer: a service that
+lets it come so far fails the case. In one case more it finds nothing in any
+image, of a page that places one large image forty times, and the service
+itself may hold 2 GiB at the most. **Those three figures are this suite's,**
+and the contract states none.
+
 No dispatcher, no Archivist, no Smelter and no model runs. This is the tier
 that sees every message the service sends.
 
@@ -206,7 +231,8 @@ What the files share is [`support.ml`](support.ml).
 | `halved` | [`halved.ml`](halved.ml) | F6 |
 | `resume` | [`resume.ml`](resume.ml) | D13 to D15, D18, U1 to U3 |
 | `cancel` | [`cancel.ml`](cancel.ml) | Q1 to Q5 |
-| `text` | [`text.ml`](text.ml) | W1 to W4, W8 to W12, Q6 |
+| `text` | [`text.ml`](text.ml) | W1 to W5, W8 to W12, Q6, S1, S2 |
+| `bad_document` | [`bad_document.ml`](bad_document.ml) | S1 to S4, W6, Y19 |
 | `yield` | [`yield.ml`](yield.ml) | G6, J3, Y1 to Y8, F4, F16 |
 | `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y8, Y10 to Y13, Y15 to Y20, W8, W9, Q3 |
 | `exported` | [`exported.ml`](exported.ml) | T1 to T4 |
@@ -231,7 +257,14 @@ hide.
 | A wait of two minutes that is waited, and a wait stated as a date (F11) | A case cannot wait two minutes. `on_anthropic.ml` holds a wait of two seconds as waited, and one of two minutes and a second as not waited, by `retry-after` and by `retry-after-ms`. The edge and the date are `askings` of [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml), which each driver's own tests run, on a clock they move |
 | Where on the page a citation is that is placed by the text the service read itself (Y15, Y16) | Readers differ in where a word's edges fall, so that case holds the page and the words. The rectangles are held by the text a case adds first: the words and the places once read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
 | A display that is too large (W3) | Not written: the gateway would have to serve over 209715200 bytes. Every implementation's own tests run [`definitions/tables/worker/extraction_cases.ml`](../../../definitions/tables/worker/extraction_cases.ml), which has one |
-| That a file is read in a program apart, which is told nothing and reaches nothing (W5), that one that ends or takes too long is started once more (W6), and that one image is read at a time (W7) | Nothing outside a service sees the programs it starts, and no file ends a reader that is correct. `boot.ml` holds that the OCR engine is looked for on the `PATH` |
+| What the process that opens the PDF can get at (W5), and that the service goes on whatever a PDF does to it (S1, S3, S4) | The service brings what opens it, so no case can put a stand-in in its place. `bad_document.ml` has a real PDF for it once, with more in it than a service has room for. An implementation's own tests try there what these two files try of the process that reads the pixels |
+| That a process holds nothing else of the service's open, and that its directory is removed (S2); and that one image is read at a time (W7) | Nothing outside a service sees what it starts. `boot.ml` holds that the OCR engine is looked for on the `PATH` |
+| That the system ends a process, and not the service, where memory runs out all the same; and that the files in a process's directory count with what it writes (S3) | A case that used up the memory, or the disk, of the machine the suite runs on would end more than the service. An implementation's own tests try it, in a container of their own |
+| A compile that writes without end (S3, Y19) | Not written: what a source has the compiler say, it holds in memory first, so its memory would end it. `bad_document.ml` holds the limit of that |
+| What becomes of a scan with more to read than the image whose process ended twice (W6) | Not written: the stand-in reads every image alike |
+| What a service leaves behind that fails `bad_document.ml` | Its stand-ins run as a user that the suite may not be able to end them for. One that never ends goes away by itself after 15 minutes, and a case that comes before that may find it |
+| How long an implementation takes to decode one large image forty times | Not measured. The case gives the job 300 seconds |
+| What W5 and S3 name, on another system than the suite runs on | A service may do it another way on each, and the case holds the one it runs on. An implementation runs it on every system it is for |
 | A stop that is asked for between two pages (Q6), and a last report that is said again while a page is read (W11) | A case cannot hold a page while it is read. `text.ml` holds one that is asked for before the first |
 | That the annotations a generation's citations name are asked for together (Y7) | Not written: the suite answers each as it is asked, so asking in turn looks the same |
 | A cited annotation the knowledge base does not answer for within `busRequestTimeoutMs` (Y7) | It is thirty seconds, which a case cannot shorten. `yield.ml` holds one that is not there |

@@ -1,11 +1,12 @@
 (* A job that gives a resource its text (WORKER-SERVICE.md
    § Giving a resource its text): what it reads and what it adds, of a PDF with
    a text layer, of a scan, and of one with no text to read; the four ways it
-   ends with nothing added; how it stands to a text that is there, to one that
-   somebody adds while it reads, and to other content that the resource is
-   given; how it fails; and what it does when it is asked to stop. The worker of
-   these cases runs one engine, which reads files, and none with a model: a
-   generation asked for would fail the case.
+   ends with nothing added; what the process that reads a scan can get at; how
+   it stands to a text that is there, to one that somebody adds while it reads,
+   and to other content that the resource is given; how it fails; and what it
+   does when it is asked to stop. The worker of these cases runs one engine,
+   which reads files, and none with a model: a generation asked for would fail
+   the case.
 
    What each kind of PDF comes to is definitions/tables/worker/extraction_cases.ml,
    which every implementation runs through its own reader. The documents here
@@ -19,24 +20,14 @@ open Support
 open Case
 module Extraction = Xynolog_protocol.Tables.Worker_extraction_cases
 
-(* The bytes of a file the extraction table holds beside its cases, from the
-   directory of fixtures it names. The suite runs from the root of the
-   repository, which the directory is given from. *)
-let held_beside (which : Extraction.held_beside -> string) =
-  let ({ fixtures; held_beside; _ } : Extraction.t) =
-    (Protocol.tables ()).worker_extraction_cases
-  in
-  In_channel.with_open_bin
-    (Filename.concat fixtures (which held_beside))
-    In_channel.input_all
-
 (* A PDF of [bytes], with no text, and a job for its text, queued. *)
 let job_on ?metadata ?media_type (w : W.t) name bytes =
   let id = "res-ws-text-" ^ name in
   W.pdf ?media_type ~bytes w.own id;
   text_job ?metadata w.own id bytes
 
-let start (w : W.t) = W.start ~engines:[ W.reader [ "application/pdf" ] ] w
+let start ?path (w : W.t) =
+  W.start ~engines:[ W.reader [ "application/pdf" ] ] ?path w
 
 (* What a job for a text asks of the gateway, in order: the resource's
    description, [then_], and what settles it. *)
@@ -148,6 +139,34 @@ let reads_a_scan (w : W.t) =
     (Protocol.at outcome [ "ocrConfidence" ] <> None);
   Check.that "it has a character that is no white space"
     (String.trim (text_of (member "text" outcome)) <> "");
+  ends_with "added" job completion
+
+(* A scan that takes over the process that reads its pixels: the stand-in for
+   [tesseract] (harness/reader_standin.ml) says, as what it read, what it could
+   get at. That is all there for a process kept from nothing, as this program
+   is, so what it is kept from is the service's doing. *)
+let keeps_its_reader_to_itself (w : W.t) =
+  Reader_standin.with_one (fun bystander -> Tries bystander) @@ fun around ->
+  Check.equal "what a process that is kept from nothing gets at"
+    (strs Reader_standin.got_by_a_case)
+    (strs (around.gets_at ()));
+  Check.equal "what it reaches by the network"
+    (strs [ "a connection"; "a datagram" ])
+    (strs (around.arrived ()));
+  let scan = held_beside (fun beside -> beside.legible_scan) in
+  let job = job_on w "taken-over" scan in
+  let served =
+    start ~path:(Reader_standin.directory ^ ":" ^ Sys.getenv "PATH") w
+  in
+  let completion = settled_text served job in
+  let addition = addition_of w in
+  ignore (expect_added ~read:scan job addition : int);
+  Check.equal "what the process that read the pixels gets at"
+    (strs Reader_standin.kept_from_all)
+    (strs
+       (Reader_standin.said_in (text_of (member "text" (outcome_of addition)))));
+  Check.equal "what it reaches by the network" (strs [])
+    (strs (around.arrived ()));
   ends_with "added" job completion
 
 (* Bytes there is no text to be had from, and why: that is added in the text's
@@ -380,6 +399,10 @@ let tests implementations =
          adds_its_text;
        case "reads a scan by OCR, and says so and how sure the engine was"
          reads_a_scan;
+       case
+         "reads a scan in a process that gets at no key, and can neither end \
+          the service nor reach the network"
+         keeps_its_reader_to_itself;
        case "adds why there is no text, of a file that is no PDF"
          (declined_as "corrupt" (fun () -> "%PDF- and nothing more"));
        case "adds why there is no text, of an encrypted PDF"

@@ -76,9 +76,9 @@ let v =
       about =
         "a resource's anchored text is added by an upload to the resource's \
          own path, its bytes unchanged, its format and its role as every one's \
-         are and the rest as given, and resolves with the representation the \
-         gateway answers; and one that is in place of another than the \
-         resource has fails as conflict";
+         are and the rest as given, the job it is added for among them, and \
+         resolves with the representation the gateway answers; and one that is \
+         in place of another than the resource has fails as conflict";
       source =
         "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own \
          operations; definitions/gateway/paths/upload_representation.ml; \
@@ -127,6 +127,8 @@ let v =
         @ put
             [
               ("contentChecksum", `String paper_checksum);
+              ("jobId", `String "job-1");
+              ("attempt", `Int 2);
               ("language", `String "en");
               ("instrument", used);
             ]
@@ -151,6 +153,8 @@ let v =
                               `String
                                 Definitions_schemas.Anchored_text_fields.role );
                             ("contentChecksum", `String paper_checksum);
+                            ("jobId", `String "job-1");
+                            ("attempt", `String "2");
                             ("language", `String "en");
                             ("instrument", `Assoc [ ("$json", used) ]);
                           ] );

@@ -86,6 +86,7 @@ let v =
                     ("sourceAnnotationId", `String "ann-source");
                     ("generationPrompt", `String "a prompt");
                     ("jobId", `String "job-1");
+                    ("attempt", `Int 2);
                     ("isDraft", `Bool true);
                     ( "originatedFrom",
                       `Assoc
@@ -143,6 +144,7 @@ let v =
                           ("sourceAnnotationId", `String "ann-source");
                           ("generationPrompt", `String "a prompt");
                           ("jobId", `String "job-1");
+                          ("attempt", `String "2");
                           ("isDraft", `String "true");
                           ( "originatedFrom",
                             `Assoc

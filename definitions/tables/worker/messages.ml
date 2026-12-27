@@ -186,10 +186,10 @@ let v =
             {
               name = "reader-unready";
               situation =
-                "An engine that reads files, where a program the service reads \
-                 them with cannot be run or does not say its version: \
-                 `{knowledgeBase}` is the index of its knowledge base in \
-                 `knowledgeBases`, and `{engine}` its index in that one's \
+                "An engine that reads files, where a process the service opens \
+                 them in cannot be started, or its program does not say its \
+                 version: `{knowledgeBase}` is the index of its knowledge base \
+                 in `knowledgeBases`, and `{engine}` its index in that one's \
                  `engines`, each in decimal digits, `{program}` the program's \
                  name, and `{why}` the system's reason, which varies.";
               refusal =
@@ -280,7 +280,7 @@ let v =
           {
             name = "reader-unstarted";
             situation =
-              "A job for a resource's anchored text, where a program that \
+              "A job for a resource's anchored text, where a process that \
                reads the file cannot be started (WORKER-SERVICE.md W6): \
                `{resourceId}` is the resource, `{program}` the program's name, \
                and `{why}` the system's reason, which varies.";
@@ -291,7 +291,7 @@ let v =
           {
             name = "reader-ended-again";
             situation =
-              "A job for a resource's anchored text, where a program that \
+              "A job for a resource's anchored text, where a process that \
                reads the file ended before its answer was whole, or was ended, \
                and so did the one started after it (WORKER-SERVICE.md W6): \
                `{resourceId}` is the resource, `{program}` the program's name, \
@@ -498,7 +498,7 @@ let v =
               "A yield job to PDF whose model was cut off in a source that \
                does not compile (Y12): `{maxTokens}` is the tokens asked for, \
                in decimal digits, and `{said}` what the compiler said, which \
-               varies, or `said`'s `compile-timed-out`.";
+               varies, or `said`'s `compile-timed-out` or `compile-outgrew`.";
             error =
               "Generation stopped at the maxTokens ceiling ({maxTokens} \
                tokens) and the cut-off Typst source does not compile — repair \
@@ -509,8 +509,8 @@ let v =
             situation =
               "A yield job to PDF whose source did not compile, and neither \
                did either repair of it (Y12): `{said}` is what the compiler \
-               said of the last, which varies, or `said`'s \
-               `compile-timed-out`.";
+               said of the last, which varies, or `said`'s `compile-timed-out` \
+               or `compile-outgrew`.";
             error = "Typst compilation failed after 2 repair attempts: {said}";
           };
           {
@@ -684,14 +684,26 @@ let v =
           {
             name = "compile-timed-out";
             situation =
-              "A PDF's source whose compile was ended (Y19), in the place of \
-               what the compiler says of one it refuses, wherever that is \
-               said: `{seconds}` is `pdfCompileTimeoutMs` in \
+              "A PDF's source whose compile was ended for its time (Y19), in \
+               the place of what the compiler says of one it refuses, wherever \
+               that is said: `{seconds}` is `pdfCompileTimeoutMs` in \
                definitions/tables/client/timing.ml, in seconds, in decimal \
                digits.";
             said =
               "error: the source was still compiling after {seconds} seconds \
                and was stopped. Look for a loop that runs too long";
+          };
+          {
+            name = "compile-outgrew";
+            situation =
+              "A PDF's source whose compile was ended for the memory it took \
+               or for how much it wrote, or that ended by itself before it had \
+               said whether the source compiles (Y19), in the place of what \
+               the compiler says of one it refuses, wherever that is said.";
+            said =
+              "error: compiling the source took more memory, or wrote more, \
+               than a compile may, and it was stopped. Look for a loop that \
+               builds too much";
           };
         ];
       stop_details =
@@ -1197,11 +1209,12 @@ let v =
             name = "reader-ended";
             level = Warn;
             situation =
-              "A program that reads a file for its text ended before its \
+              "A process that reads a file for its text ended before its \
                answer was whole, or was ended, and is started again \
-               (WORKER-SERVICE.md W6): `{program}` is its name, `{jobId}` the \
-               job, and `{resourceId}` the resource. `error` is how it ended.";
-            message = "The program reading a file ended: it is started again";
+               (WORKER-SERVICE.md W6): `{program}` is its program's name, \
+               `{jobId}` the job, and `{resourceId}` the resource. `error` is \
+               how it ended.";
+            message = "The process reading a file ended: it is started again";
             fields =
               [
                 ("program", "{program}");

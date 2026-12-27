@@ -461,8 +461,8 @@ let v =
             record = None;
             member = None;
             docs =
-              "How long a worker lets a program take over one page of a file \
-               it reads for its text: what the page says, or the words in its \
+              "How long a worker lets a process take over one page of a file \
+               it opens for its text: what the page says, or the words in its \
                pixels (WORKER-SERVICE.md W6). One still running here is ended. \
                A page of a scan takes about three seconds, and the largest \
                image that is read many times that, so one that reaches this is \

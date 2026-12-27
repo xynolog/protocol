@@ -91,17 +91,17 @@ Archivist's own surface.
   [`definitions/tables/weaver/folded.ml`](../definitions/tables/weaver/folded.ml)):
   nothing in the vocabulary's log or a principal's is the graph's. Its stream
   names every event of the record.
-  *Held by `weaver/follow/tests/weaver.rs`, `weaver/record` and `weaver/conversations`.*
+  *Held by `images/packages/rust/weaver-follow/tests/weaver.rs`, `weaver/record` and `weaver/conversations`.*
 - **Frames it fell behind and lost are swept for.** A Weaver so far behind its
   stream that frames are let go of before it reads them sweeps the record, as
   after a drop, and takes the events among them from it. Its stream did not
   drop, so `streamDrops` in its [health](#health) does not count it.
-  *Held by `weaver/follow/tests/weaver.rs`.*
+  *Held by `images/packages/rust/weaver-follow/tests/weaver.rs`.*
 - **A log with no cursor is taken from its first event.** A Weaver with no
   cursors at all takes the whole record, and ends with the graph the record
   says. So a Weaver whose cursors name no conversation, because it was made
   before it followed them, takes them in by itself.
-  *Held by `weaver/repair` and `weaver/follow/tests/properties.rs`.*
+  *Held by `weaver/repair` and `images/packages/rust/weaver-follow/tests/properties.rs`.*
 - **It reads the record from the Archivist's surface, as its service
   account:** the record by position (`GET /events`,
   `GET /events/resources/{resourceId}`,
@@ -118,7 +118,7 @@ Archivist's own surface.
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml). Which log it
   was of cannot be said, so nothing is done for it: the next sweep reads the
   record.
-  *Held by `weaver/follow/tests/weaver.rs`, and by `weaver/follow/tests/messages.rs` for its line.*
+  *Held by `images/packages/rust/weaver-follow/tests/weaver.rs`, and by `images/packages/rust/weaver-follow/tests/messages.rs` for its line.*
 - **It answers one command,** `weave:rebuild` ([Rebuild](#rebuild)), and
   emits one signal, `weave:applied` ([What it has applied](#what-it-has-applied)).
   *Held by `weaver/repair`.*
@@ -131,35 +131,35 @@ history and the graph it leaves, and is the rule; this section says it in
 prose.
 
 A table holds the histories someone wrote. Xynolog's Weaver is held beyond
-them by `weaver/follow/tests/properties.rs`: over histories a generator
+them by `images/packages/rust/weaver-follow/tests/properties.rs`: over histories a generator
 makes, delivered in any order and some of them twice, its graph is what a
 second fold, which shares nothing with it, says the record leaves.
 
 - **Its fold applies the recorded events
   [`definitions/tables/weaver/folded.ml`](../definitions/tables/weaver/folded.ml) lists.** Every other event
   of a log it follows is taken as nothing: it changes nothing in the graph, and
-  its cursor passes it. *Held by `weaver/follow/tests/folded.rs`, `weaver/follow/tests/weaver.rs` and `weaver/record`.*
+  its cursor passes it. *Held by `images/packages/rust/weaver-follow/tests/folded.rs`, `images/packages/rust/weaver-follow/tests/weaver.rs` and `weaver/record`.*
 - **`yield:created` puts the resource in the graph as its event records it:**
   its name, format, checksum and entity types from the payload, its storage
   URI where the payload has one, not archived; dated at the event's
   `timestamp`; and by the `wasAttributedTo` the payload records. The date is
   never the moment the Weaver applied the event, and who it is by is never
   made from who sent the event.
-  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs` and `weaver/record`.*
 - **`mark:archived` and `mark:unarchived` set the resource's one flag.**
-  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs` and `weaver/record`.*
 - **`mark:added` puts the annotation in the graph under the id its event gave
   it, by the creator the event records.** The record's creator is the party
   that asked for the annotation. The event's own `userId` is the party that
   sent it, which for work a person asked a worker for is the worker's agent;
   the graph never takes a creator from it.
-  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs` and `weaver/record`.*
 - **A `mark:added` whose annotation records no creator is refused**
   ([What it has applied](#what-it-has-applied)).
-  *Held by `weaver/follow/tests/fold_cases.rs`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs`.*
 - **`mark:removed` takes the annotation out.** Removing one that is not there
   changes nothing.
-  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs` and `weaver/record`.*
 - **`mark:body-updated` applies its operations, in order, to the body the
   graph holds, and dates the annotation `modified` at the event's
   `timestamp`,** which is what the record's view does. `add` adds an item not
@@ -167,18 +167,18 @@ second fold, which shares nothing with it, says the record leaves.
   holds: an annotation holds one link, the last one added; `remove` takes
   one out; `replace` puts one in another's place. An item is the same item as
   another of its type with the same `source`, or the same `value`.
-  *Held by `weaver/follow/tests/fold_cases.rs`, `weaver/follow/tests/fold.rs` and `weaver/record`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs`, `images/packages/rust/weaver-follow/tests/fold.rs` and `weaver/record`.*
 - **`mark:entity-tag-added` and `mark:entity-tag-removed` change the
   resource's entity types, which are a set.**
-  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/record`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs` and `weaver/record`.*
 - **`yield:turn-added` puts the turn in the graph, and its conversation with
   the first:** after the turn its event names, where it names one, so that two
   after one turn are two branches; and with the resource that is its message.
   The conversation is dated at its first turn's `timestamp`.
-  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/conversations`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs` and `weaver/conversations`.*
 - **`conversation:run-started` has the conversation refer to each text the
   model was given,** once however many runs were given it.
-  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/conversations`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs` and `weaver/conversations`.*
 
 ### What the graph holds
 
@@ -254,10 +254,10 @@ a store answers after what it was told, as every store must answer it.
 - **The events of different logs are applied in no fixed order.** A link
   can reach the graph before the resource it points at, and a turn before the
   resource that is its message, and the graph ends the same either way.
-  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/follow/tests/properties.rs`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs` and `images/packages/rust/weaver-follow/tests/properties.rs`.*
 - **An event delivered again is applied once,** whether it comes again at
   once or after later ones.
-  *Held by `weaver/follow/tests/fold_cases.rs`, `weaver/follow/tests/weaver.rs` and `weaver/follow/tests/properties.rs`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs`, `images/packages/rust/weaver-follow/tests/weaver.rs` and `images/packages/rust/weaver-follow/tests/properties.rs`.*
 
 ## What it has applied
 
@@ -270,24 +270,24 @@ taken. It takes a log a run at a time, the run's events one by one in order.
   recorded. It signals nothing of a conversation's log, which no reader waits
   on. *Held by `weaver/record`.*
 - **What it signals for a resource only rises,** but where the resource is
-  rebuilt. *Held by `weaver/record` and `weaver/follow/tests/properties.rs`.*
+  rebuilt. *Held by `weaver/record` and `images/packages/rust/weaver-follow/tests/properties.rs`.*
 - **An event the graph cannot take as recorded is refused:** taken as nothing,
   its cursor passing it, and counted (`refused` in its [health](#health)).
-  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/follow/tests/weaver.rs`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs` and `images/packages/rust/weaver-follow/tests/weaver.rs`.*
 - **A refused event is refused alone.** The events beside it are applied.
-  *Held by `weaver/follow/tests/fold_cases.rs` and `weaver/follow/tests/weaver.rs`.*
+  *Held by `images/packages/rust/weaver-follow/tests/fold_cases.rs` and `images/packages/rust/weaver-follow/tests/weaver.rs`.*
 - **An event whose applying fails for any other reason stops its
   log there:** the cursor stays below it, the log's later events wait, the
   stop is counted (`stopped` in its [health](#health)), and the next sweep takes
   the log on from there. No other log waits for it.
-  *Held by `weaver/follow/tests/weaver.rs`.*
+  *Held by `images/packages/rust/weaver-follow/tests/weaver.rs`.*
 - **It keeps its cursors across a restart, on its own disk,** in the file its
   document names, and never in the knowledge base. A cursor is never a
   correctness input: a Weaver with none takes every log from its first event
   and ends with the same graph. A cursor above the last event of its log means
   the record was rewound: the resource, or the conversation, is rebuilt
   ([Rebuild](#rebuild)).
-  *Held by `weaver/follow/tests/weaver.rs`, `weaver/follow/tests/properties.rs` and `weaver/repair`.*
+  *Held by `images/packages/rust/weaver-follow/tests/weaver.rs`, `images/packages/rust/weaver-follow/tests/properties.rs` and `weaver/repair`.*
 
 ## Boot
 
@@ -330,7 +330,7 @@ reconcile once that sweep is done.
 - **A reconcile that fails does not end the Weaver.** The failure is logged
   and reported in its [health](#health), and the Weaver goes on following the
   record.
-  *Held by `weaver/follow/tests/weaver.rs`; that the failure is logged is held by no case.*
+  *Held by `images/packages/rust/weaver-follow/tests/weaver.rs`; that the failure is logged is held by no case.*
 
 ## Reconcile
 
@@ -345,22 +345,22 @@ holds what the Weaver once applied to it.
   record states no creator of an annotation in the graph
   (`annotation-creator-unrecorded`); or an annotation in the graph is not what
   the graph is to hold of the record's (`annotation-content-mismatch`).
-  *Held by `weaver/follow/tests/reconcile.rs`, `weaver/follow/tests/weaver.rs` and `weaver/repair`.*
+  *Held by `images/packages/rust/weaver-follow/tests/reconcile.rs`, `images/packages/rust/weaver-follow/tests/weaver.rs` and `weaver/repair`.*
 - **For every conversation of the knowledge base it does the same,** by the
   conversation's log, and calls it divergent when: the graph has no such
   conversation (`missing-conversation`); the graph and the log do not hold the
   same turns of it, each after the same one and with the same message
   (`conversation-turns-mismatch`); or they do not say a model was given the
   same texts in it (`conversation-given-mismatch`).
-  *Held by `weaver/follow/tests/reconcile.rs`, and by `weaver/conversations`, for a conversation the graph lost.*
+  *Held by `images/packages/rust/weaver-follow/tests/reconcile.rs`, and by `weaver/conversations`, for a conversation the graph lost.*
 - **An annotation the record states no creator of is left out of what is
   compared, unless the graph holds it.** The fold refused it
   ([The fold](#the-fold)), so a graph without it is as the record leaves it.
-  *Held by `weaver/follow/tests/reconcile.rs` and `weaver/follow/tests/weaver.rs`.*
+  *Held by `images/packages/rust/weaver-follow/tests/reconcile.rs` and `images/packages/rust/weaver-follow/tests/weaver.rs`.*
 - **Every divergent resource and conversation is logged as a warning, with its
   id and the reason,** in the words of the reason's `divergent` row in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
-  *Held by `weaver/follow/tests/messages.rs`.*
+  *Held by `images/packages/rust/weaver-follow/tests/messages.rs`.*
 - **A graph the Weaver has just built is not divergent.** Whatever the record's
   read answers that the graph stores, the fold stored, and whatever the read
   adds of its own, the graph does not hold.
@@ -371,7 +371,7 @@ holds what the Weaver once applied to it.
   before. *Held by `weaver/repair` and `weaver/conversations`.*
 - **A resource the catalog lists and the record holds no events for is an
   orphaned view.** It is counted, and not healed: there is nothing to rebuild
-  it from. *Held by `weaver/follow/tests/weaver.rs`.*
+  it from. *Held by `images/packages/rust/weaver-follow/tests/weaver.rs`.*
 - **A graph that was cleared is rebuilt whole** by this pass, when the Weaver
   next starts. *Held by `weaver/repair`.*
 - **It reports** how many resources it checked (`resourcesChecked`), how many
@@ -389,7 +389,7 @@ holds what the Weaver once applied to it.
   *Held by `weaver/repair`.*
 - **Another resource's annotation that links to the rebuilt one is not
   touched,** and is followed to it afterwards as before.
-  *Held by `weaver/repair` and `weaver/follow/tests/weaver.rs`.*
+  *Held by `weaver/repair` and `images/packages/rust/weaver-follow/tests/weaver.rs`.*
 - **Neither is a turn whose message it is, or a conversation it was given in.**
   *Held by `weaver/conversations`.*
 - **A conversation is rebuilt as a resource is,** by itself, when reconcile
@@ -399,16 +399,16 @@ holds what the Weaver once applied to it.
 - **`weave:rebuild` naming none rebuilds the whole graph:** the graph is
   cleared, with no log's turn under way, and every log it follows taken
   again from its first event.
-  *Held by `weaver/follow/tests/weaver.rs`, `weaver/follow/tests/properties.rs` and `weaver/repair`.*
+  *Held by `images/packages/rust/weaver-follow/tests/weaver.rs`, `images/packages/rust/weaver-follow/tests/properties.rs` and `weaver/repair`.*
 - **It answers `weave:rebuild-ok` when every log it took again reached its
   end, refused events among them, and `weave:rebuild-failed` when one stopped
   at an event it could not apply,** or the record could not be read.
-  *Held by `weaver/repair` and `weaver/follow/tests/weaver.rs`.*
+  *Held by `weaver/repair` and `images/packages/rust/weaver-follow/tests/weaver.rs`.*
 - **A `weave:rebuild` whose payload is not its channel's is passed by:**
   nothing is rebuilt and nothing is answered, and it is logged with its first
   fault, as `rebuild-malformed` in
   [`definitions/tables/weaver/messages.ml`](../definitions/tables/weaver/messages.ml).
-  *Held by `weaver/follow/tests/weaver.rs`, and by `weaver/follow/tests/messages.rs` for its line.*
+  *Held by `images/packages/rust/weaver-follow/tests/weaver.rs`, and by `images/packages/rust/weaver-follow/tests/messages.rs` for its line.*
 - **A `weave:rebuild` among the frames a Weaver fell behind and lost is never
   answered,** and nothing is rebuilt for it: the sweep that makes up for those
   frames ([What it follows](#what-it-follows)) reads the record, and a command

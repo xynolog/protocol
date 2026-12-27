@@ -133,10 +133,10 @@ the name each clause gives it.
   is for `anchored-text` is refused, `text-by-a-model`, and the service
   exits with status 1.
   *Held by `worker-service/boot`.*
-- **B9.** A document with an entry that reads files has the service ask each
-  program it reads them with ([W5](#giving-a-resource-its-text)) for its
-  version. One that cannot be run, or does not say, refuses the start,
-  `reader-unready`, and the service exits with status 1.
+- **B9.** A document with an entry that reads files has the service start each
+  process it opens them in, as [W5](#giving-a-resource-its-text) has it, and ask
+  its program for its version. One that cannot be started so, or does not say,
+  refuses the start, `reader-unready`, and the service exits with status 1.
   *Held by `worker-service/boot`, for an OCR engine that is not there.*
 
 ## The agent
@@ -626,7 +626,7 @@ job is one unit for each of its `categories`.
   `proposals-read`; and a span whose place may not be the one the model
   meant, `anchored-in-doubt`: the first of several that nothing chose among,
   or one that only a looser search found.
-  *Held by `worker-service/highlighting`, `worker-service/linking`, `worker-service/commenting`, `worker-service/anchoring`, `definitions/tables/annotations/reconcile_cases.ml`, and by `worker/jobs/tests/parsers.rs`, `worker/jobs/tests/jobs/mark/linking.rs` and `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged.*
+  *Held by `worker-service/highlighting`, `worker-service/linking`, `worker-service/commenting`, `worker-service/anchoring`, `definitions/tables/annotations/reconcile_cases.ml`, and by `images/packages/rust/worker-jobs/tests/parsers.rs`, `images/packages/rust/worker-jobs/tests/jobs/mark/linking.rs` and `images/packages/rust/worker-jobs/tests/jobs/mark/counts.rs`, for what is logged.*
 - **D9.** A span on text is anchored by two selectors: a
   `TextPositionSelector`, the offsets of its first code point and of the one
   after its last; and a `TextQuoteSelector`, its `exact`, with `prefix` and
@@ -803,14 +803,14 @@ order, on an Ollama model, and four at a time on any other
   `text/plain`, and `language` as for a comment. The service logs each type
   as it begins it, `extraction-asked`, and each extraction's answer,
   `extraction-answered`.
-  *Held by `worker-service/linking`, `worker-service/prompts`, and by `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged.*
+  *Held by `worker-service/linking`, `worker-service/prompts`, and by `images/packages/rust/worker-jobs/tests/jobs/mark/counts.rs`, for what is logged.*
 - **K5.** An extraction that found fewer than half of what the count reports
   is taken to have missed mentions. Over a piece that cannot be cut smaller,
   what was found is kept and committed all the same. The service logs the
   piece, `piece-kept`; the job's result counts it in `underReportedPieces`,
   and its reports state, with the entity type among the finished, the pieces
   kept so, what they found and what was counted (`underReported`).
-  *Held by `worker-service/linking`, and by `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged.*
+  *Held by `worker-service/linking`, and by `images/packages/rust/worker-jobs/tests/jobs/mark/counts.rs`, for what is logged.*
 - **K6.** Over a piece that can be cut smaller, an extraction taken to have
   missed mentions is asked again in halves instead, as a piece whose answer
   was cut off is ([F6](#failures)). A count that fails, or answers no count,
@@ -821,7 +821,7 @@ order, on an Ollama model, and four at a time on any other
   counts the piece in `uncheckedPieces`. A job whose provider checks no yield
   has none: those of Anthropic, Google, Ollama, OpenAI and Together each
   check it.
-  *Held by `worker-service/linking`, by `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged, and, for Google, OpenAI and Together, by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+  *Held by `worker-service/linking`, by `images/packages/rust/worker-jobs/tests/jobs/mark/counts.rs`, for what is logged, and, for Google, OpenAI and Together, by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **K7.** A **tagging** job takes its `categories` one at a time, in the job's
   order, each over the whole text. Its prompt states the schema the dispatcher
   handed over with the job (its `name`, `description` and `domain`) and the
@@ -944,7 +944,7 @@ deterministic, so that no attempt is spent on them again.
   carried. Over a piece that cannot be cut smaller the same request is made a
   second time, and no more; cut off again, the job fails as deterministic.
   The service logs the second asking, `piece-asked-again`.
-  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by `worker/jobs/tests/chunk_plan.rs`, for what is logged.*
+  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by `images/packages/rust/worker-jobs/tests/chunk_plan.rs`, for what is logged.*
 - **F6.** A piece that can be cut smaller is asked again in halves when its
   answer is cut off: pieces of half the piece's own size, its tokens halved
   and rounded down, cut as [D4](#pieces) cuts them, each asked in turn, and
@@ -960,7 +960,7 @@ deterministic, so that no attempt is spent on them again.
   ([F5](#failures)), or kept as it was, is cut at the size that one was cut
   at. No piece is cut under the size [D7](#pieces) never goes under. The
   service logs each piece it halves, `piece-halved`.
-  *Held by `worker-service/halved`, and by `worker/jobs/tests/chunk_plan.rs`, for what is logged.*
+  *Held by `worker-service/halved`, and by `images/packages/rust/worker-jobs/tests/chunk_plan.rs`, for what is logged.*
 - **F7.** A piece whose answer cannot be read, or is not had in time, is
   asked again in halves as [F6](#failures) says: one unreadable for a reason
   the provider does not state for as long as one cut off is, and any other
@@ -986,7 +986,7 @@ deterministic, so that no attempt is spent on them again.
   bounds an answer; a connection not made within ten seconds has ended
   unanswered, and so has a request that learns a model's limits whose provider
   says nothing for a minute.
-  *Held by `worker-service/highlighting` and `worker-service/yield`, for the report; by `worker/jobs/tests/inference_call.rs`, on a clock it moves, for the time and for what is logged; and by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), for the ten seconds and the minute.*
+  *Held by `worker-service/highlighting` and `worker-service/yield`, for the report; by `images/packages/rust/worker-jobs/tests/inference_call.rs`, on a clock it moves, for the time and for what is logged; and by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), for the ten seconds and the minute.*
 - **F10.** An engine of any provider but Ollama asks again, within the attempt,
   for a request its provider refused with 408, 409, 429 or a status of 500 or
   more, and for one whose connection ended unanswered: the same request, twice
@@ -1164,6 +1164,50 @@ done by the time it hears of it is `completed`.
   sent the job runs to its end and is `completed`.
   *Held by `worker-service/text`.*
 
+## A process for each document
+
+A document is somebody else's, or is what a model wrote, and what opens it can be
+broken by it, kept busy by it without end, or taken over by it. So the service opens
+a PDF, reads the pixels of an image and compiles a source in a process of its own
+each time ([W5](#giving-a-resource-its-text), [Y11](#to-pdf)). What this section says
+is true of every such process, whatever its program. The clause that starts one says
+what is its own: what it is asked, how long it has, and what a bad end comes to for
+the job.
+
+- **S1.** Whatever a document has in it, and whatever it does to its process, the
+  service goes on, and so does every other job it holds, at every knowledge base it
+  serves. What is lost is that one reading, or that one compile. A service that ends
+  and is started again does not meet this, however soon it is back: every job it held
+  was cut off. While a process runs, the service goes on with everything else it does.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels and for the compiler; and by an implementation's own tests, for the one that opens the PDF.*
+- **S2.** A process is started for one document, or for a part of one, in a directory
+  made for it and removed however it ends. It is given no variable of the service's
+  environment, and nothing the service holds open but what it is asked and answers by.
+  It is ended when nobody waits for its answer any longer. Whatever it started itself
+  ends with it.
+  *Held by `worker-service/text`, for the variables, and by `worker-service/bad_document`, for what it started. That the directory is removed, and that nothing else is held open, are held by no case.*
+- **S3.** A process has three limits, and is ended when it passes one. What it started
+  itself counts with it.
+  - **Time,** which is for the clause that starts it to say.
+  - **Memory.** What these processes take, all that run at once, leaves the service what
+    it needs to go on with every job it holds. It is not enough to count what each
+    process has as its own: what it shares, and what it keeps in a file that is held in
+    memory, count too. Where the system runs out of memory all the same, it ends one of
+    these processes, and not the service.
+  - **What it writes:** its answer, what it says of its errors, and the files in its
+    directory. The service takes no more of these than the limit.
+
+  How much memory a process has, and how much it may write, is the service's to
+  choose, by what it is asked and by where the service runs.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels, and for the compiler's memory. That the system ends the process and not the service, and what the files in its directory come to, are held by no case.*
+- **S4.** An answer is as much a stranger's as the document is. The service holds it to
+  its form before it uses any of it, and takes no number in it at its word: neither how
+  many there are of a thing, nor how large one is. An answer that is not of its form,
+  or is over its limit, is one that was never whole. What the service holds of a
+  document's answers at once has a limit as well: a page of a few kilobytes can place
+  one large image a thousand times over.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels.*
+
 ## Generation
 
 A `yield` job whose `yields` is `resource` makes one. Its params are a
@@ -1191,7 +1235,7 @@ focused on a resource or on an annotation.
   and length are together over the model's `contextTokens`, in tokens as
   [D3](#the-request) counts them, fails as deterministic, `over-window`, and
   the generation is not asked for.
-  *Held by `worker-service/yield`, `worker-service/prompts`, and by `worker/jobs/tests/generation_prompts.rs`, for what is logged.*
+  *Held by `worker-service/yield`, `worker-service/prompts`, and by `images/packages/rust/worker-jobs/tests/generation_prompts.rs`, for what is logged.*
 - **Y3.** What the model answers is the document, less the white space at its
   ends and a code fence around it. When the model was cut off
   ([F5](#failures)) the document is kept, and the job says `truncated`.
@@ -1211,7 +1255,7 @@ focused on a resource or on an annotation.
   out with the spaces and tabs before it. The service logs each citation it
   does not make, by why: `citation-unshown`, `citation-annotation-unshown` and
   `citation-unnamed`.
-  *Held by `worker-service/yield`, and by `worker/jobs/tests/citation_cases.rs` and `worker/jobs/tests/jobs/generation/text.rs`, for what is logged.*
+  *Held by `worker-service/yield`, and by `images/packages/rust/worker-jobs/tests/citation_cases.rs` and `images/packages/rust/worker-jobs/tests/jobs/generation/text.rs`, for what is logged.*
 - **Y5.** The document is uploaded to the gateway, `POST /resources`, as the
   job's `title` in `name`, its media type in `format`, at the job's
   `storageUri` as given, with the job's `jobId` and `attempt`, the `instrument` of
@@ -1221,7 +1265,7 @@ focused on a resource or on an annotation.
   `entityTypes`. A `storageUri` whose extension is not its media type's is
   used as given all the same, and the service logs it,
   `extension-of-another-format`.
-  *Held by `worker-service/yield`, and by `worker/jobs/tests/jobs/generation/text.rs`, for what is logged.*
+  *Held by `worker-service/yield`, and by `images/packages/rust/worker-jobs/tests/jobs/generation/text.rs`, for what is logged.*
 - **Y6.** The service links nothing to what it made: the record does, from the
   annotation the job's context is focused on, or from the resource
   ([ARCHIVIST.md § Resources](./ARCHIVIST.md#resources)). An upload that is
@@ -1298,9 +1342,8 @@ error's under `errors`, and a logged one's under `logged`.
   *Held by `worker-service/yield_pdf`.*
 - **Y11.** A source is compiled with the creation time `1700000000`, in
   seconds since 1970 (`--creation-timestamp`), whenever it is compiled, so one
-  source is one PDF to the last byte. It is compiled alone, in a directory
-  made for the one compile and removed however the compile ends. A compiler
-  that cannot be run, or that says it compiled and leaves no PDF, fails the
+  source is one PDF to the last byte. It is compiled alone, in
+  [a process of its own](#a-process-for-each-document). A compiler that cannot be started, or that says it compiled and leaves no PDF, fails the
   job, with no class: the source is not at fault, and is not repaired.
   *Held by `worker-service/yield_pdf`, for the time.*
 - **Y12.** A source the compiler refuses is handed back to the model to
@@ -1366,13 +1409,14 @@ error's under `errors`, and a logged one's under `logged`.
 - **Y19.** The compiler has `pdfCompileTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
   for each run of it: the compile of a source, the compile of one with its
-  marks, and the asking where they landed. A run that is not done by then is
-  ended, and the source is as one the compiler refused, with the `said` row
-  `compile-timed-out` for what the compiler said: it is handed back as
-  [Y12](#to-pdf) says, or, where it was the marked source, uploaded without
-  its citations as [Y13](#to-pdf) says. While the compiler runs the service
-  goes on with everything else it does, at every knowledge base it serves.
-  *Held by `worker-service/yield_pdf`, for the compile of a source without marks.*
+  marks, and the asking where they landed. A run that passes a limit
+  ([S3](#a-process-for-each-document)) is ended. That one, and one that ends by
+  itself before it has said whether the source compiles, as a compiler does that is
+  refused memory, is as one that refused the source. What the compiler said is then a
+  `said` row: `compile-timed-out` for the time, and `compile-outgrew` for the rest. The
+  source is handed back as [Y12](#to-pdf) says, or, where it was the marked source,
+  uploaded without its citations as [Y13](#to-pdf) says.
+  *Held by `worker-service/yield_pdf`, for the time, and by `worker-service/bad_document`, for the memory: each for the compile of a source without marks.*
 - **Y20.** A source reaches nothing outside the directory it is compiled in.
   The compiler reads no file outside it, gets nothing over the network, and is
   told nothing of the service's environment, where a variable may say
@@ -1436,28 +1480,28 @@ alone.
   nothing can be read as `no-text-layer`. The outcome says how the text was got,
   and of a text read by OCR how sure the engine was.
   *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan and two of the declines.*
-- **W5.** Somebody else's file is read in a program apart. One that the service
-  brings with it opens the PDF, and `tesseract`, found on the service's `PATH`,
-  reads the pixels. Each is started for one document, or for one image, with no
-  variable of the service's environment, in a directory made for it and removed
-  however it ends, and gets nothing over the network. So a file that breaks the
-  program that reads it ends that program, and is never beside a key the service
-  holds.
-  *Held by no case, but that `tesseract` is found so, by `worker-service/boot`.*
-- **W6.** A program has `pageReadTimeoutMs`
+- **W5.** Somebody else's file is opened in [a process of its own](#a-process-for-each-document). One process
+  opens the PDF, with what the service brings for that. Another reads the pixels of an
+  image: it is `tesseract`, found on the service's `PATH`. How many times either is
+  started for one document is the service's to choose. Both run as a user that can
+  read none of the service's keys, neither where the service holds them nor where
+  what started it does, and can open no connection and send nothing. So a file that takes its process
+  over finds no key, and can tell nobody anything. How that is done is the service's
+  to choose.
+  *Held by `worker-service/text`, for the process that reads the pixels; and by an implementation's own tests, for the one that opens the PDF.*
+- **W6.** A process has `pageReadTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
-  for each page, and is ended when that is over. One that ends before its answer
-  is whole, by itself or so, is started once more, which the service logs,
-  `reader-ended`. When the one that opens the PDF ends so again, the job adds
-  nothing, and one for a text fails, `reader-ended-again`, with no class. It adds
-  no decline: a program also ends for want of memory or of time, which says nothing
-  of the document, and a decline would stand as the document's text. When the OCR
-  engine ends so again, that image is one nothing was read from, and where nothing
-  was read from the rest of the document either, the job ends as when the other
-  program has, and not as `no-text-layer`. A program that cannot be started says
-  nothing of the document either: the job adds nothing, and one for a text fails,
-  `reader-unstarted`, with no class.
-  *Held by no case.*
+  for each page. One that ends before its answer is whole, by itself or for passing a
+  limit ([S3](#a-process-for-each-document)), is started once more, which the service logs, `reader-ended`.
+  When the one that opens the PDF ends so again, the job adds nothing, and one for a
+  text fails, `reader-ended-again`, with no class. It adds no decline: a process also
+  ends for want of memory or of time, which says nothing of the document, and a decline
+  would stand as the document's text. When the one that reads the pixels ends so again,
+  that image is one nothing was read from, and where nothing was read from the rest of
+  the document either, the job ends as when the other process has, and not as
+  `no-text-layer`. A process that cannot be started says nothing of the document either: the job adds nothing, and one
+  for a text fails, `reader-unstarted`, with no class.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels, where the document has nothing else to read.*
 - **W7.** The service has one image read at a time, whatever the number of its
   knowledge bases and of the jobs it holds, since what bounds it is memory. A
   page that is not an image waits for none.
@@ -1563,8 +1607,8 @@ telemetry table's ([T1](#telemetry)). A provider's library reads those of
 its own, such as a proxy and the certificates it trusts.
 [`definitions/tables/service_environment/variables.ml`](../definitions/tables/service_environment/variables.ml) lists
 these for the Worker service, but the keys its document names. `typst` and
-`tesseract` it finds on its `PATH`, and it tells no program it runs anything of
-its environment ([Y20](#to-pdf), [W5](#giving-a-resource-its-text)).
+`tesseract` it finds on its `PATH`, and it tells no process it starts anything of
+its environment ([S2](#a-process-for-each-document)).
 
 - **E1.** `OTEL_EXPORTER_OTLP_ENDPOINT` is the OTLP/HTTP collector the
   service's spans and metrics are exported to ([T1](#telemetry)). Without it,

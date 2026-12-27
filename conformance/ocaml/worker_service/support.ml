@@ -919,6 +919,20 @@ let addition_of (w : W.t) =
 let outcome_of (addition : Archivist_standin.addition) =
   Page_anchored_text.unpacked addition.added_file
 
+(* The bytes of a file the extraction table holds beside its cases, from the
+   directory of fixtures it names. The suite runs from the root of the
+   repository, which the directory is given from. *)
+let held_beside
+    (which :
+      Xynolog_protocol.Tables.Worker_extraction_cases.held_beside -> string) =
+  let ({ fixtures; held_beside; _ }
+        : Xynolog_protocol.Tables.Worker_extraction_cases.t) =
+    (Protocol.tables ()).worker_extraction_cases
+  in
+  In_channel.with_open_bin
+    (Filename.concat fixtures (which held_beside))
+    In_channel.input_all
+
 (* A job for the text of the PDF [id] while it is [bytes], queued. *)
 let text_job ?metadata ?replaces kb id bytes =
   W.queued ?metadata kb "yield"
