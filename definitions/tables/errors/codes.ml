@@ -337,9 +337,11 @@ let v =
           docs =
             "Why no annotation was built of a span: the span is not the \
              text's, or, for a PDF, is nowhere on its pages, or the PDF's \
-             anchored text does not hold together. \
+             anchored text does not hold together. The last is also why no \
+             text was found under a rectangle. \
              definitions/tables/annotations/builder_cases.ml holds when each \
-             is given.";
+             is given, and definitions/tables/annotations/text_under_cases.ml \
+             when that one is given of a rectangle.";
           codes =
             [
               {
@@ -383,8 +385,9 @@ let v =
                    text: its offsets are not two whole numbers from 0, the \
                    second no less than the first, within the text. This one is \
                    said of the anchored text and not of the span: the items \
-                   are what say where the text is on a page, and no span is \
-                   built on an anchored text one of whose items cannot be.";
+                   are what say where the text is on a page, and on an \
+                   anchored text one of whose items cannot be, no span is \
+                   built and no text is found under a rectangle.";
               };
             ];
         };

@@ -302,7 +302,10 @@ without it a panel entry is anonymous, search over annotation text misses it,
 and an export has nothing to print. It is omitted — rather than stored empty —
 when a rectangle covers no words, because an empty quote would assert the box
 was drawn around nothing. Which words a rectangle covers is the same for every
-writer. *Held by `definitions/tables/annotations/text_under_cases.ml`.*
+writer. An anchored text with a word whose place lies outside the text is
+broken, and is refused whole (`item-out-of-range`), wherever the rectangle is:
+its other words can't be trusted to be where it says either. *Held by
+`definitions/tables/annotations/text_under_cases.ml`.*
 
 **No `TextPositionSelector`.** See the opening of this section: offsets into a
 derived extraction are not durable.
