@@ -276,12 +276,13 @@ let v =
             name = "document-overdue";
             situation =
               "A job for a resource's anchored text, where the document was \
-               not read to its end in the time that one of its length has \
-               (WORKER-SERVICE.md W6): `{resourceId}` is the resource, and \
-               `{pages}` how many pages it has, in decimal digits.";
+               not read to its end in the time it has, which goes by its pages \
+               and by the size of its images (WORKER-SERVICE.md W6): \
+               `{resourceId}` is the resource, and `{pages}` how many pages it \
+               has, in decimal digits.";
             error =
               "Cannot run {job} on resource {resourceId}: it was not read to \
-               its end in the time that a document of {pages} pages has";
+               its end in the time that its {pages} pages have";
           };
           {
             name = "not-served";

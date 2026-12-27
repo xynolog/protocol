@@ -489,17 +489,19 @@ let v =
                that reaches this is at fault, and is not only long.";
           };
           {
-            name = "pageReadTimeoutMs";
-            value = Integer 120000;
+            name = "readerTimeoutMs";
+            value = Integer 180000;
             record = None;
             member = None;
             docs =
-              "How long a worker lets a process take over one page of a file \
-               it opens for its text: what the page says, or the words in its \
-               pixels (WORKER-SERVICE.md W6). One still running here is ended. \
-               A page of a scan takes about three seconds, and the largest \
-               image that is read many times that, so one that reaches this is \
-               at fault, and is not only large.";
+              "How long a worker lets a process that reads a file for its text \
+               go on over what it is asked of one page, or over the words in \
+               one image (WORKER-SERVICE.md W6). One still running here is \
+               ended. On a server with an AMD EPYC 7763, an ordinary page of a \
+               scan took 7 seconds, and the largest image that is read, a \
+               newspaper's page full of small print, 80. So one that reaches \
+               this is at fault, and is not only large, unless the machine is \
+               less than half as fast.";
           };
           {
             name = "inferenceTimeoutMs";
