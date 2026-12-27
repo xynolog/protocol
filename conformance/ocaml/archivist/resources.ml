@@ -1079,7 +1079,7 @@ let to_a_service_that_names_them w =
       ("rel", "source");
     ]
   in
-  Check.equal "the answer to what is added" (`Int 201)
+  Check.equal "the answer to what is added" (`Int 200)
     (`Int (A.add w owner.did id source "beside it\n").status);
   List.iter
     (fun operation -> ignore (A.ask owner operation (on id) : Yojson.Safe.t))

@@ -220,7 +220,13 @@ let read t next =
             saw_data := true
         | _ -> ()))
 
-let on t listener = t.listeners <- t.listeners @ [ listener ]
+(* [listener] hears every message of the stream, those that came before it was
+   attached among them. *)
+let on t listener =
+  let came_before = Dynarray.to_list t.messages in
+  t.listeners <- t.listeners @ [ listener ];
+  List.iter listener came_before
+
 let close t = Eio.Promise.try_resolve t.closing () |> ignore
 
 (* Holds every frame a stream carries to what the registry says its channel

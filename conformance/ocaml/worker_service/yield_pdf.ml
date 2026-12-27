@@ -246,6 +246,14 @@ let asked ?(cites = true) (upload : Archivist_standin.upload) reads =
 let read_once (upload : Archivist_standin.upload) text =
   [ look; W.text_read upload.resource_id text ]
 
+(* Hold that the job read [text], once. It may ask which content that is the text
+   of before it reads it, or after. *)
+let expect_read_once ?cites served upload text =
+  let read = read_once upload text in
+  expect_looked served
+    ~or_:(asked ?cites upload (read @ [ look ]))
+    (asked ?cites upload read)
+
 (* The job's reports: its last, [last] times. *)
 let reports ?(last = 1) ?(truncated = false) job =
   [
@@ -419,7 +427,7 @@ let end_to_end (w : W.t) =
   let completion = settled served job in
   expect_generations w.ollama [ generation model "yield-pdf" ];
   let upload = upload_of w in
-  expect_looked served (asked upload (read_once upload text));
+  expect_read_once served upload text;
   Check.that "what it uploaded is a PDF"
     (String.starts_with ~prefix:"%PDF-" upload.file);
   (* 1700000000 seconds after 1970 began. *)
@@ -769,7 +777,7 @@ let declined (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   let upload = upload_of w in
-  expect_looked served (asked ~cites:false upload (read_once upload text));
+  expect_read_once ~cites:false served upload text;
   Check.equal "why its log says there is no text" (str "too-large")
     (str (without_citations w served job completion));
   expect_progress served job (reports job)
@@ -790,7 +798,8 @@ let replaced (w : W.t) =
     (str (without_citations w served job completion));
   expect_progress served job (reports job)
 
-(* The PDF's text cannot be added: the knowledge base is out of order. *)
+(* The PDF's text cannot be added: the knowledge base is out of order. An upload
+   refused so is sent once more (TRANSPORT-CONTRACT.md § Failures). *)
 let adding_fails (w : W.t) =
   let job = pdf_job w in
   Ollama.script w.ollama [ answer written ];
@@ -799,7 +808,9 @@ let adding_fails (w : W.t) =
   Fun.protect ~finally:(fun () -> mode.refuse_additions <- None) @@ fun () ->
   let served = W.start w in
   let completion = settled served job in
-  expect_sequence served (asked ~cites:false (upload_of w) []);
+  let upload = upload_of w in
+  expect_sequence served
+    (asked ~cites:false upload [ added_to upload.resource_id ]);
   ignore (without_citations w served job completion : string);
   expect_progress served job (reports job)
 

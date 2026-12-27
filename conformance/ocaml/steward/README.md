@@ -49,7 +49,7 @@ those of them that say something of the whole.
   it, at its start, by its clock, once its stream opens again and by a `mark` job
   that waits; that it asks for nothing the queue has a job for already, and reads
   nothing again and again; and what it does about what it could not read or ask
-  for, and once the queue was lost.
+  for, when the list of the jobs is refused for good, and once the queue was lost.
 - **When a rule pauses** ([`pause.ml`](pause.ml)): after how many failures; that
   it then asks for one text at each look, and for none beside one that is open;
   for what somebody's job wants all the same, if it is due; and what has it go

@@ -6,6 +6,7 @@ module Rules = Tables.Steward_rules
 module Words = Tables.Steward_words
 module Cases = Tables.Steward_rule_cases
 module Media = Tables.Media_types_registry
+module Sources = Tables.Media_types_cases
 
 let tables =
   match Definitions.spec with
@@ -23,10 +24,14 @@ let bare media_type =
   |> String.trim |> String.lowercase_ascii
 
 let text_source media_type =
-  List.find_opt
-    (fun (row : Media.media_types_item) -> row.media_type = media_type)
-    tables.media_types_registry.media_types
-  |> Option.map (fun (row : Media.media_types_item) -> row.text_source)
+  match
+    List.find_opt
+      (fun (row : Media.media_types_item) -> row.media_type = media_type)
+      tables.media_types_registry.media_types
+  with
+  | Some row -> row.text_source
+  | None when String.starts_with ~prefix:"text/" media_type -> "decode"
+  | None -> "none"
 
 let content (r : Cases.record_item) =
   Option.map
@@ -54,12 +59,12 @@ let so_of (record : Cases.record_item list) (word : Rules.word) =
   | Textual ->
       contents (fun _ media_type _ c ->
           match text_source media_type with
-          | Some ("decode" | "derived") -> [ [ c ] ]
+          | "decode" | "derived" -> [ [ c ] ]
           | _ -> [])
   | Text ->
       contents (fun r media_type checksum c ->
-          if text_source media_type = Some "decode" || List.mem checksum r.texts
-          then [ [ R r.resource_id; c ] ]
+          if text_source media_type = "decode" || List.mem checksum r.texts then
+            [ [ R r.resource_id; c ] ]
           else [])
 
 (* The ways to give [of_] values, beside those [bound] has, that make it
@@ -158,6 +163,16 @@ let () =
   let table = tables.steward_rule_cases in
   let rules = tables.steward_rules.rules @ Steward_rules.own table in
   List.iter (held rules) table.cases;
+  (* What [Textual] and [Text] go by is what every SDK reads of a type. *)
+  List.iter
+    (fun (case : Sources.text_source_item) ->
+      if text_source (bare case.format) <> case.text_source then (
+        incr failures;
+        Printf.eprintf "%s:\n  %s is %s here, and %s to an SDK\n" case.why
+          case.format
+          (text_source (bare case.format))
+          case.text_source))
+    tables.media_types_cases.text_source;
   (* A rule is the same whatever the order of its parts, and of the rules. *)
   let turned =
     List.rev_map

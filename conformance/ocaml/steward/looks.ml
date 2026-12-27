@@ -108,6 +108,28 @@ let queue_away w =
   ignore (asked ~timeout:30.0 w pdf : Yojson.Safe.t);
   only w pdf [ D.rules_job pdf ]
 
+(* The list of the jobs is refused for good as it starts: it says that it is
+   idle, and asks for the list no more until its next look at everything. *)
+let list_refused w =
+  let list = "job:list-requested" in
+  let pdf =
+    D.refusing w list @@ fun proxy _ ->
+    let from = Dynarray.length proxy.requests in
+    D.restart_dispatcher w;
+    D.logged w [ "The Steward is idle"; list ];
+    let pdf = D.recorded w (D.person w "owner") in
+    D.settle ~seconds:(6.0 *. D.timing w "tickMs") ();
+    let asked =
+      List.filteri (fun nth _ -> nth >= from) (Dynarray.to_list proxy.requests)
+      |> List.filter (fun r -> D.emitted_on list r <> None)
+    in
+    Check.equal "how often it asked for the list" (`Int 1)
+      (`Int (List.length asked));
+    only w pdf [];
+    pdf
+  in
+  ignore (asked ~timeout:20.0 w pdf : Yojson.Safe.t)
+
 (* ── What outlives it, and what does not ───────────────────────────── *)
 
 let one_job_after_a_crash w =
@@ -190,4 +212,13 @@ let tests implementations =
           "reads nothing of the record at a tick, whatever it waits for, asks \
            for later or has given up on"
           nobody_again_and_again;
+      ]
+  @ with_steward implementations ~proxied:true
+      ~timing:[ ("tickMs", 200); ("retentionSweepMs", 8_000) ]
+      "a list of the jobs that is refused for good"
+      [
+        case
+          "has it say that it is idle, and ask for the list again at its next \
+           look at everything and not before"
+          list_refused;
       ]

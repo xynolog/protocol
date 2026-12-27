@@ -112,7 +112,12 @@ let v =
             lacks = [];
           };
           {
-            why = "a file of a type that has no row";
+            why = "a file of a `text/` type that has no row: it is its own text";
+            record = [ resource "res-1" ~display:(file "text/x-other" first) ];
+            lacks = [];
+          };
+          {
+            why = "a file of any other type that has no row";
             record =
               [ resource "res-1" ~display:(file "application/x-other" first) ];
             lacks = [];

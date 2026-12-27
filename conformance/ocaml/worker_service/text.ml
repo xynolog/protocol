@@ -400,6 +400,8 @@ let replaced_meanwhile (w : W.t) =
   ignore (expect_added ~read:birds job (addition_of w) : int);
   ends_with "added" ~of_:birds job completion
 
+(* An upload refused so is sent once more (TRANSPORT-CONTRACT.md § Failures).
+   *)
 let cannot_be_added (w : W.t) =
   let job = job_on w "refused" birds in
   let mode = w.own.world.archivist.mode in
@@ -409,7 +411,8 @@ let cannot_be_added (w : W.t) =
   let served = start w in
   let rest, error = failure_of (settled_text ~channel:"job:fail" served job) in
   expect_sequence served
-    (asked ~settles:"emit job:fail" [ bytes_of job; added_to job.resource_id ]);
+    (asked ~settles:"emit job:fail"
+       [ bytes_of job; added_to job.resource_id; added_to job.resource_id ]);
   Check.equal "its failure" (failed ~will_retry:true job) rest;
   says "its error" error words
 

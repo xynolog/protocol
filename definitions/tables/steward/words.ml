@@ -39,9 +39,10 @@ let v =
             word = Textual;
             of_ = [ Content ];
             means =
-              "A file of c's media type has a text: the `textSource` of its \
-               row in definitions/tables/media_types/registry.ml is `decode` \
-               or `derived`. A type that has no row has none.";
+              "A file of c's media type has a text: its `textSource` in \
+               definitions/tables/media_types/registry.ml is `decode` or \
+               `derived`. A `text/` type that has no row there is decoded, and \
+               any other that has none has no text.";
             made_by = None;
           };
           {
