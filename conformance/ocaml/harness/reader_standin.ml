@@ -441,6 +441,11 @@ let put name way =
   Unix.chmod written 0o755;
   Unix.rename written place
 
+(* Why a case of a suite that has the stand-in runs with none beside it: that
+   one may want it too ([with_one]), and what it waits for it counts against its
+   own bound. *)
+let alone = "one case at a time has the stand-in for the reader"
+
 (* [f] with the stand-in in its directory, which does what [does] says, given
    the bystander's number, and with what it looks for in place: the bystander,
    and the case's two sockets. All of it is where the stand-in looks, so one

@@ -443,7 +443,7 @@ let tests implementations =
          adds_its_text;
        case "reads a scan by OCR, and says so and how sure the engine was"
          reads_a_scan;
-       case
+       case ~solo:Reader_standin.alone
          "reads a scan in a process that gets at no key, and can neither end \
           the service nor reach the network"
          keeps_its_reader_to_itself;

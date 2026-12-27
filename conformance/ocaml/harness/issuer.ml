@@ -135,8 +135,9 @@ let service_claims ~roles ~called client =
 (* A service account's token, as the token endpoint issues it: an agent's
    account, which says so, and what the issuer calls it, when it is
    [called]. *)
-let service t ?(roles = [ Protocol.service_role () ]) ?called client =
-  token t (service_claims ~roles ~called client)
+let service t ?expires_in ?(roles = [ Protocol.service_role () ]) ?called client
+    =
+  token t ?expires_in (service_claims ~roles ~called client)
 
 (* Publish a new key, which signs every token from now on. *)
 let add_key t kid = t.keys <- t.keys @ [ rsa_key kid ]

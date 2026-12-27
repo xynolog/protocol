@@ -117,7 +117,8 @@ refused, the service refused it. In `bad_document.ml` it crashes, never ends,
 answers with what is no table, takes memory until it is stopped, or answers
 until it is stopped. It is this harness's program, copied to
 `/tmp/xynolog-conformance-reader`, and what a copy is to do is written into its
-bytes. Any user can start it, but a service that may start only a `tesseract` of
+bytes. One case at a time has that place, so each of these runs with no other
+case beside it. Any user can start it, but a service that may start only a `tesseract` of
 a fixed path can't start this one, which is the first on its `PATH`. It is asked
 as `tesseract` is: `--version`, `--list-langs`, or an image and where to write,
 with `tsv` among the rest. A service that asks `tesseract` for another output

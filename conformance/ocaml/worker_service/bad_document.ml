@@ -235,20 +235,21 @@ let tests implementations =
     ~category:[ "a document that does its worst" ]
     [
       case "goes on when a scan breaks the process that reads its pixels"
-        ~timeout:(a_case for_its_time)
+        ~timeout:(a_case for_its_time) ~solo:Reader_standin.alone
         (outlives Crashes ~within:for_its_time "crashes");
       case
         "goes on when a scan keeps the process that reads its pixels for ever"
-        ~timeout:(a_case for_its_time)
+        ~timeout:(a_case for_its_time) ~solo:Reader_standin.alone
         (outlives Never_ends ~within:for_its_time "never-ends");
       case
         "goes on when each page of a scan takes all its time, and ends it as a \
          whole"
-        ~timeout:(a_case half_their_time) outlives_every_page;
+        ~timeout:(a_case half_their_time) ~solo:Reader_standin.alone
+        outlives_every_page;
       case
         "goes on when a scan has the process that reads its pixels answer with \
          what is no table"
-        ~timeout:(a_case before_its_time)
+        ~timeout:(a_case before_its_time) ~solo:Reader_standin.alone
         (outlives Misstates ~within:before_its_time "misstates");
       case
         "goes on when a scan has the process that reads its pixels take memory \
