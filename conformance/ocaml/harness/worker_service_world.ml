@@ -1174,9 +1174,10 @@ let changed_env base changes =
    [serving] is signed in at as its client unless an entry names another.
    [document] changes the settings before it starts. It is stopped when the
    case ends. Each variable its document names for a key holds the stand-in
-   Anthropic's. *)
+   Anthropic's. [path] is the PATH it is started with, where a case has it find
+   another program than its image's. *)
 let spawn ?engines ?(serving = []) ?(env = []) ?(unlisted = [])
-    ?(document = Fun.id) t =
+    ?(document = Fun.id) ?path t =
   let own = Client_proxy.start (World.origin t.own.world) in
   let proxies = ref [ (t.own, own) ] in
   try
@@ -1198,8 +1199,12 @@ let spawn ?engines ?(serving = []) ?(env = []) ?(unlisted = [])
     in
     let worker =
       Worker_service.spawn
-        (Worker_service.launched ~unlisted ~command:t.command ~settings
-           (changed_env t.env (keys @ env)))
+        {
+          (Worker_service.launched ~unlisted ~command:t.command ~settings
+             (changed_env t.env (keys @ env)))
+          with
+          path;
+        }
     in
     let served = { worker; proxy = own; proxies = !proxies } in
     Dynarray.add_last t.served served;
@@ -1209,8 +1214,8 @@ let spawn ?engines ?(serving = []) ?(env = []) ?(unlisted = [])
     raise failure
 
 (* Start a worker as [spawn] does, and wait for its health. *)
-let start ?engines ?serving ?env ?unlisted ?document t =
-  let served = spawn ?engines ?serving ?env ?unlisted ?document t in
+let start ?engines ?serving ?env ?unlisted ?document ?path t =
+  let served = spawn ?engines ?serving ?env ?unlisted ?document ?path t in
   Worker_service.healthy served.worker;
   served
 

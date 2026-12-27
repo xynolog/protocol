@@ -133,10 +133,10 @@ the name each clause gives it.
   is for `anchored-text` is refused, `text-by-a-model`, and the service
   exits with status 1.
   *Held by `worker-service/boot`.*
-- **B9.** A document with an entry that reads files has the service ask each
-  program it reads them with ([W5](#giving-a-resource-its-text)) for its
-  version. One that cannot be run, or does not say, refuses the start,
-  `reader-unready`, and the service exits with status 1.
+- **B9.** A document with an entry that reads files has the service start each
+  process it opens them in, as [W5](#giving-a-resource-its-text) has it, and ask
+  its program for its version. One that cannot be started so, or does not say,
+  refuses the start, `reader-unready`, and the service exits with status 1.
   *Held by `worker-service/boot`, for an OCR engine that is not there.*
 
 ## The agent
@@ -1450,26 +1450,44 @@ alone.
   nothing can be read as `no-text-layer`. The outcome says how the text was got,
   and of a text read by OCR how sure the engine was.
   *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan and two of the declines.*
-- **W5.** Somebody else's file is read in a program apart. One that the service
-  brings with it opens the PDF, and `tesseract`, found on the service's `PATH`,
-  reads the pixels. Each is started for one document, or for one image, with no
-  variable of the service's environment, in a directory made for it and removed
-  however it ends, and gets nothing over the network. So a file that breaks the
-  program that reads it ends that program, and is never beside a key the service
-  holds.
-  *Held by no case, but that `tesseract` is found so, by `worker-service/boot`.*
-- **W6.** A program has `pageReadTimeoutMs`
+- **W5.** Somebody else's file is opened in a process of its own. One process
+  opens the PDF, with what the service brings for that. Another reads the pixels:
+  it is `tesseract`, found on the service's `PATH`. Each is started for one
+  document, or for one image, in a directory made for it and removed however it
+  ends. It is given no variable of the service's environment, and nothing the
+  service holds open but what it is asked and answers by. A file can be made to
+  take over the process that opens it, so before it has the file the process has
+  given up:
+  - **Every other process.** It can read the environment and the memory of none.
+    The service is not the only one that holds its keys: whatever started the
+    service holds them as well.
+  - **Every other file.** It can read none but its own program, what that is
+    installed with, the system's libraries, and what is in its directory. It can
+    change none outside its directory.
+  - **The network.** It can open no connection, and send nothing.
+
+  So a file that breaks the process ends that process alone. One that takes it over
+  can read no key and no file of the service's, and can tell nobody anything: what it
+  decides is the text the process answers with. How a process is made to give these
+  up is the service's to choose, and is not the same everywhere, since systems differ
+  in what they have for it. A service that cannot have a process give up all three
+  where it runs opens no file there. It says so when it starts
+  ([B9](#configuration)), or fails the job as one whose process cannot be started
+  ([W6](#giving-a-resource-its-text)).
+  *Held by `worker-service/text`, for the process that reads the pixels; and by an implementation's own tests, for the one that opens the PDF. That the directory is removed, and that nothing else is held open, are held by no case.*
+- **W6.** A process has `pageReadTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
   for each page, and is ended when that is over. One that ends before its answer
   is whole, by itself or so, is started once more, which the service logs,
   `reader-ended`. When the one that opens the PDF ends so again, the job adds
   nothing, and one for a text fails, `reader-ended-again`, with no class. It adds
-  no decline: a program also ends for want of memory or of time, which says nothing
-  of the document, and a decline would stand as the document's text. When the OCR
-  engine ends so again, that image is one nothing was read from, and where nothing
-  was read from the rest of the document either, the job ends as when the other
-  program has, and not as `no-text-layer`. A program that cannot be started says
-  nothing of the document either: the job adds nothing, and one for a text fails,
+  no decline: a process also ends for want of memory or of time, which says nothing
+  of the document, and a decline would stand as the document's text. When the one
+  that reads the pixels ends so again, that image is one nothing was read from, and
+  where nothing was read from the rest of the document either, the job ends as when
+  the other process has, and not as `no-text-layer`. A process that cannot be
+  started, or not as [W5](#giving-a-resource-its-text) has it, says nothing of the
+  document either: the job adds nothing, and one for a text fails,
   `reader-unstarted`, with no class.
   *Held by no case.*
 - **W7.** The service has one image read at a time, whatever the number of its
@@ -1577,7 +1595,7 @@ telemetry table's ([T1](#telemetry)). A provider's library reads those of
 its own, such as a proxy and the certificates it trusts.
 [`definitions/tables/service_environment/variables.ml`](../definitions/tables/service_environment/variables.ml) lists
 these for the Worker service, but the keys its document names. `typst` and
-`tesseract` it finds on its `PATH`, and it tells no program it runs anything of
+`tesseract` it finds on its `PATH`, and it tells no process it starts anything of
 its environment ([Y20](#to-pdf), [W5](#giving-a-resource-its-text)).
 
 - **E1.** `OTEL_EXPORTER_OTLP_ENDPOINT` is the OTLP/HTTP collector the
