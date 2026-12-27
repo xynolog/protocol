@@ -125,9 +125,7 @@ let gone_on_from (w : A.t) =
   ignore (A.ask editor "mark:archive" (on shared) : Yojson.Safe.t);
   let lines = A.stream_lines w (Resource shared) in
   Check.equal "its events" (`Int (before + 1)) (`Int (List.length lines));
-  let latest =
-    A.stored_event (Resource shared) (last "its events" lines)
-  in
+  let latest = A.stored_event (Resource shared) (last "its events" lines) in
   Check.equal "the last's type" (str "mark:archived")
     (Check.at latest [ "type" ]);
   Check.equal "the last's sequence number"

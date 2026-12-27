@@ -676,8 +676,8 @@ let tests implementations =
         "names each agent a reply mentions by its profile, as a person is named"
         names_agent;
       case
-        "names the principals asked after, or everybody, and leaves out \
-         one who has none"
+        "names the principals asked after, or everybody, and leaves out one \
+         who has none"
         profiles_asked;
       case
         "records a profile when the name is new, and not when it is the name \

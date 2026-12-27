@@ -230,8 +230,7 @@ let unchecked (w : W.t) =
   let finished =
     match
       List.filter
-        (fun p ->
-          Protocol.at p [ "progress"; "percentage" ] = Some (`Int 100))
+        (fun p -> Protocol.at p [ "progress"; "percentage" ] = Some (`Int 100))
         (W.progress served job.id)
     with
     | [ one ] -> member "progress" one

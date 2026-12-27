@@ -416,13 +416,12 @@ let runs_on_its_engine (w : W.t) =
      was the one agent's. *)
   let given engine (job : W.job) =
     `Assoc
-      [
-        ("by", did); ("worker", id_of w.own engine); ("answered", str job.id);
-      ]
+      [ ("by", did); ("worker", id_of w.own engine); ("answered", str job.id) ]
   in
   Check.equal "the claims answered"
     (`List
-       (sorted_by (member "worker") [ given first highlights; given second comments ]))
+       (sorted_by (member "worker")
+          [ given first highlights; given second comments ]))
     (`List
        (sorted_by (member "worker")
           (List.filter_map
