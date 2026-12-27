@@ -702,14 +702,14 @@ job is one unit for each of its `categories`.
   ([U1](#resuming)).
   *Held by `worker-service/linking`, `worker-service/tagging`, `worker-service/resume`.*
 - **D15.** A `mark` job's result is its counts. `found` is the proposals the
-  model made; `persisted`, the annotations committed; `errors`, the proposals
-  that made no annotation, stated only when there are any: those whose text
-  is nowhere in the resource and, in a linking job, those of another entity
-  type than the one asked for ([K4](#the-five-kinds-of-mark-job)). A
-  tagging job adds `byCategory`, the annotations committed for each category
-  that has any. The counts are the whole job's, over every attempt: a unit an
-  earlier attempt finished, or left partway, is counted by its cursor
-  ([U1 and U2](#resuming)).
+  model made; `errors`, the proposals that made no annotation, stated only when
+  there are any: those whose text is nowhere in the resource and, in a linking
+  job, those of another entity type than the one asked for
+  ([K4](#the-five-kinds-of-mark-job)). How many annotations were made is no
+  part of it: the record says that. A tagging job adds `byCategory`, the
+  annotations committed for each category that has any. The counts are the
+  whole job's, over every attempt: a unit an earlier attempt finished, or left
+  partway, is counted by its cursor ([U1 and U2](#resuming)).
   *Held by `worker-service/highlighting`, `worker-service/tagging`, `worker-service/linking`, `worker-service/resume`.*
 
 ### Progress
@@ -1715,13 +1715,13 @@ anything of its environment ([S2](#a-process-for-each-document)).
   has a worker stop: it says at each that none of them takes a job now, and gives
   back what they hold. Then it exits with status 0. Its health answers no more.
   *Held by `worker-service/stop`.*
-- **P2.** A job that is held is given back, `released`, with the units it
-  finished, and waits for somebody again. The service waits for no model, no
-  page and no commit first, and a request to its provider that is under way
-  ends with the process, unanswered. **But a job that has sent its upload is
-  finished:** the service waits for the answer, and says `completed`. It makes no
-  text of a PDF that it made so, and no citation on anything: `citationsDropped`
-  counts them all.
+- **P2.** A job that is held is given back, `released`, and waits for somebody
+  again: what it finished is what its checkpoints have said. The service waits
+  for no model, no page and no commit first, and a request to its provider that
+  is under way ends with the process, unanswered. **But a job that has sent its
+  upload is finished:** the service waits for the answer, and says `completed`.
+  It makes no text of a PDF that it made so, and no citation on anything:
+  `citationsDropped` counts them all.
   *Held by `worker-service/stop`, `worker-service/on_anthropic`.*
 - **P3.** Whoever stops the service gives it 30 seconds. What it has not said
   by then is found when it next starts
