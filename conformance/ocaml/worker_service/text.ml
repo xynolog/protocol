@@ -1,10 +1,12 @@
 (* A job that gives a resource its text (WORKER-SERVICE.md
    § Giving a resource its text): what it reads and what it adds, of a PDF with
    a text layer, of a scan, and of one with no text to read; the four ways it
-   ends with nothing added; how it stands to a text that is there, to one that
-   somebody adds while it reads, and to other content that the resource is
-   given; how it fails; and what it does with a cancellation. The worker of these cases runs one engine, which reads files,
-   and none with a model: a generation asked for would fail the case.
+   ends with nothing added; what the process that reads a scan can get at; how
+   it stands to a text that is there, to one that somebody adds while it reads,
+   and to other content that the resource is given; how it fails; and what it
+   does with a cancellation. The worker of these cases runs one engine, which
+   reads files, and none with a model: a generation asked for would fail the
+   case.
 
    What each kind of PDF comes to is definitions/tables/worker/extraction_cases.ml,
    which every implementation runs through its own reader. The documents here
@@ -35,7 +37,8 @@ let job_on ?metadata ?media_type (w : W.t) name bytes =
   W.pdf ?media_type ~bytes w.own id;
   text_job ?metadata w.own id bytes
 
-let start (w : W.t) = W.start ~engines:[ W.reader [ "application/pdf" ] ] w
+let start ?path (w : W.t) =
+  W.start ~engines:[ W.reader [ "application/pdf" ] ] ?path w
 
 (* What a job for a text asks of the gateway, in order: the resource's
    description, [then_], and what settles it. *)
@@ -149,6 +152,33 @@ let reads_a_scan (w : W.t) =
     (Protocol.at outcome [ "ocrConfidence" ] <> None);
   Check.that "it has a character that is no white space"
     (String.trim (text_of (member "text" outcome)) <> "");
+  ends_with "added" job completion
+
+(* A scan that takes over the process that reads its pixels: the stand-in for
+   [tesseract] (harness/reader_standin.ml) says, as what it read, what it could
+   get at. That is all there for a process kept from nothing, as this program
+   is, so what it is kept from is the service's doing. *)
+let keeps_its_reader_to_itself (w : W.t) =
+  Reader_standin.with_one @@ fun arrived ->
+  Check.equal "what a process that is kept from nothing gets at"
+    (strs (Reader_standin.all_said true))
+    (strs (Reader_standin.tried ()));
+  Check.equal "what it reaches by the network"
+    (strs [ "a connection"; "a datagram" ])
+    (strs (arrived ()));
+  let scan = held_beside (fun beside -> beside.legible_scan) in
+  let job = job_on w "taken-over" scan in
+  let served =
+    start ~path:(Reader_standin.directory ^ ":" ^ Sys.getenv "PATH") w
+  in
+  let completion = settled_text served job in
+  let addition = addition_of w in
+  ignore (expect_added ~read:scan job addition : int);
+  Check.equal "what the process that read the pixels gets at"
+    (strs (Reader_standin.all_said false))
+    (strs
+       (Reader_standin.said_in (text_of (member "text" (outcome_of addition)))));
+  Check.equal "what it reaches by the network" (strs []) (strs (arrived ()));
   ends_with "added" job completion
 
 (* Bytes there is no text to be had from, and why: that is added in the text's
@@ -383,6 +413,10 @@ let tests implementations =
          adds_its_text;
        case "reads a scan by OCR, and says so and how sure the engine was"
          reads_a_scan;
+       case
+         "reads a scan in a process that has none of the service's variables, \
+          and can reach no other process, no file and no network"
+         keeps_its_reader_to_itself;
        case "adds why there is no text, of a file that is no PDF"
          (declined_as "corrupt" (fun () -> "%PDF- and nothing more"));
        case "adds why there is no text, of an encrypted PDF"

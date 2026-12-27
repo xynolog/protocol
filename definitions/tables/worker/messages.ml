@@ -186,8 +186,9 @@ let v =
             {
               name = "reader-unready";
               situation =
-                "An engine that reads files, where a program the service reads \
-                 them with cannot be run or does not say its version: \
+                "An engine that reads files, where a process the service opens \
+                 them in cannot be started, or not as WORKER-SERVICE.md W5 has \
+                 it, or its program does not say its version: \
                  `{knowledgeBase}` is the index of its knowledge base in \
                  `knowledgeBases`, and `{engine}` its index in that one's \
                  `engines`, each in decimal digits, `{program}` the program's \
@@ -252,10 +253,11 @@ let v =
           {
             name = "reader-unstarted";
             situation =
-              "A job for a resource's anchored text, where a program that \
-               reads the file cannot be started (WORKER-SERVICE.md W6): \
-               `{resourceId}` is the resource, `{program}` the program's name, \
-               and `{why}` the system's reason, which varies.";
+              "A job for a resource's anchored text, where a process that \
+               reads the file cannot be started, or not as W5 has it \
+               (WORKER-SERVICE.md W6): `{resourceId}` is the resource, \
+               `{program}` the program's name, and `{why}` the system's \
+               reason, which varies.";
             error =
               "Cannot run {job} on resource {resourceId}: {program} could not \
                be started: {why}";
@@ -263,7 +265,7 @@ let v =
           {
             name = "reader-ended-again";
             situation =
-              "A job for a resource's anchored text, where a program that \
+              "A job for a resource's anchored text, where a process that \
                reads the file ended before its answer was whole, or was ended, \
                and so did the one started after it (WORKER-SERVICE.md W6): \
                `{resourceId}` is the resource, `{program}` the program's name, \
@@ -1169,11 +1171,12 @@ let v =
             name = "reader-ended";
             level = Warn;
             situation =
-              "A program that reads a file for its text ended before its \
+              "A process that reads a file for its text ended before its \
                answer was whole, or was ended, and is started again \
-               (WORKER-SERVICE.md W6): `{program}` is its name, `{jobId}` the \
-               job, and `{resourceId}` the resource. `error` is how it ended.";
-            message = "The program reading a file ended: it is started again";
+               (WORKER-SERVICE.md W6): `{program}` is its program's name, \
+               `{jobId}` the job, and `{resourceId}` the resource. `error` is \
+               how it ended.";
+            message = "The process reading a file ended: it is started again";
             fields =
               [
                 ("program", "{program}");

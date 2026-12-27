@@ -106,6 +106,19 @@ Beside them, shared by every knowledge base's engines:
   Its key reaches the service in the variable the engine's `apiKeyEnv` names,
   which is none the provider's own library reads.
 
+One case has the service find a stand-in for `tesseract` first on its `PATH`
+([harness/reader_standin.ml](../harness/reader_standin.ml)), as a file that takes
+over the process reading it would leave that program. It tries to read a variable of
+the service's, another process's environment and memory, and a file that is no part
+of it, to open that file for writing, to connect to the case, and to send it a
+datagram. What it got is what it says it read, so the text the service adds is its
+report. The case first tries all of it from its own process, which gets everything:
+what the stand-in is refused, the service refused it. It is this harness's program,
+copied to `/tmp/xynolog-conformance-reader`, and links what the harness links. It is
+asked as `tesseract` is: `--version`, `--list-langs`, or an image and where to write,
+with `tsv` among the rest. A service that asks `tesseract` for another output has the
+stand-in taught it.
+
 No dispatcher, no Archivist, no Smelter and no model runs. This is the tier
 that sees every message the service sends.
 
@@ -207,7 +220,7 @@ What the files share is [`support.ml`](support.ml).
 | `halved` | [`halved.ml`](halved.ml) | F6 |
 | `resume` | [`resume.ml`](resume.ml) | D13 to D15, D18, U1 to U3 |
 | `cancel` | [`cancel.ml`](cancel.ml) | Q1 to Q5 |
-| `text` | [`text.ml`](text.ml) | W1 to W4, W8 to W12, Q6 |
+| `text` | [`text.ml`](text.ml) | W1 to W5, W8 to W12, Q6 |
 | `yield` | [`yield.ml`](yield.ml) | G6, J3, Y1 to Y8, F4, F16 |
 | `yield_pdf` | [`yield_pdf.ml`](yield_pdf.ml) | Y8, Y10 to Y13, Y15 to Y20, W8, W9, Q3 |
 | `exported` | [`exported.ml`](exported.ml) | T1 to T4 |
@@ -232,7 +245,9 @@ hide.
 | A wait of two minutes that is waited, and a wait stated as a date (F11) | A case cannot wait two minutes. `on_anthropic.ml` holds a wait of two seconds as waited, and one of two minutes and a second as not waited, by `retry-after` and by `retry-after-ms`. The edge and the date are `askings` of [`definitions/tables/inference/driver_cases.ml`](../../../definitions/tables/inference/driver_cases.ml), which each driver's own tests run, on a clock they move |
 | Where on the page a citation is that is placed by the text the service read itself (Y15, Y16) | Readers differ in where a word's edges fall, so that case holds the page and the words. The rectangles are held by the text a case adds first: the words and the places once read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
 | A display that is too large (W3) | Not written: the gateway would have to serve over 209715200 bytes. Every implementation's own tests run [`definitions/tables/worker/extraction_cases.ml`](../../../definitions/tables/worker/extraction_cases.ml), which has one |
-| That a file is read in a program apart, which is told nothing and reaches nothing (W5), that one that ends or takes too long is started once more (W6), and that one image is read at a time (W7) | Nothing outside a service sees the programs it starts, and no file ends a reader that is correct. `boot.ml` holds that the OCR engine is looked for on the `PATH` |
+| What the process that opens the PDF can get at (W5) | The service brings what opens it, so no case can put a stand-in in its place. An implementation's own tests try there what `text.ml` tries of the process that reads the pixels |
+| That a process holds nothing else of the service's open, and that its directory is removed (W5); that a service opens no file where it cannot have a process give up what W5 names (W5, B9); that one that ends or takes too long is started once more (W6); and that one image is read at a time (W7) | Nothing outside a service sees what it starts, no file ends a reader that is correct, and a case cannot take from the system what a service does this with. `boot.ml` holds that the OCR engine is looked for on the `PATH` |
+| What W5 names, on another system than the suite runs on | A service may do it another way on each, and the case holds the one it runs on. An implementation runs it on every system it is for |
 | A cancellation that comes between two pages (Q6), and a last report that is said again while a page is read (W11) | A case cannot hold a page while it is read. `text.ml` holds a cancellation that comes before the first |
 | That the annotations a generation's citations name are asked for together (Y7) | Not written: the suite answers each as it is asked, so asking in turn looks the same |
 | A cited annotation the knowledge base does not answer for within `busRequestTimeoutMs` (Y7) | It is thirty seconds, which a case cannot shorten. `yield.ml` holds one that is not there |
