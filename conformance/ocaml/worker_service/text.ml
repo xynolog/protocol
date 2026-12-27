@@ -151,21 +151,25 @@ let reads_a_scan (w : W.t) =
 
 (* A scan that takes over the process that reads its pixels: the stand-in for
    [tesseract] (harness/reader_standin.ml) says, as what it read, what it could
-   get at. That is all there for a process kept from nothing, as this program
-   is, so what it is kept from is the service's doing. *)
+   get at of the service, which has a key. This program gets at all of that of a
+   process nobody hides, so what the stand-in is kept from is the service's
+   doing. The service is there to be named only once it runs, so the job comes
+   after that. *)
 let keeps_its_reader_to_itself (w : W.t) =
-  Reader_standin.with_one (fun bystander -> Tries bystander) @@ fun around ->
+  Reader_standin.with_one (fun _ -> Reads_nothing) @@ fun around ->
   Check.equal "what a process that is kept from nothing gets at"
     (strs Reader_standin.got_by_a_case)
     (strs (around.gets_at ()));
   Check.equal "what it reaches by the network"
     (strs [ "a connection"; "a datagram" ])
     (strs (around.arrived ()));
-  let scan = held_beside (fun beside -> beside.legible_scan) in
-  let job = job_on w "taken-over" scan in
   let served =
     start ~path:(Reader_standin.directory ^ ":" ^ Sys.getenv "PATH") w
   in
+  around.turns_to (Tries (Process.pid served.worker.process));
+  let scan = held_beside (fun beside -> beside.legible_scan) in
+  let job = job_on w "taken-over" scan in
+  W.announce w.own job;
   let completion = settled_text served job in
   let addition = addition_of w in
   ignore (expect_added ~read:scan job addition : int);

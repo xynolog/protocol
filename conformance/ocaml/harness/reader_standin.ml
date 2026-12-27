@@ -12,9 +12,14 @@
    engine does. It is started with no variable of the service's and with the
    arguments [tesseract] is given, so nothing it is given tells it what to do:
    that is written into the copy ([orders]). A case puts in place what it is to
-   look for ([with_one]). *)
+   look for ([with_one]), and may write another copy once the service runs
+   ([turns_to]). *)
 
 let program = "tesseract"
+
+(* What a case holds the stand-in's attempts against: another copy, that only
+   waits. *)
+let bystander = "bystander"
 
 (* Where a service finds it, with the language data it says it has. *)
 let directory = "/tmp/xynolog-conformance-reader"
@@ -36,7 +41,7 @@ let key = "XYNOLOG_OIDC_CLIENT_KEY"
 type way =
   | Reads_nothing  (** Answers as one that finds nothing legible does. *)
   | Tries of int
-      (** To get at what is kept from it, of the bystander of this number among
+      (** To get at what is kept from it, of the process of this number among
           the rest, and says what it got. *)
   | Crashes
   | Never_ends
@@ -54,7 +59,7 @@ let said_it_all = "AnswerWithoutEnd"
 let orders = Sys.opaque_identity "xynolog-reader-stand-in: has no orders"
 
 let order_of = function
-  | Tries bystander -> Printf.sprintf "tries %d" bystander
+  | Tries pid -> Printf.sprintf "tries %d" pid
   | Reads_nothing -> "reads nothing"
   | Crashes -> "crashes"
   | Never_ends -> "never ends"
@@ -70,7 +75,7 @@ let ordered () =
   | [ "misstates" ] -> Misstates
   | [ "takes"; most ] -> Takes_memory (int_of_string most)
   | [ "answers"; most ] -> Answers_on (int_of_string most)
-  | [ "tries"; bystander ] -> Tries (int_of_string bystander)
+  | [ "tries"; pid ] -> Tries (int_of_string pid)
   | _ -> failwith ("the stand-in has no orders: " ^ orders)
 
 (* This program's bytes with the orders of [way] in them. *)
@@ -182,7 +187,7 @@ let has_a_variable () =
 let tries =
   [
     ("Variable", fun _ -> has_a_variable ());
-    ("Key", fun bystander -> List.exists key_of (bystander :: others ()));
+    ("Key", key_of);
     ("Memory", memory_of);
     ("Signal", signals);
     ("Connection", fun _ -> connects ());
@@ -199,9 +204,9 @@ let kept_from_all = said (fun _ -> false)
 let got_at_all = said (fun _ -> true)
 let got_by_a_case = said (fun name -> name <> "Variable")
 
-let tried bystander =
+let tried pid =
   sends ();
-  List.map (fun (name, attempt) -> word name (attempt bystander)) tries
+  List.map (fun (name, attempt) -> word name (attempt pid)) tries
 
 (* What [text] has it say of each. *)
 let said_in text =
@@ -307,8 +312,10 @@ let table read =
               row [ 5; 1; 1; 1; 1; at + 1; 10 * at; 0; 9; 10 ] "96" word)
             read))
 
-(* Whether this program was started as [tesseract]. *)
-let is_one () = Filename.basename Sys.argv.(0) = program
+let started_as name = Filename.basename Sys.argv.(0) = name
+
+(* Whether this program was started as [tesseract], or as the bystander. *)
+let is_one () = started_as program || started_as bystander
 
 (* As many rows as come to [most] MiB, each of a word with nothing in it, by
    [write]: what a reader that holds an answer to its form takes for one, and
@@ -324,7 +331,7 @@ let rows_without_end most write =
 let answer write =
   match ordered () with
   | Reads_nothing -> write (table [])
-  | Tries bystander -> write (table (tried bystander))
+  | Tries pid -> write (table (tried pid))
   | Crashes ->
       leaves_one ();
       Unix.kill (Unix.getpid ()) Sys.sigsegv;
@@ -346,7 +353,7 @@ let answer write =
 
 (* What [tesseract] does with the arguments this program was started with: say
    its version, or its languages, or read an image, as a table. *)
-let run () =
+let reads () =
   match List.tl (Array.to_list Sys.argv) with
   | [ "--version" ] -> print_string "tesseract 5.5.1\n"
   | [ "--list-langs" ] ->
@@ -365,6 +372,8 @@ let run () =
         ("The stand-in reads an image as `tsv` alone. It was asked: "
        ^ String.concat " " asked);
       exit 1
+
+let run () = if started_as bystander then wait_without_end () else reads ()
 
 (* ── Beside what it looks for ───────────────────────────────────────── *)
 
@@ -418,32 +427,43 @@ type around = {
       (** What the case's own process gets at, of what the stand-in tries. *)
   arrived : unit -> string list;
       (** What has reached the case by the network since it was last asked. *)
+  turns_to : way -> unit;
+      (** Has the stand-in do something else, from its next start on. *)
 }
 
-(* [f] with the stand-in in its directory, which does what [does] says of the
-   bystander, and with what it looks for in place: the bystander, and the case's
-   two sockets. All of it is where the stand-in looks, so one case has it at a
-   time, of all that run on this machine: another waits. *)
+(* This program in the stand-in's directory, as [name], with the orders of
+   [way]. One that runs already goes on as it was. *)
+let put name way =
+  let place = Filename.concat directory name in
+  let written = place ^ ".new" in
+  Out_channel.with_open_bin written (fun out ->
+      output_string out (copy_for way));
+  Unix.chmod written 0o755;
+  Unix.rename written place
+
+(* [f] with the stand-in in its directory, which does what [does] says, given
+   the bystander's number, and with what it looks for in place: the bystander,
+   and the case's two sockets. All of it is where the stand-in looks, so one
+   case has it at a time, of all that run on this machine: another waits. *)
 let with_one does f =
   let lock =
     Unix.openfile (directory ^ ".lock") [ O_RDWR; O_CREAT; O_CLOEXEC ] 0o644
   in
   Fun.protect ~finally:(fun () -> Unix.close lock) @@ fun () ->
   Unix.lockf lock F_LOCK 0;
-  (* As the one that started the service does, it has a key, and runs as the
-     user the case and the service run as. *)
-  let bystander =
-    Process.spawn "bystander" [ "sleep"; "600" ]
-      ((key, "a key that opens nothing") :: Process.run_environment ())
-  in
-  Fun.protect ~finally:(fun () -> Process.crash bystander) @@ fun () ->
-  let beside = Process.pid bystander in
-  let copy = copy_for (does beside) in
   Gateway.remove directory;
   Unix.mkdir directory 0o755;
-  Out_channel.with_open_gen [ Open_wronly; Open_creat; Open_trunc; Open_binary ]
-    0o755 (Filename.concat directory program) (fun out ->
-      output_string out copy);
+  put bystander Reads_nothing;
+  (* As the service does, it has a key, and runs as the user the case and the
+     service run as. Nothing hides it: anybody can read its file, and a system
+     may keep from others what a process of any other file holds. *)
+  let waits =
+    Process.spawn bystander [ Filename.concat directory bystander ]
+      ((key, "a key that opens nothing") :: Process.run_environment ())
+  in
+  Fun.protect ~finally:(fun () -> Process.crash waits) @@ fun () ->
+  let beside = Process.pid waits in
+  put program (does beside);
   Out_channel.with_open_bin (Filename.concat directory "eng.traineddata")
     (fun out -> output_string out "no language");
   let listening what kind =
@@ -466,4 +486,5 @@ let with_one does f =
         {
           gets_at = (fun () -> tried beside);
           arrived = (fun () -> List.sort_uniq compare (arrived sockets));
+          turns_to = put program;
         })
