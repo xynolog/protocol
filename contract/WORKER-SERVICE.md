@@ -1202,7 +1202,10 @@ the job.
     directory. The service takes no more of these than the limit.
 
   How much memory a process has, and how much it may write, is the service's to
-  choose, by what it is asked and by where the service runs.
+  choose, by what it is asked and by where the service runs. So is how many run at
+  once: one may wait until another has ended, whatever job or knowledge base either is
+  for. The time it waits is no part of its own, nor of its document's
+  ([W6](#giving-a-resource-its-text)).
   *Held by `worker-service/bad_document`, for the process that reads the pixels, and for the compiler's memory. That the system ends the process and not the service, and what the files in its directory come to, are held by no case.*
 - **S4.** An answer is as much a stranger's as the document is. The service holds it to
   its form before it uses any of it, and takes no number in it at its word: neither how
@@ -1454,28 +1457,29 @@ alone.
   and its resource is the job's `resourceId`. It ends in one of three ways: with
   the text added, with a decline added, or with nothing added and the reason
   ([W10](#giving-a-resource-its-text)).
-- **W2.** A job for a text reads the resource's description, after its
+- **W2.** A job for a text is about the content that its resource's display has when
+  a worker reads it, whatever that was when the job was asked for. The job reads the
+  resource's description, after its
   `job:start`, as [J1](#what-a-job-reads) has a `mark` job read one. Where that
   leaves nothing to do, no bytes are read and the job completes, with the first of
   these that holds: `other-media-type`, where the resource has no display, or its
-  media type is not the job's `mediaType`; `other-content`, where the display's `checksum` is not the job's
-  `contentChecksum`, since the text of what it has now is another job's; and
-  `already-there`, where the resource has an anchored text of those bytes (its
+  media type is not the job's `mediaType`; and
+  `already-there`, where the resource has an anchored text of the display's bytes (its
   `contentChecksum` is theirs) that is not the one the job's `replaces` names.
   *Held by `worker-service/text`.*
 - **W3.** It then reads the display's bytes from the gateway (`GET
   /resources/{id}`, under the agent's token). Where their checksum is not the
-  job's `contentChecksum`, it reads the description again, once, and completes:
-  `other-content`, where the display's `checksum` is not that one by now; and
-  `content-unrecorded`, where it still is, so that the file holds bytes the record
-  says of no content, as one saved in place does until
-  [`yield:update`](./ARCHIVIST.md#resources) has recorded it. A job that has its
+  one the description gives the display, it reads the description again, once, and
+  goes by that one, as [W2](#giving-a-resource-its-text) says. Where their checksum
+  is not the display's by now either, it completes, `content-unrecorded`: the file holds
+  bytes that the record doesn't say it has, as one saved in place does until
+  [`yield:update`](./ARCHIVIST.md#resources) has recorded it, and a text belongs to a
+  content of the record. A job that has its
   bytes goes on to its end, whatever content the resource is given meanwhile: the
   text is that of the bytes it was read from. A display of more than `largestPdfBytes` bytes
   ([`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml))
-  is read through for its checksum, with none of it held. Where that is the job's,
-  it is declined as `too-large`. Where it is another, the job ends as above: a
-  decline would be of content that nobody measured.
+  is read through for its checksum, with none of it held. Where that is the display's,
+  it is declined as `too-large`.
   *Held by `worker-service/text`, but for a display that is too large.*
 - **W4.** What a PDF's text is, or why it has none, is
   [`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml)'s
@@ -1513,17 +1517,24 @@ alone.
   the document either, the job ends as when the other process has, and not as
   `no-text-layer`. A process that cannot be started says nothing of the document either: the job adds nothing, and one
   for a text fails, `reader-unstarted`, with no class.
+
+  A document has a limit on its time as a whole too, or one of a thousand pages, each
+  of which takes all it may, would hold up every other for days. It is never less than
+  one page may take, twice, and grows with the number of pages, so that a long scan is
+  read to its end. How much a page adds is the service's to choose.
+  When the limit is passed, what still runs for the document is ended, and nothing is
+  added: a job for a text fails, `document-overdue`, with no class.
   *Held by `worker-service/bad_document`, for the process that reads the pixels, where the document has nothing else to read.*
 - **W7.** The service has one image read at a time, whatever the number of its
-  knowledge bases and of the jobs it holds, since what bounds it is memory. A
-  page that is not an image waits for none.
+  knowledge bases and of the jobs it holds, since what bounds it is memory.
   *Held by no case.*
 - **W8.** The text, or the decline, is added at the gateway's `POST
   /resources/{id}/representations`, under the agent's token
   ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)). The upload's `jobId` is the
   job's. Its `contentChecksum` is that of the bytes that were read. Its `replaces` is
-  the checksum of the anchored text the resource had by the description, where
-  it had one; a PDF the job has just made has none. Its `instrument` is what the
+  the checksum of the anchored text the resource had by the description it goes by,
+  where it had one, whatever the job's own `replaces` names; a PDF the job has just
+  made has none. Its `instrument` is what the
   text was read with: the program that opened the PDF, and the OCR engine where
   that read an image of it, each by its `name` and its `version`. A job for a
   text states both programs so, whichever it comes to use, on its `job:start`
@@ -1543,7 +1554,11 @@ alone.
   [`AnchoredTextJobDone`](../definitions/schemas/components/schemas/anchored_text_job_done.ml):
   `{"anchoredText": "added"}`, or the reason nothing was added. A decline that
   was added is the job's result too, as a `mark` job's is ([N2](#declines)):
-  `{"declined": true, "reason": <the decline's>}`.
+  `{"declined": true, "reason": <the decline's>}`. Each says which content it is
+  about, as its `contentChecksum`: that of the bytes the job read, or, where it read
+  none, the display's by the description. It names none where the record has none to
+  name: the resource has no display, or the job ends as `content-unrecorded`. So
+  whoever wanted the text of one content learns whether a worker has seen it.
   *Held by `worker-service/text`.*
 - **W11.** A job for a text reports `loading` at 10, before it reads the
   display's bytes, and after each page `analyzing` at `10 + floor(85 × read /

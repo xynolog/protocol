@@ -50,11 +50,11 @@ let v =
        ~one_of:
          [
            Author.schema
-             ~properties:(yielding Yielded.resource)
+             ~properties:(yielding Job_yield.resource)
              ~not_:(Author.schema ~required:[ "resourceId" ] ())
              ();
            Author.schema
-             ~properties:(yielding Yielded.anchored_text)
+             ~properties:(yielding Job_yield.anchored_text)
              ~required:[ "resourceId" ] ();
          ]
        ~additional_properties:(Boolean_schema false) ())

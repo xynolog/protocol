@@ -17,7 +17,7 @@ let v =
                  "What the job yields: a resource. A job that yields a \
                   resource's anchored text takes other parameters."
                ~type_:[ String ]
-               ~enum:[ String_literal Yielded.resource ]
+               ~enum:[ String_literal Job_yield.resource ]
                () );
            ( "title",
              Author.schema

@@ -16,7 +16,7 @@ let v =
              Author.schema ~type_:[ Object ]
                ~properties:
                  [
-                   ("yields", Author.schema ~ref_:(Author.ref Yielded.v) ());
+                   ("yields", Author.schema ~ref_:(Author.ref Job_yield.v) ());
                    ( "mediaType",
                      Author.schema
                        ~ref_:(Author.ref Derived_text_media_type.v)
@@ -33,7 +33,7 @@ let v =
                        [
                          ( "yields",
                            Author.schema
-                             ~enum:[ String_literal Yielded.resource ]
+                             ~enum:[ String_literal Job_yield.resource ]
                              () );
                        ]
                      ~not_:(Author.schema ~required:[ "mediaType" ] ())
@@ -43,7 +43,7 @@ let v =
                        [
                          ( "yields",
                            Author.schema
-                             ~enum:[ String_literal Yielded.anchored_text ]
+                             ~enum:[ String_literal Job_yield.anchored_text ]
                              () );
                        ]
                      ~required:[ "mediaType" ] ();

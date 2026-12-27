@@ -4,7 +4,7 @@ let resource = "resource"
 let anchored_text = Anchored_text_fields.role
 
 let v =
-  Author.component "Yielded"
+  Author.component "JobYield"
     (Author.schema
        ~description:
          "What a `yield` job yields. `resource`: a new resource, made from a \

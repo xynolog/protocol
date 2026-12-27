@@ -42,7 +42,7 @@ let max_retries ?yields job_type =
     List.find_opt
       (fun (row : Budgets.budgets_item) ->
         Budgets.job_type_value row.job_type = job_type
-        && Option.map Budgets.yielded_value row.yields = yields)
+        && Option.map Budgets.job_yield_value row.yields = yields)
       (Protocol.tables ()).jobs_budgets.budgets
   with
   | Some row -> `Int row.max_retries

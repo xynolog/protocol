@@ -13,14 +13,11 @@ let v =
            ( "anchoredText",
              Author.schema
                ~description:
-                 "What became of the text. `added`: the bytes the job is for \
-                  have it. The rest say why nothing was added. \
-                  `other-media-type`: the resource has no display, or one that \
-                  is not of the job's `mediaType`. `other-content`: the \
-                  display had other bytes than the job's when a worker began, \
-                  as when the resource was given new content before that. \
-                  `already-there`: the bytes have an anchored text, and the \
-                  job does not name it as the one to replace. \
+                 "What became of the text. `added`: the content has it. The \
+                  rest say why nothing was added. `other-media-type`: the \
+                  resource has no display, or one that is not of the job's \
+                  `mediaType`. `already-there`: the content has an anchored \
+                  text, and the job does not name it as the one to replace. \
                   `content-unrecorded`: the display's file holds bytes the \
                   record does not say it has, as when new content was saved \
                   there and is not recorded yet."
@@ -29,11 +26,11 @@ let v =
                  [
                    String_literal "added";
                    String_literal "other-media-type";
-                   String_literal "other-content";
                    String_literal "already-there";
                    String_literal "content-unrecorded";
                  ]
                () );
+           Anchored_text_fields.read_by_a_job;
          ]
        ~required:[ "anchoredText" ]
        ~additional_properties:(Boolean_schema false) ())

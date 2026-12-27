@@ -23,7 +23,7 @@ let v =
                () );
            ("jobId", Author.schema ~ref_:(Author.ref Job_id.v) ());
            ("jobType", Author.schema ~ref_:(Author.ref Job_type.v) ());
-           Yielded.beside_job_type;
+           Job_yield.beside_job_type;
            ( "resourceId",
              Author.schema ~ref_:(Author.ref Resource_id.v)
                ~description:
@@ -47,4 +47,4 @@ let v =
                () );
          ]
        ~required:[ "jobId"; "jobType"; "resourceId"; "holder"; "requester" ]
-       ~one_of:Yielded.of_a_yield_job ())
+       ~one_of:Job_yield.of_a_yield_job ())

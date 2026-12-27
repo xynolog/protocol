@@ -1,12 +1,12 @@
 (* A job that gives a resource its text (WORKER-SERVICE.md
    § Giving a resource its text): what it reads and what it adds, of a PDF with
-   a text layer, of a scan, and of one with no text to read; the four ways it
+   a text layer, of a scan, and of one with no text to read; the three ways it
    ends with nothing added; what the process that reads a scan can get at; how
    it stands to a text that is there, to one that somebody adds while it reads,
-   and to other content that the resource is given; how it fails; and what it
-   does with a cancellation. The worker of these cases runs one engine, which
-   reads files, and none with a model: a generation asked for would fail the
-   case.
+   and to other content that the resource is given at any moment; which content
+   it says it was about; how it fails; and what it does with a cancellation. The
+   worker of these cases runs one engine, which reads files, and none with a
+   model: a generation asked for would fail the case.
 
    What each kind of PDF comes to is definitions/tables/worker/extraction_cases.ml,
    which every implementation runs through its own reader. The documents here
@@ -24,7 +24,7 @@ module Extraction = Xynolog_protocol.Tables.Worker_extraction_cases
 let job_on ?metadata ?media_type (w : W.t) name bytes =
   let id = "res-ws-text-" ^ name in
   W.pdf ?media_type ~bytes w.own id;
-  text_job ?metadata w.own id bytes
+  text_job ?metadata w.own id
 
 let start ?path (w : W.t) =
   W.start ~engines:[ W.reader [ "application/pdf" ] ] ?path w
@@ -44,16 +44,22 @@ let read_through job pages =
   :: List.init pages (fun at ->
       report job (10 + (85 * (at + 1) / pages)) (code "analyzing"))
 
-let done_as word job = completed job [ ("anchoredText", str word) ]
+(* What a result says it is about: the content that is [bytes]. *)
+let about bytes = ("contentChecksum", str (Archivist_standin.sha256 bytes))
 
-let ends_with word job completion =
-  Check.equal "its completion" (done_as word job) completion
+(* Hold that the job completed with [word], and said which content it is [of_],
+   where the record has one. *)
+let ends_with word ?of_ job completion =
+  Check.equal "its completion"
+    (completed job
+       (("anchoredText", str word) :: List.map about (Option.to_list of_)))
+    completion
 
-(* Hold that the job added nothing, and completed with [word]. *)
-let nothing_added (w : W.t) word job completion =
+(* Hold that the job added nothing, and completed so. *)
+let nothing_added (w : W.t) word ?of_ job completion =
   Check.equal "how many texts it added" (`Int 0)
     (`Int (List.length (additions w)));
-  ends_with word job completion
+  ends_with word ?of_ job completion
 
 (* Of [text], the run from [start] to [end_]. Its offsets count code points,
    and these documents are ASCII, where a string's own positions are the
@@ -115,7 +121,7 @@ let adds_its_text (w : W.t) =
     ];
   expect_progress served job (read_through job 3);
   said_nothing served [ "job:checkpoint"; "mark:commit" ];
-  ends_with "added" job completion
+  ends_with "added" ~of_:birds job completion
 
 (* A scan whose pixels are words, with no text of its own, is the table's class
    B, read by OCR: its text says how it was got and how sure the engine was. A
@@ -141,7 +147,7 @@ let reads_a_scan (w : W.t) =
     (Protocol.at outcome [ "ocrConfidence" ] <> None);
   Check.that "it has a character that is no white space"
     (String.trim (text_of (member "text" outcome)) <> "");
-  ends_with "added" job completion
+  ends_with "added" ~of_:scan job completion
 
 (* A scan that takes over the process that reads its pixels: the stand-in for
    [tesseract] (harness/reader_standin.ml) says, as what it read, what it could
@@ -169,7 +175,7 @@ let keeps_its_reader_to_itself (w : W.t) =
        (Reader_standin.said_in (text_of (member "text" (outcome_of addition)))));
   Check.equal "what it reaches by the network" (strs [])
     (strs (around.arrived ()));
-  ends_with "added" job completion
+  ends_with "added" ~of_:scan job completion
 
 (* Bytes there is no text to be had from, and why: that is added in the text's
    place, and it is the job's result. *)
@@ -185,7 +191,8 @@ let declined_as reason bytes (w : W.t) =
     (`Assoc [ ("kind", str "declined"); ("declined", str reason) ])
     (outcome_of addition);
   Check.equal "its completion"
-    (completed job [ ("declined", `Bool true); ("reason", str reason) ])
+    (completed job
+       [ ("declined", `Bool true); ("reason", str reason); about bytes ])
     completion
 
 (* A job tried again reads the file from its first page: there is nothing of
@@ -199,19 +206,19 @@ let tried_again (w : W.t) =
   let completion = settled_text served job in
   expect_progress served job (read_through job 3);
   ignore (expect_added ~read:birds job (addition_of w) : int);
-  ends_with "added" job completion
+  ends_with "added" ~of_:birds job completion
 
 (* ── When there is nothing to add ───────────────────────────────────── *)
 
 let another_media_type (w : W.t) =
   let id = "res-ws-text-markdown" in
   W.resource w.own id text;
-  let job = text_job w.own id text in
+  let job = text_job w.own id in
   let served = start w in
   let completion = settled_text served job in
   expect_sequence served (asked []);
   expect_progress served job [];
-  nothing_added w "other-media-type" job completion
+  nothing_added w "other-media-type" ~of_:text job completion
 
 let no_display (w : W.t) =
   let job = job_on w "no-display" birds in
@@ -232,7 +239,7 @@ let with_parameters (w : W.t) =
   let completion = settled_text served job in
   expect_sequence served (asked [ bytes_of job; added_to job.resource_id ]);
   ignore (expect_added ~read:birds job (addition_of w) : int);
-  ends_with "added" job completion
+  ends_with "added" ~of_:birds job completion
 
 (* The text a person read on a page, and typed out. *)
 let typed_out words = Yojson.Safe.from_string (Page_anchored_text.saying words)
@@ -246,7 +253,7 @@ let has_a_text (w : W.t) =
   let completion = settled_text served job in
   expect_sequence served (asked []);
   expect_progress served job [];
-  nothing_added w "already-there" job completion
+  nothing_added w "already-there" ~of_:birds job completion
 
 (* The text it was to replace has been replaced since. *)
 let has_another_text (w : W.t) =
@@ -254,34 +261,50 @@ let has_another_text (w : W.t) =
   W.pdf ~bytes:birds w.own id;
   let first = checksum_of (W.give_text w.own id typed) in
   ignore (W.give_text w.own id (typed_out "Put right since.") : Yojson.Safe.t);
-  let job = text_job ~replaces:first w.own id birds in
+  let job = text_job ~replaces:first w.own id in
   let served = start w in
   let completion = settled_text served job in
   expect_sequence served (asked []);
-  nothing_added w "already-there" job completion
+  nothing_added w "already-there" ~of_:birds job completion
 
 let replaces_the_one_named (w : W.t) =
   let id = "res-ws-text-named" in
   W.pdf ~bytes:birds w.own id;
   let replaces = checksum_of (W.give_text w.own id typed) in
-  let job = text_job ~replaces w.own id birds in
+  let job = text_job ~replaces w.own id in
   let served = start w in
   let completion = settled_text served job in
   expect_sequence served (asked [ bytes_of job; added_to id ]);
   ignore (expect_added ~replaces ~read:birds job (addition_of w) : int);
-  ends_with "added" job completion
+  ends_with "added" ~of_:birds job completion
 
 let new_content = Pdf.of_pages [ [ "Another page" ] ]
 
-(* The resource was given other content while the job waited. *)
+(* The resource was given other content while the job waited: that is what the
+   job reads. *)
 let replaced_before_it_began (w : W.t) =
   let job = job_on w "replaced" birds in
-  W.pdf ~bytes:new_content w.own job.resource_id;
+  let id = job.resource_id in
+  W.pdf ~bytes:new_content w.own id;
   let served = start w in
   let completion = settled_text served job in
-  expect_sequence served (asked []);
-  expect_progress served job [];
-  nothing_added w "other-content" job completion
+  expect_sequence served (asked [ bytes_of job; added_to id ]);
+  ignore (expect_added ~read:new_content job (addition_of w) : int);
+  ends_with "added" ~of_:new_content job completion
+
+(* The text it was to replace is of the content before: what the resource has now
+   has none, and there is nothing to replace. *)
+let replaced_with_its_text (w : W.t) =
+  let id = "res-ws-text-replaced-with-its-text" in
+  W.pdf ~bytes:birds w.own id;
+  let replaces = checksum_of (W.give_text w.own id typed) in
+  let job = text_job ~replaces w.own id in
+  W.pdf ~bytes:new_content w.own id;
+  let served = start w in
+  let completion = settled_text served job in
+  expect_sequence served (asked [ bytes_of job; added_to id ]);
+  ignore (expect_added ~read:new_content job (addition_of w) : int);
+  ends_with "added" ~of_:new_content job completion
 
 (* The file holds other bytes than the record says of it, and no event has
    told of them: new content was saved there, and is not recorded yet. *)
@@ -312,23 +335,36 @@ let as_it_looks (w : W.t) ~first ~then_ =
             match !looks with 1 -> first () | 2 -> then_ () | _ -> ());
     }
 
-(* The resource is given other content between the job's look at it and its
-   read of the bytes. *)
-let replaced_before_it_read (w : W.t) =
-  let job = job_on w "replaced-as-it-looked" birds in
-  let id = job.resource_id in
+(* The resource [id] is given other content, by [replaced], between the job's look
+   at it and its read of the bytes. *)
+let replaced_as_it_looked (w : W.t) id replaced =
   let before = Hashtbl.find w.own.descriptors id in
-  let replaced () = W.pdf ~bytes:new_content w.own id in
   as_it_looks w
     ~first:(fun () ->
       replaced ();
       Hashtbl.replace w.own.descriptors id before)
-    ~then_:replaced;
+    ~then_:replaced
+
+(* The job has the bytes the resource has by then, and goes on with them. *)
+let replaced_before_it_read (w : W.t) =
+  let job = job_on w "replaced-as-it-looked" birds in
+  let id = job.resource_id in
+  replaced_as_it_looked w id (fun () -> W.pdf ~bytes:new_content w.own id);
+  let served = start w in
+  let completion = settled_text served job in
+  expect_sequence served (asked [ bytes_of job; look; added_to id ]);
+  expect_progress served job (read_through job 1);
+  ignore (expect_added ~read:new_content job (addition_of w) : int);
+  ends_with "added" ~of_:new_content job completion
+
+let no_longer_a_pdf (w : W.t) =
+  let job = job_on w "no-longer-a-pdf" birds in
+  let id = job.resource_id in
+  replaced_as_it_looked w id (fun () -> W.resource w.own id text);
   let served = start w in
   let completion = settled_text served job in
   expect_sequence served (asked [ bytes_of job; look ]);
-  expect_progress served job [ report job 10 (code "loading") ];
-  nothing_added w "other-content" job completion
+  nothing_added w "other-media-type" ~of_:text job completion
 
 (* Somebody adds a text after the job has read what the record says of the
    resource: the gateway refuses the job's, which says all there is to know. *)
@@ -344,7 +380,7 @@ let added_meanwhile (w : W.t) =
   let served = start w in
   let completion = settled_text served job in
   expect_sequence served (asked [ bytes_of job; added_to id ]);
-  nothing_added w "already-there" job completion
+  nothing_added w "already-there" ~of_:birds job completion
 
 (* The resource is given other content as soon as its bytes were read: the job
    looks at it no more, and adds the text of what it read. *)
@@ -358,7 +394,7 @@ let replaced_meanwhile (w : W.t) =
   let completion = settled_text served job in
   expect_sequence served (asked [ bytes_of job; added_to id ]);
   ignore (expect_added ~read:birds job (addition_of w) : int);
-  ends_with "added" job completion
+  ends_with "added" ~of_:birds job completion
 
 let cannot_be_added (w : W.t) =
   let job = job_on w "refused" birds in
@@ -374,7 +410,7 @@ let cannot_be_added (w : W.t) =
   says "its error" error words
 
 let unknown_resource (w : W.t) =
-  let job = text_job w.own "res-ws-text-unknown" birds in
+  let job = text_job w.own "res-ws-text-unknown" in
   let served = start w in
   let rest, error = failure_of (settled_text ~channel:"job:fail" served job) in
   expect_sequence served (asked ~settles:"emit job:fail" []);
@@ -428,10 +464,17 @@ let tests implementations =
            since"
           has_another_text;
         case "replaces the text its job names" replaces_the_one_named;
-        case "reads nothing of a resource that has other content than the job's"
+        case "reads the content the resource was given while the job waited"
           replaced_before_it_began;
-        case "adds nothing where the content was replaced before it was read"
+        case
+          "reads that content where the text its job names is of the one before"
+          replaced_with_its_text;
+        case "reads the content the resource was given as the job looked at it"
           replaced_before_it_read;
+        case
+          "adds nothing where that content is of another media type than the \
+           job's"
+          no_longer_a_pdf;
         case
           "adds nothing where the file holds bytes the record does not say it \
            has"
