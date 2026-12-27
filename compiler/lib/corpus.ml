@@ -19,7 +19,7 @@
      operator in it as that member's schema says.
    - each timing a case's open step overrides is a row of client/timing.json
      with a [record] or a [member], and a worker case's a row of the
-     transport's record or a member of ClaimOptions.
+     transport's or the client's record or a member of ClaimOptions.
 
    The compiler's check holds the corpus, as definitions/ writes it, with
    [refusals], which reads no file. *)
@@ -253,8 +253,8 @@ let held ~operations ~channels ~requests ~overridable ~claimed_as
                                  Printf.sprintf
                                    "overrides %s, which client/timing.json \
                                     does not let a worker case override: only \
-                                    a row of the transport's record or a \
-                                    member of ClaimOptions"
+                                    a row of the transport's or the client's \
+                                    record or a member of ClaimOptions"
                                    name
                                else
                                  Printf.sprintf

@@ -6,8 +6,9 @@ let v =
        ~description:
          "A claim refused for a reason other than that nothing is pending, \
           which is no fault: what a worker's claims say on `refused` \
-          (contract/WORKER-CONTRACT.md § Claiming). `bus.unauthorized` means \
-          the credential cannot claim, and will not be able to later."
+          (contract/WORKER-CONTRACT.md § Claiming). A `bus.not-registered` is \
+          none of these either: the client registers its workers again, and \
+          claims again."
        ~type_:[ Object ]
        ~properties:
          [

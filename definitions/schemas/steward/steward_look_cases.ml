@@ -24,6 +24,9 @@ let closed ?description ?title properties required =
 
 let flag = Author.schema ~type_:[ Boolean ] ~enum:[ Bool_literal true ] ()
 
+let stated description =
+  Author.schema ~description ~type_:[ Boolean ] ~enum:[ Bool_literal true ] ()
+
 let about =
   ( "about",
     Author.schema
@@ -66,10 +69,13 @@ let queued =
     [
       ("job", job);
       ("status", Job.status);
-      ( "stopAsked",
-        Author.schema
-          ~description:"Stated where it holds a `cancelRequestedBy`."
-          ~type_:[ Boolean ] ~enum:[ Bool_literal true ] () );
+      ( "byName",
+        stated "Stated where it has an `askedOf`: it was asked of somebody." );
+      ( "byHand",
+        stated
+          "Stated where it is `running` and has no `worker`: somebody took it \
+           by its id." );
+      ("stopAsked", stated "Stated where it has a `cancelRequested`.");
       ("completedAt", instant "When it ended. Absent where it has not.");
       ("failureClass", Author.schema ~ref_:(Author.ref Failure_class.v) ());
       about;
@@ -85,6 +91,7 @@ let of_a_job =
           ~enum:
             [
               String_literal "job:assigned";
+              String_literal "job:released";
               String_literal "job:completed";
               String_literal "job:failed";
               String_literal "job:cancelled";
@@ -94,7 +101,7 @@ let of_a_job =
       ("failureClass", Author.schema ~ref_:(Author.ref Failure_class.v) ());
       ( "willRetry",
         Author.schema
-          ~description:"On a `job:failed`: whether the job was put back."
+          ~description:"On a `job:failed`: whether the job is tried again."
           ~type_:[ Boolean ] () );
       about;
     ]

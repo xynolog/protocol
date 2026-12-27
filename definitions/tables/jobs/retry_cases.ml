@@ -5,17 +5,16 @@ let v =
   Author.table "jobs" "retry-cases" ~stamp
     {
       comment =
-        "Whether a failed attempt is retried, as every implementation of the \
-         retry predicate must answer it: the dispatcher's queue acts on the \
-         answer, and a worker reports it on job:fail as willRetry, so the two \
-         must never disagree. A retry is allowed exactly when failureClass is \
-         neither \"deterministic\" nor \"withheld\" and retryCount < \
-         maxRetries, on the record before the failure is applied \
-         (contract/JOBS.md, Retries). Every SDK's `willRetryAfter`, spelled in \
-         its own convention, runs every case and fails on any difference; the \
-         dispatcher decides with an SDK's, and has none of its own. \
-         `failureClass` absent means the failure was not classified. Add a \
-         case here before changing an implementation.";
+        "Whether a job is tried again after an attempt that failed, as the \
+         dispatcher decides it (contract/JOBS.md, Retries): exactly when \
+         failureClass is neither \"deterministic\" nor \"withheld\", \
+         retryCount < maxRetries, nobody has asked for the job to be stopped, \
+         and no resource was made for it, on the record before the failure is \
+         applied. Nobody else decides it: whoever wants to know reads it of \
+         the job. `failureClass` absent means the failure was not classified. \
+         `stopAsked` is stated where the job has a `cancelRequested`, and \
+         `resourceMade` where the record has the resource the job makes. The \
+         dispatcher runs every case, and fails on a difference.";
       cases =
         [
           {
@@ -23,6 +22,8 @@ let v =
             retry_count = 0;
             max_retries = 1;
             failure_class = Some Transient;
+            stop_asked = None;
+            resource_made = None;
             retries = true;
           };
           {
@@ -30,6 +31,8 @@ let v =
             retry_count = 0;
             max_retries = 1;
             failure_class = None;
+            stop_asked = None;
+            resource_made = None;
             retries = true;
           };
           {
@@ -37,6 +40,8 @@ let v =
             retry_count = 1;
             max_retries = 1;
             failure_class = Some Transient;
+            stop_asked = None;
+            resource_made = None;
             retries = false;
           };
           {
@@ -44,6 +49,8 @@ let v =
             retry_count = 1;
             max_retries = 1;
             failure_class = None;
+            stop_asked = None;
+            resource_made = None;
             retries = false;
           };
           {
@@ -53,6 +60,8 @@ let v =
             retry_count = 0;
             max_retries = 3;
             failure_class = Some Deterministic;
+            stop_asked = None;
+            resource_made = None;
             retries = false;
           };
           {
@@ -62,6 +71,8 @@ let v =
             retry_count = 0;
             max_retries = 3;
             failure_class = Some Withheld;
+            stop_asked = None;
+            resource_made = None;
             retries = false;
           };
           {
@@ -70,13 +81,17 @@ let v =
             retry_count = 1;
             max_retries = 3;
             failure_class = Some Withheld;
+            stop_asked = None;
+            resource_made = None;
             retries = false;
           };
           {
-            why = "no retries were ever budgeted (a generation job)";
+            why = "no retries were ever budgeted";
             retry_count = 0;
             max_retries = 0;
             failure_class = Some Transient;
+            stop_asked = None;
+            resource_made = None;
             retries = false;
           };
           {
@@ -84,7 +99,40 @@ let v =
             retry_count = 1;
             max_retries = 3;
             failure_class = None;
+            stop_asked = None;
+            resource_made = None;
             retries = true;
+          };
+          {
+            why =
+              "a transient failure with budget left, of a job somebody asked \
+               to stop";
+            retry_count = 0;
+            max_retries = 1;
+            failure_class = Some Transient;
+            stop_asked = Some ();
+            resource_made = None;
+            retries = false;
+          };
+          {
+            why = "an unclassified one of such a job";
+            retry_count = 0;
+            max_retries = 1;
+            failure_class = None;
+            stop_asked = Some ();
+            resource_made = None;
+            retries = false;
+          };
+          {
+            why =
+              "a transient failure with budget left, once the resource of the \
+               job is made";
+            retry_count = 0;
+            max_retries = 1;
+            failure_class = Some Transient;
+            stop_asked = None;
+            resource_made = Some ();
+            retries = false;
           };
         ];
     }

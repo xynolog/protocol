@@ -6,7 +6,7 @@ let v =
     {
       comment =
         "The words of the dispatcher's own refusals (JOBS.md § Channels): for \
-         each situation it refuses an operation in itself, the operation, the \
+         each situation it refuses an operation in itself, the operations, the \
          `message` of the CommandError it replies with on the operation's \
          failure channel, and its `code` where it carries one, word for word. \
          A refusal the dispatcher relays carries the relayed words, not these: \
@@ -18,18 +18,28 @@ let v =
       refusals =
         [
           {
-            name = "create-without-user";
-            operation = "job:create";
+            name = "without-user";
+            operations =
+              [
+                "job:create";
+                "job:take";
+                "job:claim";
+                "job:settle";
+                "job:cancel-requested";
+                "job:register-workers";
+              ];
             code = None;
             situation =
-              "A `job:create` with no `_userId` (check 1). The gateway stamps \
+              "A request with no `_userId`, refused before anything else is \
+               looked at: each of these says who asks. The gateway stamps \
                `_userId` on every frame it accepts, so only a frame that \
-               reached the bus around it is refused so.";
-            message = "_userId is required (injected by bus gateway)";
+               reached the bus around it is refused so. `{operation}` is the \
+               request's channel.";
+            message = "{operation} missing _userId (gateway injection)";
           };
           {
             name = "entity-type-not-registered";
-            operation = "job:create";
+            operations = [ "job:create"; "job:ask" ];
             code = None;
             situation =
               "A `mark` linking job, or a `yield` job, naming entity types \
@@ -39,7 +49,7 @@ let v =
           };
           {
             name = "tag-schema-not-registered";
-            operation = "job:create";
+            operations = [ "job:create"; "job:ask" ];
             code = None;
             situation =
               "A `mark` tagging job whose `schemaId` names no registered tag \
@@ -48,7 +58,7 @@ let v =
           };
           {
             name = "yield-parameter";
-            operation = "job:create";
+            operations = [ "job:create"; "job:ask" ];
             code = None;
             situation =
               "A `yield` job that yields a resource, given parameters \
@@ -57,60 +67,72 @@ let v =
             message = "a yield job takes no parameter {params}";
           };
           {
-            name = "not-a-worker";
-            operation = "job:claim";
-            code = Some Unauthorized;
+            name = "job-too-large";
+            operations = [ "job:create"; "job:ask" ];
+            code = None;
             situation =
-              "A `job:claim` whose `_roles` does not hold the worker role, \
-               checked before the queue is consulted.";
-            message =
-              "job:claim refused: the caller is not a worker for this \
-               knowledge base";
+              "A job that no message could carry to its holder, with its \
+               `context` and with all it can gain by its end (check 6).";
+            message = "The job is too large to be told of";
           };
           {
             name = "none-pending";
-            operation = "job:claim";
+            operations = [ "job:claim" ];
             code = Some None_pending;
             situation =
-              "A `job:claim` from a worker that no pending job matches: a \
-               decline, not an error.";
+              "A `job:claim` for a worker that takes none of the jobs that \
+               wait: a decline, not an error.";
             message = "No pending job matches the claim";
           };
           {
-            name = "claim-without-user";
-            operation = "job:claim";
-            code = None;
+            name = "not-registered";
+            operations = [ "job:claim" ];
+            code = Some Not_registered;
             situation =
-              "A `job:claim` from a worker with no `_userId`, checked after \
-               the transition, which leaves the job `running`. The gateway \
-               stamps `_userId` on every frame it accepts, so only a frame \
-               that reached the bus around it is refused so.";
-            message = "job:claim missing _userId (gateway injection)";
-          };
-          {
-            name = "cancel-without-user";
-            operation = "job:cancel-requested";
-            code = None;
-            situation =
-              "A `job:cancel-requested` with no `_userId`, checked before the \
-               queue is consulted: a request to cancel names who asks. The \
-               gateway stamps `_userId` on every frame it accepts, so only a \
-               frame that reached the bus around it is refused so.";
-            message = "job:cancel-requested missing _userId (gateway injection)";
+              "A `job:claim` for a worker that its account has not registered, \
+               or no longer.";
+            message = "The worker is not registered";
           };
           {
             name = "job-not-found";
-            operation = "job:status-requested";
+            operations =
+              [
+                "job:status-requested";
+                "job:take";
+                "job:settle";
+                "job:cancel-requested";
+              ];
             code = Some Not_found;
             situation =
-              "A `job:status-requested` naming a job the queue holds no record \
-               of, never created or deleted by retention, or one it keeps no \
-               longer and has yet to delete.";
+              "A request naming a job the queue holds no record of, never \
+               created or let go of, or one it keeps no longer and has yet to \
+               delete.";
             message = "Job not found";
           };
           {
+            name = "result-of-another";
+            operations = [ "job:settle" ];
+            code = None;
+            situation =
+              "A `job:settle` that says a job is completed, with the result of \
+               another kind of job than it is.";
+            message = "The result is another kind of job's";
+          };
+          {
+            name = "no-answer-in-time";
+            operations =
+              [ "job:take"; "job:claim"; "job:settle"; "job:cancel-requested" ];
+            code = Some Peer_unavailable;
+            situation =
+              "The Archivist did not answer in time, or the queue's own store \
+               did not: `{who}` is `Archivist` or `queue's store`. Where the \
+               Archivist answers that it cannot write, the refusal has this \
+               code and the Archivist's words.";
+            message = "The {who} did not answer in time";
+          };
+          {
             name = "list-not-sent";
-            operation = "job:list-requested";
+            operations = [ "job:list-requested" ];
             code = None;
             situation =
               "A page of a `job:list-requested` that could not be sent, once \
@@ -121,15 +143,13 @@ let v =
       errors =
         [
           {
-            name = "presumed-dead";
+            name = "given-back-once-made";
             situation =
-              "The dead-worker sweep's, for a running job with no write for \
-               `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by \
-               60000, as the shortest decimal that reads back as that number, \
-               with no `.0` when it is whole.";
-            error =
-              "worker presumed dead — no progress within {minutes} minutes";
-            failure_class = Transient;
+              "Whoever held a job that makes a resource gave it back, with no \
+               stop asked for, once its resource was made. Nobody else could \
+               make it again, or finish it.";
+            error = "The job was given back after its resource was made";
+            failure_class = Deterministic;
           };
         ];
     }

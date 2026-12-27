@@ -177,35 +177,13 @@ let commands =
       [ "conversation:run-ended" ] );
   ]
 
-(* What a worker says of its mark job, which nothing answers. *)
-let reports =
-  [
-    ("job:start", [], "job:started");
-    ( "job:fail",
-      [
-        ("error", str "the model was unavailable");
-        ("attempt", `Int 1);
-        ("failureClass", str "transient");
-        ("willRetry", `Bool true);
-      ],
-      "job:failed" );
-    ( "job:complete",
-      [
-        ("attempt", `Int 2);
-        ("result", `Assoc [ ("found", `Int 0); ("persisted", `Int 0) ]);
-      ],
-      "job:completed" );
-  ]
-
-(* Every command that says what it was sent with here, which harness-test holds
-   to those that may. *)
-let channels =
-  List.map (fun (channel, _, _, _) -> channel) commands
-  @ List.map (fun (channel, _, _) -> channel) reports
+(* Every command of the Archivist's that says what it was sent with here, which
+   harness-test holds to those that may. What becomes of a job says so too, in
+   what the dispatcher asks to have appended (jobs.ml). *)
+let channels = List.map (fun (channel, _, _, _) -> channel) commands
 
 let recorded_on_each (w : A.t) =
   let ada = A.person w "ada" in
-  let worker = A.worker w "acts" in
   let upload name stated =
     A.created w ada.did (fields name (uri name) @ stated) text
   in
@@ -246,15 +224,7 @@ let recorded_on_each (w : A.t) =
     (fun (channel, payload, streams, types) ->
       let said = said_with (made_with channel) (payload scene) in
       appended channel ada (streams scene (A.ask ada channel said)) types)
-    commands;
-  let job = [ ("jobId", str (Fresh.job_id ())); ("jobType", str "mark") ] in
-  List.iter
-    (fun (channel, members, type_) ->
-      A.emit worker channel
-        (said_with (made_with channel) (of_it scene (job @ members)));
-      recorded w (Resource id) ("what " ^ channel ^ " appends") (of_type type_);
-      appended channel worker [ Resource id ] [ type_ ])
-    reports
+    commands
 
 (* ── Shown ────────────────────────────────────────────────────────── *)
 

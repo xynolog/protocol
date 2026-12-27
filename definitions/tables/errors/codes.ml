@@ -37,7 +37,7 @@ let v =
                 docs =
                   "The bus stopped before a reply came: its client was \
                    disposed, or its transport closed. A held job's commit \
-                   fails so too, when the job is settled or its worker stops \
+                   fails so too, when its attempt is over or its worker stops \
                    before the record has answered.";
                 wire = None;
               };
@@ -61,26 +61,27 @@ let v =
               {
                 code = "bus.peer-unavailable";
                 docs =
-                  "The service that answers this channel is not connected. \
-                   Transient by nature, a peer still starting, and therefore \
-                   the one failure on this list worth retrying.";
+                  "The service that answers this channel is not connected, or \
+                   could not reach or write what it needs for an answer. \
+                   Transient by nature, and therefore the one failure on this \
+                   list worth retrying.";
                 wire = Some Peer_unavailable;
               };
               {
-                code = "bus.unauthorized";
+                code = "bus.not-registered";
                 docs =
-                  "The peer says this caller may not do what it asked: \
-                   authenticated, not permitted. Retrying under the same \
-                   credential cannot succeed, so a consumer surfaces it and \
-                   never spins on it.";
-                wire = Some Unauthorized;
+                  "The dispatcher has no such worker of this account: a \
+                   `job:claim` named one that the account's registration does \
+                   not have. A client that registers its workers again is \
+                   given jobs again.";
+                wire = Some Not_registered;
               };
               {
                 code = "bus.none-pending";
                 docs =
                   "The peer declined and nothing went wrong: a `job:claim` \
-                   found no pending job of the requested types. The one member \
-                   a consumer parks on.";
+                   found no job that the worker takes. The one member a \
+                   consumer parks on.";
                 wire = Some None_pending;
               };
             ];
@@ -174,31 +175,19 @@ let v =
         {
           docs =
             "Why a job its client follows ended without a result. A failure \
-             the queue will retry is not one of these: the job goes on, and \
-             its follower is told of the setback and keeps following.";
+             after which the job waits again is not one of these: the job goes \
+             on, and its follower is told of the setback and keeps following.";
           codes =
             [
               {
                 code = "job.failed";
                 docs =
-                  "The job failed and will not be tried again: the failure its \
-                   worker reported, the one the dispatcher's `job:conclude` \
-                   carries, or the one the job states as the queue holds it, \
-                   announced or asked for.";
+                  "The job failed and is not tried again. The failure is the \
+                   one the job states.";
               };
               {
                 code = "job.cancelled";
-                docs =
-                  "The job was cancelled before it ended, as the dispatcher's \
-                   `job:conclude` says, or the job as the queue holds it, \
-                   announced or asked for.";
-              };
-              {
-                code = "job.stalled";
-                docs =
-                  "The job ran and said nothing for longer than its follower \
-                   allows. The follower has asked for that job to be \
-                   cancelled.";
+                docs = "The job stopped before it was done, as somebody asked.";
               };
             ];
         };

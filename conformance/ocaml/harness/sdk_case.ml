@@ -544,7 +544,7 @@ let nothing_unreported run ~when_ =
         List.map
           (fun f -> failure_json f)
           (drop run.reports.refused (Dynarray.to_list run.driver.refusals)) );
-      ( "signalled a cancellation",
+      ( "was told to leave a job",
         List.map
           (fun s -> `String s)
           (drop run.reports.signalled (Dynarray.to_list run.driver.signalled))
@@ -898,6 +898,14 @@ let nothing_stray what = function
         what
         (String.concat ", " strays)
 
+(* The id of the job that a [job:claimed] of [payload] hands over. *)
+let handed_over payload =
+  List.fold_left
+    (fun json name -> Option.bind json (member name))
+    (Some payload)
+    [ "response"; "job"; "metadata" ]
+  |> Fun.flip Option.bind (string_member "id")
+
 let backend run directive (args : (string * Yojson.Safe.t) list) =
   let word = Conformance.conformance_step_backend_value directive in
   let text name =
@@ -980,15 +988,9 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
         match correlation_id with
         | Some c -> [ ("correlationId", `String c) ]
         | None -> []);
-      match
-        ( text "channel",
-          correlation_id,
-          Option.bind (member "response" payload) (member "metadata") )
-      with
-      | "job:claimed", Some correlation, Some metadata -> (
-          match string_member "id" metadata with
-          | Some job -> Dynarray.add_last run.handed_over (job, correlation)
-          | None -> ())
+      match (text "channel", correlation_id, handed_over payload) with
+      | "job:claimed", Some correlation, Some job ->
+          Dynarray.add_last run.handed_over (job, correlation)
       | _ -> ())
   | Record ->
       allowed
@@ -1265,16 +1267,12 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
           let payload = member "payload" frame in
           match
             ( string_member "channel" frame,
-              Option.bind
-                (Option.bind payload (member "response"))
-                (member "metadata"),
+              Option.bind payload handed_over,
               Option.bind payload
                 (member (Protocol.tables ()).bus_registry.trace.field) )
           with
-          | Some "job:claimed", Some metadata, None -> (
-              match string_member "id" metadata with
-              | Some job -> Dynarray.add_last run.handed_traceless job
-              | None -> ())
+          | Some "job:claimed", Some job, None ->
+              Dynarray.add_last run.handed_traceless job
           | _ -> ())
       | None -> failwith "backend carry needs frame")
   | Cut ->
@@ -1920,7 +1918,7 @@ let step run (step : Conformance.conformance_step) =
       let when_ = Printf.sprintf "within %d ms" quiet in
       nothing_unaccounted run ~when_;
       (* A worker that is quiet has also said nothing the case has not read:
-         a cancellation signalled too soon is told once, and would otherwise
+         a signal to leave a job that comes too soon is told once, and would otherwise
          pass for the one a later step expects. *)
       if run.layer = Worker then nothing_unreported run ~when_
   | Observe
@@ -1993,7 +1991,7 @@ let step run (step : Conformance.conformance_step) =
             difference failure.detail
       | None -> ())
   | Signalled { signalled } ->
-      reported run ~what:"cancellation the worker signals"
+      reported run ~what:"job the worker is told to leave"
         ~cursor:(fun () -> run.reports.signalled)
         ~bump:(fun () -> run.reports.signalled <- run.reports.signalled + 1)
         run.driver.signalled
@@ -2080,15 +2078,12 @@ let traces run (otlp : Otlp.t option) =
               spans)
       claims;
     (* A span is exported once it has ended, and a driver ends a job's when
-       it has settled the job. *)
+       its attempt is over. *)
     let settled =
       List.filter_map
         (fun (r : Client_proxy.request) ->
           match r.json with
-          | Some body
-            when List.mem
-                   (Option.value ~default:"" (string_member "channel" body))
-                   [ "job:complete"; "job:fail"; "job:cancel" ] ->
+          | Some body when string_member "channel" body = Some "job:settle" ->
               Option.bind (member "payload" body) (member "jobId")
           | _ -> None)
         (emits run)
@@ -2342,15 +2337,13 @@ module Start = struct
     layer : Places.layer;
     subject : string;
     participant_did : string;
-    participant_roles : string list;
   }
 
   let person { world; subject; _ } =
     `String
       (World.person world ~claims:[ ("jti", `String (Fresh.uuid ())) ] subject)
 
-  (* A worker signs in as an agent whose token carries the worker role; every
-     other client is a person. *)
+  (* A worker signs in as an agent, and every other client as a person. *)
   let token start =
     match start.layer with
     | Places.Worker ->
@@ -2379,7 +2372,6 @@ module Start = struct
       ( "client",
         fun start -> `String (World.person_did start.world start.subject) );
       ("participant", fun start -> `String start.participant_did);
-      ("participantRoles", fun start -> texts start.participant_roles);
       ( "resourceScopedChannels",
         fun _ ->
           texts
@@ -2410,15 +2402,9 @@ let run_case world command (case : Corpus.case) =
     | _ -> Driver.start command
   in
   let subject = "client-" ^ Fresh.uuid () in
-  (* The participant is every other party there is: it answers as a service
-     and reports a job's progress as a worker, so it holds the role of
-     each. *)
-  let participant_roles =
-    [ Protocol.service_role (); Protocol.worker_role () ]
-  in
+  (* The participant is every other party there is, the services among them. *)
   let participant_token, participant_did =
-    World.agent world ~roles:participant_roles
-      ("conformance-participant-" ^ Fresh.uuid ())
+    World.agent world ("conformance-participant-" ^ Fresh.uuid ())
   in
   let run =
     {
@@ -2450,9 +2436,7 @@ let run_case world command (case : Corpus.case) =
       emitting = None;
     }
   in
-  let start : Start.t =
-    { world; layer; subject; participant_did; participant_roles }
-  in
+  let start : Start.t = { world; layer; subject; participant_did } in
   List.iter
     (fun (name, value) -> Bindings.bind run.bindings name (value start))
     Start.given;

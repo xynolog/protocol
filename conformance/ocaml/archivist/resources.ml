@@ -492,7 +492,6 @@ let guarded w =
           ("a person", person);
           ("a token that is not one", "not-a-token");
           ("a service account without the role", A.service_token ~roles:[] w);
-          ("a worker", A.service_token ~roles:(Protocol.worker_roles ()) w);
         ])
     [
       ("GET", "/events", "/events");

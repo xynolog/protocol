@@ -81,8 +81,7 @@ let loosely (w : W.t) =
        ])
     (checkpoints served);
   Check.equal "its completion"
-    (completed job
-       [ ("found", `Int 5); ("persisted", `Int 2); ("errors", `Int 3) ])
+    (completed job [ ("found", `Int 5); ("errors", `Int 3) ])
     completion
 
 let tests implementations =

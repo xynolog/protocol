@@ -1,8 +1,8 @@
 (* Who may emit a channel through the gateway's /bus/emit, as
    bus/registry.json's mayEmit states it, with the two classes it derives:
-   an operation's result and failure need the role mayEmit.replies names,
-   unless another role lists them, and an inProcess channel is emitted by
-   nobody. Every consumer asks this, so the derivation is written once. *)
+   an operation's result and failure need the role mayEmit.replies names, and
+   an inProcess channel is emitted by nobody. Every consumer asks this, so the
+   derivation is written once. *)
 
 module R = Tables.Bus_registry
 

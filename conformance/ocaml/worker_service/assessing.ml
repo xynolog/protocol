@@ -31,12 +31,11 @@ let end_to_end (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ resource_id;
       "emit mark:commit";
       "emit job:checkpoint";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   expect_generations w.ollama [ generation model "assessing" ];
@@ -87,24 +86,16 @@ let end_to_end (w : W.t) =
            ];
        ])
     (checkpoints served);
-  let extra =
-    [
-      ( "requestParams",
-        `List [ `Assoc [ ("label", str "tone"); ("value", str "critical") ] ] );
-    ]
-  in
   expect_progress served job
     [
-      report ~extra job 10 (code "loading");
-      report ~extra job 30 (code "analyzing");
-      creating ~extra job 1;
-      complete_created ~extra job "assessing" 1;
+      report job 10 (code "loading");
+      report job 30 (code "analyzing");
+      creating job 1;
+      complete_created job "assessing" 1;
     ];
   (* Two proposed, one recorded: the second is the first again, and the one
      with nothing to say is not counted. *)
-  Check.equal "its completion"
-    (completed job [ ("found", `Int 2); ("persisted", `Int 1) ])
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 2) ]) completion
 
 let tests implementations =
   in_world implementations "assessing" ~category:[ "an assessing job" ]

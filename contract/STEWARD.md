@@ -34,7 +34,7 @@ ask for nothing twice, since [the id says what is asked for](#the-id-of-a-job).
 
 **It reads the program's document,** a
 [`DispatcherConfig`](../definitions/schemas/dispatcher/dispatcher_config.ml), and two members of its
-`timing`: `tickMs`, how soon it asks again for what it could not read or ask for, and `retentionSweepMs`,
+`timing`: `askAgainMs`, how soon it asks again for what it could not read or ask for, and `retentionSweepMs`,
 how often it looks at everything.
 
 ## The rules
@@ -114,7 +114,7 @@ and its result names the content that was ([W10](WORKER-SERVICE.md#giving-a-reso
 for `creator(r)`, and its `rule` says that they did not ask for it. Both are on the job's record, on its
 `job:assigned` and on its `job:cancelled`, so the resource's log keeps them.
 
-An ask that isn't answered with the job is sent again at the next tick, if the thing is lacking still. So a
+An ask that isn't answered with the job is sent again after `askAgainMs`, if the thing is lacking still. So a
 queue that is away is asked once it is back.
 
 *Held by `steward/texts`, `definitions/tables/steward/rule_cases.ml`.*
@@ -147,8 +147,8 @@ written the end. Until the list is whole it asks for nothing.
 everything as well, whichever comes first.
 
 **The reads** of the record are requests to the Archivist over the bus: `browse:resources-requested`,
-`browse:resource-requested` and `browse:events-requested`. What could not be read is read again at the next
-tick, and until then nothing is asked for on a guess. It asks nobody again and again: between two looks at
+`browse:resource-requested` and `browse:events-requested`. What could not be read is read again after
+`askAgainMs`, and until then nothing is asked for on a guess. It asks nobody again and again: between two looks at
 everything it reads a resource only when it was told of it. A text that is due is asked for at the next of
 those looks.
 
@@ -177,11 +177,11 @@ The first of these that holds of a case says what the Steward does:
 
 1. **The left side of the rule isn't so, or the right side is.** Nothing.
 2. **The job that made the resource is open,** the one its `yield:created` cites in `jobId`, and the display
-   has the bytes that event says: a job that makes a resource gives it its text
-   ([WORKER-SERVICE.md](WORKER-SERVICE.md#giving-a-resource-its-text)). The Steward waits for that job, and
-   looks again once it is open no longer: when it has ended, however it ended, or was asked to stop. A job is
-   open as [the queue takes it](./JOBS.md#what-a-claim-passes-over): `pending` or `running`, and not asked to
-   stop.
+   has the bytes that event says: a worker that makes a resource gives it its text
+   ([WORKER-SERVICE.md](WORKER-SERVICE.md#giving-a-resource-its-text)). A job is open as
+   [the queue takes it](./JOBS.md#what-a-claim-passes-over): `pending`, or `running` in the hands of a worker,
+   asked of nobody by name, and not asked to stop. The Steward waits for that job, and looks again once it is
+   open no longer: when it has ended, however it ended, was asked to stop, or was taken by its id.
 3. **The rule's own jobs for it say.** The Steward goes through those, by [their ids](#the-id-of-a-job), from
    number 1 up. How one stands is as the queue has it, or, where the queue has it no longer, as the
    resource's log tells:
@@ -189,11 +189,11 @@ The first of these that holds of a case says what the Steward does:
    | That job | Then |
    |---|---|
    | nothing is known of it | it is asked for |
-   | is open | the Steward waits for it, as for the one above |
-   | completed, and its result names another content | the next number, at once. The display had that content when the worker looked, so nobody has read this one |
+   | is `pending` or `running`, whoever has it, and was not asked to stop | the Steward waits for it, as for the one above: the text has been asked for |
+   | completed, and its result names another content | the next number, at once. The display had that content when whoever had the job looked, so nobody has read this one |
    | failed as `transient`, or with no class; or completed, and its result names no content | the next number, once the `everyMs` of the rule's `retry` has passed since it ended. After `count` such jobs the text is not asked for again, for these bytes. A result names none where the worker found none to read, as where somebody changed the file by hand and nobody has recorded it |
    | completed otherwise, and left no text; was cancelled, or was asked to stop; or failed as `deterministic` or `withheld` | the text is not asked for again, for these bytes |
-   | a worker had it, the log has no last end of it, and the queue does not have it | the next number, at once. The queue was lost while the worker had the job. The Archivist takes a job's text from the worker its log first names [and no other](./JOBS.md#known-defects), so the job cannot be given to a second under the same id. This is not counted |
+   | somebody had it, the log has no last end of it, and the queue does not have it | the next number, at once. The queue was lost while they had the job, or before it was given out again. This is not counted |
 
 **A job that completed counts for the content its result names,** its `contentChecksum`. One that failed names
 none, and counts for the one it was asked for.
@@ -201,15 +201,13 @@ none, and counts for the one it was asked for.
 **What somebody else asks for doesn't count.** Their job for the resource's text says nothing of which bytes it
 will read, so the Steward asks all the same. Of two such jobs, the one that comes second finds the text there.
 
-One that was asked to stop counts as cancelled, since the worker that has it may never end it. If it is put
-back all the same, as [a retry still does](./JOBS.md#known-defects), it is open again and is waited for.
+One that was asked to stop counts as cancelled, since whoever has it may never end it, and
+[nobody is given it](./JOBS.md#cancellation) after that.
 
 A job that was still waiting when the queue was lost is one nothing is known of, and is asked for again under
-the same id. So is one that was cancelled as it waited, where the record
-[missed its end](./JOBS.md#known-defects), once the queue has let go of it. New bytes are a new thing: a job
-that was asked for the bytes before them is not waited for, and what became of it says nothing of these. Bytes
-that the display had before, and has again, have the text they had. Where they have none, what was asked for
-them goes on from where it was.
+the same id. New bytes are a new thing: a job that was asked for the bytes before them is not waited for, and
+what became of it says nothing of these. Bytes that the display had before, and has again, have the text they
+had. Where they have none, what was asked for them goes on from where it was.
 
 Whoever wants a text that a rule has given up on asks for it themselves, with a `job:create`.
 
@@ -228,7 +226,7 @@ resource's id and the checksum of its display's bytes, and the number, `1` for t
 - once the queue has let go of a job, the resource's log still says how the job of that id ended;
 - no event says what it was asked for, or needs to.
 
-A job somebody asks for has an id made at random.
+A job somebody asks for has [an id of another kind](./JOBS.md#jobcreate), so the two never meet.
 
 ## When a rule pauses
 
@@ -248,7 +246,7 @@ is due, and not before. What failed an hour ago waits out its `everyMs`.
 
 **The rule goes on when one of its jobs ends in any other way,** as completed, or as failed for what the
 worker found: the worker works. The Steward then looks at everything. It goes on too once the queue
-[lets go](./JOBS.md#retention) of so many of those that failed that fewer than `pauseAfterCount` are left, as
+[lets go](./JOBS.md#periodic-work) of so many of those that failed that fewer than `pauseAfterCount` are left, as
 when no worker took a job for a day: nothing then says that one is broken.
 
 **Each rule pauses by itself.** One whose jobs all fail has no other ask for less.
@@ -267,8 +265,8 @@ number, and how the job before it ended, where there was one. One for each thing
 `A rule has given up`, with the job that was the last. One when a rule pauses, `A rule pauses`, and one when it
 goes on, `A rule goes on`. One each time the list of the jobs fails so, `The Steward is idle`, with its
 channel and what the failure said. And one when a read fails, `A read of the record failed`, with its
-channel, the resource where it is of one, and what the failure said: once, and not at each tick, until that
-read is answered.
+channel, the resource where it is of one, and what the failure said: once, however often it is made again,
+until that read is answered.
 
 Its gauge `xynolog.steward.resources` counts the resources that lack what a rule says must hold, by what it
 does about each. One of which it could not read whether it does is counted as `unread`, by each rule that

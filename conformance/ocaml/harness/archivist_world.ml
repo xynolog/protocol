@@ -545,15 +545,14 @@ let person ?(channels = []) ?(scopes = []) t sub =
     (World.person_did t.world sub)
     ~channels ~scopes
 
-(* A worker: a software agent holding the worker role alone, whose token
-   carries the name its issuer gives it, when it is [called]. *)
+(* A worker: a software agent with no role, whose token carries the name its
+   issuer gives it, when it is [called]. *)
 let worker ?(channels = []) ?(scopes = []) ?called t model =
   let token, did = World.worker t.world ?called model in
   client t token did ~channels ~scopes
 
-(* A sidecar: a software agent holding the service role and not the worker
-   role, whose token carries the name its issuer gives it, when it is
-   [called]. *)
+(* A sidecar: a software agent holding the service role, whose token carries the
+   name its issuer gives it, when it is [called]. *)
 let sidecar ?(channels = []) ?(scopes = []) ?called t model =
   let token, did = World.agent t.world ?called model in
   client t token did ~channels ~scopes
@@ -714,25 +713,23 @@ let file_part name bytes =
 
 (* An upload of [parts] as the gateway sends a person's on: as [principal],
    under [key], its Idempotency-Key. Its headers and its body. *)
-let sent_on ~roles ~key principal parts =
+let sent_on ~key principal parts =
   let kind, body = Call.multipart parts in
-  ( ([
-       ("content-type", kind);
-       ("Xynolog-Principal", principal);
-       ("Idempotency-Key", key);
-     ]
-    @ if roles = [] then [] else [ ("Xynolog-Roles", String.concat "," roles) ]
-    ),
+  ( [
+      ("content-type", kind);
+      ("Xynolog-Principal", principal);
+      ("Idempotency-Key", key);
+    ],
     body )
 
 (* Send [parts] on to [path], an upload's route: the reply. *)
-let forwarded t ~route ~roles ~key principal parts path =
-  let headers, body = sent_on ~roles ~key principal parts in
+let forwarded t ~route ~key principal parts path =
+  let headers, body = sent_on ~key principal parts in
   http t ~route ~body ~headers "POST" path
 
 (* Send [parts] on to [path] whole, and go away before the answer. *)
 let left t principal parts path =
-  let headers, body = sent_on ~roles:[] ~key:(Fresh.uuid ()) principal parts in
+  let headers, body = sent_on ~key:(Fresh.uuid ()) principal parts in
   Call.send_and_leave
     ~headers:(("authorization", "Bearer " ^ service_token t) :: headers)
     ~body (origin t) "POST" path
@@ -762,9 +759,8 @@ let upload_parts ~further fields content =
 
 (* Upload [content] as [principal]: POST /resources. The key is a new one for
    each upload, unless a case sends an upload again. *)
-let upload t ?(roles = []) ?(key = Fresh.uuid ()) ?(further = []) principal
-    fields content =
-  forwarded t ~route:"/resources" ~roles ~key principal
+let upload t ?(key = Fresh.uuid ()) ?(further = []) principal fields content =
+  forwarded t ~route:"/resources" ~key principal
     (upload_parts ~further fields content)
     "/resources"
 
@@ -793,10 +789,10 @@ let resource_path id suffix = "/resources/" ^ Protocol.uri_component id ^ suffix
 let addition_parts fields content =
   file_part "file" content :: text_parts fields
 
-(* Add [content] to the resource [id] as [principal], holding [roles]: POST
+(* Add [content] to the resource [id] as [principal]: POST
    /resources/{id}/representations, with [fields]. *)
-let add t ?(roles = []) ?(key = Fresh.uuid ()) principal id fields content =
-  forwarded t ~route:"/resources/{id}/representations" ~roles ~key principal
+let add t ?(key = Fresh.uuid ()) principal id fields content =
+  forwarded t ~route:"/resources/{id}/representations" ~key principal
     (addition_parts fields content)
     (resource_path id "/representations")
 

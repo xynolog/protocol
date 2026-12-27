@@ -69,6 +69,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Running;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -160,6 +162,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Pending;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -179,6 +183,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Running;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -201,6 +207,8 @@ let v =
                 {
                   job = "person";
                   status = Pending;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -222,6 +230,8 @@ let v =
                 {
                   job = "earlier-rule-1";
                   status = Running;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -241,6 +251,8 @@ let v =
                 {
                   job = "maker";
                   status = Running;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -262,6 +274,8 @@ let v =
                 {
                   job = "earlier-maker";
                   status = Running;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -281,6 +295,8 @@ let v =
                 {
                   job = "maker";
                   status = Complete;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = None;
@@ -313,6 +329,8 @@ let v =
                 {
                   job = "person";
                   status = Failed;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = Some Deterministic;
@@ -323,7 +341,9 @@ let v =
             does = Asks { asks = "rule-1" };
           };
           {
-            why = "the job was put back after a failure, and the queue has it";
+            why =
+              "the job is to be tried again after a failure, and the queue has \
+               it";
             rule = "resource-text";
             resource =
               Some { text_source = "derived"; archived = false; text = false };
@@ -332,6 +352,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Pending;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -371,6 +393,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Complete;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = None;
@@ -418,6 +442,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Failed;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = Some Deterministic;
@@ -495,6 +521,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Complete;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = None;
@@ -605,6 +633,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Complete;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = None;
@@ -817,6 +847,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Failed;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = Some Deterministic;
@@ -825,6 +857,8 @@ let v =
                 {
                   job = "person";
                   status = Pending;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -844,6 +878,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Cancelled;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = None;
@@ -884,6 +920,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Failed;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = Some Transient;
@@ -984,6 +1022,8 @@ let v =
                 {
                   job = "rule-2";
                   status = Running;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -1115,8 +1155,8 @@ let v =
           };
           {
             why =
-              "the queue was cleared while a worker had the job: the record \
-               holds that worker to its id, so another is asked for, at once";
+              "the queue was cleared while a worker had the job: another is \
+               asked for, at once";
             rule = "resource-text";
             resource =
               Some { text_source = "derived"; archived = false; text = false };
@@ -1126,6 +1166,33 @@ let v =
                 {
                   job = "rule-1";
                   event = Job_assigned;
+                  at = "2026-06-03T11:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+              ];
+            does = Asks { asks = "rule-2" };
+          };
+          {
+            why = "the queue was cleared after whoever had the job gave it back";
+            rule = "resource-text";
+            resource =
+              Some { text_source = "derived"; archived = false; text = false };
+            queue = [];
+            log =
+              [
+                {
+                  job = "rule-1";
+                  event = Job_assigned;
+                  at = "2026-06-03T11:00:00.000Z";
+                  failure_class = None;
+                  will_retry = None;
+                  about = None;
+                };
+                {
+                  job = "rule-1";
+                  event = Job_released;
                   at = "2026-06-03T11:00:00.000Z";
                   failure_class = None;
                   will_retry = None;
@@ -1202,6 +1269,75 @@ let v =
           };
           {
             why =
+              "a person is making the resource: whoever makes one by hand \
+               makes no text of it";
+            rule = "resource-text";
+            resource =
+              Some { text_source = "derived"; archived = false; text = false };
+            queue =
+              [
+                {
+                  job = "maker";
+                  status = Running;
+                  by_name = None;
+                  by_hand = Some ();
+                  stop_asked = None;
+                  completed_at = None;
+                  failure_class = None;
+                  about = None;
+                };
+              ];
+            log = [];
+            does = Asks { asks = "rule-1" };
+          };
+          {
+            why =
+              "the job that made it was given back, and is asked of somebody \
+               by name: nothing waits for a person";
+            rule = "resource-text";
+            resource =
+              Some { text_source = "derived"; archived = false; text = false };
+            queue =
+              [
+                {
+                  job = "maker";
+                  status = Pending;
+                  by_name = Some ();
+                  by_hand = None;
+                  stop_asked = None;
+                  completed_at = None;
+                  failure_class = None;
+                  about = None;
+                };
+              ];
+            log = [];
+            does = Asks { asks = "rule-1" };
+          };
+          {
+            why =
+              "a job the rule asked for is running, and a person took it by \
+               its id: the text has been asked for";
+            rule = "resource-text";
+            resource =
+              Some { text_source = "derived"; archived = false; text = false };
+            queue =
+              [
+                {
+                  job = "rule-1";
+                  status = Running;
+                  by_name = None;
+                  by_hand = Some ();
+                  stop_asked = None;
+                  completed_at = None;
+                  failure_class = None;
+                  about = None;
+                };
+              ];
+            log = [];
+            does = Waits { waits = "rule-1" };
+          };
+          {
+            why =
               "the job that made it is running, and its worker was asked to \
                stop";
             rule = "resource-text";
@@ -1212,6 +1348,8 @@ let v =
                 {
                   job = "maker";
                   status = Running;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = Some ();
                   completed_at = None;
                   failure_class = None;
@@ -1233,6 +1371,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Running;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = Some ();
                   completed_at = None;
                   failure_class = None;
@@ -1254,6 +1394,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Running;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = None;
                   failure_class = None;
@@ -1338,6 +1480,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Failed;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.001Z";
                   failure_class = Some Transient;
@@ -1357,6 +1501,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Failed;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T11:00:00.000Z";
                   failure_class = Some Transient;
@@ -1378,6 +1524,8 @@ let v =
                 {
                   job = "rule-1";
                   status = Failed;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T09:00:00.000Z";
                   failure_class = Some Transient;
@@ -1386,6 +1534,8 @@ let v =
                 {
                   job = "rule-2";
                   status = Failed;
+                  by_name = None;
+                  by_hand = None;
                   stop_asked = None;
                   completed_at = Some "2026-06-03T10:30:00.000Z";
                   failure_class = Some Transient;

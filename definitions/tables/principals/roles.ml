@@ -20,14 +20,7 @@ let v =
             role = "xynolog-service";
             docs =
               "Carried by the account of each of the knowledge base's own \
-               services, and by no worker's: it marks a service's account.";
-          };
-          {
-            role = "xynolog-worker";
-            docs =
-              "The one role a worker's account carries: it grants the right to \
-               claim jobs, to say what becomes of them, and to answer for the \
-               limits of the engines it does them with.";
+               services, and by nobody's else: it marks a service's account.";
           };
         ];
       kind_claim = "kind";

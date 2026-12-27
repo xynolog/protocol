@@ -4,8 +4,7 @@ let v =
   Author.component "BrowseEnginesResult"
     (Author.schema
        ~description:
-         "The knowledge base's engines: those its Inference document names, \
-          and the jobs it has each used for"
+         "The knowledge base's engines: those its Inference document names."
        ~type_:[ Object ]
        ~properties:
          [

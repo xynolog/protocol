@@ -22,8 +22,9 @@ let v =
          says, an exchange the issuer did not answer. `follow` is asked only \
          about the code a request failed with, by whoever sends that request \
          again itself. When the code is one of `codes`, a job's follower asks \
-         for the job's status again, and a jobs unit lists the jobs again, \
-         after `jobAskAgainMs`. A held job sends a batch of annotations again \
+         for the job's status again, a jobs unit lists the jobs again, and a \
+         worker says who works here, claims and ends a job again, each after \
+         `jobAskAgainMs`. A held job sends a batch of annotations again \
          (contract/WORKER-CONTRACT.md A5, which also sends one again, once, \
          after `error`). No rule retries 401: a refused credential is renewed \
          before any rule is asked.";

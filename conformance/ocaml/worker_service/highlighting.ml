@@ -16,12 +16,12 @@ let checkpoint (job : W.job) ~found ~emitted ~errors =
           ~errors );
     ]
 
-let reports ?extra job ~count =
+let reports job ~count =
   [
-    report ?extra job 10 (code "loading");
-    report ?extra job 30 (code "analyzing");
-    creating ?extra job count;
-    complete_created ?extra job "highlighting" count;
+    report job 10 (code "loading");
+    report job 30 (code "analyzing");
+    creating job count;
+    complete_created job "highlighting" count;
   ]
 
 let end_to_end (w : W.t) =
@@ -56,17 +56,13 @@ let end_to_end (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ resource_id;
       "emit mark:commit";
       "emit job:checkpoint";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
-  Check.equal "its start"
-    (`List [ identified job [ done_with job ] ])
-    (`List (W.payloads served "job:start"));
   Check.equal "what it asked of the record"
     (`List [ `Assoc [ ("resourceId", str resource_id) ] ])
     (`List (W.payloads served "browse:resource-requested"));
@@ -117,8 +113,7 @@ let end_to_end (w : W.t) =
   expect_progress served job (reports job ~count:2);
   (* Three proposed, two recorded, one that could not be anchored. *)
   Check.equal "its completion"
-    (completed job
-       [ ("found", `Int 3); ("persisted", `Int 2); ("errors", `Int 1) ])
+    (completed job [ ("found", `Int 3); ("errors", `Int 1) ])
     completion
 
 (* The answer is held past the first time the job says again where it
@@ -155,11 +150,10 @@ let finds_nothing (w : W.t) =
   expect_sequence served
     [
       "emit job:claim";
-      "emit job:start";
       "emit browse:resource-requested";
       "GET /resources/" ^ job.resource_id;
       "emit job:checkpoint";
-      "emit job:complete";
+      "emit job:settle";
       "emit job:claim";
     ];
   expect_commits_count w 0;
@@ -167,9 +161,7 @@ let finds_nothing (w : W.t) =
     (`List [ checkpoint job ~found:0 ~emitted:0 ~errors:0 ])
     (`List (W.payloads served "job:checkpoint"));
   expect_progress served job (reports job ~count:0);
-  Check.equal "its completion"
-    (completed job [ ("found", `Int 0); ("persisted", `Int 0) ])
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 0) ]) completion
 
 let instructed (w : W.t) =
   let job = case_job w.own "highlighting-instructed" in
@@ -177,22 +169,7 @@ let instructed (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   expect_generations w.ollama [ generation model "highlighting-instructed" ];
-  (* What the job was asked with is echoed on every report. *)
-  let extra =
-    [
-      ( "requestParams",
-        `List
-          [
-            `Assoc
-              [
-                ("label", str "instructions");
-                ("value", str "Highlight every date.");
-              ];
-            `Assoc [ ("label", str "density"); ("value", str "2") ];
-          ] );
-    ]
-  in
-  expect_progress served job (reports ~extra job ~count:1);
+  expect_progress served job (reports job ~count:1);
   Check.equal "what it committed"
     (`List
        [
@@ -208,9 +185,7 @@ let instructed (w : W.t) =
            ];
        ])
     (batches served);
-  Check.equal "its completion"
-    (completed job [ ("found", `Int 1); ("persisted", `Int 1) ])
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 1) ]) completion
 
 let tests implementations =
   in_world implementations "highlighting" ~category:[ "a highlighting job" ]

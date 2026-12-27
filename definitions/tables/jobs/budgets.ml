@@ -13,7 +13,7 @@ let v =
       budgets =
         [
           { job_type = Mark; yields = None; max_retries = 1 };
-          { job_type = Yield; yields = Some Resource; max_retries = 0 };
+          { job_type = Yield; yields = Some Resource; max_retries = 1 };
           { job_type = Yield; yields = Some Anchored_text; max_retries = 1 };
         ];
     }

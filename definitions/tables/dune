@@ -5,4 +5,5 @@
 (library
  (name definitions_tables)
  (public_name xynolog-protocol.definitions.tables)
- (libraries definitions_schemas xynolog_protocol xynolog_protocol_schema))
+ (libraries definitions_schemas definitions_examples xynolog_protocol
+  xynolog_protocol_schema))

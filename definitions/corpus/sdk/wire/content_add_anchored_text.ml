@@ -128,6 +128,7 @@ let v =
             [
               ("contentChecksum", `String paper_checksum);
               ("jobId", `String "job-1");
+              ("attempt", `Int 2);
               ("language", `String "en");
               ("instrument", used);
             ]
@@ -153,6 +154,7 @@ let v =
                                 Definitions_schemas.Anchored_text_fields.role );
                             ("contentChecksum", `String paper_checksum);
                             ("jobId", `String "job-1");
+                            ("attempt", `String "2");
                             ("language", `String "en");
                             ("instrument", `Assoc [ ("$json", used) ]);
                           ] );

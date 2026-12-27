@@ -896,6 +896,55 @@ let v =
                                                       ]
                                                     ~additional_properties:
                                                       (Boolean_schema false) ();
+                                                  Author.schema ~title:"Handed"
+                                                    ~type_:[ Object ]
+                                                    ~properties:
+                                                      [
+                                                        ( "parameter",
+                                                          Author.schema
+                                                            ~description:
+                                                              "The parameter, \
+                                                               in camelCase."
+                                                            ~type_:[ String ]
+                                                            ~pattern:
+                                                              "^[a-z][A-Za-z]*$"
+                                                            () );
+                                                        ( "handed",
+                                                          Author.schema
+                                                            ~description:
+                                                              "The handed of \
+                                                               `worker` that \
+                                                               it is: a thing \
+                                                               of the caller's \
+                                                               own, which they \
+                                                               made before the \
+                                                               call and keep \
+                                                               after it."
+                                                            ~type_:[ String ]
+                                                            ~pattern:
+                                                              "^[a-z][A-Za-z]*$"
+                                                            () );
+                                                        ( "schema",
+                                                          Author.schema
+                                                            ~ref_:
+                                                              (Author.local
+                                                                 "/properties/namespaces/items/properties/methods/items/properties/parameters/items/oneOf/0/properties/schema")
+                                                            ~comment:
+                                                              "The component \
+                                                               it is made of, \
+                                                               which is what a \
+                                                               case's `args` \
+                                                               give for it."
+                                                            () );
+                                                      ]
+                                                    ~required:
+                                                      [
+                                                        "parameter";
+                                                        "handed";
+                                                        "schema";
+                                                      ]
+                                                    ~additional_properties:
+                                                      (Boolean_schema false) ();
                                                   Author.schema
                                                     ~title:"Callback"
                                                     ~type_:[ Object ]
@@ -1026,8 +1075,14 @@ let v =
                                                     Author.schema
                                                       ~comment:
                                                         "What the call sends \
-                                                         first: JSON, as it is \
-                                                         given."
+                                                         first, with \
+                                                         `{\"$fresh\": name}` \
+                                                         for a value that the \
+                                                         SDK makes anew for \
+                                                         the call, the same \
+                                                         wherever the case has \
+                                                         that name: JSON, as \
+                                                         it is given."
                                                       () );
                                                   ( "answers",
                                                     Author.schema
@@ -1165,7 +1220,8 @@ let v =
                     ~additional_properties:(Boolean_schema false) ())
                ~min_items:1 () );
            ( "worker",
-             Author.schema ~description:"What a worker is handed."
+             Author.schema
+               ~description:"What a worker is, and what it is handed."
                ~type_:[ Array ]
                ~items:
                  (Author.schema ~type_:[ Object ]

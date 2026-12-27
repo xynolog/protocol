@@ -4,20 +4,32 @@ let v =
   Author.component "JobCreateCommand"
     (Author.schema
        ~description:
-         "Create a job. A job description is its `jobType` and enough \
-          parameters to be well formed: a `mark` job names its resource and, \
-          in its parameters, its motivation; a `yield` job names its context."
-       ~one_of:
+         "Ask for a job. It is for whoever sends this. Its id comes from them, \
+          the job's resource and `key`, so an ask that is sent twice is one \
+          job."
+       ~type_:[ Object ]
+       ~properties:
          [
-           Author.schema ~ref_:(Author.ref Mark_job_create_command.v) ();
-           Author.schema ~ref_:(Author.ref Yield_job_create_command.v) ();
+           ( "_userId",
+             Author.schema ~ref_:(Author.ref User_id.v)
+               ~description:
+                 "The emitter's verified DID, injected by the gateway. Clients \
+                  do not set this."
+               () );
+           ( "key",
+             Author.schema
+               ~description:
+                 "What tells this ask from every other of the same person for \
+                  the same resource. Their client makes one for each ask, and \
+                  sends the same one again when it has no answer."
+               ~type_:[ String ] ~pattern:"^[A-Za-z0-9_-]{1,64}$" () );
+           ( "askedOf",
+             Author.schema ~ref_:(Author.ref User_id.v)
+               ~description:Job_metadata.asked_of () );
+           ( "job",
+             Author.schema
+               ~ref_:(Author.ref Job_description.v)
+               ~description:"What is asked for." () );
          ]
-       ~discriminator:
-         (Author.discriminator
-            ~mapping:
-              [
-                ("mark", Mark_job_create_command.v);
-                ("yield", Yield_job_create_command.v);
-              ]
-            "jobType")
+       ~required:[ "key"; "job" ] ~additional_properties:(Boolean_schema false)
        ())

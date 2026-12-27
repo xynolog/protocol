@@ -4,7 +4,7 @@ let v =
   Author.component "MarkJobResult"
     (Author.schema
        ~description:
-         "What a `mark` job reports when it concludes without failing: its \
+         "What the holder of a `mark` job says of it once it is done: its \
           counts, or a decline. Neither names its kind: a decline is the one \
           with `declined`."
        ~one_of:

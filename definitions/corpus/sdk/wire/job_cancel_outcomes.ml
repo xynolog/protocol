@@ -1,13 +1,20 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
+let over =
+  `Assoc
+    [
+      ("accepted", `Bool false);
+      ("job", snd (Definitions_examples.A_job.complete 1 ~revision:3));
+    ]
+
 let v =
   Author.case Places.Wire "job-cancel-outcomes"
     {
       about =
-        "a cancellation the dispatcher did not act on resolves with \
-         `cancelled: false`, as one it acted on resolves with true; one the \
-         dispatcher's store failed, answered with its message and no code, is \
+        "asking for a job to be stopped resolves with whether that is so and \
+         with the job as it stands, also where the job was over; one the \
+         dispatcher cannot act on, answered with its message and no code, is \
          rejected";
       source =
         "contract/JOBS.md § job:cancel-requested; \
@@ -115,20 +122,14 @@ let v =
                   [
                     ("channel", `String "job:cancel-ok");
                     ("correlationId", `Assoc [ ("$var", `String "cid1") ]);
-                    ( "payload",
-                      `Assoc
-                        [ ("response", `Assoc [ ("cancelled", `Bool false) ]) ]
-                    );
+                    ("payload", `Assoc [ ("response", over) ]);
                   ];
               turned_away = None;
             };
           Settles
             {
               settles = "declined";
-              returns =
-                Some
-                  (`Assoc
-                     [ ("response", `Assoc [ ("cancelled", `Bool false) ]) ]);
+              returns = Some (`Assoc [ ("response", over) ]);
               fails = None;
               abandoned = None;
             };
@@ -178,7 +179,7 @@ let v =
                     ("correlationId", `Assoc [ ("$var", `String "cid2") ]);
                     ( "payload",
                       `Assoc
-                        [ ("message", `String "the job store is unavailable") ]
+                        [ ("message", `String "the queue cannot be written") ]
                     );
                   ];
               turned_away = None;

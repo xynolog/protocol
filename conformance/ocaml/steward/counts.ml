@@ -17,7 +17,7 @@ let make (implementations : Implementations.t) () =
           ("OTEL_EXPORTER_OTLP_ENDPOINT", otlp.endpoint);
           ("OTEL_METRIC_EXPORT_INTERVAL", "500");
         ]
-      ~timing:[ ("tickMs", 500) ]
+      ~timing:[ ("askAgainMs", 500) ]
       ()
   in
   { w; otlp }
@@ -63,8 +63,7 @@ let by_outcome { w; otlp } =
   in
   fails_for_good w (ask ());
   for _ = 1 to 2 do
-    Check.that "the cancellation is answered true"
-      (D.cancelled (D.cancel_request owner (named (ask ()))))
+    ignore (D.stopped owner (ask ()) : Yojson.Safe.t)
   done;
   for _ = 1 to 3 do
     ignore (ask () : string)
@@ -72,15 +71,16 @@ let by_outcome { w; otlp } =
   counted otlp [ ("waits", 3.0); ("later", 1.0); ("gives-up", 2.0) ]
 
 let what_it_could_not_read { w; otlp } =
-  D.stop_browser w;
+  D.stop_archivist w;
   let pdf = D.recorded w (D.person w "owner") in
   counted otlp [ ("waits", 0.0); ("unread", 1.0) ];
   let failed = [ "A read of the record failed"; pdf.id ] in
   D.logged w failed;
-  D.settle ~seconds:(4.0 *. D.timing w "tickMs") ();
-  Check.equal "how many lines say so, some ticks later" (`Int 1)
+  D.pause ~seconds:(4.0 *. D.timing w "askAgainMs") ();
+  Check.equal "how many lines say so, once it was read again some times"
+    (`Int 1)
     (`Int (List.length (D.lines_with w failed)));
-  D.start_browser w D.vocabulary;
+  D.start_archivist w D.vocabulary;
   counted otlp [ ("waits", 1.0); ("unread", 0.0) ]
 
 (* Each in a world of its own: the gauge says what was last found, so one case's

@@ -18,14 +18,6 @@ let v =
                  "The emitter's verified DID, injected by the gateway. Clients \
                   do not set this."
                () );
-           ( "_roles",
-             Author.schema
-               ~description:
-                 "The emitter's roles, injected by the gateway when it has \
-                  any. Clients do not set this."
-               ~type_:[ Array ]
-               ~items:(Author.schema ~type_:[ String ] ())
-               () );
            ( "jobId",
              Author.schema ~ref_:(Author.ref Job_id.v)
                ~description:
@@ -40,11 +32,8 @@ let v =
                ~description:"The rule that asks for the job." () );
            ( "job",
              Author.schema
-               ~ref_:(Author.ref Job_create_command.v)
-               ~description:
-                 "What is asked for, as the `job:create` for it would say it. \
-                  What it says of an emitter is not read."
-               () );
+               ~ref_:(Author.ref Job_description.v)
+               ~description:"What is asked for." () );
          ]
        ~required:[ "jobId"; "requester"; "rule"; "job" ]
        ~additional_properties:(Boolean_schema false) ())

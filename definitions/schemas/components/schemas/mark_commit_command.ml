@@ -13,47 +13,34 @@ let v =
           so re-emitting one is a no-op."
        ~type_:[ Object ]
        ~properties:
-         [
-           ( "_userId",
-             Author.schema ~ref_:(Author.ref User_id.v)
-               ~description:
-                 "Authenticated user's DID, injected by the /bus/emit gateway. \
-                  Clients do not set this."
-               () );
-           ( "_roles",
-             Author.schema
-               ~description:
-                 "The emitter's capabilities (the token's `roles`), injected \
-                  by the /bus/emit gateway. Clients do not set this. An \
-                  emitter carrying the worker role must cite the job this \
-                  batch fulfils in `jobId`; the Stower refuses the batch \
-                  otherwise."
-               ~type_:[ Array ]
-               ~items:(Author.schema ~type_:[ String ] ())
-               () );
-           Instrument.on_command;
-           ( "jobId",
-             Author.schema ~ref_:(Author.ref Job_id.v)
-               ~description:
-                 "The job this batch fulfils. Required when the emitter \
-                  carries the worker role; absent for self-initiated work (a \
-                  person, or an agent acting on its own). The knowledge base \
-                  derives who requested these annotations from the cited job's \
-                  own events — the emitter never says who the work was for."
-               () );
-           ( "resourceId",
-             Author.schema ~ref_:(Author.ref Resource_id.v)
-               ~description:"Resource every annotation in this batch targets."
-               () );
-           ( "annotations",
-             Author.schema
-               ~description:
-                 "The unit's annotations, already built with deterministic \
-                  ids. Re-committing an identical batch is a no-op rather than \
-                  a duplicate."
-               ~type_:[ Array ]
-               ~items:(Author.schema ~ref_:(Author.ref Annotation.v) ())
-               () );
-         ]
+         ([
+            ( "_userId",
+              Author.schema ~ref_:(Author.ref User_id.v)
+                ~description:
+                  "Authenticated user's DID, injected by the /bus/emit \
+                   gateway. Clients do not set this."
+                () );
+            Instrument.on_command;
+          ]
+         @ Job_attempt.cited
+             "The job this batch is written for. The knowledge base takes it \
+              from the job's holder alone, and records whoever the job is for \
+              as who asked for these annotations. Absent when the sender \
+              writes on their own account."
+         @ [
+             ( "resourceId",
+               Author.schema ~ref_:(Author.ref Resource_id.v)
+                 ~description:"Resource every annotation in this batch targets."
+                 () );
+             ( "annotations",
+               Author.schema
+                 ~description:
+                   "The unit's annotations, already built with deterministic \
+                    ids. Re-committing an identical batch is a no-op rather \
+                    than a duplicate."
+                 ~type_:[ Array ]
+                 ~items:(Author.schema ~ref_:(Author.ref Annotation.v) ())
+                 () );
+           ])
        ~required:[ "resourceId"; "annotations" ]
        ())

@@ -525,10 +525,10 @@ let v =
             name = "mark_delegate";
             title = "Have the stack annotate a resource";
             description =
-              "The stack's worker reads the whole resource and writes the \
-               annotations `params` asks for, as a job. The call waits for the \
-               job and answers its completion; cancelling the call cancels the \
-               job.";
+              "Asks for the annotations `params` says, on the whole resource, \
+               as a job that whoever takes it does. The call waits for the job \
+               and answers it, done; cancelling the call asks for the job to \
+               be stopped.";
             calls = [ "mark.delegate" ];
             read_only = None;
             destructive = None;
@@ -543,7 +543,7 @@ let v =
                 Component
                   { name = "params"; required = true; schema = "MarkJobParams" };
               ];
-            result = Some (Whole { component = "MarkJobCompleteCommand" });
+            result = Some (Whole { component = "JobComplete" });
           };
           {
             name = "match_link_targets";
@@ -673,10 +673,10 @@ let v =
             title = "Have the stack generate a resource";
             description =
               "Gather an annotation's context, shaped by `gather` as \
-               gather_annotation's `options` shapes it, then have the stack's \
-               worker generate a resource from it, as a job. The call waits \
-               for the job and answers its completion; cancelling the call \
-               cancels the job.";
+               gather_annotation's `options` shapes it, then ask for a \
+               resource made from it, as a job that whoever takes it does. The \
+               call waits for the job and answers it, done; cancelling the \
+               call asks for the job to be stopped.";
             calls = [ "gather.annotation"; "yield.delegate" ];
             read_only = None;
             destructive = None;
@@ -773,7 +773,7 @@ let v =
                     optional = None;
                   };
               ];
-            result = Some (Whole { component = "YieldJobCompleteCommand" });
+            result = Some (Whole { component = "JobComplete" });
           };
           {
             name = "browse_vocabulary";
@@ -884,10 +884,10 @@ let v =
             title = "A job's status";
             description =
               "Where a job stands, as an MCP task would say it: working (with \
-               its last progress), completed (with its result), or cancelled. \
-               A job that failed answers as an error with the worker's words. \
-               A job that is not the caller's, or that the queue no longer \
-               keeps, is unknown.";
+               its last progress), completed (with what was made for it, and \
+               its holder's account), or cancelled. A job that failed answers \
+               as an error with its holder's words. A job that is not the \
+               caller's, or that the queue no longer keeps, is unknown.";
             calls = [ "job.status"; "auth.me" ];
             read_only = Some ();
             destructive = None;
@@ -932,9 +932,12 @@ let v =
                                    ~description:"The job's last progress."
                                    ~type_:[ String ] ();
                              } );
+                         ( "made",
+                           Result_component
+                             { required = false; schema = "JobMade" } );
                          ( "result",
                            Result_component
-                             { required = false; schema = "JobStoredResult" } );
+                             { required = false; schema = "JobResult" } );
                        ];
                    });
           };
@@ -942,9 +945,10 @@ let v =
             name = "job_cancel";
             title = "Cancel a job";
             description =
-              "Ask the queue to cancel a job: a pending one at once, a running \
-               one when its worker stops. `cancelled` is whether the queue \
-               accepted the ask, not whether the work stopped.";
+              "Ask for a job to be stopped: one that waits is cancelled at \
+               once, and one that is held when its holder stops. `accepted` is \
+               whether that is asked for now, and the job beside it says \
+               whether the work has stopped.";
             calls = [ "job.status"; "auth.me"; "job.cancel" ];
             read_only = None;
             destructive = None;
@@ -963,12 +967,15 @@ let v =
                    {
                      members =
                        [
-                         ( "cancelled",
+                         ( "accepted",
                            Result_own
                              {
                                required = true;
                                own = Author.schema ~type_:[ Boolean ] ();
                              } );
+                         ( "job",
+                           Result_component { required = true; schema = "Job" }
+                         );
                        ];
                    });
           };
@@ -1031,6 +1038,7 @@ let v =
           ("browse.conversation", "Not yet asked for.");
           ("browse.conversationRun", "Not yet asked for.");
           ("browse.engines", "Not yet asked for.");
+          ("browse.profiles", "Not yet asked for.");
           ("browse.events", "Not yet asked for.");
           ("browse.resourceAnchoredText", "Not yet asked for.");
           ("browse.resourceRepresentation", "Not yet asked for.");
@@ -1102,23 +1110,17 @@ let v =
           ( "beckon.sparkle",
             "A signal: published on the client's own bus and nowhere else, an \
              application's own state." );
-          ( "job.queued",
-            "Events a follower reads: a delegating tool follows them itself." );
-          ( "job.progress",
-            "Events a follower reads: a delegating tool follows them itself." );
-          ( "job.complete",
-            "Events a follower reads: a delegating tool follows them itself." );
-          ( "job.fail",
-            "Events a follower reads: a delegating tool follows them itself." );
-          ( "job.conclude",
-            "Events a follower reads: a delegating tool follows them itself." );
           ( "job.announce",
             "Each change of every job, as it happens: a tool answers once." );
           ("job.list", "Not yet asked for.");
+          ("job.create", "Not yet asked for.");
+          ("job.take", "Not yet asked for.");
+          ("job.complete", "Not yet asked for.");
+          ("job.release", "Not yet asked for.");
+          ("job.workers", "Not yet asked for.");
           ( "job.claim",
-            "A worker's: a claim hands out a held job, whose lease assumes a \
-             process that keeps reporting in, not a conversation. A worker \
-             stays an SDK program." );
+            "A worker's: it claims one job after another for as long as its \
+             program runs, and a tool answers once." );
           ( "conversation.startRun",
             "The application a conversation is held in records it, not the \
              model it asks." );

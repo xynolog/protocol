@@ -38,7 +38,9 @@ let refusal pointer message = { Decode.file; pointer; message }
 let indexed items = List.mapi (fun index item -> (index, item)) items
 
 let name : Tables.Client_surface.parameters_item -> string = function
-  | Value { parameter; _ } | Callback { parameter; _ } -> parameter
+  | Value { parameter; _ } | Callback { parameter; _ } | Handed { parameter; _ }
+    ->
+      parameter
 
 (* A schema of the surface's as the JSON Schema it is: a reference, or a
    scalar of [type_]. *)
@@ -92,6 +94,8 @@ let schemas (surface : Tables.Client_surface.t) =
         stated (at / "schema") s
     | Callback { parameter = _; calls; required = _; returns } ->
         schema (at / "calls") calls @ stated (at / "returns") returns
+    | Handed { parameter = _; handed = _; schema = s } ->
+        schema (at / "schema") s
   in
   let returned at : returns -> _ = function
     | Reference r -> schema at (Reference r)
@@ -256,7 +260,7 @@ let method_refusals ~ids ~codes ~schema_at ~fixtures ~at ~called
     | Some (_, Value { schema = None; _ }) ->
         [ refusal at_argument "is the SDK's own, which a case cannot give" ]
     | Some (_, Value { absent = Some true; _ }) when value = `Null -> []
-    | Some (k, Value _) -> (
+    | Some (k, (Value _ | Handed _)) -> (
         let value, unnamed = with_fixtures ~file fixtures at_argument value in
         let place : Validate.place =
           { file; pointer = at / "parameters" / string_of_int k / "schema" }
@@ -279,6 +283,12 @@ let method_refusals ~ids ~codes ~schema_at ~fixtures ~at ~called
             match parameter with
             | Value { parameter; required = true; _ }
               when not (List.mem_assoc parameter args) ->
+                Some
+                  (refusal args_at
+                     (Printf.sprintf "lacks %s, which %s requires" parameter
+                        called))
+            | Handed { parameter; _ } when not (List.mem_assoc parameter args)
+              ->
                 Some
                   (refusal args_at
                      (Printf.sprintf "lacks %s, which %s requires" parameter
@@ -369,8 +379,36 @@ let validated_by (registry : Tables.Bus_registry.t) name =
       | _ -> None)
     registry.channels
 
-let instrument_refusals ~(registry : Tables.Bus_registry.t) ~at ~called
-    (method_ : Tables.Client_surface.methods_item) =
+let field name = function
+  | `Assoc members -> List.assoc_opt name members
+  | _ -> None
+
+let items = function Some (`List items) -> items | _ -> []
+
+let text name json =
+  match field name json with Some (`String s) -> Some s | _ -> None
+
+(* The schemas whose [instrument] a caller of what sends [request] may state:
+   its own, or, where it is one of several, each of theirs. *)
+let instruments ~read_json registry request =
+  let stated_by id =
+    let kinds =
+      Option.bind
+        (read_json
+           (Places.components
+           ^ String.sub id
+               (String.length Decode.base)
+               (String.length id - String.length Decode.base)))
+        (field "oneOf")
+      |> items
+      |> List.filter_map (text "$ref")
+    in
+    if kinds = [] then [ id ] else kinds
+  in
+  Option.fold ~none:[] ~some:stated_by (validated_by registry request)
+
+let instrument_refusals ~read_json ~(registry : Tables.Bus_registry.t) ~at
+    ~called (method_ : Tables.Client_surface.methods_item) =
   let at = at / "parameters" in
   let { Tables.Bus_registry.field; takes; _ } = registry.instrument in
   let stated =
@@ -407,9 +445,9 @@ let instrument_refusals ~(registry : Tables.Bus_registry.t) ~at ~called
           ]
       | true, Some (k, parameter) -> (
           let its_own =
-            Option.map
+            List.map
               (fun schema -> schema ^ "#/properties/" ^ field)
-              (validated_by registry request)
+              (instruments ~read_json registry request)
           in
           match parameter with
           | Value
@@ -421,7 +459,7 @@ let instrument_refusals ~(registry : Tables.Bus_registry.t) ~at ~called
                     (Reference { ref = { target; _ }; type_arguments = None });
                 _;
               }
-            when Some target = its_own ->
+            when List.mem target its_own ->
               []
           | _ ->
               [
@@ -431,15 +469,10 @@ let instrument_refusals ~(registry : Tables.Bus_registry.t) ~at ~called
                      "is the instrument, and not as %s has it: %s, which a \
                       caller may leave out"
                      request
-                     (Option.value its_own ~default:"no schema"));
+                     (if its_own = [] then "no schema"
+                      else String.concat " or " its_own));
               ]))
   | _ -> []
-
-let field name = function
-  | `Assoc members -> List.assoc_opt name members
-  | _ -> None
-
-let items = function Some (`List items) -> items | _ -> []
 
 (* What a constant's [names] names that bus/registry.json does not state. *)
 let names_refusals ~registry_json surface =
@@ -540,9 +573,6 @@ let record_refusals ~read_json surface =
                 ])
       | _ -> [])
     (indexed (items (field "worker" surface)))
-
-let text name json =
-  match field name json with Some (`String s) -> Some s | _ -> None
 
 let named name rows =
   List.find_opt (fun (_, row) -> text "member" row = Some name) rows
@@ -1466,6 +1496,27 @@ let answers_refusals ~ids ~codes ~schema_at ~(registry : Tables.Bus_registry.t)
         case.answers)
     (indexed method_.cases)
 
+(* A parameter that is a thing its caller made names one of [worker]'s. *)
+let handed_refusals (surface : Tables.Client_surface.t) ~at ~called
+    (method_ : Tables.Client_surface.methods_item) =
+  List.filter_map
+    (fun (k, (parameter : Tables.Client_surface.parameters_item)) ->
+      match parameter with
+      | Handed { handed; _ }
+        when not
+               (List.exists
+                  (fun (w : Tables.Client_surface.worker_item) ->
+                    w.handed = handed)
+                  surface.worker) ->
+          Some
+            (refusal
+               (at / "parameters" / string_of_int k / "handed")
+               (Printf.sprintf
+                  "names %s, which %s takes, and is no handed of worker" handed
+                  called))
+      | _ -> None)
+    (indexed method_.parameters)
+
 let refusals ~ids ~read_json ~schema_at ~registry
     (surface : Tables.Client_surface.t) =
   let each f =
@@ -1483,7 +1534,8 @@ let refusals ~ids ~read_json ~schema_at ~registry
       (indexed surface.namespaces)
   in
   each (returns_refusals ~registry)
-  @ each (instrument_refusals ~registry)
+  @ each (instrument_refusals ~read_json ~registry)
+  @ each (handed_refusals surface)
   @ (match (read_json file, read_json "bus/registry.json") with
     | Some json, Some registry_json ->
         names_refusals ~registry_json json

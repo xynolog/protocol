@@ -28,40 +28,52 @@ let every_change w =
   Check.equal "who asked for the job" (str creator.did)
     (Check.at (announced 1 "pending") [ "metadata"; "userId" ]);
   let held = D.claimed worker [ D.marks "highlighting" ] in
-  Check.equal "the job claimed, as it is announced" held (announced 2 "running");
-  D.report_progress worker (D.ref_of held) (`Int 40);
+  Check.equal "the job claimed, as it is announced" held.job
+    (announced 2 "running");
+  D.report_progress held (D.percentage 40);
   Check.equal "its progress"
     (`Assoc [ ("percentage", `Int 40) ])
     (Check.at (announced 3 "running") [ "progress" ]);
-  D.fail worker (D.ref_of held) "the model timed out";
-  Check.equal "how many times it was put back" (`Int 1)
+  ignore (D.fail held "the model timed out" : Yojson.Safe.t);
+  Check.equal "how many times it was to be tried again" (`Int 1)
     (Check.at (announced 4 "pending") [ "metadata"; "retryCount" ]);
   let again = D.claimed worker [ D.marks "highlighting" ] in
   ignore (announced 5 "running" : Yojson.Safe.t);
-  Check.that "the request to stop is accepted"
-    (D.cancelled (D.cancel_request creator (named job_id)));
+  ignore (D.stopped creator job_id : Yojson.Safe.t);
   Check.equal "who asked for it to stop" (str creator.did)
-    (Check.at (announced 6 "running") [ "cancelRequestedBy" ]);
-  let result = `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ] in
-  D.complete ~result worker (D.ref_of again);
-  Check.equal "its result" result
+    (Check.at (announced 6 "running") [ "cancelRequested"; "by" ]);
+  ignore (D.complete ~result:counts again : Yojson.Safe.t);
+  Check.equal "its result" counts
     (Check.at (announced 7 "complete") [ "result" ])
 
 let every_other_end w =
   let creator = D.person w "creator" in
   let failed = D.running ~job:D.Yield w in
-  D.fail failed.worker failed.ref "the model refused";
+  ignore
+    (D.fail
+       ~extra:[ ("failureClass", str "withheld") ]
+       failed.held "the model refused"
+      : Yojson.Safe.t);
   Check.equal "why it failed" (str "the model refused")
-    (Check.at (announced w creator failed.ref.job_id 3 "failed") [ "error" ]);
+    (Check.at (announced w creator failed.held.id 3 "failed") [ "error" ]);
   let waiting = mark creator [ motivation "commenting" ] in
   ignore (announced w creator waiting 1 "pending" : Yojson.Safe.t);
-  Check.that "the cancellation is answered true"
-    (D.cancelled (D.cancel_request creator (named waiting)));
-  Check.equal "who cancelled it" (str creator.did)
-    (Check.at (announced w creator waiting 2 "cancelled") [ "cancelledBy" ]);
-  let stopped = D.running w in
-  D.cancel stopped.worker stopped.ref;
-  ignore (announced w creator stopped.ref.job_id 3 "cancelled" : Yojson.Safe.t)
+  ignore (D.stopped creator waiting : Yojson.Safe.t);
+  Check.equal "who asked for it to stop" (str creator.did)
+    (Check.at
+       (announced w creator waiting 2 "cancelled")
+       [ "cancelRequested"; "by" ]);
+  let released = D.running w in
+  ignore (D.release released.held : Yojson.Safe.t);
+  Check.equal "who had it"
+    (str released.held.holder.did)
+    (Check.at
+       (announced w creator released.held.id 3 "pending")
+       [ "lastAttempt"; "holder" ]);
+  let again = D.taken ~last_attempt:1 (D.person w "next") released.held.id in
+  ignore (D.stopped creator again.id : Yojson.Safe.t);
+  ignore (D.release again : Yojson.Safe.t);
+  ignore (announced w creator again.id 6 "cancelled" : Yojson.Safe.t)
 
 let yield_job w =
   let creator = D.person w "creator" in
@@ -79,55 +91,53 @@ let yield_job w =
 
 let checkpoint w =
   let r = D.running ~job:linking w in
-  let job_id = r.ref.job_id in
+  let job_id = r.held.id in
   ignore (announced w r.creator job_id 2 "running" : Yojson.Safe.t);
-  D.checkpoint r.worker job_id [ "Person" ];
+  D.checkpoint r.held [ "Person" ];
   ignore
     (D.until r.creator job_id "the checkpoint to be written" (revision_is 3)
       : Yojson.Safe.t);
-  D.settle ();
+  D.pause ();
   Check.that "the checkpoint is not announced"
     (not (List.exists (revision_is 3) (D.announcements w job_id)));
-  D.report_progress r.worker r.ref (`Int 50);
+  D.report_progress r.held (D.percentage 50);
   Check.equal "the units finished, as the next change is announced"
     (units [ "Person" ])
     (Check.at
        (announced w r.creator job_id 4 "running")
        [ "metadata"; "completedUnits" ])
 
-let nothing_written w =
-  let r = D.running w in
-  let job_id = r.ref.job_id in
-  let first = D.person w "first" and second = D.person w "second" in
-  ignore (announced w r.creator job_id 2 "running" : Yojson.Safe.t);
-  Check.that "the first request to stop is accepted"
-    (D.cancelled (D.cancel_request first (named job_id)));
-  ignore (announced w r.creator job_id 3 "running" : Yojson.Safe.t);
-  Check.that "the second request to stop is accepted"
-    (D.cancelled (D.cancel_request second (named job_id)));
-  D.complete r.worker r.ref;
-  ignore (announced w r.creator job_id 4 "complete" : Yojson.Safe.t);
-  D.fail r.worker r.ref "too late";
-  D.cancel r.worker r.ref;
-  D.report_progress r.worker r.ref (`Int 99);
-  D.settle ();
-  Check.equal "the last revision announced" (`Int 4)
-    (`Int
-       (List.fold_left
-          (fun last job -> max last (revision_of job))
-          0 (D.announcements w job_id)));
-  Check.that "the job is written no more"
-    (revision_is 4 (D.status_of r.creator job_id))
+(* A request about a job the queue does not have: whoever follows one that was
+   lost hears of it. *)
+let of_no_job w =
+  let c = D.person w "late" in
+  List.iter
+    (fun (operation, asks) ->
+      let job_id = Fresh.job_id () in
+      refused operation "job-not-found" (asks job_id);
+      Run.eventually
+        (Printf.sprintf "the queue to be heard to have no %s, after a %s" job_id
+           operation) 10.0 (fun () ->
+          if D.times_let_go w job_id > 0 then Some () else None))
+    [
+      ("job:take", D.take c);
+      ("job:cancel-requested", D.stop c);
+      ( "job:settle",
+        fun id ->
+          D.settle
+            { holder = c; id; attempt = 1; job = `Null; context = None }
+            "completed" [] );
+    ]
 
 (* The job ends while the gateway still refuses what was said of its progress,
    so what is sent again is the job as it stands by then. *)
 let refused_first w =
   let r = D.running w in
-  let job_id = r.ref.job_id in
+  let job_id = r.held.id in
   D.refusing_announcements w (fun refused ->
-      D.report_progress r.worker r.ref (`Int 40);
+      D.report_progress r.held (D.percentage 40);
       refused job_id "with its progress" (says (revision_is 3));
-      D.complete r.worker r.ref;
+      ignore (D.complete r.held : Yojson.Safe.t);
       refused job_id "complete" (says (revision_is 4)));
   ignore (announced w r.creator job_id 4 "complete" : Yojson.Safe.t);
   Check.that "the progress it is past is not announced"
@@ -138,12 +148,12 @@ let tests implementations =
     [
       case
         "announces each change of a job as its status is answered, one \
-         revision after the last: admitted, claimed, its progress, put back, \
-         claimed again, who asked for it to stop, and completed"
+         revision after the last: admitted, claimed, its progress, to be tried \
+         again, claimed again, who asked for it to stop, and completed"
         every_change;
       case
-        "announces a job that failed for good, one cancelled as it waited, and \
-         one its worker stopped"
+        "announces a job that failed for good, one cancelled as it waited, one \
+         that was given back, and that one let go of after a stop"
         every_other_end;
       case
         "announces a yield job without its context, and with the annotation \
@@ -154,9 +164,9 @@ let tests implementations =
          announced holds what it said"
         checkpoint;
       case
-        "announces nothing where nothing is written: a second request to stop, \
-         and a word from a worker whose job is over"
-        nothing_written;
+        "says that the queue has let go of a job that a request names and it \
+         does not have"
+        of_no_job;
     ]
   (* The dispatcher sends again as it extends its leases, every quarter of the
      acknowledgement window. *)

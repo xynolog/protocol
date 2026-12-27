@@ -4,21 +4,16 @@ let v =
   Author.schema_file "client/types" "ClaimOptions"
     (Author.schema ~title:"ClaimOptions"
        ~description:
-         "What a worker's claiming of jobs is told: the jobs it takes, and how \
-          long it waits for what it waits on. A wait left out is \
-          definitions/tables/client/timing.ml's of the same name."
+         "How long a worker's claims wait for what they wait on. A wait left \
+          out is definitions/tables/client/timing.ml's of the same name."
        ~type_:[ Object ]
        ~properties:
          [
-           ( "accepts",
-             Author.schema
-               ~ref_:(Author.ref_at Job_claim_command.v "/properties/accepts")
-               () );
            ( "jobClaimTimeoutMs",
              Author.schema
                ~description:
-                 "How long it waits for the answer to one claim, in \
-                  milliseconds."
+                 "How long it waits for the dispatcher's answer to a claim, a \
+                  registration or an end, in milliseconds."
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
            ( "heldJobStallMs",
              Author.schema
@@ -47,4 +42,4 @@ let v =
                   of time, in milliseconds."
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
          ]
-       ~required:[ "accepts" ] ~additional_properties:(Boolean_schema false) ())
+       ~required:[] ~additional_properties:(Boolean_schema false) ())

@@ -100,7 +100,7 @@ let v =
              Author.schema
                ~description:
                  "Each error a job is failed with that is the worker's own: \
-                  the `error` of its `job:fail`."
+                  the `error` of its `job:settle`."
                ~type_:[ Array ]
                ~items:
                  (Author.schema ~type_:[ Object ]
