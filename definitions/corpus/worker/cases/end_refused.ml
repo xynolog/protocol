@@ -14,14 +14,17 @@ let v =
      let refusal correlation message =
        refused ~correlation "job:settle-failed" message
      in
+     let categories =
+       `Assoc
+         [ ("found", `Int 9); ("byCategory", `Assoc [ ("Issue", `Int 9) ]) ]
+     in
      let units = ("completedUnits", `List [ `String "Person" ]) in
      starts () @ takes "c1" job
-     @ ends "s1" job Completed
-         [ ("result", `Assoc [ ("anchoredText", `String "added") ]) ]
+     @ ends "s1" job Completed [ ("result", categories) ]
      @ [
-         refusal "s1" "that is no result of a mark job";
+         refusal "s1" "the job asked for no categories";
          says "s2" job Failed
-           [ ("error", `String "that is no result of a mark job") ];
+           [ ("error", `String "the job asked for no categories") ];
          is_ended "s2" (failed 1 ~revision:3 ~retries:0);
          fails_as "end" "bus.rejected";
          claims "c2";

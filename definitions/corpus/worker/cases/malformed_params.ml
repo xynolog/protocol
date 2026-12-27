@@ -30,8 +30,8 @@ let v =
          given "c1" ~context:A_resource.context untitled;
          says "s1" untitled Failed
            (wrong
-              "the params of a `yield` job are not `GenerationJobParams`'s: it \
-               has no `title`");
+              "the params of a `yield` job are not `YieldJobParams`'s: it has \
+               no `title`");
          is_ended "s1" (failed 1 ~revision:3 ~retries:0);
          claims "c2";
          given "c2" wordy;
