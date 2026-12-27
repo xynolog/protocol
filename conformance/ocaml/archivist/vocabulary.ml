@@ -1,4 +1,4 @@
-(* The vocabulary's commands (ARCHIVIST.md § Vocabulary, profiles and jobs):
+(* The vocabulary's commands (ARCHIVIST.md § Vocabulary and profiles):
    what changes the vocabulary is recorded, what does not is not, and the
    answer says which. What a read of it gives is browse.ml's. *)
 

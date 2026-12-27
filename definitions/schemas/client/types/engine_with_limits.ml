@@ -15,10 +15,6 @@ let v =
              Author.schema
                ~ref_:(Author.ref_at Engine_entry.v "/properties/engine")
                () );
-           ( "jobs",
-             Author.schema
-               ~ref_:(Author.ref_at Engine_entry.v "/properties/jobs")
-               () );
            ("limits", Author.schema ~ref_:(Author.ref Inference_limits.v) ());
          ]
        ~required:[ "engine" ] ~additional_properties:(Boolean_schema false) ())

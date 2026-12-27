@@ -18,6 +18,23 @@ let unsupported_media = "Unsupported media type: {type}"
 let making_a_resource =
   [ "yield:create"; "yield:clone-persist"; "yield:clone-create" ]
 
+(* The operations whose command writes for the job it cites, when it cites
+   one. *)
+let citing_a_job = [ "yield:create"; "mark:commit"; "mark:create-request" ]
+
+(* The operations whose command records an event of the resource it names. *)
+let on_a_resource =
+  [
+    "mark:create-request";
+    "mark:commit";
+    "mark:delete";
+    "mark:archive";
+    "mark:unarchive";
+    "mark:update-entity-types";
+    "bind:update-body";
+    "job:append";
+  ]
+
 (* The operations whose command names a file of the working tree. *)
 let naming_a_file = making_a_resource @ [ "yield:update" ]
 
@@ -225,18 +242,19 @@ let v =
       refusals =
         [
           {
-            name = "uncited-worker";
-            operations = [ "yield:create"; "mark:commit" ];
+            name = "job-half-cited";
+            operations = citing_a_job;
             code = None;
             situation =
-              "A sender holding the worker role whose command cites no `jobId`.";
+              "A command that has one of `jobId` and `attempt` and not the \
+               other.";
             message =
-              "{channel} refused: a worker-role emitter must cite the job it \
-               fulfils in `jobId`";
+              "{channel} refused: a write for a job names both `jobId` and \
+               `attempt`";
           };
           {
             name = "unassigned-job";
-            operations = [ "yield:create"; "mark:commit" ];
+            operations = citing_a_job;
             code = None;
             situation =
               "A command citing a job that the log of the resource it is \
@@ -250,16 +268,63 @@ let v =
           };
           {
             name = "not-the-holder";
-            operations = [ "yield:create"; "mark:commit" ];
+            operations = citing_a_job;
             code = None;
             situation =
-              "A command citing a job whose recorded holder is not its sender: \
-               `{jobId}` is the cited job, `{holder}` the assignment's \
-               `holder` or the sender of the `yield:created` the job made, and \
-               `{writer}` the command's sender.";
+              "A command citing a job that its sender was not the last to \
+               take: `{jobId}` is the cited job, `{holder}` the `holder` of \
+               its last `job:assigned`, and `{writer}` the command's sender.";
             message =
               "{channel} refused: job {jobId}'s recorded holder is {holder}, \
                not the writer {writer}";
+          };
+          {
+            name = "attempt-not-open";
+            operations = citing_a_job;
+            code = None;
+            situation =
+              "A command citing an attempt of its sender's that is not the \
+               job's last, or is over: `{attempt}` is the attempt, and \
+               `{jobId}` the cited job.";
+            message =
+              "{channel} refused: attempt {attempt} of job {jobId} is not open";
+          };
+          {
+            name = "job-not-for-this";
+            operations = citing_a_job;
+            code = None;
+            situation =
+              "A command that writes what the cited job is not for \
+               (ARCHIVIST.md § What a job is for): `{jobId}` is the cited job, \
+               and `{resourceId}` the resource the command writes on, or, for \
+               `yield:create`, names in `generatedFrom`.";
+            message =
+              "{channel} refused: job {jobId} does not ask for this of \
+               {resourceId}";
+          };
+          {
+            name = "job-made-another";
+            operations = [ "yield:create" ];
+            code = None;
+            situation =
+              "A command citing a job that has made its resource, and that \
+               would record another than the one there: `{jobId}` is the cited \
+               job, and `{resourceId}` the resource it made.";
+            message =
+              "{channel} refused: job {jobId} has made {resourceId}, from \
+               other fields or other content";
+          };
+          {
+            name = "annotation-elsewhere";
+            operations = [ "mark:commit"; "mark:create-request" ];
+            code = None;
+            situation =
+              "An annotation whose target is not the resource the command \
+               names: `{source}` is the target's, and `{resourceId}` the \
+               command's.";
+            message =
+              "{channel} refused: an annotation is recorded on the resource it \
+               targets, {source}, and not on {resourceId}";
           };
           {
             name = "sourceless-create";
@@ -379,16 +444,15 @@ let v =
           {
             name = "resource-not-found";
             operations =
-              [
-                "browse:resource-requested";
-                "browse:events-requested";
-                "mark:create-request";
-              ];
+              [ "browse:resource-requested"; "browse:events-requested" ]
+              @ on_a_resource @ [ "yield:create" ];
             code = Some Not_found;
             situation =
-              "A resource with no events; and, for `mark:create-request`, a \
-               target whose resource the Archivist holds no view of, or whose \
-               view holds no display, so names no media type to annotate.";
+              "A resource with no events; for `mark:create-request`, also one \
+               whose view holds no display, so names no media type to \
+               annotate; and for `yield:create`, one whose annotation \
+               `generatedFrom` names, which the new resource would be linked \
+               from.";
             message = "Resource not found";
           };
           {
@@ -752,6 +816,57 @@ let v =
                  fields or other bytes";
             };
             {
+              name = "upload-source-not-found";
+              method_ = Post;
+              route = "/resources";
+              status = 404;
+              code = None;
+              situation =
+                "An upload that names an annotation it was made for, on a \
+                 resource with no events.";
+              error = "Resource not found";
+            };
+            {
+              name = "upload-job-not-held";
+              method_ = Post;
+              route = "/resources";
+              status = 412;
+              code = None;
+              situation =
+                "An upload for a job in an attempt that its sender does not \
+                 hold or that is over: `{refusal}` is the refusal's message, \
+                 as `refusals` states it of `yield:create` for \
+                 `unassigned-job`, `not-the-holder` or `attempt-not-open`.";
+              error = "{refusal}";
+            };
+            {
+              name = "upload-job-not-for-this";
+              method_ = Post;
+              route = "/resources";
+              status = 400;
+              code = None;
+              situation =
+                "An upload that cites a job by one of `jobId` and `attempt`, \
+                 cites one and names no resource it was made from, or is not \
+                 what the job is for: `{refusal}` is the refusal's message, as \
+                 `refusals` states it of `yield:create` for `job-half-cited`, \
+                 `sourceless-create` or `job-not-for-this`.";
+              error = "{refusal}";
+            };
+            {
+              name = "upload-job-made-another";
+              method_ = Post;
+              route = "/resources";
+              status = 422;
+              code = None;
+              situation =
+                "An upload for a job that has made its resource, from other \
+                 fields or other bytes of the display: `{refusal}` is the \
+                 refusal's message, as `refusals` states it of `yield:create` \
+                 for `job-made-another`.";
+              error = "{refusal}";
+            };
+            {
               name = "upload-refused";
               method_ = Post;
               route = "/resources";
@@ -759,11 +874,11 @@ let v =
               code = None;
               situation =
                 "Bytes that could not be stored, the display's or a further \
-                 file's, or a record that is refused: `{refusal}` says why. \
-                 For a file that could not be stored it has the file's \
-                 `storageUri`, and for a refused resource it is as `refusals` \
-                 states it for `yield:create`, or `yield:clone-create` with a \
-                 clone token.";
+                 file's, or a record that could not be written or is refused, \
+                 a further file's or a link's among them: `{refusal}` says \
+                 why. For a file that could not be stored it has the file's \
+                 `storageUri`, and for a refused copy it is as `refusals` \
+                 states it for `yield:clone-create`.";
               error = "{refusal}";
             };
             {
@@ -808,21 +923,21 @@ let v =
               error = "The file is not an anchored text: {why}";
             };
             {
-              name = "representation-text-uncited";
+              name = "representation-text-half-cited";
               method_ = Post;
               route = added;
-              status = 403;
+              status = 400;
               code = None;
               situation =
-                "An anchored text from a principal holding the worker role, \
-                 whose upload cites no `jobId`.";
-              error = "A worker cites the job an anchored text is for";
+                "An anchored text whose upload has one of `jobId` and \
+                 `attempt` and not the other.";
+              error = "A text for a job names both `jobId` and `attempt`";
             };
             {
               name = "representation-text-unassigned";
               method_ = Post;
               route = added;
-              status = 403;
+              status = 412;
               code = None;
               situation =
                 "An anchored text citing a job that the resource's log holds \
@@ -836,26 +951,38 @@ let v =
               name = "representation-text-not-the-holder";
               method_ = Post;
               route = added;
-              status = 403;
+              status = 412;
               code = None;
               situation =
-                "An anchored text citing a job whose recorded holder is not \
-                 its sender: `{jobId}` is the cited job, `{holder}` the \
-                 assignment's `holder` or the sender of the `yield:created` \
-                 the job made, and `{writer}` the upload's sender.";
+                "An anchored text citing a job that its sender was not the \
+                 last to take: `{jobId}` is the cited job, `{holder}` the \
+                 `holder` of its last `job:assigned`, and `{writer}` the \
+                 upload's sender.";
               error = "Job {jobId}'s recorded holder is {holder}, not {writer}";
+            };
+            {
+              name = "representation-text-attempt-not-open";
+              method_ = Post;
+              route = added;
+              status = 412;
+              code = None;
+              situation =
+                "An anchored text citing an attempt of its sender's that is \
+                 not the job's last, or is over: `{attempt}` is the attempt, \
+                 and `{jobId}` the cited job.";
+              error = "Attempt {attempt} of job {jobId} is not open";
             };
             {
               name = "representation-text-of-another-job";
               method_ = Post;
               route = added;
-              status = 403;
+              status = 400;
               code = None;
               situation =
-                "An anchored text citing a job that its sender holds, whose \
-                 `job:assigned` does not say that it `yields` an anchored \
-                 text: `{jobId}` is the cited job.";
-              error = "Job {jobId} yields no anchored text";
+                "An anchored text citing a job that is not for the text of \
+                 this resource (ARCHIVIST.md § What a job is for): `{jobId}` \
+                 is the cited job, and `{resourceId}` the resource.";
+              error = "Job {jobId} does not ask for the text of {resourceId}";
             };
             {
               name = "representation-text-not-derived";
@@ -1109,15 +1236,6 @@ let v =
             fields = [ ("what", "{path} line {line} is not an event") ];
           };
           {
-            name = "generated-not-linked";
-            level = Warn;
-            situation =
-              "A generated resource recorded, whose link from the annotation \
-               it was generated for could not be recorded.";
-            message = "A generated resource was not linked from its annotation";
-            fields = [];
-          };
-          {
             name = "directory-not-flushed";
             level = Warn;
             situation =
@@ -1130,25 +1248,6 @@ let v =
                files made shortly before it, new resources and their history \
                among them";
             fields = [ ("directory", "{directory}") ];
-          };
-          {
-            name = "completion-of-another-verb";
-            level = Warn;
-            situation =
-              "A `job:complete` whose `jobType` is not the one the stream \
-               records for the job, which is not recorded.";
-            message = "job:complete of another verb than the job's";
-            fields = [];
-          };
-          {
-            name = "completion-of-another-yield";
-            level = Warn;
-            situation =
-              "A `yield` job's `job:complete` whose `result` is of another \
-               thing than the stream records that the job `yields`, which is \
-               not recorded.";
-            message = "job:complete of another thing than the job yields";
-            fields = [];
           };
         ];
     }

@@ -23,37 +23,31 @@ let v =
                   human-readable text and is unaffected. Members: \
                   `peer-unavailable` — the channel this command was sent on \
                   has no subscriber, i.e. the service that answers it has not \
-                  connected yet. Transient by nature (a peer still starting), \
-                  which is what distinguishes it from a refusal: retrying is \
-                  the correct response. `not-found` — what this command named \
-                  is not here: a resource, or an annotation on one, that this \
-                  knowledge base as the Archivist holds it does not have, or a \
-                  job the queue has no record of. A verdict, not a symptom, so \
-                  unlike `peer-unavailable` retrying is pointless. Of \
-                  `browse:resource-requested` it is never the answer of a view \
-                  that is missing or behind, so a consumer may act \
-                  destructively on that one (the SDK deletes a restored tab). \
-                  Absence is not denial: a future 'exists, but not for you' \
-                  must travel as its own code, never as this one. \
-                  `unauthorized` — that code: the caller is authenticated but \
-                  not permitted to do what it asked. A verdict about the \
-                  CALLER, not the resource, so retrying under the same \
-                  credential cannot succeed and a consumer must never spin on \
-                  it; emitted by `job:claim` for a caller whose token carries \
-                  no worker role. `none-pending` — a declined claim, not an \
-                  error: the queue holds no pending job of the requested \
-                  types. Nothing went wrong; the one code a consumer PARKS on, \
-                  meaning 'nothing to do until a wake-up'. Emitted by \
-                  `job:claim` only. A `job:claim` refusal carrying neither \
-                  `unauthorized` nor `none-pending` is unclassified — a \
-                  malformed record or a missing injection — and a consumer \
-                  treats it as 'log it, assume nothing'."
+                  connected yet, or it could not reach or write what it needs \
+                  for an answer: the record, or its own store. Transient by \
+                  nature, which is what distinguishes it from a refusal: \
+                  retrying is the correct response. `not-found` — what this \
+                  command named is not here: a resource, or an annotation on \
+                  one, that this knowledge base as the Archivist holds it does \
+                  not have, or a job the queue has no record of. A verdict, \
+                  not a symptom, so unlike `peer-unavailable` retrying is \
+                  pointless. Of `browse:resource-requested` it is never the \
+                  answer of a view that is missing or behind, so a consumer \
+                  may act destructively on that one (the SDK deletes a \
+                  restored tab). Absence is not denial: a future 'exists, but \
+                  not for you' must travel as its own code, never as this one. \
+                  `not-registered` — a `job:claim` for a worker that its \
+                  account has not registered, or no longer. Registering again \
+                  mends it. `none-pending` — a declined claim, not an error: \
+                  the queue has no job that the worker takes. Nothing went \
+                  wrong; the one code a consumer PARKS on, meaning 'nothing to \
+                  do until a job is announced'. Emitted by `job:claim` only."
                ~type_:[ String ]
                ~enum:
                  [
                    String_literal "peer-unavailable";
                    String_literal "not-found";
-                   String_literal "unauthorized";
+                   String_literal "not-registered";
                    String_literal "none-pending";
                  ]
                () );

@@ -34,7 +34,7 @@ These are appended to the event log. Everything else on this page is transient.
 | Vocabulary | `frame:entity-type-added`, `frame:tag-schema-added` | everyone |
 | Conversations | `yield:turn-added`, `mark:conversation-named`, `conversation:run-started`, `conversation:run-ended` | everyone |
 | A run's tool calls | `conversation:tools-called`, `conversation:tool-returned` | the services that name it |
-| Jobs | `job:started`, `job:assigned`, `job:completed`, `job:failed`, `job:cancelled` | the resource's viewers |
+| Jobs | `job:assigned`, `job:cancel-accepted`, `job:released`, `job:completed`, `job:failed`, `job:cancelled` | the resource's viewers |
 | Profiles | `principal:profiled` | the services that name it |
 
 `mark:added` and `mark:body-updated` are delivered with the annotation as it stands, so a client holding it updates in place.
@@ -43,9 +43,6 @@ These are appended to the event log. Everything else on this page is transient.
 
 | Channels | Says | Delivered to |
 |---|---|---|
-| `job:report-progress`, `job:complete`, `job:fail` | What a worker reports about a job | everyone; a consumer filters by the job's id or the resource's |
-| `job:queued` | A job is waiting to be claimed | workers |
-| `job:conclude` | The dispatcher ended a job, or an attempt, itself: a cancellation, or the dead-worker sweep | everyone; a consumer filters by the job's id or the resource's |
 | `job:announce` | How a job stands, as the queue holds it, each time it changes, and when the queue lets go of it | everyone; a consumer filters by the job's id or the resource's |
 | `beckon:focus`, `beckon:sparkle` | Look here | everyone |
 | `browse:resource-open`, `browse:click` | Open this | everyone |
@@ -58,7 +55,7 @@ These are appended to the event log. Everything else on this page is transient.
 
 ## Commands
 
-Directives with no reply, each owned by one handler: `job:start`, `job:assign`, `job:checkpoint`, `job:cancel`, `mark:update-body` and `principal:profile`. The gateway publishes `principal:profile` itself, from the name in a writer's token, and nobody else may emit it.
+Directives with no reply, each owned by one handler: `job:report-progress`, `job:checkpoint`, `mark:update-body` and `principal:profile`. The gateway publishes `principal:profile` itself, from the name in a writer's token, and nobody else may emit it.
 
 ## Operations
 
@@ -75,8 +72,8 @@ A request, answered on its result or its failure channel. The reply reaches only
 | Match | `match:search-requested`, `match:resources-requested`, `match:limits-requested` | reads |
 | Gather | `gather:requested`, `gather:resource-requested`, `gather:referenced-by-requested`, `gather:summary-requested`, `gather:limits-requested` | reads |
 | Conversations | `conversation:start-run`, `conversation:call-tools`, `conversation:return-tool`, `conversation:end-run` | writes |
-| Jobs | `job:create`, `job:ask`, `job:claim`, `job:cancel-requested` | writes |
-| Jobs | `job:status-requested`, `job:list-requested`, `job:limits-requested` | reads |
+| Jobs | `job:create`, `job:ask`, `job:take`, `job:claim`, `job:settle`, `job:cancel-requested`, `job:register-workers`, `job:append` | writes |
+| Jobs | `job:status-requested`, `job:list-requested`, `job:workers-requested` | reads |
 | Rebuilds | `weave:rebuild` | writes |
 
 Each request's result and failure channels are named in the registry's `operations`, and so is the one service that answers it, its `answeredBy`. Most follow one pattern: `-requested` answers on `-result` and `-failed`, and a command answers on `-ok` and `-failed`.

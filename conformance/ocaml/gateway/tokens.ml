@@ -210,12 +210,7 @@ let unmarked_is_a_person (w : World.t) =
       ( "no kind",
         [
           ("sub", `String "service-account-unmarked");
-          ( "roles",
-            `List
-              [
-                `String (Protocol.service_role ());
-                `String (Protocol.worker_role ());
-              ] );
+          ("roles", `List [ `String (Protocol.service_role ()) ]);
         ] );
       ( "another kind",
         [

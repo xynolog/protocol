@@ -6,49 +6,49 @@ let v =
     {
       comment =
         "How a worker classifies a job's failure, as every worker must \
-         classify it: the class it reports on job:fail as failureClass, which \
-         the retry rule of definitions/tables/jobs/retry_cases.ml then acts \
-         on. A `failure` is described as data: its `name`, where it is one of \
-         the failures the worker and its inference drivers declare; `aborted`, \
-         where the call was torn down by the one who made it; the HTTP \
-         `status` it carries; and the `stopReason` of the reply that could not \
-         be read: whichever of those it has. A failure that is a string or \
-         null is something thrown that is no failure object at all. \
-         `failureClass` is what the worker reports: \"deterministic\" (the \
-         same request cannot succeed a second time), \"withheld\" (the \
-         provider had the request and withheld its answer, and withholds the \
-         same request again), \"transient\" (nothing about the request was \
-         judged), or null where the failure is not classified and the field is \
-         left off the wire, which the retry rule treats as retryable. A \
-         deterministic failure and a withheld one are not retried, whatever \
-         retry budget is left. Only a failure known to be deterministic or \
-         withheld is called so: calling a transient failure either one halves \
-         reliability, where the reverse costs one wasted attempt. The rule is \
-         asked in this order and the first part that answers decides. (1) What \
-         the worker itself raised: a DeterministicJobError, or any kind of one \
-         (a YieldCollapseError is one), is deterministic; an \
-         InferenceTimeoutError, the worker's own bound on a model call, is \
-         transient. (2) What an inference driver raised of a generation, \
-         beside a status: a StructuredUnsupportedError, a structured \
-         generation asked of a model not known to hold a reply to a schema, \
-         which the driver refuses with no request made, is deterministic; an \
-         OverWindowError, a generation whose prompt and length are together \
-         over its model's window, refused with nothing asked \
-         (WORKER-SERVICE.md Y2), is deterministic; a StructuredReadError, a \
-         reply it could not read as the array asked for, is deterministic when \
-         its stop reason is max_tokens, and with any other stop reason is left \
-         unclassified; a ProviderWithheldError, an answer the provider \
-         withheld (a refusal, a content filter), is withheld. (3) An abort is \
-         transient. An abort is what the language raises when a call is torn \
-         down by the one who made it: JavaScript's AbortError, Python's \
-         asyncio.CancelledError. A driver reports its library's abort as the \
-         language's, and declares none of its own. (4) By status, where the \
-         failure carries one as a number: a driver's ProviderStatusError \
-         carries the status its provider refused a request with, a generation \
-         or what learns a model's limits, and the SDK's failure carries the \
-         status a gateway refused with. A status the `job` rule of \
-         definitions/tables/retry/rules.ml retries is transient, any other \
-         status of 400 or more is deterministic, and a status below 400 \
+         classify it: the class it states, as failureClass, where it ends a \
+         job as failed, which the retry rule of \
+         definitions/tables/jobs/retry_cases.ml then acts on. A `failure` is \
+         described as data: its `name`, where it is one of the failures the \
+         worker and its inference drivers declare; `aborted`, where the call \
+         was torn down by the one who made it; the HTTP `status` it carries; \
+         and the `stopReason` of the reply that could not be read: whichever \
+         of those it has. A failure that is a string or null is something \
+         thrown that is no failure object at all. `failureClass` is what the \
+         worker reports: \"deterministic\" (the same request cannot succeed a \
+         second time), \"withheld\" (the provider had the request and withheld \
+         its answer, and withholds the same request again), \"transient\" \
+         (nothing about the request was judged), or null where the failure is \
+         not classified and the field is left off the wire, which the retry \
+         rule treats as retryable. A deterministic failure and a withheld one \
+         are not retried, whatever retry budget is left. Only a failure known \
+         to be deterministic or withheld is called so: calling a transient \
+         failure either one halves reliability, where the reverse costs one \
+         wasted attempt. The rule is asked in this order and the first part \
+         that answers decides. (1) What the worker itself raised: a \
+         DeterministicJobError, or any kind of one (a YieldCollapseError is \
+         one), is deterministic; an InferenceTimeoutError, the worker's own \
+         bound on a model call, is transient. (2) What an inference driver \
+         raised of a generation, beside a status: a \
+         StructuredUnsupportedError, a structured generation asked of a model \
+         not known to hold a reply to a schema, which the driver refuses with \
+         no request made, is deterministic; an OverWindowError, a generation \
+         whose prompt and length are together over its model's window, refused \
+         with nothing asked (WORKER-SERVICE.md Y2), is deterministic; a \
+         StructuredReadError, a reply it could not read as the array asked \
+         for, is deterministic when its stop reason is max_tokens, and with \
+         any other stop reason is left unclassified; a ProviderWithheldError, \
+         an answer the provider withheld (a refusal, a content filter), is \
+         withheld. (3) An abort is transient. An abort is what the language \
+         raises when a call is torn down by the one who made it: JavaScript's \
+         AbortError, Python's asyncio.CancelledError. A driver reports its \
+         library's abort as the language's, and declares none of its own. (4) \
+         By status, where the failure carries one as a number: a driver's \
+         ProviderStatusError carries the status its provider refused a request \
+         with, a generation or what learns a model's limits, and the SDK's \
+         failure carries the status a gateway refused with. A status the `job` \
+         rule of definitions/tables/retry/rules.ml retries is transient, any \
+         other status of 400 or more is deterministic, and a status below 400 \
          decides nothing. (5) Anything else is not classified: a connection \
          that ended or a network failure, whatever the library that reported \
          it calls it, and an answer about a model's limits that does not state \
@@ -73,7 +73,8 @@ let v =
             why =
               "the worker's own mark on a failure it knows cannot succeed a \
                second time: a reply cut off despite the derived budget, a \
-               media type with nothing to extract";
+               media type with nothing to extract, a place for the job's \
+               resource where another file is";
             failure =
               Some
                 (Object

@@ -94,7 +94,7 @@ let pdf_job (w : W.t) =
 
 (* One job of each motivation, a generation, a job on a PDF, and each way a
    job ends that a case can make: failed by its provider, declined, cut off
-   twice, kept though its count says it missed mentions, and cancelled. They
+   twice, kept though its count says it missed mentions, and given back. They
    are queued in this order and run one at a time, but for the job for a text,
    which an engine of its own does beside them. *)
 let traffic otlp (w : W.t) =
@@ -110,8 +110,8 @@ let traffic otlp (w : W.t) =
   let declined = highlighting_job ~about:" \n" w.own "telemetry-declined" in
   let cut_off = job "cut-off" (motivated "highlighting") in
   let under_reported = job "under-reported" (linking [ "Place" ]) in
-  let cancelled = job "cancelled" (linking [ "Person"; "Place" ]) in
-  (* The last job is cancelled while its first entity type's batch is being
+  let stopped = job "stopped" (linking [ "Person"; "Place" ]) in
+  (* The last job is asked to stop while its first entity type's batch is being
      committed. *)
   w.own.hooks <-
     {
@@ -119,9 +119,8 @@ let traffic otlp (w : W.t) =
       commit =
         Some
           (fun commit ->
-            if commit.committed_job = str cancelled.id then
-              W.emit w.own "job:cancel-requested"
-                (`Assoc [ ("jobId", str cancelled.id) ]);
+            if commit.committed_job = str stopped.id then
+              W.ask_to_stop w.own stopped;
             None);
     };
   let cut = Support.cut_off (proposing [ exact "the first program" ]) in
@@ -174,7 +173,7 @@ let traffic otlp (w : W.t) =
          smaller, so what was found is kept. *)
       proposed [ mention "London" "Place" ~prefix:"engine in " ];
       counting 9;
-      (* The cancelled job's first entity type: its second is never asked
+      (* The stopped job's first entity type: its second is never asked
          for. *)
       proposed [ mention "Charles Babbage" "Person" ];
       counting 1;
@@ -190,23 +189,21 @@ let traffic otlp (w : W.t) =
   in
   ignore (settled_text served read : Yojson.Safe.t);
   List.iter
-    (fun (channel, job) -> ignore (settled ~channel served job : Yojson.Safe.t))
+    (fun (outcome, job) -> ignore (settled ~outcome served job : Yojson.Safe.t))
     [
-      ("job:complete", highlighted);
-      ("job:complete", commented);
-      ("job:complete", assessed);
-      ("job:complete", linked);
-      ("job:complete", tagged);
-      ("job:complete", yielded);
-      ("job:complete", on_pdf);
-      ("job:fail", failed);
-      ("job:complete", declined);
-      ("job:fail", cut_off);
-      ("job:complete", under_reported);
-      ("job:cancel", cancelled);
+      ("completed", highlighted);
+      ("completed", commented);
+      ("completed", assessed);
+      ("completed", linked);
+      ("completed", tagged);
+      ("completed", yielded);
+      ("completed", on_pdf);
+      ("failed", failed);
+      ("completed", declined);
+      ("failed", cut_off);
+      ("completed", under_reported);
+      ("released", stopped);
     ];
-  (* And one request it answers. *)
-  ignore (limits_asked w.own : Bus_stream.message);
   [
     ("highlighting", highlighted);
     ("failed", failed);
@@ -265,7 +262,7 @@ let exports_the_table otlp (w : W.t) =
       ("text", [ ("job.type", "yield"); ("job.yields", "anchored-text") ]);
     ];
   (* Its jobs counted and timed by how they ended: ten completed, the two
-     declined among them, two failed, and one cancelled. *)
+     declined among them, two failed, and one given back. *)
   List.iter
     (fun metric ->
       let seen =
@@ -288,7 +285,7 @@ let exports_the_table otlp (w : W.t) =
             | _ -> None)
       in
       Check.equal (metric ^ "'s outcomes")
-        (strs [ "cancelled"; "completed"; "failed" ])
+        (strs [ "completed"; "failed"; "released" ])
         (distinct seen "job.outcome");
       Check.equal
         (metric ^ "'s knowledge bases")

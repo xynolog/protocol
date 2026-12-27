@@ -15,8 +15,9 @@ the queue as well, by [contract/JOBS.md](../../../contract/JOBS.md), which the
 
 It is the [dispatcher suite's](../dispatcher/README.md#the-world-around-a-dispatcher)
 ([harness/dispatcher_world.ml](../harness/dispatcher_world.ml)): the issuer, a
-gateway, a fresh broker, and the Archivist's Browser. The Browser answers the
-reads a Steward makes of the record from what a case says is in it
+gateway, a fresh broker, and an Archivist that the harness stands in for. That one
+answers the reads a Steward makes of the record from what a case says is in it, and
+keeps what becomes of each job
 ([harness/record_standin.ml](../harness/record_standin.ml)): which resources
 there are, what they show, which texts they have, and what their logs hold. A
 case has the record's events told, or not, and has the Archivist or the broker
@@ -39,9 +40,10 @@ those of them that say something of the whole.
   file back from the archive and new bytes, for whom, under which id and in the
   rule's name; what it asks nothing for; that it asks again for bytes that come
   back and that nobody has read; that it waits for the job that made a PDF,
-  unless that is asked to stop, and for nobody else's; and that somebody's
-  `mark` job then waits for the text and is handed out after it, though nobody
-  asks again.
+  unless that is asked to stop or a person has it, and for nobody else's; that it
+  asks for nothing more while a person has the rule's own job; and that
+  somebody's `mark` job then waits for the text and is handed out after it,
+  though nobody asks again.
 - **What becomes of it** ([`again.ml`](again.ml)): how a job ended that has the
   Steward ask again, and when, or not at all, by what the resource's log tells,
   one that is larger than a message among them, and by what the queue has.

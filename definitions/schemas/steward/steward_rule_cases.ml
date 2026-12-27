@@ -101,7 +101,7 @@ let v =
                                      ~type_:[ String ] () );
                                  ( "job",
                                    Author.schema
-                                     ~ref_:(Author.ref Job_create_command.v)
+                                     ~ref_:(Author.ref Job_description.v)
                                      ~description:
                                        "As the `job` of a `job:ask` says it."
                                      () );

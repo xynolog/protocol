@@ -87,8 +87,6 @@ let v =
                         [
                           ("annotationId", `Assoc [ ("$var", `String "a1") ]);
                           ("_userId", `Assoc [ ("$var", `String "participant") ]);
-                          ( "_roles",
-                            `Assoc [ ("$var", `String "participantRoles") ] );
                         ] );
                   ];
             };
@@ -158,8 +156,6 @@ let v =
                         [
                           ("annotationId", `Assoc [ ("$var", `String "a2") ]);
                           ("_userId", `Assoc [ ("$var", `String "participant") ]);
-                          ( "_roles",
-                            `Assoc [ ("$var", `String "participantRoles") ] );
                         ] );
                   ];
             };

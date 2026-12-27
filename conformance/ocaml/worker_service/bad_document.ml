@@ -17,10 +17,10 @@ let detects = List.hd W.ollama_engines
 let writes = List.nth W.ollama_engines 1
 
 (* [meanwhile], while the worker has a job under way whose model has been asked
-   and has not answered. Then the model answers, and that job is done. It is done
-   with the one answer to the one request, whose connection the worker held all
-   along: a worker that ended meanwhile, and was started again, let go of it, and
-   would have asked anew. *)
+   and has not answered. Then the model answers, and that job is done. The
+   worker was given it once, asked for the one answer once, and held that
+   request's connection all along: a worker that ended meanwhile, and was
+   started again, would have let go of both. *)
 let goes_on (w : W.t) served meanwhile =
   let job = highlighting_job w.own "under-way" in
   Ollama.script w.ollama [ Hold ];
@@ -45,23 +45,19 @@ let goes_on (w : W.t) served meanwhile =
   ignore (settled ~engine:detects served job : Yojson.Safe.t);
   Check.equal "how often its model was asked" (`Int 1)
     (`Int (List.length (asked_for_it ())));
-  Check.equal "how often the worker started it" (`Int 1)
+  Check.equal "how often the worker was given it" (`Int 1)
     (`Int
        (List.length
-          (List.filter (about_job job) (W.emits ~channel:"job:start" served))))
+          (List.filter
+             (fun (claim : W.claim) -> claim.answered = Some job.id)
+             (Dynarray.to_list w.own.claims))))
 
-(* What ended [job], once something has: by the channel that said so. *)
+(* How the attempt at [job] ended, once its worker has said so. *)
 let ended ~within served job =
-  Client_proxy.until ~timeout:within served.W.proxy ("the end of " ^ job.W.id)
-    (fun () ->
-      List.find_map
-        (fun (e : W.emitted) ->
-          if
-            about_job job e && e.status <> None
-            && List.mem e.channel [ "job:complete"; "job:fail"; "job:cancel" ]
-          then Some e.channel
-          else None)
-        (W.emits served))
+  let settle =
+    W.emitted ~matches:(about_job job) ~timeout:within served "job:settle"
+  in
+  text_of (member "outcome" settle.payload)
 
 (* What a worker may hold at once, in MiB, and what the machine a worker is given
    has: the launcher gives it 2 GiB. *)
@@ -95,16 +91,16 @@ let fails_alone does ~within ~scan ~stated ?(logged = fun _ _ -> ()) name
   let by = ended ~within:(within +. 15.0) served job in
   let took = Run.steady () -. began in
   (match by with
-  | "job:fail" -> ()
+  | "failed" -> ()
   | other ->
       failwith
-        (Printf.sprintf "the job ended with %s%s" other
+        (Printf.sprintf "the job ended as %s%s" other
            (match additions w with
            | [ addition ] ->
                ", and what it added is " ^ Check.shown (outcome_of addition)
            | _ -> "")));
-  let rest, said = failure_of (settled_text ~channel:"job:fail" served job) in
-  Check.equal "its failure" (failed ~will_retry:true job) rest;
+  let rest, said = failure_of (settled_text ~outcome:"failed" served job) in
+  Check.equal "its failure" (failed job) rest;
   says "its error" said (stated id);
   Check.that
     (Printf.sprintf "it was over in %g seconds: it took %g" within took)
@@ -172,7 +168,7 @@ let places_one_image_many_times (w : W.t) =
     W.pdf ~bytes w.own id;
     let job = text_job w.own id in
     W.announce w.own job;
-    Check.equal "how the job ended" (str "job:complete")
+    Check.equal "how the job ended" (str "completed")
       (str (ended ~within:300.0 served job));
     Check.equal "its completion"
       (completed job
@@ -230,9 +226,9 @@ let outlives_a_compile (w : W.t) =
     (str (said "compile-outgrew" []))
     (str (Yield_pdf.asked_to_repair w 2 builds_too_much));
   let completion = settled ~engine:writes served job in
-  Check.equal "its completion"
-    (generated job (upload_of w) ~truncated:false)
-    completion
+  Check.equal "the job its PDF is made for" (str job.id)
+    (str (List.assoc "jobId" (upload_of w).fields));
+  Check.equal "its completion" (generated job ~truncated:false) completion
 
 let tests implementations =
   in_world implementations "bad_document"

@@ -20,13 +20,13 @@ let v =
   Author.component "Job"
     (Author.schema
        ~description:
-         "A job as the dispatcher holds it. Its `status` decides which \
-          timestamps and outcome fields it carries. It is what the queue \
-          stores, inside a JobRecord, what a claim returns (`job:claimed`, \
-          always `running`), and what a status and a list answer and an \
-          announcement tells (`job:status-result`, `job:list-result`, \
-          `job:announce`), a `yield` job's params there without their \
-          `context`."
+         "A job as the dispatcher holds it, and as everybody is given it: \
+          stored, answered, listed and announced alike, so that one \
+          `metadata.revision` is one job. Its `status` decides what else it \
+          says. What a job that yields a resource is to make it from, its \
+          `context`, is never in it: it stands beside the job where the queue \
+          stores it, in a JobRecord, and where whoever holds it is given it \
+          (`job:take-ok`, `job:claimed`)."
        ~one_of:
          (List.map
             (fun (_, job) -> Author.schema ~ref_:(Author.ref job) ())

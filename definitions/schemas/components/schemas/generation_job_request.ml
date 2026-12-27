@@ -6,8 +6,7 @@ let v =
        ~description:
          "What a `yield` job that yields a resource is asked to make: every \
           parameter of GenerationJobParams but its `context`, the input the \
-          resource is made from. It is what `job:queued` carries of the job's \
-          parameters."
+          resource is made from. It is what everybody is told of the job."
        ~type_:[ Object ]
        ~properties:
          [

@@ -924,16 +924,14 @@ let v =
                  delivered";
               frame =
                 {
-                  channel = "job:report-progress";
+                  channel = "job:announce";
                   correlation_id = None;
                   payload =
-                    `Assoc
-                      [
-                        ("resourceId", `String "res-1");
-                        ("jobId", `String "job-1");
-                        ("jobType", `String "mark");
-                        ("percentage", `Float 1.7976931348623157e+308);
-                      ];
+                    (let id, job =
+                       Definitions_examples.A_job.running 1 ~revision:2
+                         ~percentage:(`Float 1.7976931348623157e+308)
+                     in
+                     `Assoc [ ("jobId", `String id); ("job", job) ]);
                   scope = None;
                 };
               read = None;

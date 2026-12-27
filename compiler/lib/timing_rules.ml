@@ -11,8 +11,8 @@
    No two rows are overridden at the same place.
 
    The conformance corpus's cases override no row without [record] or
-   [member], and a worker case none but its transport's and its claims'
-   (Corpus). *)
+   [member], and a worker case none but its transport's, its client's and its
+   claims' (Corpus). *)
 
 let file = "client/timing.json"
 let surface_file = "client/surface.json"
@@ -29,12 +29,13 @@ let overridable (table : Tables.Client_timing.t) =
     table.timing
 
 (* The names of the rows of [table] that a worker case may override: those a
-   worker reads, its transport's and its claims' (ClaimOptions). *)
+   worker reads, its transport's, its client's and its claims'
+   (ClaimOptions). *)
 let worker_overridable (table : Tables.Client_timing.t) =
   List.filter_map
     (fun (row : Tables.Client_timing.timing_item) ->
       match (row.record, row.member) with
-      | Some Transport, _ -> Some row.name
+      | Some (Transport | Client), _ -> Some row.name
       | _, Some member when String.starts_with ~prefix:"ClaimOptions." member ->
           Some row.name
       | _ -> None)

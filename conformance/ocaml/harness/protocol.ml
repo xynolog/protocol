@@ -773,11 +773,6 @@ let service_role () = declared "xynolog-service"
 (* Who may emit [channel] through /bus/emit
    (definitions/tables/bus/registry.ml's mayEmit). *)
 let may_emit channel = May_emit.of_channel (tables ()).bus_registry channel
-let worker_role () = declared "xynolog-worker"
-
-(* The roles a worker's account holds: the worker's, and no service's
-   (contract/RBAC.md § A worker is no service). *)
-let worker_roles () = [ worker_role () ]
 let kind_claim () = declared "kind"
 let agent_kind () = declared "agent"
 

@@ -4,13 +4,8 @@ let v =
   Author.component "JobCreatedResult"
     (Author.schema
        ~description:
-         "Result of a job:create, or of a job:ask: the queue has a job of this \
-          id."
+         "The reply to a `job:create`, or to a `job:ask`: the job, which the \
+          queue has."
        ~type_:[ Object ]
-       ~properties:
-         [
-           ( "response",
-             Author.schema ~ref_:(Author.ref Job_created_result_response.v) ()
-           );
-         ]
-       ~required:[ "response" ] ())
+       ~properties:[ ("response", Author.schema ~ref_:(Author.ref Job.v) ()) ]
+       ~required:[ "response" ] ~additional_properties:(Boolean_schema false) ())

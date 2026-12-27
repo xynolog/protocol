@@ -390,9 +390,9 @@ let v =
           Follow
             {
               why =
-                "the caller may not ask, and will not be able to at the next \
-                 ask";
-              code = "bus.unauthorized";
+                "the caller has first to say what it runs: the same ask does \
+                 not say it";
+              code = "bus.not-registered";
               retries = false;
             };
           Follow

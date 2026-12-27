@@ -49,12 +49,14 @@ let holds_a_refusal () =
         (Printf.sprintf "{\"apiKey\":\"%s\"} may not have apiKey"
            Instruments.unrepeated))
 
-(* A command nobody sends with an instrument would be held to nothing, and an
-   Archivist that keeps none of what it says would pass. *)
+(* A command nobody sends with an instrument would be held to nothing, and a
+   service that keeps none of what it says would pass. *)
 let sent_by_every_command () =
   let shown channels = String.concat " " (List.sort compare channels) in
   let may = (Protocol.tables ()).bus_registry.instrument.takes in
-  let sent = Archivist_suite.Instrument.channels in
+  let sent =
+    Archivist_suite.Instrument.channels @ Dispatcher_suite.Instrument.channels
+  in
   check
     (Printf.sprintf "may say one: %s; are sent with one: %s" (shown may)
        (shown sent))
@@ -67,6 +69,7 @@ let tests =
       ("are what the schema allows", allows);
       ("are refused by the schema, each for the reason given", refuses);
       ("have their refusals held to naming the setting alone", holds_a_refusal);
-      ( "are sent by the archivist suite with every command that may say one",
+      ( "are sent by the archivist and dispatcher suites, between them, with \
+         every command that may say one",
         sent_by_every_command );
     ]

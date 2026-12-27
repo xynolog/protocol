@@ -5,7 +5,8 @@ let v =
     (Author.schema
        ~description:
          "What a `mark` job reports when it has done its work, whatever its \
-          motivation."
+          motivation. How many annotations were made is no part of it: the \
+          record says that."
        ~type_:[ Object ]
        ~properties:
          [
@@ -14,13 +15,6 @@ let v =
                ~description:
                  "How many annotations were proposed, before any was checked \
                   against the text."
-               ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
-           ( "persisted",
-             Author.schema
-               ~description:
-                 "What the log holds: the annotations committed, after the \
-                  ones that could not be anchored were dropped and repeats \
-                  were collapsed."
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
            ( "errors",
              Author.schema
@@ -56,5 +50,4 @@ let v =
                   checks no yield has none."
                ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
          ]
-       ~required:[ "found"; "persisted" ]
-       ~additional_properties:(Boolean_schema false) ())
+       ~required:[ "found" ] ~additional_properties:(Boolean_schema false) ())

@@ -4,9 +4,9 @@ let v =
   Author.component "YieldJobRequest"
     (Author.schema
        ~description:
-         "What `job:queued` carries of a `yield` job's parameters, told apart \
-          by what it `yields`: all of them but the `context` a resource is \
-          made from."
+         "What a `yield` job is asked to make, as everybody is told it, told \
+          apart by what it `yields`: all of its parameters but the `context` a \
+          resource is made from."
        ~one_of:
          [
            Author.schema ~ref_:(Author.ref Generation_job_request.v) ();

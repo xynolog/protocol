@@ -86,9 +86,7 @@ let halves (w : W.t) =
         [ 42; 45; 47; 50; 53; 54; 57 ]
     @ [ creating job 4; complete_created job "highlighting" 4 ]);
   (* What the cut-off answer carried is counted nowhere. *)
-  Check.equal "its completion"
-    (completed job [ ("found", `Int 6); ("persisted", `Int 4) ])
-    completion
+  Check.equal "its completion" (completed job [ ("found", `Int 6) ]) completion
 
 let tests implementations =
   in_world implementations "halved"

@@ -5,21 +5,10 @@ let v =
     (Author.schema
        ~description:
          "What a `yield` job that yields a resource reports when it has made \
-          it. The worker creates the resource first (the create round trip \
-          returns its id), then emits job:complete carrying it, so resourceId \
-          is always present on the wire."
+          it. Which resource that is, is no part of it: the record says that."
        ~type_:[ Object ]
        ~properties:
          [
-           ( "resourceId",
-             Author.schema ~ref_:(Author.ref Resource_id.v)
-               ~description:
-                 "ID of the generated resource, obtained by the worker from \
-                  the create round-trip before job:complete is emitted"
-               () );
-           ( "resourceName",
-             Author.schema ~description:"Name of the generated resource"
-               ~type_:[ String ] () );
            ( "truncated",
              Author.schema
                ~description:
@@ -45,12 +34,5 @@ let v =
                   ask for `cite`."
                ~type_:[ Integer ] ~minimum:0. ~maximum:9007199254740991. () );
          ]
-       ~required:
-         [
-           "resourceId";
-           "resourceName";
-           "truncated";
-           "citations";
-           "citationsDropped";
-         ]
+       ~required:[ "truncated"; "citations"; "citationsDropped" ]
        ~additional_properties:(Boolean_schema false) ())

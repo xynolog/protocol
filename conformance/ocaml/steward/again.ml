@@ -29,12 +29,24 @@ let with_log w events =
 let of_job number type_ ago said pdf =
   ( type_,
     ago,
-    [ ("jobId", str (D.rules_job ~number pdf)); ("jobType", str "yield") ]
+    [
+      ("jobId", str (D.rules_job ~number pdf));
+      ("jobType", str "yield");
+      ("yields", str "anchored-text");
+    ]
     @ said )
+
+(* Whoever had it, in the one attempt it had. *)
+let of_its_holder =
+  [
+    ("attempt", `Int 1); ("holder", str "did:web:record.example:agents:reader");
+  ]
 
 (* The job completed with [result], by the PDF. *)
 let completed result number ago pdf =
-  of_job number "job:completed" ago [ ("result", result pdf) ] pdf
+  of_job number "job:completed" ago
+    (of_its_holder @ [ ("result", result pdf) ])
+    pdf
 
 (* It read other bytes, which the display had when it began. *)
 let of_others _ = came_to "added" other_bytes
@@ -44,16 +56,13 @@ let of_none _ = `Assoc [ ("anchoredText", str "content-unrecorded") ]
 
 let assigned number ago =
   of_job number "job:assigned" ago
-    [
-      ("yields", str "anchored-text");
-      ("resourceId", str "res-elsewhere");
-      ("holder", str "did:web:record.example:agents:reader");
-      ("requester", str "did:web:record.example:users:someone");
-    ]
+    (of_its_holder
+    @ [ ("requester", str "did:web:record.example:users:someone") ])
 
 let failed ?failure_class number ago =
   of_job number "job:failed" ago
-    ([ ("error", str "it broke"); ("willRetry", `Bool false) ]
+    (of_its_holder
+    @ [ ("error", str "it broke"); ("willRetry", `Bool false) ]
     @
     match failure_class with
     | Some said -> [ ("failureClass", str said) ]
@@ -77,7 +86,10 @@ let given_up =
     ( "once a job for it was cancelled before a worker had it",
       [
         of_job 1 "job:cancelled" long_ago
-          [ ("requester", str "did:web:record.example:users:someone") ];
+          [
+            ("requester", str "did:web:record.example:users:someone");
+            ("cancelRequestedBy", str "did:web:record.example:users:someone");
+          ];
       ] );
     ( "within a day of a failure for a passing reason",
       [ assigned 1 day; failed 1 (day - 60) ~failure_class:"transient" ] );
@@ -146,18 +158,9 @@ let through_a_large_log w =
 let ends_as_a_job_does w =
   let pdf = D.recorded w (D.person w "owner") in
   let id = D.rules_job pdf in
-  let worker, ref = taken w pdf in
-  D.fail worker ref "the engine is busy" ~extra:transient;
-  ignore
-    (D.until_status worker id "the job to be put back" "pending"
-      : Yojson.Safe.t);
-  (* Its own retry, and not another ask. *)
-  let again = D.claimed worker [ texts ] in
-  Check.equal "the job claimed again" (str id) (str (D.id_of again));
-  D.fail worker (D.ref_of again) "the engine is busy" ~extra:transient;
-  ignore
-    (D.until_status (D.person w "reader") id "the job to have failed" "failed"
-      : Yojson.Safe.t);
+  ignore (asked w pdf : Yojson.Safe.t);
+  (* The second try is the job's own, and not another ask. *)
+  fails_for_good w id;
   D.tell w (Record_standin.unarchived pdf);
   only w pdf [ id ]
 
@@ -165,8 +168,7 @@ let cancelled w =
   let pdf = D.recorded w (D.person w "owner") in
   let id = D.rules_job pdf in
   ignore (asked w pdf : Yojson.Safe.t);
-  Check.that "the cancellation is answered true"
-    (D.cancelled (D.cancel_request (D.person w "other") (named id)));
+  ignore (D.stopped (D.person w "other") id : Yojson.Safe.t);
   D.tell w (Record_standin.archived pdf);
   D.tell w (Record_standin.unarchived pdf);
   only w pdf [ id ];

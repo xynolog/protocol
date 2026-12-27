@@ -28,10 +28,7 @@ let as_its_file_says name (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   expect_generations w.ollama [ generation model name ];
-  Check.like "its completion"
-    (identified job
-       [ ("result", `Assoc [ ("found", `Int 0); ("persisted", `Int 0) ]) ])
-    completion
+  Check.like "its completion" (completed job [ ("found", `Int 0) ]) completion
 
 (* The yield cases asked here. Between them they state each task and each
    structure of definitions/tables/worker/generation_choices.ml: the compiler
@@ -64,9 +61,7 @@ let generation_as_its_file_says name (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   expect_generations w.ollama [ generation model name ];
-  Check.equal "its completion"
-    (generated job (upload_of w) ~truncated:false)
-    completion
+  Check.equal "its completion" (generated job ~truncated:false) completion
 
 let descriptive (w : W.t) =
   let job = case_job w.own "linking-descriptive" in

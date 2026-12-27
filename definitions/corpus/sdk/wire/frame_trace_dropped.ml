@@ -91,8 +91,6 @@ let v =
                           ("annotationId", `String "a-1");
                           ("resourceId", `String "res-1");
                           ("_userId", `Assoc [ ("$var", `String "participant") ]);
-                          ( "_roles",
-                            `Assoc [ ("$var", `String "participantRoles") ] );
                         ] );
                   ];
             };
@@ -113,9 +111,6 @@ let v =
                                 ("resourceId", `String "res-1");
                                 ( "_userId",
                                   `Assoc [ ("$var", `String "participant") ] );
-                                ( "_roles",
-                                  `Assoc
-                                    [ ("$var", `String "participantRoles") ] );
                                 ( "_trace",
                                   `Assoc
                                     [
@@ -141,8 +136,6 @@ let v =
                           ("annotationId", `String "a-2");
                           ("resourceId", `String "res-1");
                           ("_userId", `Assoc [ ("$var", `String "participant") ]);
-                          ( "_roles",
-                            `Assoc [ ("$var", `String "participantRoles") ] );
                         ] );
                     ("trace", `Assoc [ ("$var", `String "_") ]);
                   ];

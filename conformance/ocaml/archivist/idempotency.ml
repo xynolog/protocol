@@ -141,7 +141,7 @@ let an_instrument_said_since w =
     (types_of (A.stored w (Resource id)));
   made_with_each w id "the resource" None [ None ]
 
-(* Who sends it is judged before what it holds is compared. *)
+(* The job it cites is judged before what it holds is compared. *)
 let refused_by_the_record w =
   let ada = World.person_did w.A.world "ada" in
   let key = Fresh.uuid () in
@@ -150,13 +150,19 @@ let refused_by_the_record w =
   let first = fields "A person's first" uri in
   let id = A.recorded_id (A.upload w ~key ada first content) in
   let before = A.recorded_resources w in
+  let job = Fresh.job_id () in
+  let cited = [ ("jobId", job); ("attempt", "1"); ("sourceResourceId", id) ] in
   List.iter
     (fun (what, sent) ->
-      holds_http_error what "upload-refused"
-        [ ("refusal", refusal ~channel:"yield:create" "uncited-worker" []) ]
-        (A.upload w ~key ~roles:(Protocol.worker_roles ()) ada sent content))
+      holds_http_error what "upload-job-not-held"
+        [
+          ( "refusal",
+            refusal ~channel:"yield:create" "unassigned-job"
+              [ ("jobId", job); ("resourceId", id) ] );
+        ]
+        (A.upload w ~key ada (cited @ sent) content))
     [
-      ("the upload sent again as a worker's that cites no job", first);
+      ("the upload sent again for a job nobody has taken", first);
       ("and with another name", fields "Another name" uri);
     ];
   Check.equal "the resources recorded" (strs before)
@@ -263,8 +269,8 @@ let tests implementations =
       case "is refused when it says what it was made with and the first did not"
         an_instrument_said_since;
       case
-        "is refused as a first upload is when the record refuses who sends it, \
-         whatever else differs"
+        "is refused as a first upload is when it cites a job that its sender \
+         does not hold, whatever else differs"
         refused_by_the_record;
       case "from another principal is another key, and makes another resource"
         another_principal;

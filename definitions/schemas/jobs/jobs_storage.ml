@@ -1,5 +1,18 @@
 open Xynolog_protocol_schema
 
+let bucket description =
+  Author.schema ~description ~type_:[ Object ]
+    ~properties:
+      [
+        ("name", Author.schema ~type_:[ String ] ~min_length:1 ());
+        ( "record",
+          Author.schema
+            ~description:"The component schema each of the bucket's values is."
+            ~type_:[ String ] ~min_length:1 () );
+      ]
+    ~required:[ "name"; "record" ] ~additional_properties:(Boolean_schema false)
+    ()
+
 let v =
   Author.table_schema "jobs" "storage"
     (Author.schema
@@ -50,22 +63,13 @@ let v =
                ~required:[ "durableName"; "maxAckPending" ]
                ~additional_properties:(Boolean_schema false) () );
            ( "bucket",
-             Author.schema
-               ~description:
-                 "The KV bucket that keeps one record per job, keyed by the \
-                  job's id."
-               ~type_:[ Object ]
-               ~properties:
-                 [
-                   ("name", Author.schema ~type_:[ String ] ~min_length:1 ());
-                   ( "record",
-                     Author.schema
-                       ~description:
-                         "The component schema each of the bucket's values is."
-                       ~type_:[ String ] ~min_length:1 () );
-                 ]
-               ~required:[ "name"; "record" ]
-               ~additional_properties:(Boolean_schema false) () );
+             bucket
+               "The KV bucket that keeps one record per job, keyed by the \
+                job's id." );
+           ( "workers",
+             bucket
+               "The KV bucket that keeps what each account said last of its \
+                workers, keyed by the SHA-256 of the account's DID." );
          ]
-       ~required:[ "$comment"; "stream"; "consumer"; "bucket" ]
+       ~required:[ "$comment"; "stream"; "consumer"; "bucket"; "workers" ]
        ~additional_properties:(Boolean_schema false) ())
