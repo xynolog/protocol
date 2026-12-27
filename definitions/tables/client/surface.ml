@@ -1896,7 +1896,7 @@ let v =
                                    ref =
                                      Author.ref
                                        Definitions_schemas
-                                       .Create_annotation_request
+                                       .Mark_annotation_request
                                        .v;
                                    type_arguments = None;
                                  });
@@ -1941,6 +1941,43 @@ let v =
                                     ( "target",
                                       `Assoc [ ("source", `String "res-1") ] );
                                   ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "an annotation for a job its caller holds names \
+                             the job and their attempt, beside the annotation \
+                             and not in it";
+                        args =
+                          `Assoc
+                            [
+                              ( "input",
+                                `Assoc
+                                  [
+                                    ("motivation", `String "highlighting");
+                                    ( "target",
+                                      `Assoc [ ("source", `String "res-1") ] );
+                                    ("jobId", `String "job-1");
+                                    ("attempt", `Int 2);
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "request",
+                                `Assoc
+                                  [
+                                    ("motivation", `String "highlighting");
+                                    ( "target",
+                                      `Assoc [ ("source", `String "res-1") ] );
+                                  ] );
+                              ("jobId", `String "job-1");
+                              ("attempt", `Int 2);
                             ];
                         answers = None;
                         then_ = None;

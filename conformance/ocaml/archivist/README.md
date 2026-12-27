@@ -171,7 +171,7 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   sender names.
 - **Browse** ([`browse.ml`](browse.ml)): the knowledge base, the vocabulary
   and its seeding, tag schemas, the listing, a resource's events, persons
-  named by their profile, the profiles of the principals asked after, a
+  named by their profile, the principals asked after and everybody, a
   directory of the working tree, an answer larger than the largest bus
   message answered as a failure at once, and the engines.
 - **Clone tokens** ([`clone.ml`](clone.ml)): issued, looked up, spent on a

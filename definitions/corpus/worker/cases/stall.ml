@@ -10,6 +10,7 @@ let v =
     ~source:"Liveness"
     ~timing:[ ("heldJobStallMs", 600); ("heldJobStallCheckMs", 50) ]
     (let job = held 1 ~revision:2 in
+     let waits = waiting 1 ~revision:4 ~last:(A_job.over ~holder:asker 1) in
      starts ()
      @ [ nothing_waits "c1"; quiet 900; announced (another 9); claims "c2" ]
      @ takes "c2" job
@@ -17,4 +18,5 @@ let v =
      @ reports job 10
      @ [ quiet 350; stalled 1 ]
      @ ends "s1" job Released []
-     @ [ quiet 900 ])
+     @ [ quiet 900; is_ended "s1" waits; is_told waits; claims "c3" ]
+     @ [ nothing_waits "c3"; quiet 200 ])

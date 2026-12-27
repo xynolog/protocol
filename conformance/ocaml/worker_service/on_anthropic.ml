@@ -157,6 +157,7 @@ let asks_once_then_each (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str first.id);
+             ("attempt", `Int first.attempt);
              done_with first;
              ( "annotations",
                `List

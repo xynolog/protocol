@@ -209,7 +209,6 @@ let text_job_beside (w : W.t) (job : W.job) status members =
                 ("resourceId", str job.resource_id);
                 ("yields", str "anchored-text");
                 ("mediaType", str "application/pdf");
-                ("contentChecksum", str (Archivist_standin.sha256 "%PDF-"));
               ] );
         ]
        @ members))

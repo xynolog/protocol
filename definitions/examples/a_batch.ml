@@ -73,24 +73,9 @@ let acknowledged n =
 
 (* An acknowledgement as the gateway would not have taken it, put on the stream
    by itself. *)
-let carried ?(beside = []) n payload =
-  Backend
-    {
-      backend = Carry;
-      with_ =
-        Some
-          [
-            ( "frame",
-              `Assoc
-                ([
-                   ("channel", `String "mark:commit-ok");
-                   ("correlationId", variable (Printf.sprintf "m%d" n));
-                   ("payload", `Assoc payload);
-                 ]
-                @ beside) );
-          ];
-      turned_away = None;
-    }
+let carried ?beside n payload =
+  A_worker.carried ?beside ~correlation:(Printf.sprintf "m%d" n)
+    "mark:commit-ok" payload
 
 let refused ?code ?(says = "the record could not append") n =
   A_worker.refused ?code ~correlation:(Printf.sprintf "m%d" n)

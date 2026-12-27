@@ -13,6 +13,7 @@ let v =
     @ [
         nothing_waits "c1";
         driven "subscribe-resource" [ ("resource", resource) ];
+        subscribes ~scoped:[ (resource, "resourceScopedChannels") ] ();
         Xynolog_protocol.Corpus.Case.Stays { stays = Open };
         quiet 400;
       ])

@@ -69,8 +69,9 @@ let sent ?(status = 202) ?(client = "clientId") ?(anew = false) ?correlation
       waited = None;
     }
 
-(* What a worker's stream names, and with [commits] what a commit reads. *)
-let subscribes ?(client = "clientId") ?(commits = false) () =
+(* What a worker's stream names, with [commits] what a commit reads, and the
+   channels of each resource it was told to follow. *)
+let subscribes ?(client = "clientId") ?(commits = false) ?(scoped = []) () =
   Wire
     {
       wire = "POST /bus/subscribe";
@@ -100,7 +101,13 @@ let subscribes ?(client = "clientId") ?(commits = false) () =
                       @
                       if commits then [ "mark:commit-failed"; "mark:commit-ok" ]
                       else [])) );
-               ("scoped", `List []);
+               ( "scoped",
+                 `List
+                   (List.map
+                      (fun (scope, channels) ->
+                        `Assoc
+                          [ ("scope", scope); ("channels", variable channels) ])
+                      scoped) );
                ("pendingReplies", `List []);
              ]);
       token = None;
@@ -220,28 +227,33 @@ let its name json =
 let beside context =
   Option.to_list (Option.map (fun it -> ("context", it)) context)
 
+(* A reply put on the stream by itself: one the gateway would not have taken, or
+   one that carries no trace. *)
+let carried ~correlation ?(beside = []) channel payload =
+  Backend
+    {
+      backend = Carry;
+      with_ =
+        Some
+          [
+            ( "frame",
+              `Assoc
+                ([
+                   ("channel", `String channel);
+                   ("correlationId", variable correlation);
+                   ("payload", `Assoc payload);
+                 ]
+                @ beside) );
+          ];
+      turned_away = None;
+    }
+
 (* The queue gives the worker a job. With [traced] false the frame carries no
    trace. *)
 let given ?(traced = true) ?context correlation (_, job) =
   let response = [ ("response", `Assoc (("job", job) :: beside context)) ] in
   if traced then emitted ~correlation "job:claimed" response
-  else
-    Backend
-      {
-        backend = Carry;
-        with_ =
-          Some
-            [
-              ( "frame",
-                `Assoc
-                  [
-                    ("channel", `String "job:claimed");
-                    ("correlationId", variable correlation);
-                    ("payload", `Assoc response);
-                  ] );
-            ];
-        turned_away = None;
-      }
+  else carried ~correlation "job:claimed" response
 
 (* What the worker says it holds, read from the job it was given. *)
 let holds ?context (id, job) =
@@ -337,12 +349,6 @@ let reports_refusal code =
 
 (* A refusal of the worker's own, of a reply it cannot read. *)
 let reports_unreadable = Refused { refused = `Assoc [] }
-
-(* A reply the gateway does not take, put on the stream all the same. *)
-let turned_away ~correlation channel payload =
-  match emitted ~correlation channel payload with
-  | Backend backend -> Backend { backend with turned_away = Some String }
-  | step -> step
 
 let vitals ?(heard = `Null) ?(claimed = `Null) ?(finished = `Null)
     ?(active = `Null) ?(holds = `Null) ?(completed = 0) () =

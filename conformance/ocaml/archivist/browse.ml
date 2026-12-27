@@ -437,20 +437,48 @@ let names_agent (w : A.t) =
 
 let profiles_asked (w : A.t) =
   let lovelace = A.person w "lovelace-asked" in
+  let indexer = A.sidecar w ~called:"The Indexer" "asked-agent" in
   let reader = A.person w "reader" in
   let id =
     A.created w lovelace.did
       [ ("name", "Asked after"); ("storageUri", "file://listed/asked.md") ]
       "asked\n"
   in
-  first_write lovelace id;
-  let profiled = profiled_by reader lovelace in
-
+  let called (principal : A.client) =
+    first_write principal id;
+    Check.at (profiled_by reader principal) [ "payload"; "name" ]
+  in
+  let as_named (did, name) =
+    match agent_of did with
+    | `Assoc members -> `Assoc (members @ [ ("name", name) ])
+    | other -> other
+  in
+  let in_order named =
+    `List
+      (List.map as_named
+         (List.sort (fun (a, _) (b, _) -> String.compare a b) named))
+  in
+  let both =
+    [ (lovelace.did, called lovelace); (indexer.did, called indexer) ]
+  in
   let nobody = World.person_did w.world "nobody-profiled" in
-  Check.equal "the profiles"
-    (`Assoc [ ("profiles", `Assoc [ (lovelace.did, profile_of profiled) ]) ])
-    (A.ask reader "browse:profiles-requested"
-       (`Assoc [ ("dids", strs [ lovelace.did; nobody ]) ]))
+  let answered request =
+    Check.at (A.ask reader "browse:profiles-requested" request) [ "profiles" ]
+  in
+  List.iter
+    (fun dids ->
+      Check.equal "those asked after" (in_order both)
+        (answered (`Assoc [ ("dids", strs dids) ])))
+    [
+      [ lovelace.did; nobody; indexer.did ];
+      [ indexer.did; nobody; lovelace.did ];
+    ];
+  Check.equal "everybody"
+    (in_order
+       (List.map
+          (fun (did, profile) -> (did, Check.at profile [ "name" ]))
+          (Yojson.Safe.Util.to_assoc (profiles w))))
+    (answered (`Assoc []))
 
 let records_profile (w : A.t) =
   let reader = A.person w "reader" in
@@ -594,39 +622,17 @@ let answer_too_large (w : A.t) =
 
 let lists_engines (w : A.t) =
   let reader = A.person w "reader" in
-  let marks motivation =
-    `Assoc
-      [
-        ("jobType", str "mark");
-        ("params", `Assoc [ ("motivation", str motivation) ]);
-      ]
-  in
-  let yields what =
-    `Assoc
-      [ ("jobType", str "yield"); ("params", `Assoc [ ("yields", str what) ]) ]
-  in
+  let entry provider model = `Assoc [ ("engine", engine provider model) ] in
   Check.equal "the engines"
     (`Assoc
        [
          ( "engines",
            `List
              [
-               `Assoc
-                 [
-                   ("engine", engine "anthropic" "claude-haiku-4-5");
-                   ("jobs", `List [ marks "highlighting"; marks "linking" ]);
-                 ];
-               `Assoc
-                 [
-                   ("engine", engine "ollama" "gemma2:27b");
-                   ("jobs", `List [ marks "tagging" ]);
-                 ];
-               `Assoc
-                 [
-                   ("engine", engine "anthropic" "claude-sonnet-4-5");
-                   ("jobs", `List [ yields "resource" ]);
-                 ];
-               `Assoc [ ("engine", engine "ollama" "llama3") ];
+               entry "anthropic" "claude-haiku-4-5";
+               entry "ollama" "gemma2:27b";
+               entry "anthropic" "claude-sonnet-4-5";
+               entry "ollama" "llama3";
              ] );
        ])
     (A.ask reader "browse:engines-requested" empty)
@@ -670,8 +676,8 @@ let tests implementations =
         "names each agent a reply mentions by its profile, as a person is named"
         names_agent;
       case
-        "answers the profiles of the principals asked after, and leaves out \
-         one who has none"
+        "names the principals asked after, or everybody, and leaves out one \
+         who has none"
         profiles_asked;
       case
         "records a profile when the name is new, and not when it is the name \

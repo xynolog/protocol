@@ -6,8 +6,9 @@
    and annotation says who made it (generator), as the event that made it
    says who sent it, and the vocabulary and each principal have a stream of
    their own, numbered from 1, the agent named as an account's agent now is.
-   An Archivist serves it, rebuilds from its log the very views it was left
-   with, and goes on from it. *)
+   Its log has lines of a kind that is not written now (job:started), which
+   are served as they are. An Archivist serves it, rebuilds from its log the
+   very views it was left with, and goes on from it. *)
 
 open Xynolog_conformance
 open Support
@@ -110,7 +111,7 @@ let served (w : A.t) =
           [ "entityTypes" ]))
 
 let gone_on_from (w : A.t) =
-  let before = List.length (A.stored w (Resource shared)) in
+  let before = List.length (A.stream_lines w (Resource shared)) in
   Check.equal "Person seeded" (`Int 1)
     (`Int
        (List.length
@@ -122,9 +123,9 @@ let gone_on_from (w : A.t) =
 
   let editor = A.person w "editor" in
   ignore (A.ask editor "mark:archive" (on shared) : Yojson.Safe.t);
-  let events = A.stored w (Resource shared) in
-  Check.equal "its events" (`Int (before + 1)) (`Int (List.length events));
-  let latest = last "its events" events in
+  let lines = A.stream_lines w (Resource shared) in
+  Check.equal "its events" (`Int (before + 1)) (`Int (List.length lines));
+  let latest = A.stored_event (Resource shared) (last "its events" lines) in
   Check.equal "the last's type" (str "mark:archived")
     (Check.at latest [ "type" ]);
   Check.equal "the last's sequence number"

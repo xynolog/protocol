@@ -25,8 +25,8 @@ let v =
            [
              ( "error",
                `String
-                 "the params of a `yield` job are not `GenerationJobParams`'s: \
-                  it has no `title`" );
+                 "the params of a `yield` job are not `YieldJobParams`'s: it \
+                  has no `title`" );
              ("failureClass", `String "deterministic");
            ];
          is_ended "s1" (failed 1 ~revision:3 ~retries:0);
