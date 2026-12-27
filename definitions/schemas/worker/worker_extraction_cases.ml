@@ -50,6 +50,12 @@ let v =
                  "The most words a document's text has, each an entry of \
                   `words` in the `lines` of a PageAnchoredText."
                ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
+           ( "largestTextCharacters",
+             Author.schema
+               ~description:
+                 "The most characters a document's text has, in Unicode code \
+                  points, as its offsets count them."
+               ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
            ( "cases",
              Author.schema ~type_:[ Array ]
                ~items:
@@ -244,6 +250,7 @@ let v =
            "heldBeside";
            "largestPdfBytes";
            "largestTextWords";
+           "largestTextCharacters";
            "cases";
          ]
        ~additional_properties:(Boolean_schema false)

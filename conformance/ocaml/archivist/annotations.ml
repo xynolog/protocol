@@ -143,9 +143,13 @@ let annotated w grace (row : Registry.media_types_item) =
 
 (* A resource of a media type the registry has an anchoring for is annotated;
    one of any other is refused, by its type's name, and nothing is recorded.
-   A failure names each type answered otherwise. *)
+   No resource is of an anchored text's type, whose upload is refused. A
+   failure names each type answered otherwise. *)
 let by_media_type w =
   let grace = A.person w "grace" in
+  let is_a_resource's (row : Registry.media_types_item) =
+    row.media_type <> Page_anchored_text.media_type
+  in
   let answered_otherwise (row : Registry.media_types_item) =
     let expected =
       if row.anchoring = "none" then
@@ -169,7 +173,8 @@ let by_media_type w =
     (`List [])
     (`List
        (List.filter_map answered_otherwise
-          (Protocol.tables ()).media_types_registry.media_types))
+          (List.filter is_a_resource's
+             (Protocol.tables ()).media_types_registry.media_types)))
 
 (* A target the Archivist holds no view of names no media type: it is refused
    as a resource not found, not as content that cannot be annotated. *)

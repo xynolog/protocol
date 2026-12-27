@@ -975,22 +975,25 @@ let expect_sequence served expected =
   Check.equal "what it asked the gateway for" (strs expected)
     (strs (W.sequence served))
 
-(* A look at what the record says of a resource. *)
 (* A PDF's media type as a record may state it: as it was given. *)
 let stated_pdf = "Application/PDF; version=1.7"
+
+(* A look at what the record says of a resource. *)
 let look = "emit browse:resource-requested"
 
 (* What a job that found a text there already asked of the gateway, in order,
-   with each run of looks as one: how often it looks is not fixed. *)
-let expect_looked served expected =
+   with each run of looks as one: how often it looks is not fixed. It is
+   [expected], or [or_]. *)
+let expect_looked ?or_ served expected =
   let rec one_look = function
     | a :: (b :: _ as rest) when a = look && b = look -> one_look rest
     | a :: rest -> a :: one_look rest
     | [] -> []
   in
-  Check.equal "what it asked the gateway for, each run of looks as one"
-    (strs expected)
-    (strs (one_look (W.sequence served)))
+  let asked = one_look (W.sequence served) in
+  if or_ <> Some asked then
+    Check.equal "what it asked the gateway for, each run of looks as one"
+      (strs expected) (strs asked)
 
 (* ── A resource's text, as a job adds it ─────────────────────────────── *)
 
@@ -1504,6 +1507,10 @@ let logs_refusal served (kb : W.kb) =
    of [motivation] in what it says. *)
 let mark_named motivation =
   Protocol.fill_template (messages ()).job.mark [ ("motivation", motivation) ]
+
+(* What it states a worker calls a job that yields [yields]. *)
+let yield_named yields =
+  Protocol.fill_template (messages ()).job.yield [ ("yields", yields) ]
 
 (* The detail definitions/tables/worker/messages.ml states for [name], filled.
    *)

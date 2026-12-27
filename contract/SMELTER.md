@@ -382,16 +382,20 @@ says what content it was read from, by whom and with what
   `method` it states. One that states another method leaves no mark.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 - **When the resource changed while it was read, the Smelter begins again from
-  its description, once.** It learns so when the bytes it reads are not the
-  ones the description states, or are not there any more. It then indexes the
-  text the resource has by now. When that happens a second time, the
-  resource's bytes are ones it could not read
-  ([What it decides](#what-it-decides)).
+  its description, once.** It learns so when the anchored text's file does not
+  have the bytes the description states, or is not there any more. It learns so
+  too when the display's bytes come as a media type whose text is derived, and
+  the description stated one whose text is decoded. It then indexes the text the
+  resource has by now. When that happens a second time, the text is one it could
+  not read ([What it decides](#what-it-decides)).
   *Held by `smelter/follow/tests/smelter.rs`.*
-- **An anchored text whose file cannot be read, or does not have the bytes the
-  record says, is bytes the Smelter could not read.** The resource keeps the
-  points it had. The file may come back with the next checkout.
-  *Held by `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
+- **An anchored text whose file cannot be read, does not have the bytes the
+  record says, or does not unpack, is bytes the Smelter could not read.** The
+  resource keeps the points it had. A file that is gone, or has other bytes,
+  may come back with the next checkout. One that has the record's bytes and does
+  not unpack stays as it is, so the Smelter does not begin again for it: what
+  helps is another text.
+  *Held by `smelter/follow/tests/smelter.rs`, and by `smelter/reconcile` for a file that is gone.*
 
 ## The index
 

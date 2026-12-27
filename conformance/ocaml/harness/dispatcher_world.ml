@@ -614,8 +614,8 @@ let stop_browser t =
    Archivist is absent. [credentials] are what the queue's broker admits
    alone, handed to the dispatcher by the variables its document names.
    [env] is more of its environment. [proxied] puts a proxy between the
-   dispatcher and its gateway, for [refusing_announcements],
-   [holding_announcements] and [without_gateway]. *)
+   dispatcher and its gateway, for [refusing], [holding_announcements] and
+   [without_gateway]. *)
 let start ~gateway ~command ?(timing = []) ?(vocabulary = Some vocabulary)
     ?credentials ?(env = []) ?(proxied = false) () =
   let secret = Fresh.hex 24 in
@@ -851,19 +851,20 @@ let proxy_of t =
   | Some proxy -> proxy
   | None -> failwith "this world's dispatcher reaches its gateway itself"
 
-(* What [request] announces, if it is a job:announce. *)
-let announced_by (request : Client_proxy.request) =
+(* What [request] emits on [channel], if it does. *)
+let emitted_on channel (request : Client_proxy.request) =
   match request.json with
-  | Some json
-    when Protocol.at json [ "channel" ] = Some (`String "job:announce") ->
+  | Some json when Protocol.at json [ "channel" ] = Some (`String channel) ->
       Protocol.at json [ "payload" ]
   | _ -> None
 
-(* Have the gateway refuse every job:announce the dispatcher emits while
-   [body] runs, in the words it refuses one who may not emit it. [body] is
-   given what waits until an announcement of [job_id] that [holds] accepts
-   has been refused. The world is one made [~proxied:true]. *)
-let refusing_announcements t body =
+let announced_by = emitted_on "job:announce"
+
+(* Have the gateway refuse whatever the dispatcher's program emits on [channel]
+   while [body] runs, in the words it refuses one who may not emit it. [body] is
+   given the proxy and the refusal's status. The world is one made
+   [~proxied:true]. *)
+let refusing t channel body =
   let proxy = proxy_of t in
   let refusal =
     Serve.json_reply 403
@@ -873,23 +874,27 @@ let refusing_announcements t body =
              `String
                (Protocol.message_text "emit-forbidden"
                   ~fill:
-                    [
-                      ("role", Protocol.service_role ());
-                      ("channel", "job:announce");
-                    ]) );
+                    [ ("role", Protocol.service_role ()); ("channel", channel) ])
+           );
          ])
   in
   let refusing = ref true in
   Client_proxy.answer proxy
-    (fun r -> !refusing && announced_by r <> None)
+    (fun r -> !refusing && emitted_on channel r <> None)
     refusal max_int;
   Fun.protect ~finally:(fun () -> refusing := false) @@ fun () ->
+  body proxy refusal.status
+
+(* [refusing] every job:announce while [body] runs, which is given what waits
+   until an announcement of [job_id] that [holds] accepts has been refused. *)
+let refusing_announcements t body =
+  refusing t "job:announce" @@ fun proxy status ->
   body (fun job_id what holds ->
       ignore
         (Client_proxy.next proxy
            (Printf.sprintf "%s to be announced %s, and refused" job_id what)
            (fun r ->
-             r.status = Some refusal.status
+             r.status = Some status
              &&
              match announced_by r with
              | Some payload ->

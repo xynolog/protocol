@@ -788,9 +788,11 @@ let forget kb =
   kb.hooks <- no_hooks;
   let archivist = kb.world.archivist in
   Dynarray.clear archivist.uploads;
+  Dynarray.clear archivist.additions;
   Dynarray.clear archivist.calls;
   Hashtbl.reset archivist.beside;
   archivist.mode.refuse_uploads <- None;
+  archivist.mode.refuse_additions <- None;
   violations
 
 (* ── A running worker, as one knowledge base it serves meets it ─────── *)

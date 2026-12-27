@@ -92,7 +92,7 @@ no code. A new word is a change of this protocol, with its cases.
 | `resource r` | the record has the resource `r` | |
 | `archived r` | `r` is archived | |
 | `content r c` | `c` is what `r`'s display holds now: its bytes, by their checksum, and its media type. A resource with no display has none | |
-| `textual c` | a file of `c`'s media type has a text: the `textSource` of its row in [`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml) is `decode` or `derived` | |
+| `textual c` | a file of `c`'s media type has a text: its `textSource` in [`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml) is `decode` or `derived`. A `text/` type that has no row there is decoded, and any other that has none has no text | |
 | `text r c` | `r` has the text of `c`. Where the `textSource` is `decode`, `c` is its own text. Where it is `derived`, `r` has an [anchored text](ARCHIVIST.md#the-http-surface) whose `contentChecksum` is `c`'s, whoever added it and with whatever it was read. A decline is one: it says why there are no words | `yield(anchored-text, r, c)` |
 
 `creator(r)` is whoever is behind `r`: the `creator` of the first event of its log, its `yield:created` or
@@ -141,6 +141,10 @@ queue takes two asks in any order, so each is answered, or given up on, before t
 do: it lists them once its stream has opened, and is told of each change by `job:announce`. It learns of the
 end of a job there, and not from the event the record keeps of it, which can come before the queue has
 written the end. Until the list is whole it asks for nothing.
+
+**When that list fails in a way that asking again would not mend, it is idle,** and logs
+[that it is](#what-it-logs-and-counts). It lists again when any client would, and at its next look at
+everything as well, whichever comes first.
 
 **The reads** of the record are requests to the Archivist over the bus: `browse:resources-requested`,
 `browse:resource-requested` and `browse:events-requested`. What could not be read is read again at the next
@@ -261,9 +265,10 @@ out. So when a worker breaks while many wait, each of those can lose one of what
 One line for each job it asks for, `A job asked for by a rule`, with the rule, the resource, the job's id and
 number, and how the job before it ended, where there was one. One for each thing it will not ask for again,
 `A rule has given up`, with the job that was the last. One when a rule pauses, `A rule pauses`, and one when it
-goes on, `A rule goes on`. And one when a read fails, `A read of the record failed`, with its channel, the
-resource where it is of one, and what the failure said: once, and not at each tick, until that read is
-answered.
+goes on, `A rule goes on`. One each time the list of the jobs fails so, `The Steward is idle`, with its
+channel and what the failure said. And one when a read fails, `A read of the record failed`, with its
+channel, the resource where it is of one, and what the failure said: once, and not at each tick, until that
+read is answered.
 
 Its gauge `xynolog.steward.resources` counts the resources that lack what a rule says must hold, by what it
 does about each. One of which it could not read whether it does is counted as `unread`, by each rule that

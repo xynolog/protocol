@@ -8958,13 +8958,16 @@ let v =
           {
             module_ = "anchoredText";
             docs =
-              "What a program does with a resource's anchored text: unpacks \
-               the file that holds it, and finds the text under a rectangle on \
-               a page, which an annotation drawn there quotes. Held by \
+              "What a program does with a resource's anchored text: finds \
+               which of the resource's files it is, or why there is none; \
+               unpacks that file; and finds the text under a rectangle on a \
+               page, which an annotation drawn there quotes. Held by \
+               definitions/tables/text/anchored_text_cases.ml, \
                definitions/tables/text/unpack_cases.ml and \
                definitions/tables/annotations/text_under_cases.ml.";
             members =
               [
+                Reader { member = "anchoredTextChecksum" };
                 Function { member = "unpackAnchoredText"; named = None };
                 Function { member = "textUnder"; named = None };
               ];

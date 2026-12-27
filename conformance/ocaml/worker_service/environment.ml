@@ -74,9 +74,7 @@ let named_in_the_contract () =
   List.sort_uniq compare
     (List.map
        (fun found -> Re.Group.get found 1)
-       (Re.all
-          (Re.Perl.compile_pat {|`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)`|})
-          section))
+       (Re.all (Re.Perl.compile_pat {|`([A-Z][A-Z0-9_]+)`|}) section))
 
 let names_every_variable () =
   (* LOG_LEVEL and LOG_FORMAT are named there as the two it does not read. *)

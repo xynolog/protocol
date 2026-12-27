@@ -122,7 +122,7 @@ let outlives does ~within name w =
     ~stated:(fun id ->
       error "reader-ended-again"
         [
-          ("job", "yield");
+          ("job", yield_named "anchored-text");
           ("resourceId", id);
           ("program", Reader_standin.program);
           ("why", "");
@@ -152,7 +152,11 @@ let outlives_every_page w =
     ~scan:(Pdf.placing ~pages ~times:1 ~width:800 ~height:600 ())
     ~stated:(fun id ->
       error "document-overdue"
-        [ ("job", "yield"); ("resourceId", id); ("pages", string_of_int pages) ])
+        [
+          ("job", yield_named "anchored-text");
+          ("resourceId", id);
+          ("pages", string_of_int pages);
+        ])
     "every-page" w
 
 (* One image as large as any that is read, 48000000 pixels, placed forty times on

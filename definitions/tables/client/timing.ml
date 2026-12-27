@@ -1,6 +1,8 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Client_timing
 
+let max_generated_bytes = 209715200
+
 let v =
   Author.table "client" "timing" ~stamp
     {
@@ -589,6 +591,18 @@ let v =
                its actors' models holds a reply to a schema (LIBRARIAN.md § \
                Boot). A provider not heard of by then does not keep it from \
                starting: it logs that it does not know, and starts.";
+          };
+          {
+            name = "maxGeneratedBytesCount";
+            value = Integer max_generated_bytes;
+            record = None;
+            member = None;
+            docs =
+              "The largest document, in bytes, a worker uploads of those it \
+               makes (WORKER-SERVICE.md Y14). One larger fails its job. A \
+               worker holds what it makes in memory, beside the process that \
+               makes a PDF, so this may be less than what it reads of a PDF. \
+               No honest document comes near it.";
           };
         ];
     }
