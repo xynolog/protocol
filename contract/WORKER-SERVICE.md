@@ -616,7 +616,7 @@ job is one unit for each of its `categories`.
   `proposals-read`; and a span whose place may not be the one the model
   meant, `anchored-in-doubt`: the first of several that nothing chose among,
   or one that only a looser search found.
-  *Held by `worker-service/highlighting`, `worker-service/linking`, `worker-service/commenting`, `worker-service/anchoring`, `definitions/tables/annotations/reconcile_cases.ml`, and by `worker/jobs/tests/parsers.rs`, `worker/jobs/tests/jobs/mark/linking.rs` and `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged.*
+  *Held by `worker-service/highlighting`, `worker-service/linking`, `worker-service/commenting`, `worker-service/anchoring`, `definitions/tables/annotations/reconcile_cases.ml`, and by `images/packages/rust/worker-jobs/tests/parsers.rs`, `images/packages/rust/worker-jobs/tests/jobs/mark/linking.rs` and `images/packages/rust/worker-jobs/tests/jobs/mark/counts.rs`, for what is logged.*
 - **D9.** A span on text is anchored by two selectors: a
   `TextPositionSelector`, the offsets of its first code point and of the one
   after its last; and a `TextQuoteSelector`, its `exact`, with `prefix` and
@@ -797,14 +797,14 @@ order, on an Ollama model, and four at a time on any other
   `text/plain`, and `language` as for a comment. The service logs each type
   as it begins it, `extraction-asked`, and each extraction's answer,
   `extraction-answered`.
-  *Held by `worker-service/linking`, `worker-service/prompts`, and by `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged.*
+  *Held by `worker-service/linking`, `worker-service/prompts`, and by `images/packages/rust/worker-jobs/tests/jobs/mark/counts.rs`, for what is logged.*
 - **K5.** An extraction that found fewer than half of what the count reports
   is taken to have missed mentions. Over a piece that cannot be cut smaller,
   what was found is kept and committed all the same. The service logs the
   piece, `piece-kept`; the job's result counts it in `underReportedPieces`,
   and its reports state, with the entity type among the finished, the pieces
   kept so, what they found and what was counted (`underReported`).
-  *Held by `worker-service/linking`, and by `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged.*
+  *Held by `worker-service/linking`, and by `images/packages/rust/worker-jobs/tests/jobs/mark/counts.rs`, for what is logged.*
 - **K6.** Over a piece that can be cut smaller, an extraction taken to have
   missed mentions is asked again in halves instead, as a piece whose answer
   was cut off is ([F6](#failures)). A count that fails, or answers no count,
@@ -815,7 +815,7 @@ order, on an Ollama model, and four at a time on any other
   counts the piece in `uncheckedPieces`. A job whose provider checks no yield
   has none: those of Anthropic, Google, Ollama, OpenAI and Together each
   check it.
-  *Held by `worker-service/linking`, by `worker/jobs/tests/jobs/mark/counts.rs`, for what is logged, and, for Google, OpenAI and Together, by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
+  *Held by `worker-service/linking`, by `images/packages/rust/worker-jobs/tests/jobs/mark/counts.rs`, for what is logged, and, for Google, OpenAI and Together, by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml).*
 - **K7.** A **tagging** job takes its `categories` one at a time, in the job's
   order, each over the whole text. Its prompt states the schema the dispatcher
   handed over with the job (its `name`, `description` and `domain`) and the
@@ -929,7 +929,7 @@ deterministic, so that no attempt is spent on them again.
   carried. Over a piece that cannot be cut smaller the same request is made a
   second time, and no more; cut off again, the job fails as deterministic.
   The service logs the second asking, `piece-asked-again`.
-  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by `worker/jobs/tests/chunk_plan.rs`, for what is logged.*
+  *Held by `worker-service/failures`, `worker-service/on_anthropic`, and by `images/packages/rust/worker-jobs/tests/chunk_plan.rs`, for what is logged.*
 - **F6.** A piece that can be cut smaller is asked again in halves when its
   answer is cut off: pieces of half the piece's own size, its tokens halved
   and rounded down, cut as [D4](#pieces) cuts them, each asked in turn, and
@@ -945,7 +945,7 @@ deterministic, so that no attempt is spent on them again.
   ([F5](#failures)), or kept as it was, is cut at the size that one was cut
   at. No piece is cut under the size [D7](#pieces) never goes under. The
   service logs each piece it halves, `piece-halved`.
-  *Held by `worker-service/halved`, and by `worker/jobs/tests/chunk_plan.rs`, for what is logged.*
+  *Held by `worker-service/halved`, and by `images/packages/rust/worker-jobs/tests/chunk_plan.rs`, for what is logged.*
 - **F7.** A piece whose answer cannot be read, or is not had in time, is
   asked again in halves as [F6](#failures) says: one unreadable for a reason
   the provider does not state for as long as one cut off is, and any other
@@ -971,7 +971,7 @@ deterministic, so that no attempt is spent on them again.
   bounds an answer; a connection not made within ten seconds has ended
   unanswered, and so has a request that learns a model's limits whose provider
   says nothing for a minute.
-  *Held by `worker-service/highlighting`, for the report; by `worker/jobs/tests/inference_call.rs`, on a clock it moves, for the time and for what is logged; and by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), for the ten seconds and the minute.*
+  *Held by `worker-service/highlighting`, for the report; by `images/packages/rust/worker-jobs/tests/inference_call.rs`, on a clock it moves, for the time and for what is logged; and by the `providers` of [`definitions/tables/inference/driver_cases.ml`](../definitions/tables/inference/driver_cases.ml), for the ten seconds and the minute.*
 - **F10.** An engine of any provider but Ollama asks again, within the attempt,
   for a request its provider refused with 408, 409, 429 or a status of 500 or
   more, and for one whose connection ended unanswered: the same request, twice
@@ -1172,7 +1172,7 @@ focused on a resource or on an annotation.
   and length are together over the model's `contextTokens`, in tokens as
   [D3](#the-request) counts them, fails as deterministic, `over-window`, and
   the generation is not asked for.
-  *Held by `worker-service/yield`, `worker-service/prompts`, and by `worker/jobs/tests/generation_prompts.rs`, for what is logged.*
+  *Held by `worker-service/yield`, `worker-service/prompts`, and by `images/packages/rust/worker-jobs/tests/generation_prompts.rs`, for what is logged.*
 - **Y3.** What the model answers is the document, less the white space at its
   ends and a code fence around it. When the model was cut off
   ([F5](#failures)) the document is kept, and the job says `truncated`.
@@ -1192,7 +1192,7 @@ focused on a resource or on an annotation.
   out with the spaces and tabs before it. The service logs each citation it
   does not make, by why: `citation-unshown`, `citation-annotation-unshown` and
   `citation-unnamed`.
-  *Held by `worker-service/yield`, and by `worker/jobs/tests/citation_cases.rs` and `worker/jobs/tests/jobs/generation/text.rs`, for what is logged.*
+  *Held by `worker-service/yield`, and by `images/packages/rust/worker-jobs/tests/citation_cases.rs` and `images/packages/rust/worker-jobs/tests/jobs/generation/text.rs`, for what is logged.*
 - **Y5.** The document is uploaded to the gateway, `POST /resources`, as the
   job's `title` in `name`, its media type in `format`, at the job's
   `storageUri` as given, with the job's `jobId`, the `instrument` of
@@ -1201,7 +1201,7 @@ focused on a resource or on an annotation.
   `entityTypes`. A `storageUri` whose extension is not its media type's is
   used as given all the same, and the service logs it,
   `extension-of-another-format`.
-  *Held by `worker-service/yield`, and by `worker/jobs/tests/jobs/generation/text.rs`, for what is logged.*
+  *Held by `worker-service/yield`, and by `images/packages/rust/worker-jobs/tests/jobs/generation/text.rs`, for what is logged.*
 - **Y6.** A job focused on a resource then commits, on that resource, one
   annotation that links it to what was made. It is an annotation of the
   resource as a whole, as
