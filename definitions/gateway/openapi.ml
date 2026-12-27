@@ -616,6 +616,8 @@ let v =
                 Author.ref Definitions_schemas.Anchored_text_fields.v );
               ( "RepresentationUpload",
                 Author.ref Definitions_schemas.Representation_upload.v );
+              ( "AnchoredTextUpload",
+                Author.ref Definitions_schemas.Anchored_text_upload.v );
               ( "RepresentationAddedPayload",
                 Author.ref Definitions_schemas.Representation_added_payload.v );
               ( "RepresentationRemovedPayload",

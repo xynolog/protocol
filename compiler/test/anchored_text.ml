@@ -12,6 +12,7 @@ let words =
     "PageAnchoredTextExtracted";
     "PageAnchoredTextDeclined";
     "AnchoredTextFields";
+    "AnchoredTextUpload";
     (* The Archivist's place for one, and its refusals of an upload. *)
     "anchoredText";
     "representation-anchored-text-type";

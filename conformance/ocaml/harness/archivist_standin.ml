@@ -364,26 +364,19 @@ let instrument_refusals fields =
             (fun refusal -> "instrument" ^ refusal)
             (Instruments.refusals value))
 
-(* How the form of an added file is not what its schema says. It is held first
-   to the fields its [rel] picks, whose refusal names the field: that of a
-   choice between two does not. *)
+(* How the form of an added file is not what the schema its [rel] picks says. *)
 let addition_refusals fields file =
-  let texts = List.map (fun (name, value) -> (name, `String value)) in
-  let against schema form =
-    Protocol.refusals (Protocol.component Archivist schema) (`Assoc form)
+  let schema =
+    if List.assoc_opt "rel" fields = Some Page_anchored_text.rel then
+      "AnchoredTextUpload"
+    else "RepresentationUpload"
   in
-  match
-    against
-      (if List.assoc_opt "rel" fields = Some Page_anchored_text.rel then
-         "AnchoredTextFields"
-       else "RepresentationFields")
-      (texts fields)
-  with
-  | [] ->
-      against "RepresentationUpload"
-        (texts
-           (fields @ Option.to_list (Option.map (fun b -> ("file", b)) file)))
-  | refusals -> refusals
+  Protocol.refusals
+    (Protocol.component Archivist schema)
+    (`Assoc
+       (List.map
+          (fun (name, value) -> (name, `String value))
+          (fields @ Option.to_list (Option.map (fun b -> ("file", b)) file))))
 
 let start (issuer : Issuer.t) =
   let calls = Dynarray.create () in
