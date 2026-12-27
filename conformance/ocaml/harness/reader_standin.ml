@@ -458,7 +458,8 @@ let with_one does f =
      service run as. Nothing hides it: anybody can read its file, and a system
      may keep from others what a process of any other file holds. *)
   let waits =
-    Process.spawn bystander [ Filename.concat directory bystander ]
+    Process.spawn bystander
+      [ Filename.concat directory bystander ]
       ((key, "a key that opens nothing") :: Process.run_environment ())
   in
   Fun.protect ~finally:(fun () -> Process.crash waits) @@ fun () ->
