@@ -1510,7 +1510,7 @@ alone.
   and can open no connection and send nothing. So a file that takes its process over
   finds no key, and can tell nobody anything. How that is done is the service's to
   choose.
-  *Held by `worker-service/text`, for the process that reads the pixels; and by an implementation's own tests, for the one that opens the PDF.*
+  *Held by `worker-service/text`, for the process that reads the pixels and what the service itself holds; and by an implementation's own tests, for the one that opens the PDF, and for what started the service.*
 - **W6.** A process has `pageReadTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
   for each page. One that ends before its answer is whole, by itself or for passing a

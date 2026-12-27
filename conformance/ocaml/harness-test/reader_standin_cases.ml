@@ -51,6 +51,13 @@ let with_variables variables got () =
     (but_memory (Reader_standin.said_in (ran ~variables an_image)));
   is "what reached the case" by_the_network (around.arrived ())
 
+let turns_to_another_way () =
+  Reader_standin.with_one (fun _ -> Reads_nothing) @@ fun around ->
+  around.turns_to (Answers_on 1);
+  let said = ran an_image in
+  check "it does what it was last told to"
+    (Re.execp (Re.compile (Re.str Reader_standin.said_it_all)) said)
+
 (* It ends as one that is broken does, or goes on, as [held] says, which leaves
    [left] processes: one is of its own starting. What is left is gone with the
    case. *)
@@ -98,6 +105,8 @@ let tests =
       (with_variables
          [ ("PATH", Reader_standin.directory ^ ":/usr/bin") ]
          Reader_standin.got_at_all);
+    Testo.create ~category:[ "a reader taken over" ]
+      "does what a case turns it to" turns_to_another_way;
     Testo.create ~category:[ "a reader taken over" ]
       "breaks, and leaves a process of its own behind" (leaves Crashes breaks 1);
     Testo.create ~category:[ "a reader taken over" ]

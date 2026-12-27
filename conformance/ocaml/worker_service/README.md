@@ -109,13 +109,13 @@ Beside them, shared by every knowledge base's engines:
 A few cases have the service find a stand-in for `tesseract` first on its `PATH`
 ([harness/reader_standin.ml](../harness/reader_standin.ml)), as a file that has
 broken the program reading its pixels, or has taken it over. In `text.ml` the
-stand-in tries to get at a key, to read the memory of a process of the service's
-own user and to end it, and to reach the network, and answers with what came of
-it, which the service adds as the resource's text. First the case itself tries
-the same and gets all of it, as a program that is kept from nothing does: so
-what the stand-in is refused, the service refused it. In `bad_document.ml` it
-crashes, never ends, answers with what is no table, takes memory until it is
-stopped, or answers until it is stopped. It is this harness's program, copied to
+stand-in tries to get at the service's key and its memory, to end it, and to
+reach the network, and answers with what came of it, which the service adds as
+the resource's text. First the case itself tries the same of a process that has
+a key, and that nobody hides, and gets all of it: so what the stand-in is
+refused, the service refused it. In `bad_document.ml` it crashes, never ends,
+answers with what is no table, takes memory until it is stopped, or answers
+until it is stopped. It is this harness's program, copied to
 `/tmp/xynolog-conformance-reader`, and what a copy is to do is written into its
 bytes. Any user can start it, but a service that may start only a `tesseract` of
 a fixed path can't start this one, which is the first on its `PATH`. It is asked
@@ -259,6 +259,7 @@ hide.
 | Where on the page a citation is that is placed by the text the service read itself (Y15, Y16) | Readers differ in where a word's edges fall, so that case holds the page and the words. The rectangles are held by the text a case adds first: the words and the places once read out of that PDF, as the `typst` 0.15.1 of the service's image laid it out. A service with another `typst` may lay it out otherwise, and then the case is measured again |
 | A display that is too large (W3) | Not written: the gateway would have to serve over 209715200 bytes. Every implementation's own tests run [`definitions/tables/worker/extraction_cases.ml`](../../../definitions/tables/worker/extraction_cases.ml), which has one |
 | A PDF whose text has more words than `largestTextWords` (W4) | Not written: the case would have to make a PDF of 1,500,001 words, and the service to read it. An implementation's own tests hold its count of words to the number |
+| That a process that opens somebody else's file finds no key with what started the service (W5) | Here the suite starts it. What does so elsewhere is the implementation's, and its own tests look at that |
 | What the process that opens the PDF can get at (W5), and that the service goes on whatever a PDF does to it (S1, S3, S4) | The service brings what opens it, so no case can put a stand-in in its place. `bad_document.ml` has a real PDF for it once, with more in it than a service has room for. An implementation's own tests try there what these two files try of the process that reads the pixels |
 | That a process holds nothing else of the service's open, and that its directory is removed (S2); and that one image is read at a time (W7) | Nothing outside a service sees what it starts. `boot.ml` holds that the OCR engine is looked for on the `PATH` |
 | That the system ends a process, and not the service, where memory runs out all the same; and that the files in a process's directory count with what it writes (S3) | A case that used up the memory, or the disk, of the machine the suite runs on would end more than the service. An implementation's own tests try it, in a container of their own |
