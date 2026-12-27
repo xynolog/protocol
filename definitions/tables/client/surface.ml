@@ -3980,6 +3980,25 @@ let v =
                           ("language", `String "en");
                           ("instrument", stated);
                         ];
+                      case ~why:"a worker adds it, for the job it holds"
+                        [
+                          ("resourceId", `String "res-1");
+                          ( "data",
+                            `Assoc
+                              [
+                                ("file", `String "the text");
+                                ("contentChecksum", `String paper_checksum);
+                                ("jobId", `String "job-1");
+                                ("instrument", stated);
+                              ] );
+                        ]
+                        [
+                          ("resourceId", `String "res-1");
+                          ("content", `String "the text");
+                          ("contentChecksum", `String paper_checksum);
+                          ("jobId", `String "job-1");
+                          ("instrument", stated);
+                        ];
                     ];
                 };
                 {

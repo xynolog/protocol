@@ -1168,6 +1168,50 @@ stopping place, and not at once.
   sent the job runs to its end and is settled as it would have been.
   *Held by `worker-service/text`.*
 
+## A process for each document
+
+A document is somebody else's, or is what a model wrote, and what opens it can be
+broken by it, kept busy by it without end, or taken over by it. So the service opens
+a PDF, reads the pixels of an image and compiles a source in a process of its own
+each time ([W5](#giving-a-resource-its-text), [Y11](#to-pdf)). What this section says
+is true of every such process, whatever its program. The clause that starts one says
+what is its own: what it is asked, how long it has, and what a bad end comes to for
+the job.
+
+- **S1.** Whatever a document has in it, and whatever it does to its process, the
+  service goes on, and so does every other job it holds, at every knowledge base it
+  serves. What is lost is that one reading, or that one compile. A service that ends
+  and is started again does not meet this, however soon it is back: every job it held
+  was cut off. While a process runs, the service goes on with everything else it does.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels and for the compiler; and by an implementation's own tests, for the one that opens the PDF.*
+- **S2.** A process is started for one document, or for a part of one, in a directory
+  made for it and removed however it ends. It is given no variable of the service's
+  environment, and nothing the service holds open but what it is asked and answers by.
+  It is ended when nobody waits for its answer any longer. Whatever it started itself
+  ends with it.
+  *Held by `worker-service/text`, for the variables, and by `worker-service/bad_document`, for what it started. That the directory is removed, and that nothing else is held open, are held by no case.*
+- **S3.** A process has three limits, and is ended when it passes one. What it started
+  itself counts with it.
+  - **Time,** which is for the clause that starts it to say.
+  - **Memory.** What these processes take, all that run at once, leaves the service what
+    it needs to go on with every job it holds. It is not enough to count what each
+    process has as its own: what it shares, and what it keeps in a file that is held in
+    memory, count too. Where the system runs out of memory all the same, it ends one of
+    these processes, and not the service.
+  - **What it writes:** its answer, what it says of its errors, and the files in its
+    directory. The service takes no more of these than the limit.
+
+  How much memory a process has, and how much it may write, is the service's to
+  choose, by what it is asked and by where the service runs.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels, and for the compiler's memory. That the system ends the process and not the service, and what the files in its directory come to, are held by no case.*
+- **S4.** An answer is as much a stranger's as the document is. The service holds it to
+  its form before it uses any of it, and takes no number in it at its word: neither how
+  many there are of a thing, nor how large one is. An answer that is not of its form,
+  or is over its limit, is one that was never whole. What the service holds of a
+  document's answers at once has a limit as well: a page of a few kilobytes can place
+  one large image a thousand times over.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels.*
+
 ## Generation
 
 A `yield` job whose `yields` is `resource` makes one. Its params are a
@@ -1310,9 +1354,8 @@ error's under `errors`, and a logged one's under `logged`.
   *Held by `worker-service/yield_pdf`.*
 - **Y11.** A source is compiled with the creation time `1700000000`, in
   seconds since 1970 (`--creation-timestamp`), whenever it is compiled, so one
-  source is one PDF to the last byte. It is compiled alone, in a directory
-  made for the one compile and removed however the compile ends. A compiler
-  that cannot be run, or that says it compiled and leaves no PDF, fails the
+  source is one PDF to the last byte. It is compiled alone, in
+  [a process of its own](#a-process-for-each-document). A compiler that cannot be started, or that says it compiled and leaves no PDF, fails the
   job, with no class: the source is not at fault, and is not repaired.
   *Held by `worker-service/yield_pdf`, for the time.*
 - **Y12.** A source the compiler refuses is handed back to the model to
@@ -1378,13 +1421,14 @@ error's under `errors`, and a logged one's under `logged`.
 - **Y19.** The compiler has `pdfCompileTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
   for each run of it: the compile of a source, the compile of one with its
-  marks, and the asking where they landed. A run that is not done by then is
-  ended, and the source is as one the compiler refused, with the `said` row
-  `compile-timed-out` for what the compiler said: it is handed back as
-  [Y12](#to-pdf) says, or, where it was the marked source, uploaded without
-  its citations as [Y13](#to-pdf) says. While the compiler runs the service
-  goes on with everything else it does, at every knowledge base it serves.
-  *Held by `worker-service/yield_pdf`, for the compile of a source without marks.*
+  marks, and the asking where they landed. A run that passes a limit
+  ([S3](#a-process-for-each-document)) is ended. That one, and one that ends by
+  itself before it has said whether the source compiles, as a compiler does that is
+  refused memory, is as one that refused the source. What the compiler said is then a
+  `said` row: `compile-timed-out` for the time, and `compile-outgrew` for the rest. The
+  source is handed back as [Y12](#to-pdf) says, or, where it was the marked source,
+  uploaded without its citations as [Y13](#to-pdf) says.
+  *Held by `worker-service/yield_pdf`, for the time, and by `worker-service/bad_document`, for the memory: each for the compile of a source without marks.*
 - **Y20.** A source reaches nothing outside the directory it is compiled in.
   The compiler reads no file outside it, gets nothing over the network, and is
   told nothing of the service's environment, where a variable may say
@@ -1448,46 +1492,28 @@ alone.
   nothing can be read as `no-text-layer`. The outcome says how the text was got,
   and of a text read by OCR how sure the engine was.
   *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan and two of the declines.*
-- **W5.** Somebody else's file is opened in a process of its own. One process
-  opens the PDF, with what the service brings for that. Another reads the pixels:
-  it is `tesseract`, found on the service's `PATH`. Each is started for one
-  document, or for one image, in a directory made for it and removed however it
-  ends. It is given no variable of the service's environment, and nothing the
-  service holds open but what it is asked and answers by. A file can be made to
-  take over the process that opens it, so before it has the file the process has
-  given up:
-  - **Every other process.** It can read the environment and the memory of none.
-    The service is not the only one that holds its keys: whatever started the
-    service holds them as well.
-  - **Every other file.** It can read none but its own program, what that is
-    installed with, the system's libraries, and what is in its directory. It can
-    change none outside its directory.
-  - **The network.** It can open no connection, and send nothing.
-
-  So a file that breaks the process ends that process alone. One that takes it over
-  can read no key and no file of the service's, and can tell nobody anything: what it
-  decides is the text the process answers with. How a process is made to give these
-  up is the service's to choose, and is not the same everywhere, since systems differ
-  in what they have for it. A service that cannot have a process give up all three
-  where it runs opens no file there. It says so when it starts
-  ([B9](#configuration)), or fails the job as one whose process cannot be started
-  ([W6](#giving-a-resource-its-text)).
-  *Held by `worker-service/text`, for the process that reads the pixels; and by an implementation's own tests, for the one that opens the PDF. That the directory is removed, and that nothing else is held open, are held by no case.*
+- **W5.** Somebody else's file is opened in [a process of its own](#a-process-for-each-document). One process
+  opens the PDF, with what the service brings for that. Another reads the pixels of an
+  image: it is `tesseract`, found on the service's `PATH`. How many times either is
+  started for one document is the service's to choose. Both run as a user that can
+  read none of the service's keys, neither where the service holds them nor where
+  what started it does, and can open no connection and send nothing. So a file that takes its process
+  over finds no key, and can tell nobody anything. How that is done is the service's
+  to choose.
+  *Held by `worker-service/text`, for the process that reads the pixels; and by an implementation's own tests, for the one that opens the PDF.*
 - **W6.** A process has `pageReadTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
-  for each page, and is ended when that is over. One that ends before its answer
-  is whole, by itself or so, is started once more, which the service logs,
-  `reader-ended`. When the one that opens the PDF ends so again, the job adds
-  nothing, and one for a text fails, `reader-ended-again`, with no class. It adds
-  no decline: a process also ends for want of memory or of time, which says nothing
-  of the document, and a decline would stand as the document's text. When the one
-  that reads the pixels ends so again, that image is one nothing was read from, and
-  where nothing was read from the rest of the document either, the job ends as when
-  the other process has, and not as `no-text-layer`. A process that cannot be
-  started, or not as [W5](#giving-a-resource-its-text) has it, says nothing of the
-  document either: the job adds nothing, and one for a text fails,
-  `reader-unstarted`, with no class.
-  *Held by no case.*
+  for each page. One that ends before its answer is whole, by itself or for passing a
+  limit ([S3](#a-process-for-each-document)), is started once more, which the service logs, `reader-ended`.
+  When the one that opens the PDF ends so again, the job adds nothing, and one for a
+  text fails, `reader-ended-again`, with no class. It adds no decline: a process also
+  ends for want of memory or of time, which says nothing of the document, and a decline
+  would stand as the document's text. When the one that reads the pixels ends so again,
+  that image is one nothing was read from, and where nothing was read from the rest of
+  the document either, the job ends as when the other process has, and not as
+  `no-text-layer`. A process that cannot be started says nothing of the document either: the job adds nothing, and one
+  for a text fails, `reader-unstarted`, with no class.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels, where the document has nothing else to read.*
 - **W7.** The service has one image read at a time, whatever the number of its
   knowledge bases and of the jobs it holds, since what bounds it is memory. A
   page that is not an image waits for none.
@@ -1594,7 +1620,7 @@ its own, such as a proxy and the certificates it trusts.
 [`definitions/tables/service_environment/variables.ml`](../definitions/tables/service_environment/variables.ml) lists
 these for the Worker service, but the keys its document names. `typst` and
 `tesseract` it finds on its `PATH`, and it tells no process it starts anything of
-its environment ([Y20](#to-pdf), [W5](#giving-a-resource-its-text)).
+its environment ([S2](#a-process-for-each-document)).
 
 - **E1.** `OTEL_EXPORTER_OTLP_ENDPOINT` is the OTLP/HTTP collector the
   service's spans and metrics are exported to ([T1](#telemetry)). Without it,
