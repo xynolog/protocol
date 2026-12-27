@@ -105,8 +105,7 @@ let waiting_beside_two w =
   let first = taken w (asked_by_a_rule w ~resource_id) in
   let last =
     taken w
-      (D.created ~resource_id (D.person w "owner") "yield"
-         (D.text_of_a_pdf ()))
+      (D.created ~resource_id (D.person w "owner") "yield" (D.text_of_a_pdf ()))
   in
   let _, job_id = on w resource_id in
   kept_back w job_id;

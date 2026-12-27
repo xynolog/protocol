@@ -114,16 +114,16 @@ let lacking record (rule : Rules.rules_item) =
         | Yield, Some Anchored_text, [ R id; C c ] ->
             ( c.checksum,
               `Assoc
-              [
-                ("jobType", `String "yield");
-                ("resourceId", `String id);
-                ( "params",
-                  `Assoc
-                    [
-                      ("yields", `String "anchored-text");
-                      ("mediaType", `String c.media_type);
-                    ] );
-              ] )
+                [
+                  ("jobType", `String "yield");
+                  ("resourceId", `String id);
+                  ( "params",
+                    `Assoc
+                      [
+                        ("yields", `String "anchored-text");
+                        ("mediaType", `String c.media_type);
+                      ] );
+                ] )
         | _ -> failwith "no word is made so by such a job"
       in
       (rule.name, requester, content, job))

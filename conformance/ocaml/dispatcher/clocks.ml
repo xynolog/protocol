@@ -176,9 +176,7 @@ let ended_beside_an_earlier w =
   let creator = D.person w "creator" in
   let worker = D.worker w "reader" in
   let taken () =
-    let job_id =
-      D.created ~resource_id creator "yield" (D.text_of_a_pdf ())
-    in
+    let job_id = D.created ~resource_id creator "yield" (D.text_of_a_pdf ()) in
     let job = D.claimed worker [ D.texts "application/pdf" ] in
     Check.equal "the text's job claimed" (str job_id) (str (D.id_of job));
     D.ref_of job

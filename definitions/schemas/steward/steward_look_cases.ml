@@ -134,9 +134,7 @@ let v =
                       ( "log",
                         Author.schema
                           ~description:"In the order they were recorded."
-                          ~type_:[ Array ]
-                          ~items:of_a_job
-                          () );
+                          ~type_:[ Array ] ~items:of_a_job () );
                       ( "does",
                         Author.schema
                           ~one_of:

@@ -133,6 +133,8 @@ let v =
                 Author.ref Definitions_schemas.Anchored_text_fields.v );
               ( "RepresentationUpload",
                 Author.ref Definitions_schemas.Representation_upload.v );
+              ( "AnchoredTextUpload",
+                Author.ref Definitions_schemas.Anchored_text_upload.v );
               ("PrincipalDid", Author.ref Definitions_schemas.Principal_did.v);
               ("ResourceId", Author.ref Definitions_schemas.Resource_id.v);
               ( "ResourceUpload",
