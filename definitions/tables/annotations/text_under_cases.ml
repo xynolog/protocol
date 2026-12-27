@@ -151,8 +151,7 @@ let v =
           Answered
             {
               why =
-                "a run with a little less than half is not: 14 of the 30 \
-                 points";
+                "a run with a little less than half is not: 14 of the 30 points";
               anchored = two_pages;
               rect = rect 1 (88., 698., 52., 16.);
               under = "world";
@@ -166,10 +165,7 @@ let v =
                  are 49";
               anchored =
                 anchored "Hello world"
-                  [
-                    run 0 5 1 (72, 700, 30, 10);
-                    run 6 11 1 (106, 700, 40, 10);
-                  ];
+                  [ run 0 5 1 (72, 700, 30, 10); run 6 11 1 (106, 700, 40, 10) ];
               rect = rect 1 (78., 703., 56., 20.);
               under = "Hello";
             };
@@ -198,8 +194,7 @@ let v =
                  line, and a rectangle over 70 of its 100 points has every \
                  word of it";
               anchored =
-                anchored "The quick brown fox"
-                  [ run 0 19 1 (72, 700, 100, 12) ];
+                anchored "The quick brown fox" [ run 0 19 1 (72, 700, 100, 12) ];
               rect = rect 1 (70., 698., 72., 16.);
               under = "The quick brown fox";
             };
@@ -249,10 +244,7 @@ let v =
                  `items` has them in and wherever they are on the page";
               anchored =
                 anchored "beta alpha"
-                  [
-                    run 5 10 1 (72, 700, 30, 12);
-                    run 0 4 1 (110, 700, 24, 12);
-                  ];
+                  [ run 5 10 1 (72, 700, 30, 12); run 0 4 1 (110, 700, 24, 12) ];
               rect = rect 1 (70., 698., 70., 16.);
               under = "beta alpha";
             };
@@ -316,10 +308,7 @@ let v =
                  begins and ends where the offsets say";
               anchored =
                 anchored "😀 Hello 𝑥 world"
-                  [
-                    run 0 1 1 (72, 700, 12, 12);
-                    run 10 15 1 (72, 680, 32, 12);
-                  ];
+                  [ run 0 1 1 (72, 700, 12, 12); run 10 15 1 (72, 680, 32, 12) ];
               rect = rect 1 (70., 675., 40., 40.);
               under = "😀 world";
             };
@@ -368,10 +357,7 @@ let v =
               why = "a run given backwards is no stretch of the text either";
               anchored =
                 anchored "Hello world"
-                  [
-                    run 0 5 1 (72, 700, 30, 12);
-                    run 11 6 1 (106, 700, 32, 12);
-                  ];
+                  [ run 0 5 1 (72, 700, 30, 12); run 11 6 1 (106, 700, 32, 12) ];
               rect = rect 1 (70., 698., 34., 16.);
               refused = "item-out-of-range";
             };
