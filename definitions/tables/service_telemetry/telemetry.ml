@@ -257,6 +257,11 @@ let v =
                         String "tagging";
                       ];
                 };
+                {
+                  key = "job.yields";
+                  only = Some "on a yield job";
+                  values = Some [ String "resource"; String "anchored-text" ];
+                };
                 { key = "job.id"; only = None; values = None };
                 { key = "resource.id"; only = None; values = None };
                 { key = "xynolog.kb"; only = None; values = None };
@@ -720,6 +725,11 @@ let v =
                       ];
                 };
                 {
+                  key = "job.yields";
+                  only = Some "on a yield job";
+                  values = Some [ String "resource"; String "anchored-text" ];
+                };
+                {
                   key = "job.outcome";
                   only = None;
                   values =
@@ -758,6 +768,11 @@ let v =
                         String "linking";
                         String "tagging";
                       ];
+                };
+                {
+                  key = "job.yields";
+                  only = Some "on a yield job";
+                  values = Some [ String "resource"; String "anchored-text" ];
                 };
                 {
                   key = "job.outcome";

@@ -47,16 +47,16 @@ let extracted text lines =
 let declined_for reason = `Assoc [ ("declined", str reason) ]
 
 (* A highlighting job on a PDF with no text yet, queued. *)
-let pdf_job (w : W.t) name =
+let pdf_job ?media_type (w : W.t) name =
   let resource_id = "res-ws-" ^ name in
-  W.pdf w.own resource_id;
+  W.pdf ?media_type w.own resource_id;
   W.queued w.own "mark"
     (`Assoc
        [ ("resourceId", str resource_id); ("motivation", str "highlighting") ])
 
 (* A highlighting job on a PDF that has [text], queued. *)
-let job_on (w : W.t) name text =
-  let job = pdf_job w name in
+let job_on ?media_type (w : W.t) name text =
+  let job = pdf_job ?media_type w name in
   ignore (W.give_text w.own job.resource_id text : Yojson.Safe.t);
   job
 
@@ -190,8 +190,8 @@ let anchored (w : W.t) =
     (completed job [ ("found", `Int 2); ("persisted", `Int 2) ])
     completion
 
-let declined text reason (w : W.t) =
-  let job = job_on w "pdf-declined" text in
+let declined ?media_type text reason (w : W.t) =
+  let job = job_on ?media_type w "pdf-declined" text in
   let served = W.start w in
   let completion = settled served job in
   Check.equal "its completion"
@@ -280,6 +280,10 @@ let tests implementations =
           ("empty", extracted "  \n " [], "empty");
         ]
     @ [
+        case
+          "reads the anchored text of a PDF whose media type is recorded with \
+           a parameter, and in capitals"
+          (declined ~media_type:stated_pdf (declined_for "corrupt") "corrupt");
         case
           "fails at once, with no class, a job on a PDF that has no text: a \
            later attempt may find one"

@@ -3980,6 +3980,25 @@ let v =
                           ("language", `String "en");
                           ("instrument", stated);
                         ];
+                      case ~why:"a worker adds it, for the job it holds"
+                        [
+                          ("resourceId", `String "res-1");
+                          ( "data",
+                            `Assoc
+                              [
+                                ("file", `String "the text");
+                                ("contentChecksum", `String paper_checksum);
+                                ("jobId", `String "job-1");
+                                ("instrument", stated);
+                              ] );
+                        ]
+                        [
+                          ("resourceId", `String "res-1");
+                          ("content", `String "the text");
+                          ("contentChecksum", `String paper_checksum);
+                          ("jobId", `String "job-1");
+                          ("instrument", stated);
+                        ];
                     ];
                 };
                 {
@@ -4164,6 +4183,7 @@ let v =
                               ( "params",
                                 `Assoc
                                   [
+                                    ("yields", `String "resource");
                                     ("title", `String "A summary");
                                     ("storageUri", `String "file://a-summary.md");
                                     ( "context",
@@ -4178,6 +4198,7 @@ let v =
                               ( "params",
                                 `Assoc
                                   [
+                                    ("yields", `String "resource");
                                     ("title", `String "A summary");
                                     ("storageUri", `String "file://a-summary.md");
                                     ( "context",
@@ -4201,6 +4222,7 @@ let v =
                               ( "params",
                                 `Assoc
                                   [
+                                    ("yields", `String "resource");
                                     ("title", `String "A summary");
                                     ("storageUri", `String "file://a-summary.md");
                                     ("prompt", `String "in one line");
@@ -4218,12 +4240,139 @@ let v =
                               ( "params",
                                 `Assoc
                                   [
+                                    ("yields", `String "resource");
                                     ("title", `String "A summary");
                                     ("storageUri", `String "file://a-summary.md");
                                     ("prompt", `String "in one line");
                                     ("maxTokens", `Int 200);
                                     ( "context",
                                       `Assoc [ ("$fixture", `String "context") ]
+                                    );
+                                  ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                    ];
+                };
+                {
+                  method_ = "delegateAnchoredText";
+                  shape = Delegation;
+                  via = Request { request = "job:create" };
+                  parameters =
+                    [
+                      Value
+                        {
+                          parameter = "resourceId";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref
+                                       Definitions_schemas.Resource_id.v;
+                                   type_arguments = None;
+                                 });
+                          required = true;
+                          absent = None;
+                          refused = None;
+                        };
+                      Value
+                        {
+                          parameter = "params";
+                          schema =
+                            Some
+                              (Reference
+                                 {
+                                   ref =
+                                     Author.ref
+                                       Definitions_schemas
+                                       .Anchored_text_job_params
+                                       .v;
+                                   type_arguments = None;
+                                 });
+                          required = true;
+                          absent = None;
+                          refused = None;
+                        };
+                    ];
+                  returns =
+                    Some
+                      (Reference
+                         {
+                           ref =
+                             Author.ref
+                               Definitions_schemas.Yield_job_complete_command.v;
+                           type_arguments = None;
+                         });
+                  cases =
+                    [
+                      {
+                        why =
+                          Some
+                            "a yield job too, and its resource is named: it \
+                             has no context to be read from";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "params",
+                                `Assoc
+                                  [
+                                    ("yields", `String "anchored-text");
+                                    ("mediaType", `String "application/pdf");
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("jobType", `String "yield");
+                              ("resourceId", `String "res-1");
+                              ( "params",
+                                `Assoc
+                                  [
+                                    ("yields", `String "anchored-text");
+                                    ("mediaType", `String "application/pdf");
+                                  ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "the text it is to take the place of is one of its \
+                             parameters";
+                        args =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "params",
+                                `Assoc
+                                  [
+                                    ("yields", `String "anchored-text");
+                                    ("mediaType", `String "application/pdf");
+                                    ( "replaces",
+                                      `String
+                                        "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
+                                    );
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("jobType", `String "yield");
+                              ("resourceId", `String "res-1");
+                              ( "params",
+                                `Assoc
+                                  [
+                                    ("yields", `String "anchored-text");
+                                    ("mediaType", `String "application/pdf");
+                                    ( "replaces",
+                                      `String
+                                        "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"
                                     );
                                   ] );
                             ];
@@ -4950,6 +5099,7 @@ let v =
                               ( "params",
                                 `Assoc
                                   [
+                                    ("yields", `String "resource");
                                     ("title", `String "A summary");
                                     ("storageUri", `String "file://a-summary.md");
                                   ] );
@@ -5403,7 +5553,15 @@ let v =
                                                   ] );
                                             ];
                                           `Assoc
-                                            [ ("jobType", `String "yield") ];
+                                            [
+                                              ("jobType", `String "yield");
+                                              ( "params",
+                                                `Assoc
+                                                  [
+                                                    ( "yields",
+                                                      `String "resource" );
+                                                  ] );
+                                            ];
                                         ] );
                                   ] );
                             ];
@@ -5422,7 +5580,14 @@ let v =
                                               ("motivation", `String "tagging");
                                             ] );
                                       ];
-                                    `Assoc [ ("jobType", `String "yield") ];
+                                    `Assoc
+                                      [
+                                        ("jobType", `String "yield");
+                                        ( "params",
+                                          `Assoc
+                                            [ ("yields", `String "resource") ]
+                                        );
+                                      ];
                                   ] );
                             ];
                         answers = None;
@@ -6040,10 +6205,7 @@ let v =
                   named = None;
                   takes =
                     Some
-                      [
-                        ("mark", "MarkJobParams");
-                        ("yield", "GenerationJobParams");
-                      ];
+                      [ ("mark", "MarkJobParams"); ("yield", "YieldJobParams") ];
                   gives =
                     Value
                       {

@@ -11,9 +11,9 @@ let v =
           schema per code, discriminated on `code`, so generated clients get \
           typed variants and copy-map completeness is statically checkable. \
           The vocabulary is every report Xynolog's worker makes \
-          (contract/WORKER-SERVICE.md, D16 to D19 and Y8); extending it means \
-          adding a named variant here and copy in every client, gated by the \
-          locale-completeness check."
+          (contract/WORKER-SERVICE.md, D16 to D19, Y8 and W11); extending it \
+          means adding a named variant here and copy in every client, gated by \
+          the locale-completeness check."
        ~one_of:
          [
            Author.schema ~ref_:(Author.ref Job_progress_loading.v) ();

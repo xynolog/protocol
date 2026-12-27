@@ -82,7 +82,7 @@ let refused_one_then_the_other (w : W.t) =
           ( second,
             [
               W.entry w (List.hd W.ollama_engines)
-                (Dispatcher_world.every_job ());
+                (Dispatcher_world.every_job_of_a_model ());
             ],
             None );
         ]

@@ -51,9 +51,9 @@ let v =
             operation = "job:create";
             code = None;
             situation =
-              "A `yield` job given parameters GenerationJobParams does not \
-               name (check 4): `{params}` is each, in the order the job gives \
-               them, joined by `, `.";
+              "A `yield` job that yields a resource, given parameters \
+               GenerationJobParams does not name (check 4): `{params}` is \
+               each, in the order the job gives them, joined by `, `.";
             message = "a yield job takes no parameter {params}";
           };
           {

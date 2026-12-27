@@ -793,10 +793,10 @@ let resource_path id suffix = "/resources/" ^ Protocol.uri_component id ^ suffix
 let addition_parts fields content =
   file_part "file" content :: text_parts fields
 
-(* Add [content] to the resource [id] as [principal]: POST
+(* Add [content] to the resource [id] as [principal], holding [roles]: POST
    /resources/{id}/representations, with [fields]. *)
-let add t ?(key = Fresh.uuid ()) principal id fields content =
-  forwarded t ~route:"/resources/{id}/representations" ~roles:[] ~key principal
+let add t ?(roles = []) ?(key = Fresh.uuid ()) principal id fields content =
+  forwarded t ~route:"/resources/{id}/representations" ~roles ~key principal
     (addition_parts fields content)
     (resource_path id "/representations")
 

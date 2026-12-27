@@ -27,7 +27,7 @@ Every service of a knowledge base but its worker carries `xynolog-service`, so i
 
 A worker's account carries `xynolog-worker` and no other role. That is so of the Worker service too. The launcher runs it beside the others, and other pages call it a service for that, but its account is a worker's.
 
-A worker reads and writes through the gateway, in its own name, as anybody signed in does. Three things set it apart: it runs jobs, the annotations it commits and the resources it creates must [cite the job they are for](#what-a-workers-role-obliges), and its streams and emits have [no limit](#what-a-role-changes-about-limits).
+A worker reads and writes through the gateway, in its own name, as anybody signed in does. Three things set it apart: it runs jobs, the annotations it commits and the resources and anchored texts it adds must [cite the job they are for](#what-a-workers-role-obliges), and its streams and emits have [no limit](#what-a-role-changes-about-limits).
 
 What a holder of `xynolog-service` says is believed: that the record changed, who asked for a job and who has it, and in whose name an upload is stored. That is for the services that keep the record and the queue, and nothing a worker does needs it. A worker may be somebody else's, on another machine: to let one in is to trust it as anybody who can sign in is trusted, and with the jobs of the queue.
 
@@ -57,9 +57,9 @@ Every principal is limited in how many streams it holds and how fast it emits. A
 
 A principal with the worker role acts on someone else's behalf, so its writes must say whose:
 
-- A worker's `mark:commit` or resource creation must cite the job it is for.
-- The job must be one that worker holds.
-- The knowledge base then records whoever asked for the job as the result's `creator`, and the worker as its `generator`.
+- A worker's `mark:commit`, resource creation or anchored text must cite the job it is for.
+- The job must be one that worker holds. An anchored text's must be a job that yields one, or the job that made the resource.
+- The knowledge base then records whoever asked for the job as the `creator` of an annotation or a resource, and the worker as its `generator`. An anchored text is recorded with the worker as its sender and the job it cites.
 
 A write from a worker that cites no job, or a job it does not hold, is refused.
 

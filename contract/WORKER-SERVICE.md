@@ -5,10 +5,11 @@ in the sense of [WORKER-CONTRACT.md](./WORKER-CONTRACT.md), and keeps that
 contract; this document is everything else it does. How it is configured and
 what it refuses to start on, the agent it is at each knowledge base it serves
 and the engines it runs there, what one knowledge base's trouble stops, what it
-reads for a job, what it asks its model and what it does with the answer, what
-it commits and reports, how it ends a job, and how it stops. What the
-dispatcher does with a worker's messages is [JOBS.md](./JOBS.md), and what the
-record does with them is [ARCHIVIST.md](./ARCHIVIST.md).
+reads for a job, what it asks its model and what it does with the answer, how
+it gives a resource its text, what it commits and reports, how it ends a job,
+and how it stops. What the dispatcher does with a worker's messages is
+[JOBS.md](./JOBS.md), and what the record does with them is
+[ARCHIVIST.md](./ARCHIVIST.md).
 
 A Worker service written in another language does what is written here. If
 the code deviates from it, the code is wrong, or this document is wrong and is
@@ -68,7 +69,9 @@ the name each clause gives it.
   first fault, by the way to the member at fault and why it is one, in the
   words every SDK says a fault in
   ([`definitions/tables/client/fault_words.ml`](../definitions/tables/client/fault_words.ml)),
-  and never by a value found in the document.
+  and never by a value found in the document. An entry of `engines` that
+  states `reads` is one that reads files, and any other has a model ([The
+  agent](#the-agent)): its faults are those of its kind.
   *Held by `worker-service/boot`.*
 - **B3.** The document carries no secret. The key the service proves itself
   with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its
@@ -124,17 +127,31 @@ the name each clause gives it.
   naming the later entry and the earlier, and the service exits with status 1.
   The line names no domain.
   *Held by `worker-service/boot`.*
+- **B8.** An entry of `engines` that has a model does not claim to give a
+  resource its text, and one that reads files does nothing else ([The
+  agent](#the-agent)). A document in which a filter of an entry's `jobs`
+  is for `anchored-text` is refused, `text-by-a-model`, and the service
+  exits with status 1.
+  *Held by `worker-service/boot`.*
+- **B9.** A document with an entry that reads files has the service start each
+  process it opens them in, as [W5](#giving-a-resource-its-text) has it, and ask
+  its program for its version. One that cannot be started so, or does not say,
+  refuses the start, `reader-unready`, and the service exits with status 1.
+  *Held by `worker-service/boot`, for an OCR engine that is not there.*
 
 ## The agent
 
 A Worker service is an **agent** at each knowledge base its document's
 `knowledgeBases` names: the account that knowledge base's issuer holds the
-worker's key on, signed in, holding the worker role and no other
-([RBAC.md § A worker is no service](./RBAC.md#a-worker-is-no-service)). At
-each it runs one **engine** for each entry of that knowledge base's `engines`:
-a provider and a model, the jobs it does with that engine, and where the
-provider is reached. An engine is no part of who the agent is. The service
-claims for each engine on its own, as
+worker's key on, signed in, holding the worker role and no other ([RBAC.md §
+A worker is no service](./RBAC.md#a-worker-is-no-service)). At each it runs
+one **engine** for each entry of that knowledge base's `engines`. Most are a
+provider and a model, with the jobs the service does with them and where the
+provider is reached. One of the other kind has no model: it is the programs
+the service reads a file with, and its entry's `reads` is the types of file
+whose text it gives a resource ([Giving a resource its
+text](#giving-a-resource-its-text)). An engine is no part of who the agent
+is. The service claims for each engine on its own, as
 [WORKER-CONTRACT.md](./WORKER-CONTRACT.md) has a worker claim: each engine's
 claims hold one job at a time, and the engines of one service work at once.
 The knowledge bases are apart: each has its own sign-in, stream, claims, name
@@ -160,7 +177,9 @@ Two knowledge bases that name one engine share its provider's client.
   `job:limits-requested` ([Limits](#limits)). It names no scope.
   *Held by `worker-service/started`.*
 - **G3.** Each engine's claims name its entry's `jobs` as their `accepts`, as
-  given, and no other filter.
+  given, and no other filter. Those of one that reads files name a filter for
+  each type of its entry's `reads`, in its order, and no other: `{"jobType":
+  "yield", "params": {"yields": "anchored-text", "mediaType": <type>}}`.
   *Held by `worker-service/started`.*
 - **G4.** A job is run by the engine whose claim it answered, on that engine's
   provider and model, and every message about it is sent under the agent's
@@ -176,20 +195,23 @@ Two knowledge bases that name one engine share its provider's client.
   they name a person.
   *Held by `worker-service/started`, `worker-service/knowledge_bases`.*
 - **G6.** What it does a job with, the service says itself: the job's
-  `instrument`
-  ([ARCHIVIST.md § What it was done with](./ARCHIVIST.md#what-it-was-done-with)),
-  which is one thing, its `name` the engine's model and its `provider` the
-  engine's provider. Its `settings` are those that hold for the whole job: the
-  `temperature` the model is asked at, where its requests carry one
-  ([D1](#the-request), [D20](#the-request), [D23 to D25](#the-request)), and,
-  for a `yield` job, `maxTokens`, the length of [Y2](#generation). A job with
+  `instrument` ([ARCHIVIST.md § What it was done
+  with](./ARCHIVIST.md#what-it-was-done-with)), which is one thing, its
+  `name` the engine's model and its `provider` the engine's provider. What
+  an engine that reads files does a job with is its programs, and
+  [W8](#giving-a-resource-its-text) says how it names them. Its `settings`
+  are those that hold for the whole job: the `temperature` the model is
+  asked at, where its requests carry one ([D1](#the-request),
+  [D20](#the-request), [D23 to D25](#the-request)), and, for a job that
+  makes a resource, `maxTokens`, the length of [Y2](#generation). A job with
   neither, as a `mark` job on an Anthropic engine, states no `settings`. The
-  instrument is worked out when the job is claimed, so it is the same whatever
-  comes of the job: on its `job:start`, on each `mark:commit`, on the upload of
-  its document, and on the `job:complete` or `job:fail` that ends it. No other
-  message of a job carries one. Neither does a `job:fail` that the SDK sends of
-  itself ([WORKER-CONTRACT L9](./WORKER-CONTRACT.md#the-lifecycle)): when the
-  service stops ([P2](#stopping)), when a knowledge base's work ends
+  instrument is worked out when the job is claimed, so it is the same
+  whatever comes of the job: on its `job:start`, on each `mark:commit`, on
+  the upload of its document, and on the `job:complete` or `job:fail` that
+  ends it. No other message of a job carries one. Neither does a `job:fail`
+  that the SDK sends of itself ([WORKER-CONTRACT
+  L9](./WORKER-CONTRACT.md#the-lifecycle)): when the service stops
+  ([P2](#stopping)), when a knowledge base's work ends
   ([R3](#knowledge-bases)), and for a job whose params are not its type's
   ([WORKER-CONTRACT R3](./WORKER-CONTRACT.md#the-claimed-record)).
   *Held by `worker-service/started`, `worker-service/knowledge_bases`, `worker-service/highlighting`, `worker-service/declines`, `worker-service/failures`, `worker-service/yield`, `worker-service/on_anthropic`, `worker-service/stop`, but for the `temperature` of a Google, an OpenAI or a Together engine, which no case holds.*
@@ -277,8 +299,9 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   one that is `working`, the agent's `did` there and its `engines`. A
   knowledge base that is `starting` or `refused` has no `did` and no
   `engines`. `engines` has one entry for each engine of that knowledge base,
-  in the order of the document: its `engine` (the entry's), its `jobs`, and
-  what a worker can say of itself
+  in the order of the document: its `engine` (the entry's, and none for one
+  that reads files), its `jobs`, the filters it claims with
+  ([G3](#the-agent)), and what a worker can say of itself
   ([WORKER-CONTRACT V1](./WORKER-CONTRACT.md#liveness)):
   `lastQueuedEventAt`, `lastClaimAt`, `lastFinishedAt` and `lastActivityAt`,
   each an instant or `null`; `activeJob`, `null` or the held job's `jobId`,
@@ -295,9 +318,9 @@ each of its models can take.
 
 - **M1.** On each knowledge base's stream the service answers
   `job:limits-requested` with one `job:limits-result`, carrying the request's
-  correlation id: `limits`, an entry for each distinct engine it runs for that
-  knowledge base, in the order of that knowledge base's `engines`, each its
-  `engine` and its `limits`: `contextTokens`, `maxOutputTokens` and
+  correlation id: `limits`, an entry for each distinct engine with a model it
+  runs for that knowledge base, in the order of that knowledge base's `engines`,
+  each its `engine` and its `limits`: `contextTokens`, `maxOutputTokens` and
   `acceptsTemperature`.
   *Held by `worker-service/limits`.*
 - **M2.** An Ollama model's limits are asked of its provider: `POST
@@ -372,9 +395,10 @@ each of its models can take.
   ([WORKER-CONTRACT L1](./WORKER-CONTRACT.md#the-lifecycle)). For a `mark` job
   the service then reads the resource's description on the bus:
   `browse:resource-requested` with the job's `resourceId`. The resource's
-  media type is the `mediaType` of the description's display: the
-  representation whose `rel` is `display`.
-  *Held by `worker-service/highlighting`.*
+  media type is the `mediaType` of the description's display, the
+  representation whose `rel` is `display`, without its parameters and in lower
+  case: the record has it as it was given.
+  *Held by `worker-service/highlighting`, `worker-service/on_pdf`, `worker-service/text`.*
 - **J2.** Where the text comes from follows the media type's `textSource` in
   the [media-type registry](../definitions/tables/media_types/registry.ml). For
   `decode`, the text is the resource's bytes, read from the gateway (`GET
@@ -384,23 +408,15 @@ each of its models can take.
   [W3C-SELECTORS.md](W3C-SELECTORS.md#the-anchored-text-of-a-resource) says
   and as an SDK reads it: the description again, and then the bytes of the
   anchored text it names, by their checksum, under the agent's token. The
-  service reads none of the display's bytes, and never works the text out
-  itself. For `none`, the job is not done ([N3](#declines)).
+  service reads none of the display's bytes for a `mark` job, and never works
+  the text out for one. For `none`, the job is not done ([N3](#declines)).
   *Held by `worker-service/highlighting`, `worker-service/on_pdf`, `worker-service/declines`.*
-- **J3.** A `yield` job reads nothing before it generates. Everything its
-  model is told of its source is the context in the job. What its citations
-  need is read once the resource is made: the passages they cite
-  ([Y7](#generation)), and a PDF's text ([Y15](#to-pdf)).
+- **J3.** A job that makes a resource reads nothing before it generates.
+  Everything its model is told of its source is the context in the job. The
+  passages its citations cite are read once the resource is made
+  ([Y7](#generation)). What a job that gives a resource its text reads is
+  [W2 and W3](#giving-a-resource-its-text)'s to say.
   *Held by `worker-service/yield`.*
-- **J4.** A `yield` job waits for the text of the PDF it made, where the PDF
-  has none read from its bytes yet (`not-yet`). It follows the resource before
-  it looks, so that no text is added unheard, and looks again at each
-  `yield:representation-added` it hears of the resource, until there is such a
-  text or `generatedTextWaitMs`
-  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
-  is over. It does not matter who adds the text. A `mark` job waits for no text
-  ([N4](#declines)).
-  *Held by `worker-service/yield_pdf`, and by `worker-service/on_pdf`, for a `mark` job.*
 
 ## Detection
 
@@ -871,9 +887,10 @@ deterministic, so that no attempt is spent on them again.
 - **N7.** A tagging job handed over without the schema its `schemaId` names
   fails as deterministic, `no-processor`.
   *Held by `worker-service/declines`.*
-- **N8.** A `mark` job on a resource the record does not have fails with no
-  class, with the record's own message as its error.
-  *Held by `worker-service/declines`.*
+- **N8.** A `mark` job on a resource the record does not have, or a job to give
+  such a one its text, fails with no class, with the record's own message as its
+  error.
+  *Held by `worker-service/declines`, and by `worker-service/text`, for its text.*
 
 ## Failures
 
@@ -1125,9 +1142,9 @@ stopping place, and not at once.
   all the same, every unit named: a job cancelled on the last piece of its
   last unit, of whatever motivation.
   *Held by `worker-service/cancel`.*
-- **Q3.** A `yield` job stops before it uploads. When the cancellation has
-  arrived by the time its model has answered, a repair's answer
-  ([Y12](#to-pdf)) as any other, nothing is uploaded, nothing is
+- **Q3.** A job that makes a resource stops before it uploads. When the
+  cancellation has arrived by the time its model has answered, a repair's
+  answer ([Y12](#to-pdf)) as any other, nothing is uploaded, nothing is
   committed, and the job is settled with `job:cancel`. Once the upload has
   been sent the job runs to its end and is settled as it would have been.
   *Held by `worker-service/cancel`, `worker-service/yield_pdf`.*
@@ -1142,12 +1159,66 @@ stopping place, and not at once.
 - **Q5.** A cancelled job reports no completion: no `complete-created` and no
   `complete-generated`. Once it has stopped it makes no progress report at
   all: a `mark` job, none after the checkpoint of the piece it stopped on; a
-  `yield` job, none after its model has answered.
+  job that makes a resource, none after its model has answered; one that gives
+  a resource its text, none after the page it stopped on.
   *Held by `worker-service/cancel`.*
+- **Q6.** A job that gives a resource its text stops after the page it is reading,
+  and one that has not begun to read a page reads none. Nothing is added, and the
+  job is settled with `job:cancel`, which names no unit. Once the text has been
+  sent the job runs to its end and is settled as it would have been.
+  *Held by `worker-service/text`.*
+
+## A process for each document
+
+A document is somebody else's, or is what a model wrote, and what opens it can be
+broken by it, kept busy by it without end, or taken over by it. So the service opens
+a PDF, reads the pixels of an image and compiles a source in a process of its own
+each time ([W5](#giving-a-resource-its-text), [Y11](#to-pdf)). What this section says
+is true of every such process, whatever its program. The clause that starts one says
+what is its own: what it is asked, how long it has, and what a bad end comes to for
+the job.
+
+- **S1.** Whatever a document has in it, and whatever it does to its process, the
+  service goes on, and so does every other job it holds, at every knowledge base it
+  serves. What is lost is that one reading, or that one compile. A service that ends
+  and is started again does not meet this, however soon it is back: every job it held
+  was cut off. While a process runs, the service goes on with everything else it does.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels and for the compiler; and by an implementation's own tests, for the one that opens the PDF.*
+- **S2.** A process is started for one document, or for a part of one, in a directory
+  made for it and removed however it ends. It is given no variable of the service's
+  environment, and nothing the service holds open but what it is asked and answers by.
+  It is ended when nobody waits for its answer any longer. Whatever it started itself
+  ends with it.
+  *Held by `worker-service/text`, for the variables, and by `worker-service/bad_document`, for what it started. That the directory is removed, and that nothing else is held open, are held by no case.*
+- **S3.** A process has three limits, and is ended when it passes one. What it started
+  itself counts with it.
+  - **Time,** which is for the clause that starts it to say.
+  - **Memory.** What these processes take, all that run at once, leaves the service what
+    it needs to go on with every job it holds. It is not enough to count what each
+    process has as its own: what it shares, and what it keeps in a file that is held in
+    memory, count too. Where the system runs out of memory all the same, it ends one of
+    these processes, and not the service.
+  - **What it writes:** its answer, what it says of its errors, and the files in its
+    directory. The service takes no more of these than the limit.
+
+  How much memory a process has, and how much it may write, is the service's to
+  choose, by what it is asked and by where the service runs. So is how many run at
+  once: one may wait until another has ended, whatever job or knowledge base either is
+  for. The time it waits is no part of its own, nor of its document's
+  ([W6](#giving-a-resource-its-text)).
+  *Held by `worker-service/bad_document`, for the process that reads the pixels, and for the compiler's memory. That the system ends the process and not the service, and what the files in its directory come to, are held by no case.*
+- **S4.** An answer is as much a stranger's as the document is. The service holds it to
+  its form before it uses any of it, and takes no number in it at its word: neither how
+  many there are of a thing, nor how large one is. An answer that is not of its form,
+  or is over its limit, is one that was never whole. What the service holds of a
+  document's answers at once has a limit as well: a page of a few kilobytes can place
+  one large image a thousand times over. For its text, [W4](#giving-a-resource-its-text)
+  has that limit.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels.*
 
 ## Generation
 
-A `yield` job makes a resource. Its params are a
+A `yield` job whose `yields` is `resource` makes one. Its params are a
 [`GenerationJobParams`](../definitions/schemas/components/schemas/generation_job_params.ml):
 what to write, where to store it, and the context gathered for it, which is
 focused on a resource or on an annotation.
@@ -1287,9 +1358,8 @@ error's under `errors`, and a logged one's under `logged`.
   *Held by `worker-service/yield_pdf`.*
 - **Y11.** A source is compiled with the creation time `1700000000`, in
   seconds since 1970 (`--creation-timestamp`), whenever it is compiled, so one
-  source is one PDF to the last byte. It is compiled alone, in a directory
-  made for the one compile and removed however the compile ends. A compiler
-  that cannot be run, or that says it compiled and leaves no PDF, fails the
+  source is one PDF to the last byte. It is compiled alone, in
+  [a process of its own](#a-process-for-each-document). A compiler that cannot be started, or that says it compiled and leaves no PDF, fails the
   job, with no class: the source is not at fault, and is not repaired.
   *Held by `worker-service/yield_pdf`, for the time.*
 - **Y12.** A source the compiler refuses is handed back to the model to
@@ -1315,20 +1385,23 @@ error's under `errors`, and a logged one's under `logged`.
   *Held by `worker-service/yield_pdf`, but for which of the two PDFs is uploaded.*
 - **Y14.** A document of more than 209715200 bytes, a PDF's or a text's, is
   not uploaded: the job fails, `output-too-large`, with no class. It is the
-  most the Smelter reads of a PDF (`largestPdfBytes` in
-  [`definitions/tables/smelter/extraction_cases.ml`](../definitions/tables/smelter/extraction_cases.ml)).
+  most that is read of a PDF (`largestPdfBytes` in
+  [`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml)).
   *Held by no case.*
-- **Y15.** Once the PDF is uploaded, and its link of [Y6](#generation)
-  committed, a job with a citation to make reads the PDF's anchored text, as
-  [J2](#what-a-job-reads) reads one, and none of the PDF's own bytes. Where
-  there is none yet it waits, as [J4](#what-a-job-reads) says, and says its
-  last report again every `inferenceHeartbeatMs`
+- **Y15.** Once the PDF is uploaded, and its link of [Y6](#generation) committed,
+  the job gives the PDF its text ([Giving a resource its
+  text](#giving-a-resource-its-text)), whether or not it has a citation to make.
+  It has the PDF's bytes, and reads none. The text cites the job, as whatever the
+  job makes does. The citations are then placed by that text, or, where somebody
+  else had added one ([W9](#giving-a-resource-its-text)), by the one that is
+  there, read as [J2](#what-a-job-reads) reads one, if the display still has the
+  bytes the job uploaded. The job says its last report again every `inferenceHeartbeatMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
-  meanwhile. Where there is no text to be had, the job makes no citation, logs
-  it, `pdf-text-absent`, and completes: there is none when the wait is over,
-  the answer is anything else that is not a text, or a read failed. The
-  resource exists by then, and is whole without its citations. A job with no
-  citation to make reads nothing, and waits for nothing.
+  meanwhile. Where that leaves the job without a text of its PDF, as when it is
+  declined, or could not be made or added, or when somebody else's is no longer to
+  be had since the PDF was given other content, a job with a citation to make makes
+  none, and logs it, `pdf-text-absent`. The resource exists
+  by then, and is whole without its citations and its text: the job completes.
   *Held by `worker-service/yield_pdf`.*
 - **Y16.** A claim is looked for in that text by the words the compiler
   rendered: the source's, with no backslash before an ASCII punctuation
@@ -1352,13 +1425,14 @@ error's under `errors`, and a logged one's under `logged`.
 - **Y19.** The compiler has `pdfCompileTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
   for each run of it: the compile of a source, the compile of one with its
-  marks, and the asking where they landed. A run that is not done by then is
-  ended, and the source is as one the compiler refused, with the `said` row
-  `compile-timed-out` for what the compiler said: it is handed back as
-  [Y12](#to-pdf) says, or, where it was the marked source, uploaded without
-  its citations as [Y13](#to-pdf) says. While the compiler runs the service
-  goes on with everything else it does, at every knowledge base it serves.
-  *Held by `worker-service/yield_pdf`, for the compile of a source without marks.*
+  marks, and the asking where they landed. A run that passes a limit
+  ([S3](#a-process-for-each-document)) is ended. That one, and one that ends by
+  itself before it has said whether the source compiles, as a compiler does that is
+  refused memory, is as one that refused the source. What the compiler said is then a
+  `said` row: `compile-timed-out` for the time, and `compile-outgrew` for the rest. The
+  source is handed back as [Y12](#to-pdf) says, or, where it was the marked source,
+  uploaded without its citations as [Y13](#to-pdf) says.
+  *Held by `worker-service/yield_pdf`, for the time, and by `worker-service/bad_document`, for the memory: each for the compile of a source without marks.*
 - **Y20.** A source reaches nothing outside the directory it is compiled in.
   The compiler reads no file outside it, gets nothing over the network, and is
   told nothing of the service's environment, where a variable may say
@@ -1366,6 +1440,141 @@ error's under `errors`, and a logged one's under `logged`.
   to be fetched, is refused, and is repaired as any other is
   ([Y12](#to-pdf)).
   *Held by `worker-service/yield_pdf`.*
+
+## Giving a resource its text
+
+A resource whose text is not its bytes has its text as one of its representations,
+its anchored text ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)). The media
+types whose text is so are the `derived` ones of the [media-type
+registry](../definitions/tables/media_types/registry.ml), which is PDF alone. The
+service gives a resource its text in one way, and two kinds of `yield` job do so:
+one whose `yields` is `anchored-text` does this and nothing else, and one that
+makes a PDF does it for the PDF ([Y15](#to-pdf)). No model is asked. A clause that
+says "the job" is about both, and one that says "a job for a text" about the first
+alone.
+
+- **W1.** The params of a job for a text are an
+  [`AnchoredTextJobParams`](../definitions/schemas/components/schemas/anchored_text_job_params.ml),
+  and its resource is the job's `resourceId`. It ends in one of three ways: with
+  the text added, with a decline added, or with nothing added and the reason
+  ([W10](#giving-a-resource-its-text)).
+- **W2.** A job for a text is about the content that its resource's display has when
+  a worker reads it, whatever that was when the job was asked for. The job reads the
+  resource's description, after its
+  `job:start`, as [J1](#what-a-job-reads) has a `mark` job read one. Where that
+  leaves nothing to do, no bytes are read and the job completes, with the first of
+  these that holds: `other-media-type`, where the resource has no display, or its
+  media type is not the job's `mediaType`; and
+  `already-there`, where the resource has an anchored text of the display's bytes (its
+  `contentChecksum` is theirs) that is not the one the job's `replaces` names.
+  *Held by `worker-service/text`.*
+- **W3.** It then reads the display's bytes from the gateway (`GET
+  /resources/{id}`, under the agent's token). Where their checksum is not the
+  one the description gives the display, it reads the description again, once, and
+  goes by that one, as [W2](#giving-a-resource-its-text) says. Where their checksum
+  is not the display's by now either, it completes, `content-unrecorded`: the file holds
+  bytes that the record doesn't say it has, as one saved in place does until
+  [`yield:update`](./ARCHIVIST.md#resources) has recorded it, and a text belongs to a
+  content of the record. A job that has its
+  bytes goes on to its end, whatever content the resource is given meanwhile: the
+  text is that of the bytes it was read from. A display of more than `largestPdfBytes` bytes
+  ([`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml))
+  is read through for its checksum, with none of it held. Where that is the display's,
+  it is declined as `too-large`.
+  *Held by `worker-service/text`, but for a display that is too large.*
+- **W4.** What a PDF's text is, or why it has none, is
+  [`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml)'s
+  to say, document by document, and the outcome is a
+  [`PageAnchoredText`](../definitions/schemas/components/schemas/page_anchored_text.ml).
+  A document with a text layer of its own is read from that layer, run by run,
+  each with its place on its page. A scan is read from its pixels: each page's
+  images are taken out and read by OCR, and each word is placed on the page by
+  the place of the image it was read from. A document with pages of each kind is
+  read both ways, and names the pages nothing was read from. A page that is a
+  grid of cells is written as rows, each row's cells on one line in their order.
+  A filled form's values are part of its text. A document that cannot be parsed
+  is declined as `corrupt`, an encrypted one as `encrypted`, and a scan in which
+  nothing can be read as `no-text-layer`. One whose text has more than
+  `largestTextWords` words is declined as `too-large`, since the place of each is held
+  until the text is whole. A word is one that the `lines` of the text have a place for,
+  and the document need not be read past that number. The outcome says how the text was
+  got, and of a text read by OCR how sure the engine was.
+  *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan and two of the declines. That a text of too many words is declined is held by no case.*
+- **W5.** Somebody else's file is opened in [a process of its own](#a-process-for-each-document). One process
+  opens the PDF, with what the service brings for that. Another reads the pixels of an
+  image: it is `tesseract`, found on the service's `PATH`. How many times either is
+  started for one document is the service's to choose. Both can read none of the
+  service's keys, neither where the service holds them nor where what started it does,
+  and can open no connection and send nothing. So a file that takes its process over
+  finds no key, and can tell nobody anything. How that is done is the service's to
+  choose.
+  *Held by `worker-service/text`, for the process that reads the pixels and what the service itself holds; and by an implementation's own tests, for the one that opens the PDF, and for what started the service.*
+- **W6.** A process has `pageReadTimeoutMs`
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
+  for each page. One that ends before its answer is whole, by itself or for passing a
+  limit ([S3](#a-process-for-each-document)), is started once more, which the service logs, `reader-ended`.
+  When the one that opens the PDF ends so again, the job adds nothing, and one for a
+  text fails, `reader-ended-again`, with no class. It adds no decline: a process also
+  ends for want of memory or of time, which says nothing of the document, and a decline
+  would stand as the document's text. When the one that reads the pixels ends so again,
+  that image is one nothing was read from, and where nothing was read from the rest of
+  the document either, the job ends as when the other process has, and not as
+  `no-text-layer`. A process that cannot be started says nothing of the document either: the job adds nothing, and one
+  for a text fails, `reader-unstarted`, with no class.
+
+  A document has a limit on its time as a whole too, or one of a thousand pages, each
+  of which takes all it may, would hold up every other for days. It is never less than
+  one page may take, twice, and grows with the number of pages, so that a long scan is
+  read to its end. How much a page adds is the service's to choose.
+  When the limit is passed, what still runs for the document is ended, and nothing is
+  added: a job for a text fails, `document-overdue`, with no class.
+  *Held by `worker-service/bad_document`, for the process that reads the pixels, where the document has nothing else to read.*
+- **W7.** The service has one image read at a time, whatever the number of its
+  knowledge bases and of the jobs it holds, since what bounds it is memory.
+  *Held by no case.*
+- **W8.** The text, or the decline, is added at the gateway's `POST
+  /resources/{id}/representations`, under the agent's token
+  ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)). The upload's `jobId` is the
+  job's. Its `contentChecksum` is that of the bytes that were read. Its `replaces` is
+  the checksum of the anchored text the resource had by the description it goes by,
+  where it had one, whatever the job's own `replaces` names; a PDF the job has just
+  made has none. Its `instrument` is what the
+  text was read with: the program that opened the PDF, and the OCR engine where
+  that read an image of it, each by its `name` and its `version`. A job for a
+  text states both programs so, whichever it comes to use, on its `job:start`
+  and on the `job:complete` or `job:fail` that ends it. A job that made the PDF
+  states its own instrument there, as [G6](#the-agent) says.
+  *Held by `worker-service/text`, `worker-service/yield_pdf`.*
+- **W9.** An addition can come too late: somebody else added a text of the same
+  bytes while this one was being read. That one is refused with `409`, and the
+  text that is there stands, whoever added it: the service adds nothing more, and
+  a job for a text completes, `already-there`. An addition does not come too late
+  for the resource's content: a text of bytes the display had before is taken, as
+  theirs ([ARCHIVIST.md](./ARCHIVIST.md#the-http-surface)), and the job says
+  `added`. An addition refused with another status, or not answered, fails a job
+  for a text with no class, with the gateway's words as its error.
+  *Held by `worker-service/text`, `worker-service/yield_pdf`.*
+- **W10.** The result of a job for a text is an
+  [`AnchoredTextJobDone`](../definitions/schemas/components/schemas/anchored_text_job_done.ml):
+  `{"anchoredText": "added"}`, or the reason nothing was added. A decline that
+  was added is the job's result too, as a `mark` job's is ([N2](#declines)):
+  `{"declined": true, "reason": <the decline's>}`. Each says which content it is
+  about, as its `contentChecksum`: that of the bytes the job read, or, where it read
+  none, the display's by the description. It names none where the record has none to
+  name: the resource has no display, or the job ends as `content-unrecorded`. So
+  whoever wanted the text of one content learns whether a worker has seen it.
+  *Held by `worker-service/text`.*
+- **W11.** A job for a text reports `loading` at 10, before it reads the
+  display's bytes, and after each page `analyzing` at `10 + floor(85 × read /
+  pages)`, of the pages read so far and all there are. It says its last report
+  again every `inferenceHeartbeatMs` while the bytes or a page are being read, so
+  that a large file or a slow page is not taken for a job that died. A job that is done says so by its
+  `job:complete` alone, and one that read no bytes makes no report.
+  *Held by `worker-service/text`, but for a report that is said again.*
+- **W12.** A job for a text that was cut off begins with the first page again:
+  it states no checkpoint, and reads none. It is tried once more at most
+  ([`definitions/tables/jobs/budgets.ml`](../definitions/tables/jobs/budgets.ml)).
+  *Held by `worker-service/text`.*
 
 ## Telemetry
 
@@ -1386,8 +1595,8 @@ error's under `errors`, and a logged one's under `logged`.
 - **T2.** A job is a `job:{jobType}` span, from the claim that handed it over
   to its settle, and is counted (`xynolog.job.outcome`) and timed
   (`xynolog.job.duration`) by its type, its motivation when it is a `mark`
-  job, and how it ended: `completed`, a declined job among them, `failed`, or
-  `cancelled`.
+  job, what it yields when it is a `yield` job, and how it ended:
+  `completed`, a declined job among them, `failed`, or `cancelled`.
   *Held by `worker-service/exported`.*
 - **T3.** A generation is a span, `inference:structured` when it asks for an
   array of objects and `inference:text` when it does not, that names the
@@ -1428,7 +1637,10 @@ section's to say ([E1](#environment), [E3](#environment)), and the rest the
 telemetry table's ([T1](#telemetry)). A provider's library reads those of
 its own, such as a proxy and the certificates it trusts.
 [`definitions/tables/service_environment/variables.ml`](../definitions/tables/service_environment/variables.ml) lists
-these for the Worker service, but the keys its document names.
+these for the Worker service, but the keys its document names. `PATH` is among them,
+and is where it finds `tesseract`, and no other program, when an entry of its document
+reads files ([W5](#giving-a-resource-its-text)). It tells no process it starts
+anything of its environment ([S2](#a-process-for-each-document)).
 
 - **E1.** `OTEL_EXPORTER_OTLP_ENDPOINT` is the OTLP/HTTP collector the
   service's spans and metrics are exported to ([T1](#telemetry)). Without it,

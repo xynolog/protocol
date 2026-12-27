@@ -177,7 +177,7 @@ let commands =
       [ "conversation:run-ended" ] );
   ]
 
-(* What a worker says of its job, which nothing answers. *)
+(* What a worker says of its mark job, which nothing answers. *)
 let reports =
   [
     ("job:start", [], "job:started");

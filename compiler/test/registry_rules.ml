@@ -1071,6 +1071,51 @@ let instruments =
           that names an emitter or an instrument can't be told: DemoEvent is \
           neither an object stated by its members alone, nor an allOf or a \
           oneOf of such");
+    case "alternatives that add a member to an object's own"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoEvent",
+               `Assoc
+                 [
+                   ("type", `String "object");
+                   ("properties", `Assoc [ emitter ]);
+                   ("oneOf", `List [ payload [ tools ]; payload [] ]);
+                 ] );
+           ]
+         base
+         "/channels/3/schema: \"demo:happened\" carries DemoEvent, and whether \
+          that names an emitter or an instrument can't be told: DemoEvent is \
+          neither an object stated by its members alone, nor an allOf or a \
+          oneOf of such");
+    case
+      "alternatives that narrow an object's own members, one of them what its \
+       channel does not take"
+      (refuses
+         ~schemas:
+           [
+             ( "DemoEvent",
+               `Assoc
+                 [
+                   ("type", `String "object");
+                   ("properties", `Assoc [ emitter; tools ]);
+                   ( "oneOf",
+                     `List
+                       [
+                         `Assoc [ ("required", `List [ `String "tools" ]) ];
+                         `Assoc
+                           [
+                             ("properties", `Assoc [ emitter ]);
+                             ( "not",
+                               `Assoc
+                                 [ ("required", `List [ `String "tools" ]) ] );
+                           ];
+                       ] );
+                 ] );
+           ]
+         base
+         "/instrument/takesNone/0/channels/0: \"demo:happened\" takes no \
+          instrument, and DemoEvent has a member \"tools\"");
     case "an alternative without what its channel takes"
       (refuses
          ~schemas:

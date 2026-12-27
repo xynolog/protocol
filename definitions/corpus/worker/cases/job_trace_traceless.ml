@@ -29,7 +29,11 @@ let v =
                               `Assoc [ ("motivation", `String "highlighting") ]
                             );
                           ];
-                        `Assoc [ ("jobType", `String "yield") ];
+                        `Assoc
+                          [
+                            ("jobType", `String "yield");
+                            ("params", `Assoc [ ("yields", `String "resource") ]);
+                          ];
                       ] );
                 ];
             };
@@ -56,6 +60,7 @@ let v =
                           `Assoc
                             [
                               ("resourceId", `Assoc [ ("$var", `String "r1") ]);
+                              ("yields", `String "resource");
                               ("storageUri", `String "file://generated/one.md");
                               ( "context",
                                 `Assoc

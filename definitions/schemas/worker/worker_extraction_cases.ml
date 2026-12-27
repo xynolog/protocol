@@ -1,11 +1,11 @@
 open Xynolog_protocol_schema
 
 let v =
-  Author.table_schema "smelter" "extraction-cases"
+  Author.table_schema "worker" "extraction-cases"
     (Author.schema
        ~description:
-         "definitions/tables/smelter/extraction_cases.ml: what deriving a \
-          PDF's text comes to, document by document."
+         "definitions/tables/worker/extraction_cases.ml: what deriving a PDF's \
+          text comes to, document by document."
        ~type_:[ Object ]
        ~properties:
          [
@@ -43,6 +43,12 @@ let v =
                ~additional_properties:(Boolean_schema false) () );
            ( "largestPdfBytes",
              Author.schema ~description:"The most bytes a document is read of."
+               ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
+           ( "largestTextWords",
+             Author.schema
+               ~description:
+                 "The most words a document's text has, each an entry of \
+                  `words` in the `lines` of a PageAnchoredText."
                ~type_:[ Integer ] ~minimum:1. ~maximum:9007199254740991. () );
            ( "cases",
              Author.schema ~type_:[ Array ]
@@ -232,7 +238,14 @@ let v =
                     ())
                () );
          ]
-       ~required:[ "fixtures"; "heldBeside"; "largestPdfBytes"; "cases" ]
+       ~required:
+         [
+           "fixtures";
+           "heldBeside";
+           "largestPdfBytes";
+           "largestTextWords";
+           "cases";
+         ]
        ~additional_properties:(Boolean_schema false)
        ~all_of:[ Author.schema ~ref_:(Author.ref Case_table.v) () ]
        ())

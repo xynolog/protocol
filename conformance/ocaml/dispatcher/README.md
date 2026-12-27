@@ -71,19 +71,19 @@ job type's retry budget from
 - **Admission** ([`create.ml`](create.ml)): what the gateway refuses at its
   door because it is not a job description (a parameter a job does not
   take, a value a job needs left out or empty), every check `job:create`
-  makes and its refusal, the resource a job is recorded under, the two
-  reads, and a refusal that carries `peer-unavailable` when the Archivist is
+  makes and its refusal, the resource a job is recorded under, one that yields
+  a text among them, the two reads, and a refusal that carries `peer-unavailable` when the Archivist is
   gone.
 - **Announcements** ([`announce.ml`](announce.ml)): each change of a job is
   announced to everyone as the job's status is answered, with the revision
   that counts its writes; what is not announced; and one the gateway refuses,
   sent again.
 - **Wake-ups** ([`queued.ml`](queued.ml)): workers are woken for a pending job
-  with its description less its input, and with nothing the dispatcher added
-  to it.
+  with its description less its input, a job for a text with all of it, and
+  with nothing the dispatcher added to it.
 - **Claims** ([`claim.ml`](claim.ml)): only a worker may claim; a claim
   takes a job that matches one of its filters, each a partial job
-  description, and is atomic under simultaneous claims; the record a claim
+  description, one for texts by the media type they are read from, and is atomic under simultaneous claims; the record a claim
   hands out; `job:assign`.
 - **Concluding an attempt** ([`conclude.ml`](conclude.ml)), **progress and
   checkpoints** ([`progress.ml`](progress.ml)), **cancellation**

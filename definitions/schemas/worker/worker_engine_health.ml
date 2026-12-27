@@ -9,7 +9,12 @@ let v =
        ~type_:[ Object ]
        ~properties:
          [
-           ("engine", Author.schema ~ref_:(Author.ref Engine.v) ());
+           ( "engine",
+             Author.schema ~ref_:(Author.ref Engine.v)
+               ~description:
+                 "The provider and model. Absent for one that reads files for \
+                  their text, which has none."
+               () );
            ( "jobs",
              Author.schema
                ~description:"The jobs it claims, as its claims state them."
@@ -49,7 +54,6 @@ let v =
          ]
        ~required:
          [
-           "engine";
            "jobs";
            "lastQueuedEventAt";
            "lastClaimAt";

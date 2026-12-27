@@ -1,6 +1,6 @@
 (* Protocol's model ([t]): what it says that Protocol does not ([refusals]),
    and what of the directory of the fixtures is not as
-   smelter/extraction-cases.json names it ([fixtures]). A file of specs/src is
+   worker/extraction-cases.json names it ([fixtures]). A file of specs/src is
    one of:
    - the two OpenAPI documents (specs/README.md: "the gateway and Archivist
      OpenAPI documents");
@@ -408,24 +408,24 @@ let lower ~gateway ~archivist ~path_items ~parameters ~responses ~schemas tables
     ~path_items:(lowered path_items) ~parameters:(lowered parameters)
     ~responses:(lowered responses) ~schemas:(lowered schemas) tables
 
-let extraction_cases = "smelter/extraction-cases.json"
+let extraction_cases = "worker/extraction-cases.json"
 
-(* Each fixture smelter/extraction-cases.json names, by its place in the
+(* Each fixture worker/extraction-cases.json names, by its place in the
    table, as a path from the repository's root: in the directory "fixtures"
    names, each case's, and each of "heldBeside", which no case names. *)
-let fixtures_of (extraction : Tables.Smelter_extraction_cases.t) =
+let fixtures_of (extraction : Tables.Worker_extraction_cases.t) =
   let cased =
     List.concat
       (List.mapi
-         (fun i (case : Tables.Smelter_extraction_cases.cases_item) ->
+         (fun i (case : Tables.Worker_extraction_cases.cases_item) ->
            match case with
            | Read { fixture; _ } | File_declined { fixture; _ } ->
                [ (Printf.sprintf "/cases/%d/fixture" i, fixture) ]
            | Bytes_declined _ -> [])
          extraction.cases)
   in
-  let ({ encrypted; legible_scan }
-        : Tables.Smelter_extraction_cases.held_beside) =
+  let ({ encrypted; legible_scan } : Tables.Worker_extraction_cases.held_beside)
+      =
     extraction.held_beside
   in
   let beside =
@@ -479,13 +479,13 @@ let misnamed_directories directories =
                 name)))
 
 (* What of the directory of the fixtures at [root], the repository's root,
-   is not as smelter/extraction-cases.json names it: a directory the table
+   is not as worker/extraction-cases.json names it: a directory the table
    names other than "fixtures" beside the table's module ([modules], each
    printed file's module, from the root); a fixture it names that Protocol
    does not have; and in the directory, a file it does not name, a file not
    named in kebab case, and a directory. *)
 let fixtures ~root ~modules (spec : t) =
-  let extraction = spec.tables.smelter_extraction_cases in
+  let extraction = spec.tables.worker_extraction_cases in
   let beside_module =
     Filename.concat
       (Filename.dirname

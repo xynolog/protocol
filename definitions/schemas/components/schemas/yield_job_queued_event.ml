@@ -5,7 +5,7 @@ let v =
     (Author.schema
        ~description:
          "What wakes workers for a pending `yield` job: what it is asked to \
-          make, without its `context`."
+          make, without the `context` it is made from."
        ~type_:[ Object ]
        ~properties:
          [
@@ -21,8 +21,7 @@ let v =
                ~description:
                  "The DID of the principal whose `job:create` created the job."
                () );
-           ( "params",
-             Author.schema ~ref_:(Author.ref Generation_job_request.v) () );
+           ("params", Author.schema ~ref_:(Author.ref Yield_job_request.v) ());
          ]
        ~required:[ "jobId"; "jobType"; "resourceId"; "userId"; "params" ]
        ())

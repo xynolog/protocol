@@ -296,5 +296,19 @@ let v =
               "The name the supervisor records each life under, in \
                SUPERVISE_EVENTS.";
           };
+          {
+            name = "PATH";
+            services = [ Worker ];
+            read_by = Service;
+            sdk = false;
+            provided_by = Image;
+            required = false;
+            effect_ =
+              "Where a worker whose document has an entry that reads files \
+               finds `tesseract`, the first of that name \
+               (contract/WORKER-SERVICE.md W5). Without one there it refuses \
+               to start. It finds no other program by it, and hands it to \
+               none.";
+          };
         ];
     }

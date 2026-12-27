@@ -104,8 +104,9 @@ lean on a variable the spec does not state.
       answered as it answers, by each route and by a media token; and a read
       its reader leaves part way, which the gateway leaves then;
     - the JSON-LD description, and a resource's annotations;
-    - an anchored text added to a resource, forwarded as any file is, and
-      refused as the Archivist refuses it;
+    - an anchored text added to a resource, forwarded as any file is, a
+      worker's with its roles and the job it cites, and refused as the
+      Archivist refuses it;
     - a path that names what is not a resource's id;
     - a read the Archivist closes its connection on without answering,
       which is sent once more, range and all, and not again, as an upload

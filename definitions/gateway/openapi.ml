@@ -736,6 +736,17 @@ let v =
                 Author.ref Definitions_schemas.Generation_job_request.v );
               ( "MarkJobCreateCommand",
                 Author.ref Definitions_schemas.Mark_job_create_command.v );
+              ("JobYield", Author.ref Definitions_schemas.Job_yield.v);
+              ( "DerivedTextMediaType",
+                Author.ref Definitions_schemas.Derived_text_media_type.v );
+              ( "AnchoredTextJobParams",
+                Author.ref Definitions_schemas.Anchored_text_job_params.v );
+              ( "YieldJobParams",
+                Author.ref Definitions_schemas.Yield_job_params.v );
+              ( "YieldJobRequest",
+                Author.ref Definitions_schemas.Yield_job_request.v );
+              ( "AnchoredTextJobDone",
+                Author.ref Definitions_schemas.Anchored_text_job_done.v );
               ( "YieldJobCreateCommand",
                 Author.ref Definitions_schemas.Yield_job_create_command.v );
               ( "MarkJobQueuedEvent",

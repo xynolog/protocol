@@ -104,10 +104,17 @@ let of_another_verb =
     ("a yield job the counts a mark job reports", D.Yield, counts);
   ]
 
+let text_added = `Assoc [ ("anchoredText", str "added") ]
+
 let crossed =
   [
     ("a yield job's completion of a mark job", D.highlighting, "yield", made);
     ("a mark job's completion of a yield job", D.Yield, "mark", counts);
+    ("a resource, of a job that yields a text", D.Text, "yield", made);
+    ( "what became of a text, of a job that yields a resource",
+      D.Yield,
+      "yield",
+      text_added );
   ]
 
 let crossed_completion job completed_as result w =
@@ -141,6 +148,7 @@ let stored =
           ("citations", `Int 12);
           ("citationsDropped", `Int 1);
         ] );
+    ("what became of a text", D.Text, text_added);
     ( "a decline",
       D.highlighting,
       `Assoc [ ("declined", `Bool true); ("reason", str "no-text-layer") ] );
@@ -248,6 +256,19 @@ let generation_never_retried w =
   Check.equal "the job's error" (str "the model refused")
     (Check.at (failed "the job to fail" r) [ "error" ])
 
+let text_retried_once w =
+  let r = D.running ~job:D.Text w in
+  D.fail r.worker r.ref "the gateway did not answer";
+  ignore (requeued "the job to be re-queued" r : Yojson.Safe.t);
+  let retried = D.claimed r.worker [ D.texts "application/pdf" ] in
+  Check.matching "the retry's metadata"
+    [ ("id", str r.ref.job_id); ("retryCount", `Int 1) ]
+    (Check.at retried [ "metadata" ]);
+  D.fail r.worker r.ref "nor the second time";
+  Check.equal "the job's error"
+    (str "nor the second time")
+    (Check.at (failed "the job to fail" r) [ "error" ])
+
 let deterministic w =
   let r = D.running ~job:(D.Mark [ motivation "assessing" ]) w in
   D.fail ~extra:(classed "deterministic") r.worker r.ref "the resource is empty";
@@ -347,7 +368,7 @@ let tests implementations =
           case
             (Printf.sprintf
                "refuses at the door a completion whose result is %s: none of \
-                the three a job reports, and the job stays running"
+                those a job reports, and the job stays running"
                what)
             (completion_refused result))
         unreported
@@ -365,8 +386,7 @@ let tests implementations =
           case
             (Printf.sprintf
                "has no effect when it is %s: each is well formed for its own \
-                verb, and the job stays running until a completion of its own \
-                verb"
+                job, and the job stays running until a completion of its own"
                what)
             (crossed_completion job completed_as result))
         crossed
@@ -402,6 +422,7 @@ let tests implementations =
            failure was given"
           last_class_kept;
         case "never retries a generation job" generation_never_retried;
+        case "retries a job that yields a text once" text_retried_once;
         case
           "fails at once a failure classed deterministic, whatever budget is \
            left"

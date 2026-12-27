@@ -233,6 +233,22 @@ let crash t =
   ignore (Eio.Promise.await t.exited : int option)
 
 let output t = Dynarray.to_list t.output
+let pid t = Eio.Process.pid (Eio.Promise.await t.process)
+
+(* The most memory [t] has held at once, in MiB, itself and not what it
+   started. *)
+let most_held t =
+  let status =
+    In_channel.with_open_bin
+      (Printf.sprintf "/proc/%d/status" (pid t))
+      In_channel.input_all
+  in
+  Scanf.sscanf
+    (List.find
+       (String.starts_with ~prefix:"VmHWM:")
+       (String.split_on_char '\n' status))
+    "VmHWM: %d kB"
+    (fun kib -> kib / 1024)
 
 let tail n t =
   let all = output t in

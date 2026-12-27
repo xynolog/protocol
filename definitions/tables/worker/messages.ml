@@ -169,6 +169,35 @@ let v =
             };
           Own_boot_refusal
             {
+              name = "text-by-a-model";
+              situation =
+                "An engine with a model whose `jobs` name one that yields an \
+                 anchored text: `{knowledgeBase}` is the index of its \
+                 knowledge base in `knowledgeBases`, `{engine}` its index in \
+                 that one's `engines`, and `{filter}` that of the first such \
+                 filter in its `jobs`, each in decimal digits.";
+              refusal =
+                "knowledgeBases[{knowledgeBase}].engines[{engine}].jobs[{filter}] \
+                 is for an anchored text, which is read from a file and not \
+                 asked of a model: an engine that `reads` that type of file \
+                 gives it";
+            };
+          Own_boot_refusal
+            {
+              name = "reader-unready";
+              situation =
+                "An engine that reads files, where a process the service opens \
+                 them in cannot be started, or its program does not say its \
+                 version: `{knowledgeBase}` is the index of its knowledge base \
+                 in `knowledgeBases`, and `{engine}` its index in that one's \
+                 `engines`, each in decimal digits, `{program}` the program's \
+                 name, and `{why}` the system's reason, which varies.";
+              refusal =
+                "knowledgeBases[{knowledgeBase}].engines[{engine}] reads files \
+                 with {program}, which cannot be run: {why}";
+            };
+          Own_boot_refusal
+            {
               name = "none-admits";
               situation =
                 "Every knowledge base refused the service before any was \
@@ -187,7 +216,7 @@ let v =
               refusal = "Cannot listen on port {port}: {why}";
             };
         ];
-      job = { mark = "mark ({motivation})"; yield = "yield" };
+      job = { mark = "mark ({motivation})"; yield = "yield ({yields})" };
       errors =
         [
           {
@@ -221,9 +250,43 @@ let v =
                replaced while the job was reading it";
           };
           {
+            name = "reader-unstarted";
+            situation =
+              "A job for a resource's anchored text, where a process that \
+               reads the file cannot be started (WORKER-SERVICE.md W6): \
+               `{resourceId}` is the resource, `{program}` the program's name, \
+               and `{why}` the system's reason, which varies.";
+            error =
+              "Cannot run {job} on resource {resourceId}: {program} could not \
+               be started: {why}";
+          };
+          {
+            name = "reader-ended-again";
+            situation =
+              "A job for a resource's anchored text, where a process that \
+               reads the file ended before its answer was whole, or was ended, \
+               and so did the one started after it (WORKER-SERVICE.md W6): \
+               `{resourceId}` is the resource, `{program}` the program's name, \
+               and `{why}` how the second ended, which varies.";
+            error =
+              "Cannot run {job} on resource {resourceId}: {program} ended \
+               twice before its answer was whole: {why}";
+          };
+          {
+            name = "document-overdue";
+            situation =
+              "A job for a resource's anchored text, where the document was \
+               not read to its end in the time that one of its length has \
+               (WORKER-SERVICE.md W6): `{resourceId}` is the resource, and \
+               `{pages}` how many pages it has, in decimal digits.";
+            error =
+              "Cannot run {job} on resource {resourceId}: it was not read to \
+               its end in the time that a document of {pages} pages has";
+          };
+          {
             name = "not-served";
             situation =
-              "A job of a motivation the engine that took it does not serve.";
+              "A job the filters of the engine that took it do not take.";
             error = "Worker not configured for job: {job}";
           };
           {
@@ -418,7 +481,7 @@ let v =
               "A yield job to PDF whose model was cut off in a source that \
                does not compile (Y12): `{maxTokens}` is the tokens asked for, \
                in decimal digits, and `{said}` what the compiler said, which \
-               varies, or `said`'s `compile-timed-out`.";
+               varies, or `said`'s `compile-timed-out` or `compile-outgrew`.";
             error =
               "Generation stopped at the maxTokens ceiling ({maxTokens} \
                tokens) and the cut-off Typst source does not compile — repair \
@@ -429,8 +492,8 @@ let v =
             situation =
               "A yield job to PDF whose source did not compile, and neither \
                did either repair of it (Y12): `{said}` is what the compiler \
-               said of the last, which varies, or `said`'s \
-               `compile-timed-out`.";
+               said of the last, which varies, or `said`'s `compile-timed-out` \
+               or `compile-outgrew`.";
             error = "Typst compilation failed after 2 repair attempts: {said}";
           };
           {
@@ -604,14 +667,26 @@ let v =
           {
             name = "compile-timed-out";
             situation =
-              "A PDF's source whose compile was ended (Y19), in the place of \
-               what the compiler says of one it refuses, wherever that is \
-               said: `{seconds}` is `pdfCompileTimeoutMs` in \
+              "A PDF's source whose compile was ended for its time (Y19), in \
+               the place of what the compiler says of one it refuses, wherever \
+               that is said: `{seconds}` is `pdfCompileTimeoutMs` in \
                definitions/tables/client/timing.ml, in seconds, in decimal \
                digits.";
             said =
               "error: the source was still compiling after {seconds} seconds \
                and was stopped. Look for a loop that runs too long";
+          };
+          {
+            name = "compile-outgrew";
+            situation =
+              "A PDF's source whose compile was ended for the memory it took \
+               or for how much it wrote, or that ended by itself before it had \
+               said whether the source compiles (Y19), in the place of what \
+               the compiler says of one it refuses, wherever that is said.";
+            said =
+              "error: compiling the source took more memory, or wrote more, \
+               than a compile may, and it was stopped. Look for a loop that \
+               builds too much";
           };
         ];
       stop_details =
@@ -1099,9 +1174,9 @@ let v =
               "A PDF the job made whose text is not to be had, so that none of \
                its citations is made (Y15): `{jobId}` is the job, \
                `{resourceId}` the PDF's resource, and `{citations}` how many \
-               there were, in decimal digits. `reason` says why: the answer's \
-               `declined`, or its `kind` where it states none, or the \
-               failure's words where the read failed.";
+               there were, in decimal digits. `reason` says why: the \
+               decline's, or `other-content`, or the failure's words where the \
+               text could not be made, added or read.";
             message =
               "PDF citations dropped — the generated artifact's text is not to \
                be had";
@@ -1112,6 +1187,24 @@ let v =
                 ("citations", "{citations}");
               ];
             carries = [ "reason" ];
+          };
+          {
+            name = "reader-ended";
+            level = Warn;
+            situation =
+              "A process that reads a file for its text ended before its \
+               answer was whole, or was ended, and is started again \
+               (WORKER-SERVICE.md W6): `{program}` is its program's name, \
+               `{jobId}` the job, and `{resourceId}` the resource. `error` is \
+               how it ended.";
+            message = "The process reading a file ended: it is started again";
+            fields =
+              [
+                ("program", "{program}");
+                ("jobId", "{jobId}");
+                ("resourceId", "{resourceId}");
+              ];
+            carries = [ "error" ];
           };
           {
             name = "citation-unfound";
