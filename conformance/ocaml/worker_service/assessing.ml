@@ -48,6 +48,7 @@ let end_to_end (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str job.id);
+             ("attempt", `Int job.attempt);
              done_with job;
              ( "annotations",
                `List

@@ -97,7 +97,7 @@ The authority for both tables is `MarkJobParams`, written in [`mark_job_params.m
 
 A job given a param its motivation does not take is refused when it is created, and so is one whose `entityTypes`, `categories` or `schemaId` is empty. A schema and the entity types must already be in the knowledge base's vocabulary, which is [Frame](FRAME.md)'s; a job that names one that is not is refused too. See [`job:create`](../JOBS.md#jobcreate).
 
-A `mark` job's result is one of two ([`MarkJobResult`](../../definitions/schemas/components/schemas/mark_job_result.ml)). A job that did its work reports its counts, the same whatever its motivation: `found`, how many were proposed; `persisted`, what the log holds; and `errors`, how many of the proposed could not be anchored in the text, absent when none. A job whose resource could not be read reports a decline, with the reason.
+A `mark` job's result is one of two ([`MarkJobResult`](../../definitions/schemas/components/schemas/mark_job_result.ml)). A job that did its work reports its counts, the same whatever its motivation: `found`, how many were proposed; and `errors`, how many of the proposed could not be anchored in the text, absent when none. A job whose resource could not be read reports a decline, with the reason. How many annotations the record holds of the job is not its worker's to say: it is the job's `made` ([JOBS.md](../JOBS.md)).
 
 The whole document is read: a long one is processed in pieces sized to the model's limits, never truncated. How detection is done is the worker's: see [Detection](../WORKER-SERVICE.md#detection) and [the five kinds of mark job](../WORKER-SERVICE.md#the-five-kinds-of-mark-job).
 

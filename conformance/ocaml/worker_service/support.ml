@@ -178,15 +178,21 @@ let listed ?engine ?limits accepts =
       | None -> [])
     @ match limits with Some limits -> [ ("limits", limits) ] | None -> [])
 
-(* The workers [registration] lists, in its order, each without the id it
-   claims by: every one states one, and no two the same. *)
+(* Workers that are listed: in what order says nothing, so here they are in
+   that of their own text. *)
+let in_no_order workers =
+  let text worker = Check.canonical worker in
+  `List (List.sort (fun one other -> compare (text one) (text other)) workers)
+
+(* The workers [registration] lists, each without the id it claims by: every
+   one states one, and no two the same. *)
 let workers_in registration =
   let workers = Check.list registration [ "workers" ] in
   let ids = List.map (fun worker -> text_of (member "id" worker)) workers in
   Check.equal "how many workers its ids tell apart"
     (`Int (List.length ids))
     (`Int (List.length (List.sort_uniq compare ids)));
-  `List
+  in_no_order
     (List.map
        (fun worker -> `Assoc (List.remove_assoc "id" (W.members_of worker)))
        workers)

@@ -931,7 +931,7 @@ let job_request (w : World.t) =
   status "the claim" 202
     (World.emit w token
        (body "job:claim"
-          ~payload:(`Assoc [ ("accepts", `List [ Dispatcher_world.yields ]) ])
+          ~payload:(`Assoc [ ("worker", `String (Fresh.uuid ())) ])
           ~correlation_id ~client_id));
   (* The only answer is the gateway saying nobody is there to give one. *)
   let frame =

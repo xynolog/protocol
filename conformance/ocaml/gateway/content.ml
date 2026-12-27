@@ -483,6 +483,7 @@ let refused_upload { world = w; _ } =
           Check.equal "the error" (`String reason) (`String (error_of reply))))
     [
       (409, "Another file is at this storage URI: file://a.drawing");
+      (412, "Attempt 1 of job job-2 is not the one that is open");
       (500, "The record could not be written");
     ];
   with_mode
