@@ -167,6 +167,12 @@ let bytes_read ?status checksum =
       };
   ]
 
+let not_found = [ ("code", `String "not-found"); ("status", `Int 404) ]
+
+(* It asks for bytes that are gone, and reports the refusal, as every one. *)
+let bytes_gone checksum =
+  bytes_read ~status:404 checksum @ [ Error { error = `Assoc not_found } ]
+
 (* A read of the resource's anchored text, called [name]: all it asks for, in
    order, and what it comes to. *)
 let read name asked outcome =
@@ -210,7 +216,6 @@ let held ?written file =
       turned_away = None;
     }
 
-let not_found = [ ("code", `String "not-found"); ("status", `Int 404) ]
 let error = [ ("code", `String "error") ]
 
 let v =
@@ -311,7 +316,7 @@ let v =
         @ read "gone"
             [
               described "d6" [ pdf; anchored_text gone ];
-              bytes_read ~status:404 gone;
+              bytes_gone gone;
               described "d7" [ pdf; anchored_text first.checksum ];
               bytes_read first.checksum;
             ]
@@ -319,9 +324,9 @@ let v =
         @ read "goneTwice"
             [
               described "d8" [ pdf; anchored_text gone ];
-              bytes_read ~status:404 gone;
+              bytes_gone gone;
               described "d9" [ pdf; anchored_text gone_too ];
-              bytes_read ~status:404 gone_too;
+              bytes_gone gone_too;
             ]
             (Error not_found)
         @ read "noText"
@@ -331,7 +336,7 @@ let v =
             ]
             (Error error)
         (* The newer one is written over the first, and then recorded. *)
-        @ [ held ~written:newer first ]
+        @ [ held ~written:newer first; held newer ]
         @ read "writtenOver"
             [
               described "d11" [ pdf; anchored_text first.checksum ];
