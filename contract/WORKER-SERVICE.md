@@ -1385,10 +1385,11 @@ error's under `errors`, and a logged one's under `logged`.
   has none, makes no citation, `citation-unlanded`. A source that cites
   nothing is compiled without marks.
   *Held by `worker-service/yield_pdf`, but for which of the two PDFs is uploaded.*
-- **Y14.** A document of more than 209715200 bytes, a PDF's or a text's, is
-  not uploaded: the job fails, `output-too-large`, with no class. It is the
-  most that is read of a PDF (`largestPdfBytes` in
-  [`definitions/tables/worker/extraction_cases.ml`](../definitions/tables/worker/extraction_cases.ml)).
+- **Y14.** A document of more than `maxGeneratedBytesCount` bytes
+  ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml)),
+  a PDF's or a text's, is not uploaded: the job fails, `output-too-large`, with no
+  class. It is less than what is read of a PDF, so no PDF a job uploads is too large
+  for its text.
   *Held by no case.*
 - **Y15.** Once the PDF is uploaded, and its link of [Y6](#generation) committed,
   the job gives the PDF its text ([Giving a resource its
@@ -1497,9 +1498,12 @@ alone.
   A filled form's values are part of its text. A document that cannot be parsed
   is declined as `corrupt`, an encrypted one as `encrypted`, and a scan in which
   nothing can be read as `no-text-layer`. One whose text has more than
-  `largestTextWords` words is declined as `too-large`, since the place of each is held
-  until the text is whole. A word is one that the `lines` of the text have a place for,
-  and the document need not be read past that number. The outcome says how the text was
+  `largestTextWords` words, or more than `largestTextCharacters` characters, is declined
+  as `too-large`, since the text and the place of each word are held until it is whole.
+  A word is one that the `lines` of the text have a place for, and the document need not
+  be read past either number. Both are counted as the pages are read. So a page with so
+  much on it that the process which opens it ends first is not counted, and the job ends
+  as [W6](#giving-a-resource-its-text) says. The outcome says how the text was
   got, and of a text read by OCR how sure the engine was.
   *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan and two of the declines. That a text of too many words is declined is held by no case.*
 - **W5.** Somebody else's file is opened in [a process of its own](#a-process-for-each-document). One process

@@ -1,6 +1,8 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Worker_extraction_cases
 
+let largest_pdf_bytes = 524288000
+
 let v =
   Author.table "worker" "extraction-cases" ~stamp
     {
@@ -23,9 +25,11 @@ let v =
          (form). A document that cannot be parsed is declined as corrupt, an \
          encrypted one as encrypted, and one of more than `largestPdfBytes` \
          bytes as too-large, by its size and with none of it parsed. One whose \
-         text has more than `largestTextWords` words is declined as too-large \
-         as well, and need not be read past that number: a word is an entry of \
-         `words` in the `lines` of a PageAnchoredText. A scanned document \
+         text has more than `largestTextWords` words, or more than \
+         `largestTextCharacters` characters, is declined as too-large as well, \
+         and need not be read past either number: a word is an entry of \
+         `words` in the `lines` of a PageAnchoredText, and a character is a \
+         code point, as the text's offsets count them. A scanned document \
          nothing is read from is declined as no-text-layer. WHAT IS NOT \
          STATED. A case states what any reader of its document finds. It does \
          not state the text whole, an offset, a place on a page, how many \
@@ -71,8 +75,9 @@ let v =
       fixtures = "definitions/tables/worker/fixtures";
       held_beside =
         { encrypted = "encrypted.pdf"; legible_scan = "legible-scan.pdf" };
-      largest_pdf_bytes = 209715200;
+      largest_pdf_bytes;
       largest_text_words = 1500000;
+      largest_text_characters = 15000000;
       cases =
         [
           Read
@@ -247,6 +252,15 @@ let v =
               fixture = "shared-image.pdf";
               declined = No_text_layer;
             };
+          File_declined
+            {
+              why =
+                "a hundred and sixty pages of a hundred thousand letters each \
+                 are declined as too large: no page has much to read, and the \
+                 text has few words, but it has sixteen million characters";
+              fixture = "long-text.pdf";
+              declined = Too_large;
+            };
           Bytes_declined
             {
               why = "bytes that are no PDF are declined as corrupt";
@@ -258,7 +272,7 @@ let v =
               why =
                 "a document one byte over the bound is declined as too large, \
                  by its size alone";
-              bytes = Length { length = 209715201 };
+              bytes = Length { length = largest_pdf_bytes + 1 };
               declined = Too_large;
             };
         ];

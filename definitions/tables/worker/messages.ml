@@ -1,6 +1,8 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Worker_messages
 
+let max_generated_bytes = string_of_int Client.Timing.max_generated_bytes
+
 let v =
   Author.table "worker" "messages" ~stamp
     {
@@ -500,11 +502,13 @@ let v =
           {
             name = "output-too-large";
             situation =
-              "A yield job that made a document of more than 209715200 bytes \
-               (Y14): `{bytes}` is how many it is, in decimal digits.";
+              "A yield job that made a document of more than "
+              ^ max_generated_bytes
+              ^ " bytes (Y14): `{bytes}` is how many it is, in decimal digits.";
             error =
               "Generated artifact exceeds the output byte budget: {bytes} \
-               bytes > 209715200. Refusing a runaway generation.";
+               bytes > " ^ max_generated_bytes
+              ^ ". Refusing a runaway generation.";
           };
         ];
       factory =
