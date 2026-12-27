@@ -383,9 +383,11 @@ says what content it was read from, by whom and with what
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*
 - **When the resource changed while it was read, the Smelter begins again from
   its description, once.** It learns so when the anchored text's file does not
-  have the bytes the description states, or is not there any more. It then
-  indexes the text the resource has by now. When that happens a second time,
-  the text is one it could not read ([What it decides](#what-it-decides)).
+  have the bytes the description states, or is not there any more. It learns so
+  too when the display's bytes come as a media type whose text is derived, and
+  the description stated one whose text is decoded. It then indexes the text the
+  resource has by now. When that happens a second time, the text is one it could
+  not read ([What it decides](#what-it-decides)).
   *Held by `smelter/follow/tests/smelter.rs`.*
 - **An anchored text whose file cannot be read, does not have the bytes the
   record says, or does not unpack, is bytes the Smelter could not read.** The
