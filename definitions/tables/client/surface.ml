@@ -8693,10 +8693,11 @@ let v =
           {
             module_ = "annotations";
             docs =
-              "The readers of an annotation, its builders, and the reconciling \
-               of a quote: what a program that reads or makes annotations is \
-               given, so that none parses or builds one by hand. Held by \
-               specs/src/annotations's tables.";
+              "The readers of an annotation, its builders, the reconciling of \
+               a quote, and a rectangle on a page of a PDF read from a \
+               FragmentSelector and written as one: what a program that reads \
+               or makes annotations is given, so that none parses or builds \
+               one by hand. Held by specs/src/annotations's tables.";
             members =
               [
                 Reader { member = "bodySource" };
@@ -8723,6 +8724,8 @@ let v =
                 Function { member = "reconcile"; named = None };
                 Function { member = "annotationOfSpan"; named = None };
                 Function { member = "annotationOfResource"; named = None };
+                Function { member = "pdfRectangle"; named = None };
+                Function { member = "pdfFragment"; named = None };
                 Type
                   {
                     member = "QuotedText";

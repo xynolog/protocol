@@ -581,7 +581,7 @@ let tests _env =
   @ Bindings_cases.tests @ Instruments_cases.tests @ Byte_range_cases.tests
   @ Query_cases.tests @ Upload_form_cases.tests
   @ Anchored_text_added_cases.tests @ Record_standin_cases.tests
-  @ Reader_standin_cases.tests
+  @ Reader_standin_cases.tests @ Pdf_rectangle_cases.tests
 
 let () =
   if Reader_standin.is_one () then Reader_standin.run ()

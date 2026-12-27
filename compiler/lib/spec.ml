@@ -1077,6 +1077,9 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let timing_rules = Timing_rules.refusals ~read_json in
   let fragments =
     Media_fragment_rules.refusals tables.annotations_media_fragment_cases
+    @ Pdf_fragment_rules.refusals ~ids ~codes ~schema_at
+        tables.annotations_pdf_fragment_cases
+        tables.annotations_pdf_locate_cases
   in
   let codes_rules =
     Codes_rules.refusals ~read_json

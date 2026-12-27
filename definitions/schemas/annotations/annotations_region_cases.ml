@@ -12,8 +12,8 @@ let v =
     (Author.schema
        ~description:
          "definitions/tables/annotations/region_cases.ml: the region an \
-          SvgSelector's markup draws on an image, the markup written of one, \
-          and the region a PDF's FragmentSelector value finds on a page."
+          SvgSelector's markup draws on an image, and the markup written of \
+          one."
        ~type_:[ Object ]
        ~properties:
          [
@@ -119,38 +119,8 @@ let v =
                     ~required:[ "why"; "shape"; "svg" ]
                     ~additional_properties:(Boolean_schema false) ())
                ~min_items:1 () );
-           ( "fragments",
-             Author.schema ~type_:[ Array ]
-               ~items:
-                 (Author.schema ~type_:[ Object ]
-                    ~properties:
-                      [
-                        ("why", why);
-                        ( "fragment",
-                          Author.schema
-                            ~ref_:
-                              (Author.ref_at Fragment_selector.v
-                                 "/properties/value")
-                            () );
-                        ( "region",
-                          Author.schema
-                            ~description:
-                              "The page and the rectangle on it the value \
-                               finds; null where it finds none."
-                            ~any_of:
-                              [
-                                Author.schema
-                                  ~ref_:(Author.ref Pdf_coordinate.v)
-                                  ();
-                                Author.schema ~type_:[ Null ] ();
-                              ]
-                            () );
-                      ]
-                    ~required:[ "why"; "fragment"; "region" ]
-                    ~additional_properties:(Boolean_schema false) ())
-               ~min_items:1 () );
          ]
-       ~required:[ "shapes"; "written"; "fragments" ]
+       ~required:[ "shapes"; "written" ]
        ~additional_properties:(Boolean_schema false)
        ~all_of:[ Author.schema ~ref_:(Author.ref Case_table.v) () ]
        ())

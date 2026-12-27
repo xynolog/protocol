@@ -9,18 +9,16 @@ let point (x, y) : points_item = { x; y }
 let polygon points = Some (Polygon { points = List.map point points })
 let shape why element shape : shapes_item = { why; svg = svg element; shape }
 
-let region page x y width height =
-  Some ({ page; x; y; width; height } : pdf_coordinate)
-
 let v =
   Author.table "annotations" "region-cases" ~stamp
     {
       comment =
-        "The region a selector of an image or of a PDF finds, as every \
-         implementation that draws one must read it, and the markup one writes \
-         of a region of an image. An image is anchored by a region of its own \
-         pixels, held in an SvgSelector; a PDF by a rectangle on one of its \
-         pages, held in a FragmentSelector (W3C-SELECTORS.md). Two \
+        "The region an SvgSelector finds on an image, as every implementation \
+         that draws one must read it, and the markup one writes of a region. \
+         An image is anchored by a region of its own pixels, held in an \
+         SvgSelector (contract/W3C-SELECTORS.md); a PDF, by a rectangle on one \
+         of its pages, whose cases are \
+         definitions/tables/annotations/pdf_fragment_cases.ml. Two \
          implementations that read one selector differently draw its region in \
          two places, or one draws it and the other draws nothing. Each \
          implementation runs every case of the arrays whose direction it \
@@ -76,24 +74,8 @@ let v =
          whole number with no point and no fraction part; a number so large or \
          so small that it would be written with an exponent does not arise \
          among an image's pixels, and no case states one. What is written of a \
-         region reads back as that region. FRAGMENTS read a FragmentSelector's \
-         `value`, `fragment`, as RFC 3778 writes one, and `region` is the page \
-         and the rectangle on it that it finds, or null where it finds none. \
-         The value is the fragment without the `#` that marks one in a URI: \
-         parameters separated by `&`, each a name, `=` and a value, in any \
-         order. A parameter given twice is read by its first. `page` is the \
-         page, a whole number in digits, the first page 1 and the last \
-         9007199254740991, PdfCoordinate's greatest page. `viewrect` is four \
-         numbers separated by commas, with no white space: `x`, `y`, `width` \
-         and `height`, in PDF points from the bottom-left corner of the page, \
-         `y` growing upward. A number of a viewrect is a minus sign or not, \
-         digits, and a point and digits or not, and reads as a finite double; \
-         digits here too are `0` to `9` alone. A value without a `page` \
-         parameter or a `viewrect` parameter, whose page is 0, beyond the last \
-         or not digits, or whose viewrect is not exactly four such numbers, \
-         finds no region. No other parameter is read. How a rectangle is \
-         written as a fragment is pdf-locate-cases.json's `fragments`. Add a \
-         case here before changing an implementation.";
+         region reads back as that region. Add a case here before changing an \
+         implementation.";
       shapes =
         [
           shape "a rect as it is written reads back as itself"
@@ -279,141 +261,6 @@ let v =
                       [ (0., 0.); (10.5, 0.); (10., 10.); (0., 7.) ];
                 };
             svg = svg "<polygon points=\"0,0 10.5,0 10,10 0,7\"/>";
-          };
-        ];
-      fragments =
-        [
-          {
-            why = "a fragment as it is written finds its rectangle";
-            fragment = "page=1&viewrect=72,700,240,12";
-            region = region 1 72. 700. 240. 12.;
-          };
-          {
-            why = "parameters come in any order";
-            fragment = "viewrect=1,2,3,4&page=2";
-            region = region 2 1. 2. 3. 4.;
-          };
-          {
-            why = "a parameter this rule does not read is passed over";
-            fragment = "page=3&zoom=200&viewrect=1,2,3,4";
-            region = region 3 1. 2. 3. 4.;
-          };
-          {
-            why = "a number may have a fraction, and a minus sign";
-            fragment = "page=1&viewrect=1.5,-2,3,4";
-            region = region 1 1.5 (-2.) 3. 4.;
-          };
-          {
-            why = "a page written with a leading zero is that page";
-            fragment = "page=01&viewrect=1,2,3,4";
-            region = region 1 1. 2. 3. 4.;
-          };
-          {
-            why = "pages count from 1: page 0 is none";
-            fragment = "page=0&viewrect=1,2,3,4";
-            region = None;
-          };
-          {
-            why = "a page that is not digits is none";
-            fragment = "page=a&viewrect=1,2,3,4";
-            region = None;
-          };
-          {
-            why = "a fragment without a viewrect finds no region";
-            fragment = "page=1";
-            region = None;
-          };
-          {
-            why = "a fragment without a page finds no region";
-            fragment = "viewrect=1,2,3,4";
-            region = None;
-          };
-          {
-            why = "a viewrect of three numbers is none";
-            fragment = "page=1&viewrect=1,2,3";
-            region = None;
-          };
-          {
-            why = "a viewrect of five numbers is none";
-            fragment = "page=1&viewrect=1,2,3,4,5";
-            region = None;
-          };
-          {
-            why = "a viewrect's numbers have no exponent";
-            fragment = "page=1&viewrect=1e2,2,3,4";
-            region = None;
-          };
-          {
-            why = "a viewrect's number begins with a digit or a minus sign";
-            fragment = "page=1&viewrect=.5,2,3,4";
-            region = None;
-          };
-          {
-            why = "a number has one point at most";
-            fragment = "page=1&viewrect=1.2.3,2,3,4";
-            region = None;
-          };
-          {
-            why = "a viewrect has no white space";
-            fragment = "page=1&viewrect=1, 2,3,4";
-            region = None;
-          };
-          {
-            why = "a parameter is found by its whole name: `xpage` is no page";
-            fragment = "xpage=1&viewrect=1,2,3,4";
-            region = None;
-          };
-          {
-            why =
-              "the value is the fragment without its `#`: `#page` is no page";
-            fragment = "#page=1&viewrect=1,2,3,4";
-            region = None;
-          };
-          {
-            why = "a parameter given twice is read by its first";
-            fragment = "page=2&page=3&viewrect=1,2,3,4";
-            region = region 2 1. 2. 3. 4.;
-          };
-          {
-            why = "an empty first page is no page, though a second follows";
-            fragment = "page=&page=3&viewrect=1,2,3,4";
-            region = None;
-          };
-          {
-            why = "an empty number makes the viewrect none";
-            fragment = "page=1&viewrect=1,,3,4";
-            region = None;
-          };
-          {
-            why = "a comma after the fourth number makes a fifth, empty one";
-            fragment = "page=1&viewrect=1,2,3,4,";
-            region = None;
-          };
-          {
-            why = "the last page is PdfCoordinate's greatest";
-            fragment = "page=9007199254740991&viewrect=1,2,3,4";
-            region = region 9007199254740991 1. 2. 3. 4.;
-          };
-          {
-            why = "a page beyond the last finds no region";
-            fragment = "page=9007199254740992&viewrect=1,2,3,4";
-            region = None;
-          };
-          {
-            why = "a page of thirty digits finds no region";
-            fragment = "page=123456789012345678901234567890&viewrect=1,2,3,4";
-            region = None;
-          };
-          {
-            why = "digits are `0` to `9` alone: an Arabic-Indic page is none";
-            fragment = "page=\xd9\xa3&viewrect=1,2,3,4";
-            region = None;
-          };
-          {
-            why =
-              "a viewrect number too large to read as a finite double is none";
-            fragment = "page=1&viewrect=1,2,3," ^ String.make 400 '9';
-            region = None;
           };
         ];
     }

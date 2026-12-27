@@ -43,49 +43,46 @@ let v =
          and an item that ends after the span has its right edge at `x` + \
          `width` x ((span's end - item's start) / the item's number of code \
          points). A span that no item overlaps has no rectangles. `fragments` \
-         is the FragmentSelector value made from each rectangle, in the same \
-         order: `page=P&viewrect=X,Y,W,H` (RFC 3778), each number written as \
-         the shortest decimal that reads back as that number, a whole number \
-         with no point and no fraction part; a number so large or so small \
-         that it would be written with an exponent does not arise among a \
-         page's coordinates, and no case states one. `claims` FIND a `claim` \
-         in a `text`; `spans` is every place the text has it, as two offsets \
-         each, in the text's order, and is empty where it has none. Collapse \
-         the claim: every run of white space becomes one space, and there is \
-         none at either end; an empty claim is found nowhere. Strict: collapse \
-         the text the same way and take every place it has the collapsed \
-         claim, each after the last ends; each span runs from the character of \
-         the text that the match's first character came from to just after the \
-         one its last character came from. Break-aware: take every place in \
-         the text, as it is, where the collapsed claim's characters come in \
-         their order with nothing between one and the next, except that a line \
-         break (U+000A) may come between any two, with at most one space \
-         (U+0020) before it and at most one after it, each after the last \
-         ends; the span runs from the first of those characters to just after \
-         the last. Every character of the claim is taken for itself, except \
-         that a space of the claim is taken for exactly one space or for one \
-         line break: a line the text breaks between two words, with no space \
-         beside the break, is found as one broken inside a word is. The places \
-         are both searches' together, each once. `landing` says WHICH place a \
-         citation is anchored to: a worker that made the PDF asks the renderer \
-         where each cited span ended, and `landed` is that point, a `page` and \
-         an `x` and `y` in PDF points measured as the items are, `y` on the \
-         baseline of the line the span ends on. Of the places `claims` finds \
-         in `text`, one qualifies where the item that holds its last character \
-         is on that page, that item's `y` is within half its `height` of the \
-         landed `y`, and the landed `x` is no more than half a point before \
-         that item's `x` and no more than half a point after its `x` plus its \
-         `width`. Of the places that qualify, the span is the one whose end is \
-         nearest the landed `x`, an end being placed along its item by the \
-         share of the item's characters that come before it. Where none \
-         qualifies, the span is `null`: a citation is never anchored in the \
-         wrong place. NUMBERS are IEEE 754 doubles. Every step of the \
-         arithmetic on the coordinates here comes out exact, whatever order \
-         the steps are taken in, so rectangles are compared for equality; a \
-         runner must read the numbers without loss. White space is what \
-         Unicode gives the White_Space property; no case rests on U+0085 or \
-         U+FEFF, about which implementations disagree. What an offset counts \
-         is held by a table of its own, \
+         is the value of the FragmentSelector written of each rectangle, in \
+         the same order, as \
+         definitions/tables/annotations/pdf_fragment_cases.ml says it is \
+         written. `claims` FIND a `claim` in a `text`; `spans` is every place \
+         the text has it, as two offsets each, in the text's order, and is \
+         empty where it has none. Collapse the claim: every run of white space \
+         becomes one space, and there is none at either end; an empty claim is \
+         found nowhere. Strict: collapse the text the same way and take every \
+         place it has the collapsed claim, each after the last ends; each span \
+         runs from the character of the text that the match's first character \
+         came from to just after the one its last character came from. \
+         Break-aware: take every place in the text, as it is, where the \
+         collapsed claim's characters come in their order with nothing between \
+         one and the next, except that a line break (U+000A) may come between \
+         any two, with at most one space (U+0020) before it and at most one \
+         after it, each after the last ends; the span runs from the first of \
+         those characters to just after the last. Every character of the claim \
+         is taken for itself, except that a space of the claim is taken for \
+         exactly one space or for one line break: a line the text breaks \
+         between two words, with no space beside the break, is found as one \
+         broken inside a word is. The places are both searches' together, each \
+         once. `landing` says WHICH place a citation is anchored to: a worker \
+         that made the PDF asks the renderer where each cited span ended, and \
+         `landed` is that point, a `page` and an `x` and `y` in PDF points \
+         measured as the items are, `y` on the baseline of the line the span \
+         ends on. Of the places `claims` finds in `text`, one qualifies where \
+         the item that holds its last character is on that page, that item's \
+         `y` is within half its `height` of the landed `y`, and the landed `x` \
+         is no more than half a point before that item's `x` and no more than \
+         half a point after its `x` plus its `width`. Of the places that \
+         qualify, the span is the one whose end is nearest the landed `x`, an \
+         end being placed along its item by the share of the item's characters \
+         that come before it. Where none qualifies, the span is `null`: a \
+         citation is never anchored in the wrong place. NUMBERS are IEEE 754 \
+         doubles. Every step of the arithmetic on the coordinates here comes \
+         out exact, whatever order the steps are taken in, so rectangles are \
+         compared for equality; a runner must read the numbers without loss. \
+         White space is what Unicode gives the White_Space property; no case \
+         rests on U+0085 or U+FEFF, about which implementations disagree. What \
+         an offset counts is held by a table of its own, \
          definitions/tables/text/offset_cases.ml; some texts here have a \
          character outside the Basic Multilingual Plane, which is one code \
          point and two UTF-16 code units, so that a count of code units fails \

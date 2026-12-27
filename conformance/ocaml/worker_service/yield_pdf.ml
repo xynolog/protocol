@@ -291,11 +291,8 @@ let cited =
 
 (* The page and the rectangle a fragment names. *)
 let rectangle_of value =
-  match
-    Scanf.sscanf_opt value "page=%d&viewrect=%f,%f,%f,%f%!"
-      (fun page x y width height -> (page, { x; y; width; height }))
-  with
-  | Some read -> read
+  match Xynolog_protocol.Pdf_fragment_rules.read value with
+  | Some { page; x; y; width; height } -> (page, { x; y; width; height })
   | None -> failwith ("no fragment of a PDF's page: " ^ value)
 
 (* Hold a citation of [claim] on the resource [yielded]: whole, but for its
