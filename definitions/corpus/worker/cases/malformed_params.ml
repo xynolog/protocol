@@ -250,7 +250,7 @@ let v =
                              ( "error",
                                `String
                                  "the params of a `yield` job are not \
-                                  `GenerationJobParams`'s: it has no `title`" );
+                                  `YieldJobParams`'s: it has no `title`" );
                              ("failureClass", `String "deterministic");
                              ("willRetry", `Bool false);
                            ] );

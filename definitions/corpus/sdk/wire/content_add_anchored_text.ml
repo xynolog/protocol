@@ -32,7 +32,7 @@ let added =
             ( "mediaType",
               `String Definitions_schemas.Page_anchored_text.media_type );
             ("checksum", `String text_checksum);
-            ("byteSize", `Int 114);
+            ("byteSize", `Int 110);
             ("rel", `String Definitions_schemas.Anchored_text_fields.role);
             ("storageUri", var "_");
             ("language", `String "en");
