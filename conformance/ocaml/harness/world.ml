@@ -147,9 +147,9 @@ let person_did t sub = Protocol.person_did t.kb.domain sub
 (* An agent's token, its own account's, for an account the suite names
    [name] and the issuer names [called], if anything; and the DID the gateway
    names it by. *)
-let agent t ?(roles = [ Protocol.service_role () ]) ?called name =
+let agent t ?expires_in ?(roles = [ Protocol.service_role () ]) ?called name =
   let client = "conformance-agent-" ^ name in
-  ( Issuer.service t.issuer ~roles ?called client,
+  ( Issuer.service t.issuer ?expires_in ~roles ?called client,
     Protocol.agent_did t.kb.domain (Issuer.subject_of client) )
 
 (* A worker's token, and its DID, as an agent's. *)
@@ -240,9 +240,11 @@ type responder = {
 (* A participant the suite plays: subscribed to [channels], answering each
    frame with what [answer] returns, emitted with the frame's correlationId.
    Each frame is answered in a fiber of its own, so an answer that waits
-   holds up no other. It stands for the rest of the file. *)
+   holds up no other. It stands for the rest of the file, and its token lasts as
+   long: a file's cases may together take more than the ten minutes that every
+   other token has. *)
 let responder ?origin t channels answer =
-  let token, _ = agent t "participant" in
+  let token, _ = agent t ~expires_in:86_400 "participant" in
   let client_id = Fresh.uuid () in
   let stream =
     subscribe ?origin ~standing:true t token

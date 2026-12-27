@@ -1511,10 +1511,13 @@ alone.
   finds no key, and can tell nobody anything. How that is done is the service's to
   choose.
   *Held by `worker-service/text`, for the process that reads the pixels and what the service itself holds; and by an implementation's own tests, for the one that opens the PDF, and for what started the service.*
-- **W6.** A process has `pageReadTimeoutMs`
+- **W6.** A process has `readerTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
-  for each page. One that ends before its answer is whole, by itself or for passing a
-  limit ([S3](#a-process-for-each-document)), is started once more, which the service logs, `reader-ended`.
+  for what it is asked of one page, or for one image. So a page of many images may take
+  far longer, and it is the document's own limit that ends it. A process that ends
+  before its answer is whole, by itself or for passing a limit
+  ([S3](#a-process-for-each-document)), is started once more, which the service logs,
+  `reader-ended`.
   When the one that opens the PDF ends so again, the job adds nothing, and one for a
   text fails, `reader-ended-again`, with no class. It adds no decline: a process also
   ends for want of memory or of time, which says nothing of the document, and a decline
@@ -1526,8 +1529,9 @@ alone.
 
   A document has a limit on its time as a whole too, or one of a thousand pages, each
   of which takes all it may, would hold up every other for days. It is never less than
-  one page may take, twice, and grows with the number of pages, so that a long scan is
-  read to its end. How much a page adds is the service's to choose.
+  one process may take, twice, and grows with the number of pages and with the size of
+  the images that are read, so that a long scan is read to its end. How much a page
+  adds, and how much an image, is the service's to choose.
   When the limit is passed, what still runs for the document is ended, and nothing is
   added: a job for a text fails, `document-overdue`, with no class.
   *Held by `worker-service/bad_document`, for the process that reads the pixels, where the document has nothing else to read.*

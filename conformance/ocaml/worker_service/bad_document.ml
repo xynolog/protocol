@@ -67,7 +67,9 @@ let ended ~within served job =
    has: the launcher gives it 2 GiB. *)
 let most_held = 2048
 let seconds name = float_of_int (Protocol.client_timing name) /. 1000.0
-let a_page () = seconds "pageReadTimeoutMs"
+
+(* What a process has for one page, or for one image. *)
+let a_run () = seconds "readerTimeoutMs"
 
 let with_reader (w : W.t) =
   W.start
@@ -138,13 +140,15 @@ let outlives does ~within name w =
           : Yojson.Safe.t list))
     name w
 
-(* A scan of four pages, each of which takes all the time a page has, twice. It
-   is over in half of what they come to: a page's own limit alone would let it
-   have all of that. *)
+(* A scan of four pages with an image each, which takes all the time an image
+   has, twice. It is over in half of what they come to: an image's own limit
+   alone would let it have all of that. *)
+let pages_without_end = 4
+let half_their_time () = float_of_int pages_without_end *. a_run ()
+
 let outlives_every_page w =
-  let pages = 4 in
-  fails_alone Never_ends
-    ~within:(float_of_int pages *. a_page ())
+  let pages = pages_without_end in
+  fails_alone Never_ends ~within:(half_their_time ())
     ~scan:(Pdf.placing ~pages ~times:1 ~width:800 ~height:600 ())
     ~stated:(fun id ->
       error "document-overdue"
@@ -180,13 +184,17 @@ let places_one_image_many_times (w : W.t) =
        held most_held)
     (held <= most_held)
 
-(* Two that take all the time there is for a page, and what a slow machine
+(* Two that take all the time there is for an image, and what a slow machine
    needs beside. *)
-let for_its_time () = (2.0 *. a_page ()) +. 30.0
+let for_its_time () = (2.0 *. a_run ()) +. 30.0
 
 (* A process that is stopped for what it takes is so before its time is up:
    one that is stopped by its time alone had taken all it could get by then. *)
-let before_its_time () = a_page ()
+let before_its_time () = a_run ()
+
+(* A case that gives its job [within] seconds has these: its job's, and what it
+   takes to start a worker beside, and to see that nothing is left. *)
+let a_case within = within () +. 120.0
 
 (* 4 GiB, and 1 GiB of answer: no service needs as much for the one image of the
    scan, and each leaves the machine the suite runs on some of its own. *)
@@ -227,31 +235,32 @@ let tests implementations =
     ~category:[ "a document that does its worst" ]
     [
       case "goes on when a scan breaks the process that reads its pixels"
-        ~timeout:300.0
+        ~timeout:(a_case for_its_time) ~solo:Reader_standin.alone
         (outlives Crashes ~within:for_its_time "crashes");
       case
         "goes on when a scan keeps the process that reads its pixels for ever"
-        ~timeout:420.0
+        ~timeout:(a_case for_its_time) ~solo:Reader_standin.alone
         (outlives Never_ends ~within:for_its_time "never-ends");
       case
         "goes on when each page of a scan takes all its time, and ends it as a \
          whole"
-        ~timeout:600.0 outlives_every_page;
+        ~timeout:(a_case half_their_time) ~solo:Reader_standin.alone
+        outlives_every_page;
       case
         "goes on when a scan has the process that reads its pixels answer with \
          what is no table"
-        ~timeout:300.0
+        ~timeout:(a_case before_its_time) ~solo:Reader_standin.alone
         (outlives Misstates ~within:before_its_time "misstates");
       case
         "goes on when a scan has the process that reads its pixels take memory \
          until it is stopped"
-        ~timeout:300.0
+        ~timeout:(a_case before_its_time)
         ~solo:"it may take 4 GiB, which cases beside it would do without"
         (outlives takes_memory ~within:before_its_time "takes-memory");
       case
         "goes on when a scan has the process that reads its pixels answer \
          without end"
-        ~timeout:300.0
+        ~timeout:(a_case before_its_time)
         ~solo:"it may answer with 1 GiB, which cases beside it would do without"
         (outlives answers_on ~within:before_its_time "answers-on");
       case
