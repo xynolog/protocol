@@ -1024,15 +1024,14 @@ let held_beside
     (Filename.concat fixtures (which held_beside))
     In_channel.input_all
 
-(* A job for the text of the PDF [id] while it is [bytes], queued. *)
-let text_job ?metadata ?replaces kb id bytes =
+(* A job for the text of the PDF [id], queued. *)
+let text_job ?metadata ?replaces kb id =
   W.queued ?metadata kb "yield"
     (`Assoc
        ([
           ("resourceId", str id);
           ("yields", str "anchored-text");
           ("mediaType", str "application/pdf");
-          ("contentChecksum", str (Archivist_standin.sha256 bytes));
         ]
        @
        match replaces with

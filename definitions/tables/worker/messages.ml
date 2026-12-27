@@ -273,6 +273,17 @@ let v =
                twice before its answer was whole: {why}";
           };
           {
+            name = "document-overdue";
+            situation =
+              "A job for a resource's anchored text, where the document was \
+               not read to its end in the time that one of its length has \
+               (WORKER-SERVICE.md W6): `{resourceId}` is the resource, and \
+               `{pages}` how many pages it has, in decimal digits.";
+            error =
+              "Cannot run {job} on resource {resourceId}: it was not read to \
+               its end in the time that a document of {pages} pages has";
+          };
+          {
             name = "not-served";
             situation =
               "A job the filters of the engine that took it do not take.";

@@ -42,7 +42,15 @@ let taken ?number w resource =
   (worker, D.ref_of job)
 
 let other_bytes = Record_standin.sha256 "other bytes"
-let added = `Assoc [ ("anchoredText", str "added") ]
+
+(* What a job for a text reports: what became of it, and the content it is
+   about. *)
+let came_to word checksum =
+  `Assoc [ ("anchoredText", str word); ("contentChecksum", str checksum) ]
+
+let added (pdf : Record_standin.resource) =
+  came_to "added" pdf.display.checksum
+
 let transient = [ ("failureClass", str "transient") ]
 
 (* A person asks for [resource] to be annotated: who, and the job's id. *)

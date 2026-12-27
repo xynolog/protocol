@@ -128,8 +128,9 @@ until they are stopped end at 4 GiB of memory, of which sixteen processes take
 a share each where it can start them, and at 1 GiB of answer: a service that
 lets it come so far fails the case. In one case more it finds nothing in any
 image, of a page that places one large image forty times, and the service
-itself may hold 2 GiB at the most. **Those three figures are this suite's,**
-and the contract states none.
+itself may hold 2 GiB at the most. A scan of four pages, each of which takes
+all its time, may take half of what the four come to. **Those four figures are
+this suite's,** and the contract states none.
 
 No dispatcher, no Archivist, no Smelter and no model runs. This is the tier
 that sees every message the service sends.
@@ -262,6 +263,7 @@ hide.
 | That a process holds nothing else of the service's open, and that its directory is removed (S2); and that one image is read at a time (W7) | Nothing outside a service sees what it starts. `boot.ml` holds that the OCR engine is looked for on the `PATH` |
 | That the system ends a process, and not the service, where memory runs out all the same; and that the files in a process's directory count with what it writes (S3) | A case that used up the memory, or the disk, of the machine the suite runs on would end more than the service. An implementation's own tests try it, in a container of their own |
 | A compile that writes without end (S3, Y19) | Not written: what a source has the compiler say, it holds in memory first, so its memory would end it. `bad_document.ml` holds the limit of that |
+| That a long scan is read to its end, and that the time a process waits for another isn't counted (S3, W6) | Not written: the first would take as long as a long scan does, and the second two scans that each take minutes |
 | What becomes of a scan with more to read than the image whose process ended twice (W6) | Not written: the stand-in reads every image alike |
 | What a service leaves behind that fails `bad_document.ml` | Its stand-ins run as a user that the suite may not be able to end them for. One that never ends goes away by itself after 15 minutes, and a case that comes before that may find it |
 | How long an implementation takes to decode one large image forty times | Not measured. The case gives the job 300 seconds |

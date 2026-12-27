@@ -214,14 +214,13 @@ makes is in its params, as `yields`.
 |---|---|---|
 | `mark` | the command's `resourceId` | [`MarkJobParams`](../definitions/schemas/components/schemas/mark_job_params.ml): one of five schemas, told apart by `motivation` (`highlighting`, `commenting`, `assessing`, `linking`, `tagging`). Each motivation takes its own params and no others; [Mark](flows/MARK.md#delegation) lists them |
 | `yield`, whose `yields` is `resource` | none of its own: the one its context focuses on | [`GenerationJobParams`](../definitions/schemas/components/schemas/generation_job_params.ml): what to make, and the gathered `context` to make it from. `title`, `storageUri` and `context` are required |
-| `yield`, whose `yields` is `anchored-text` | the command's `resourceId`: the one whose text it is | [`AnchoredTextJobParams`](../definitions/schemas/components/schemas/anchored_text_job_params.ml): `mediaType` and `contentChecksum`, the type of the resource's display, without its parameters and in lower case, and its checksum, which are required, and `replaces`, the checksum of the anchored text this one is to take the place of |
+| `yield`, whose `yields` is `anchored-text` | the command's `resourceId`: the one whose text it is | [`AnchoredTextJobParams`](../definitions/schemas/components/schemas/anchored_text_job_params.ml): `mediaType`, the type of the resource's display, without its parameters and in lower case, which is required, and `replaces`, the checksum of the anchored text this one is to take the place of |
 
-**A job for a text names the file it is for:** its type, so that it goes to a worker that reads that type,
-and the checksum of its bytes, since a text belongs to the bytes it was read from. Whoever asks for the job
-read both from the resource's description. Where the display has other bytes by the time a worker begins, the
-job adds nothing, and where it is given other bytes after that, the job goes on and adds the text of those
-it read ([WORKER-SERVICE.md](./WORKER-SERVICE.md#giving-a-resource-its-text)). The dispatcher compares
-neither with anything: it reads no resource.
+**A job for a text says of what type its file is,** so that it goes to a worker that reads that type.
+Whoever asks for the job read the type from the resource's description. The dispatcher compares it with
+nothing: it reads no resource. **It doesn't say which bytes.** The worker reads those the display has when it
+begins, adds the text as theirs, and says in its result which they were. Where the display is given others
+after that, the job goes on all the same ([WORKER-SERVICE.md](./WORKER-SERVICE.md#giving-a-resource-its-text)).
 
 **The gateway refuses what is not a job description,** with `400`, in the schema check every channel
 gets. So the dispatcher is never sent:
@@ -235,7 +234,7 @@ gets. So the dispatcher is never sent:
 - a job for a resource that names a `resourceId` beside its params, one whose `title` or `storageUri`
   is absent or empty, or one whose `context` is absent or has no focus the focus rule reads;
 - a job for an anchored text with no `resourceId`, with no `mediaType` or one whose text is not
-  derived, with no `contentChecksum`, or with a param it does not take;
+  derived, or with a param it does not take;
 - a job that states a `rule`: only a [`job:ask`](#jobask) says that a rule asked.
 
 A param that a job for a resource does not take passes the gateway, because the schema of those params
@@ -371,7 +370,7 @@ annotations asks once, and whoever asked for the text may be anyone.
   waits for no job is given out, and a worker that finds no text says so
   ([WORKER-SERVICE.md](WORKER-SERVICE.md#declines)).
 - **Of several, only the one asked for last counts,** the last by `metadata.created`, and by id among equals.
-  An earlier one can be for bytes the resource no longer has, or be held by a worker that is gone. The queue
+  An earlier one can have read bytes the resource no longer has, or be held by a worker that is gone. The queue
   knows neither, but it knows which was asked for last. So where the resource has new bytes, or somebody asks
   again, what waits goes on as soon as that text is made. For this the queue
   [keeps](#periodic-work) that job once it has ended, for as long as an earlier one is `pending` or `running`.

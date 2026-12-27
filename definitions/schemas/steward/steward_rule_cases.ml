@@ -92,6 +92,13 @@ let v =
                                  ( "requester",
                                    Author.schema ~ref_:(Author.ref User_id.v)
                                      ~description:"Whom it is for." () );
+                                 ( "contentChecksum",
+                                   Author.schema
+                                     ~description:
+                                       "The checksum of the content that is to \
+                                        have the text. The job does not say \
+                                        it, and its id is derived from it."
+                                     ~type_:[ String ] () );
                                  ( "job",
                                    Author.schema
                                      ~ref_:(Author.ref Job_create_command.v)
@@ -99,7 +106,7 @@ let v =
                                        "As the `job` of a `job:ask` says it."
                                      () );
                                ]
-                               [ "rule"; "requester"; "job" ])
+                               [ "rule"; "requester"; "contentChecksum"; "job" ])
                           () );
                     ]
                     [ "why"; "record"; "lacks" ])

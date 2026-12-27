@@ -97,8 +97,8 @@ let until_it_is_asked_to_stop w =
     (D.cancelled (D.cancel_request (D.person w "other") (named text)));
   let_go w job_id
 
-(* A resource with two texts in a worker's hands, a rule's and then one of other
-   bytes that somebody asked for, and a mark job on it that waits: what ends the
+(* A resource with two jobs for its text in a worker's hands, a rule's and then
+   one that somebody asked for, and a mark job on it that waits: what ends the
    first, what ends the last, and the mark job. *)
 let waiting_beside_two w =
   let resource_id = D.resource_id () in
@@ -106,7 +106,7 @@ let waiting_beside_two w =
   let last =
     taken w
       (D.created ~resource_id (D.person w "owner") "yield"
-         (D.text_of_a_pdf ~checksum:(String.make 64 'd') ()))
+         (D.text_of_a_pdf ()))
   in
   let _, job_id = on w resource_id in
   kept_back w job_id;

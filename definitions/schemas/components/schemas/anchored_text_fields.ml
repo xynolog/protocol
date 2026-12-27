@@ -5,6 +5,20 @@ let role = "anchored-text"
 (* What an upload states of any file it adds. *)
 let as_any_file name = (name, List.assoc name Representation_fields.properties)
 
+(* What the result of a job for an anchored text says beside what became of it. *)
+let read_by_a_job =
+  ( "contentChecksum",
+    Author.schema
+      ~description:
+        "The content this is about, on a job that was to add a resource's \
+         anchored text: the checksum of the bytes the job read, or, where it \
+         read none, of the display's by the record. Absent where the record \
+         has none to name, since the resource has no display or its file holds \
+         bytes the record does not say it has; and on any other job."
+      ~type_:[ String ]
+      ~pattern:("^" ^ Representation.checksum ^ "$")
+      () )
+
 let v =
   Author.component "AnchoredTextFields"
     (Author.schema

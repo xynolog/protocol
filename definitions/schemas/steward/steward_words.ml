@@ -67,7 +67,7 @@ let v =
                                 ( "jobType",
                                   Author.schema ~ref_:(Author.ref Job_type.v) ()
                                 );
-                                Yielded.beside_job_type;
+                                Job_yield.beside_job_type;
                               ]
                             ~required:[ "jobType" ]
                             ~additional_properties:(Boolean_schema false) () );

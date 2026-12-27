@@ -47,7 +47,7 @@ let v =
                        ~type_:[ Object ]
                        ~properties:
                          [
-                           ( Yielded.resource,
+                           ( Job_yield.resource,
                              Author.schema ~ref_:(Author.ref Engine.v) () );
                          ]
                        ~additional_properties:(Boolean_schema false) () );

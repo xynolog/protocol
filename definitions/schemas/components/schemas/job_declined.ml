@@ -44,6 +44,7 @@ let v =
                    String_literal "empty";
                  ]
                () );
+           Anchored_text_fields.read_by_a_job;
          ]
        ~required:[ "declined"; "reason" ]
        ~additional_properties:(Boolean_schema false) ())

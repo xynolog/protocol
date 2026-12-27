@@ -3206,7 +3206,7 @@ let () =
                s.discriminator;
          }))
     "/discriminator/mapping: YieldJobParams is told apart by [resource], \
-     Yielded is [resource,anchored-text]";
+     JobYield is [resource,anchored-text]";
   refuses ~why:"has job:queued leave out what a text job is asked for"
     "components/schemas/YieldJobRequest.json"
     (schema "components/schemas/YieldJobRequest.json" (fun s ->
@@ -3225,7 +3225,7 @@ let () =
                s.discriminator;
          }))
     "/discriminator/mapping: YieldJobRequest is told apart by [resource], \
-     Yielded is [resource,anchored-text]";
+     JobYield is [resource,anchored-text]";
   refuses ~why:"opens a text job's parameters"
     "components/schemas/AnchoredTextJobParams.json"
     (schema "components/schemas/AnchoredTextJobParams.json" (fun s ->
@@ -3562,10 +3562,8 @@ let () =
     "steward/look-cases.json"
     (looking (fun (case : Tables.Steward_look_cases.cases_item) ->
          List.for_all
-           (function
-             | Tables.Steward_look_cases.Job_event event ->
-                 event.failure_class <> Some Withheld
-             | Given _ -> true)
+           (fun (event : Tables.Steward_look_cases.log_item) ->
+             event.failure_class <> Some Withheld)
            case.log))
     "/cases: the cases have a last failure of the class \
      [deterministic,none,transient], and one is of \

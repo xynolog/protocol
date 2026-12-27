@@ -29,7 +29,6 @@ let of_an_upload w =
        [
          ("yields", str "anchored-text");
          ("mediaType", str "application/pdf");
-         ("contentChecksum", str pdf.display.checksum);
          ("resourceId", str pdf.id);
        ])
     (Check.at job [ "params" ]);
@@ -87,19 +86,19 @@ let nothing_asked =
         ("a picture", "image/png");
       ]
 
-(* A job is asked for, of the bytes [pdf] has now, and names no text. *)
-let asked_for_its_bytes w (pdf : Record_standin.resource) =
-  let job = asked w pdf in
-  Check.equal "the bytes it is for" (str pdf.display.checksum)
-    (Check.at job [ "params"; "contentChecksum" ]);
-  lacks "a job for new bytes" job [ "params"; "replaces" ]
+(* A job is asked for, under the id of the bytes [pdf] has now, and names no
+   text. *)
+let asked_for_its_bytes w pdf =
+  lacks "a job for new bytes" (asked w pdf) [ "params"; "replaces" ]
+
+let asked_again w pdf = ignore (asked ~number:2 w pdf : Yojson.Safe.t)
 
 let new_bytes w =
   let pdf = D.recorded w (D.person w "owner") in
   let before = pdf.display.checksum and first = D.rules_job pdf in
   let worker, ref = taken w pdf in
   D.text_added w pdf;
-  D.complete worker ref ~result:added;
+  D.complete worker ref ~result:(added pdf);
   D.tell w (Record_standin.updated pdf other_bytes);
   let second = D.rules_job pdf in
   asked_for_its_bytes w pdf;
@@ -107,31 +106,35 @@ let new_bytes w =
   D.tell w (Record_standin.updated pdf before);
   only w pdf [ first; second ]
 
-(* A worker finds the display to have other bytes than those the job is for, and
-   these come back before it has said so. *)
+(* The display has other bytes when a worker begins, whose text it adds, and those
+   it had before come back while it reads. *)
 let bytes_come_back w =
   let pdf = D.recorded w (D.person w "owner") in
   let before = pdf.display.checksum and first = D.rules_job pdf in
   let worker, ref = taken w pdf in
-  ignore
-    (Record_standin.append pdf "job:started"
-       [
-         ("jobId", str ref.job_id);
-         ("jobType", str "yield");
-         ("yields", str "anchored-text");
-       ]
-      : Yojson.Safe.t);
   D.tell w (Record_standin.updated pdf other_bytes);
   asked_for_its_bytes w pdf;
   let others = D.rules_job pdf in
   D.tell w (Record_standin.updated pdf before);
   only w pdf [ first; others ];
-  D.complete worker ref
-    ~result:(`Assoc [ ("anchoredText", str "other-content") ]);
-  let again = asked ~number:2 w pdf in
-  Check.equal "the bytes it is for" (str before)
-    (Check.at again [ "params"; "contentChecksum" ]);
+  D.text_added w pdf ~checksum:other_bytes;
+  D.complete worker ref ~result:(came_to "added" other_bytes);
+  asked_again w pdf;
   only w pdf [ first; others; D.rules_job ~number:2 pdf ]
+
+(* The same where what it has meanwhile is a file the worker can't read. *)
+let its_type_comes_back w =
+  let pdf = D.recorded w (D.person w "owner") in
+  let before = pdf.display and first = D.rules_job pdf in
+  let worker, ref = taken w pdf in
+  D.tell w
+    (Record_standin.shows_another pdf
+       { media_type = "text/markdown"; checksum = other_bytes });
+  D.tell w (Record_standin.shows_another pdf before);
+  only w pdf [ first ];
+  D.complete worker ref ~result:(came_to "other-media-type" other_bytes);
+  asked_again w pdf;
+  only w pdf [ first; D.rules_job ~number:2 pdf ]
 
 (* The person's job waits for the text's, which comes as nobody asks again. *)
 let for_a_mark_job w =
@@ -143,49 +146,33 @@ let for_a_mark_job w =
     (D.claim marker [ D.marks "highlighting" ]);
   let worker, ref = taken w pdf in
   D.text_added w pdf;
-  D.complete worker ref ~result:added;
+  D.complete worker ref ~result:(added pdf);
   ignore (D.woken w job_id : Bus_stream.frame);
   Check.equal "the job claimed" (str job_id)
     (str (D.id_of (D.claimed marker [ D.marks "highlighting" ])))
 
 (* ── Whom it waits for ─────────────────────────────────────────────── *)
 
-(* A person has asked for the text of a PDF nobody was told of yet. *)
-let a_persons w =
+(* A person has asked for the text of a PDF. Which bytes that job will read is not
+   known, so the rule asks too. The person's is handed out first and gives the
+   text, and the rule's finds it there. *)
+let beside_a_persons w =
   let owner = D.person w "owner" in
   let pdf = D.recorded w owner ~told:false in
-  let id = D.created ~resource_id:pdf.id owner "yield" (D.text_of pdf) in
-  (pdf, id)
-
-let waits_for_a_persons w =
-  let pdf, id = a_persons w in
+  let id = D.created ~resource_id:pdf.id owner "yield" (D.text_of_a_pdf ()) in
   D.tell w (Record_standin.unarchived pdf);
-  only w pdf [ id ];
-  (* It leaves none, so the rule has its turn. *)
+  ignore (asked w pdf : Yojson.Safe.t);
   let worker = D.worker w "reader" in
   let held = D.claimed worker [ texts ] in
-  D.fail worker (D.ref_of held) "no such page"
-    ~extra:[ ("failureClass", str "deterministic") ];
-  ignore (asked w pdf : Yojson.Safe.t)
-
-(* The worker that has it may never end it, so nothing waits for it from the
-   moment a stop is asked for, and no event of the record tells of that. *)
-let not_for_one_asked_to_stop w =
-  let pdf, id = a_persons w in
-  D.tell w (Record_standin.unarchived pdf);
-  let held = D.claimed (D.worker w "reader") [ texts ] in
-  Check.equal "the job claimed" (str id) (str (D.id_of held));
-  only w pdf [ id ];
-  Check.that "the request to stop is accepted"
-    (D.cancelled (D.cancel_request (D.person w "other") (named id)));
-  ignore (asked w pdf : Yojson.Safe.t);
-  only w pdf [ id; D.rules_job pdf ]
-
-(* It is given new bytes, and that job is for those it had. *)
-let not_for_earlier_bytes w =
-  let pdf, id = a_persons w in
-  D.tell w (Record_standin.updated pdf other_bytes);
-  asked_for_its_bytes w pdf;
+  Check.equal "the job handed out first" (str id) (str (D.id_of held));
+  D.text_added w pdf;
+  D.complete worker (D.ref_of held) ~result:(added pdf);
+  let held = D.claimed worker [ texts ] in
+  Check.equal "the job handed out next"
+    (str (D.rules_job pdf))
+    (str (D.id_of held));
+  D.complete worker (D.ref_of held)
+    ~result:(came_to "already-there" pdf.display.checksum);
   only w pdf [ id; D.rules_job pdf ]
 
 (* A PDF that a running job has made, which gives it its text. *)
@@ -242,24 +229,20 @@ let tests implementations =
           new_bytes;
         case
           "asks again for the text of bytes that come back once the job for it \
-           has found other bytes in their place"
+           has read other bytes in their place"
           bytes_come_back;
+        case
+          "asks again for the text of a PDF that comes back once the job for \
+           it has found a file of another type in its place"
+          its_type_comes_back;
         case
           "asks for the text that somebody's mark job then waits for, which is \
            handed out once the text is there"
           for_a_mark_job;
         case
-          "waits for a job for the text that somebody asked for, and asks once \
-           that has left none"
-          waits_for_a_persons;
-        case
-          "asks as soon as a worker is asked to stop the job for the text that \
-           somebody asked for"
-          not_for_one_asked_to_stop;
-        case
-          "asks for the text of new bytes while somebody's job for the text of \
-           those before is open"
-          not_for_earlier_bytes;
+          "asks for a text beside the job for it that somebody asked for, and \
+           for nothing more once that one has made it"
+          beside_a_persons;
         case
           "asks for the text of new bytes while the job that made the PDF is \
            running"
@@ -278,6 +261,14 @@ let tests implementations =
           "asks as soon as the job that made a PDF has failed without giving \
            it a text"
           (after_its_maker (fun r -> D.fail r.worker r.ref "it broke"));
+        case "asks as soon as a worker is asked to stop the job that made a PDF"
+          (fun w ->
+            after_its_maker
+              (fun (r : D.running) ->
+                Check.that "the request to stop is accepted"
+                  (D.cancelled
+                     (D.cancel_request r.creator (named r.ref.job_id))))
+              w);
         case "asks for the text of a PDF whose job the queue does not have"
           made_elsewhere;
       ])

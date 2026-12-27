@@ -107,12 +107,13 @@ let lacking record (rule : Rules.rules_item) =
               .creator
         | _ -> failwith "creator is of a resource"
       in
-      let job =
+      let content, job =
         match
           (rule.make.job_type, rule.make.yields, values bound rule.make.of_)
         with
         | Yield, Some Anchored_text, [ R id; C c ] ->
-            `Assoc
+            ( c.checksum,
+              `Assoc
               [
                 ("jobType", `String "yield");
                 ("resourceId", `String id);
@@ -121,18 +122,17 @@ let lacking record (rule : Rules.rules_item) =
                     [
                       ("yields", `String "anchored-text");
                       ("mediaType", `String c.media_type);
-                      ("contentChecksum", `String c.checksum);
                     ] );
-              ]
+              ] )
         | _ -> failwith "no word is made so by such a job"
       in
-      (rule.name, requester, job))
+      (rule.name, requester, content, job))
     cases
 
 let shown jobs =
   List.map
-    (fun (rule, requester, job) ->
-      Printf.sprintf "%s, for %s: %s" rule requester
+    (fun (rule, requester, content, job) ->
+      Printf.sprintf "%s, for %s, of %s: %s" rule requester content
         (Yojson.Safe.to_string (Yojson.Safe.sort job)))
     jobs
   |> List.sort compare
@@ -144,7 +144,7 @@ let held rules (case : Cases.cases_item) =
     shown
       (List.map
          (fun (lack : Cases.lacks_item) ->
-           (lack.rule, lack.requester, lack.job))
+           (lack.rule, lack.requester, lack.content_checksum, lack.job))
          case.lacks)
   and found = shown (List.concat_map (lacking case.record) rules) in
   if found <> expected then (

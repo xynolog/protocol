@@ -21,6 +21,7 @@ let lacks ?(requester = ada) rule resource_id checksum =
   {
     rule;
     requester;
+    content_checksum = checksum;
     job =
       `Assoc
         [
@@ -31,7 +32,6 @@ let lacks ?(requester = ada) rule resource_id checksum =
               [
                 ("yields", `String "anchored-text");
                 ("mediaType", `String "application/pdf");
-                ("contentChecksum", `String checksum);
               ] );
         ];
   }

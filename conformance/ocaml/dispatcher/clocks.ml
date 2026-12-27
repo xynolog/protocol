@@ -175,16 +175,16 @@ let ended_beside_an_earlier w =
   let resource_id = D.resource_id () in
   let creator = D.person w "creator" in
   let worker = D.worker w "reader" in
-  let taken checksum =
+  let taken () =
     let job_id =
-      D.created ~resource_id creator "yield" (D.text_of_a_pdf ~checksum ())
+      D.created ~resource_id creator "yield" (D.text_of_a_pdf ())
     in
     let job = D.claimed worker [ D.texts "application/pdf" ] in
     Check.equal "the text's job claimed" (str job_id) (str (D.id_of job));
     D.ref_of job
   in
-  let first = taken (String.make 64 'd') in
-  let last = taken (String.make 64 'e') in
+  let first = taken () in
+  let last = taken () in
   let completes ref =
     D.complete worker ref ~result:(`Assoc [ ("anchoredText", str "added") ])
   in

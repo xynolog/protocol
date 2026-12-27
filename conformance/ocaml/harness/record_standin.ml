@@ -110,6 +110,26 @@ let updated r checksum =
   r.display <- { r.display with checksum };
   append r "yield:updated" [ ("contentChecksum", `String checksum) ]
 
+(* A display of another media type takes the place of the one [r] has. No command
+   gives a resource one, and the events of a log can. *)
+let shows_another r display =
+  ignore
+    (append r "yield:representation-removed"
+       [ ("checksum", `String r.display.checksum) ]
+      : Yojson.Safe.t);
+  r.display <- display;
+  append r "yield:representation-added"
+    [
+      ( "representation",
+        `Assoc
+          [
+            ("mediaType", `String display.media_type);
+            ("rel", `String "display");
+            ("checksum", `String display.checksum);
+            ("storageUri", `String ("file://docs/" ^ r.id));
+          ] );
+    ]
+
 let archived r =
   r.archived <- true;
   append r "mark:archived" []

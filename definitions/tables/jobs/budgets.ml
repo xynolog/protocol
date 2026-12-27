@@ -8,7 +8,7 @@ let v =
         "The retry budget of each kind of job (JOBS.md § The record): the \
          `maxRetries` the dispatcher writes into a new job's record. One row \
          for `mark` jobs, and one for each thing a `yield` job yields \
-         (Yielded). Whether a failed attempt is retried within the budget is \
+         (JobYield). Whether a failed attempt is retried within the budget is \
          definitions/tables/jobs/retry_cases.ml's.";
       budgets =
         [
