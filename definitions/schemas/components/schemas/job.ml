@@ -1,5 +1,21 @@
 open Xynolog_protocol_schema
 
+(* Every state a job has, and the schema of a job in it. *)
+let states =
+  [
+    ("pending", Job_pending.v);
+    ("running", Job_running.v);
+    ("complete", Job_complete.v);
+    ("failed", Job_failed.v);
+    ("cancelled", Job_cancelled.v);
+  ]
+
+(* A job's state, where a case says it and no more of the job. *)
+let status =
+  Author.schema ~type_:[ String ]
+    ~enum:(List.map (fun (state, _) -> Schema.String_literal state) states)
+    ()
+
 let v =
   Author.component "Job"
     (Author.schema
@@ -12,22 +28,8 @@ let v =
           `job:announce`), a `yield` job's params there without their \
           `context`."
        ~one_of:
-         [
-           Author.schema ~ref_:(Author.ref Job_pending.v) ();
-           Author.schema ~ref_:(Author.ref Job_running.v) ();
-           Author.schema ~ref_:(Author.ref Job_complete.v) ();
-           Author.schema ~ref_:(Author.ref Job_failed.v) ();
-           Author.schema ~ref_:(Author.ref Job_cancelled.v) ();
-         ]
-       ~discriminator:
-         (Author.discriminator
-            ~mapping:
-              [
-                ("pending", Job_pending.v);
-                ("running", Job_running.v);
-                ("complete", Job_complete.v);
-                ("failed", Job_failed.v);
-                ("cancelled", Job_cancelled.v);
-              ]
-            "status")
+         (List.map
+            (fun (_, job) -> Author.schema ~ref_:(Author.ref job) ())
+            states)
+       ~discriminator:(Author.discriminator ~mapping:states "status")
        ())

@@ -75,7 +75,7 @@ A request, answered on its result or its failure channel. The reply reaches only
 | Match | `match:search-requested`, `match:resources-requested`, `match:limits-requested` | reads |
 | Gather | `gather:requested`, `gather:resource-requested`, `gather:referenced-by-requested`, `gather:summary-requested`, `gather:limits-requested` | reads |
 | Conversations | `conversation:start-run`, `conversation:call-tools`, `conversation:return-tool`, `conversation:end-run` | writes |
-| Jobs | `job:create`, `job:claim`, `job:cancel-requested` | writes |
+| Jobs | `job:create`, `job:ask`, `job:claim`, `job:cancel-requested` | writes |
 | Jobs | `job:status-requested`, `job:list-requested`, `job:limits-requested` | reads |
 | Rebuilds | `weave:rebuild` | writes |
 

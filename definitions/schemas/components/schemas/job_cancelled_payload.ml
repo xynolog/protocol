@@ -14,9 +14,8 @@ let v =
            ("jobType", Author.schema ~ref_:(Author.ref Job_type.v) ());
            ( "requester",
              Author.schema ~ref_:(Author.ref User_id.v)
-               ~description:
-                 "The DID of the principal whose `job:create` created the job."
-               () );
+               ~description:Job_rule.requester () );
+           Job_rule.beside_requester;
            ( "cancelledBy",
              Author.schema ~ref_:(Author.ref User_id.v)
                ~description:

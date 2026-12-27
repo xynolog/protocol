@@ -241,6 +241,45 @@ let conclusions w =
     (scoped_fact follower "the scoped cancellation" "job:cancelled" id
       : Bus_stream.message * Bus_stream.frame)
 
+(* That a rule asked for a job, and not its requester (JOBS.md § job:ask), as
+   the dispatcher says it of an assignment and of a cancellation. *)
+let by_a_rule w =
+  let dispatcher = A.sidecar w "dispatcher" in
+  let worker = A.worker w "ruled" in
+  let requester = A.person w "requester" in
+  let id = to_work_on w requester in
+  let ruled = Fresh.job_id () in
+  let rule = ("rule", str (Rule_jobs.name ())) in
+  assign ~does:(rule :: yields "anchored-text") w worker requester id ruled;
+  A.emit dispatcher "job:conclude"
+    (job_frame id ruled "yield"
+       [ ("outcome", str "cancelled"); ("requester", str requester.did); rule ]);
+  recorded w (Resource id) "the job's cancellation" (of_type "job:cancelled");
+  Check.equal "what is recorded of the job"
+    (`List
+       [
+         `Assoc
+           ([
+              ("jobId", str ruled);
+              ("resourceId", str id);
+              ("holder", str worker.did);
+              ("requester", str requester.did);
+              rule;
+            ]
+           @ yields "anchored-text");
+         `Assoc
+           [
+             ("jobId", str ruled);
+             ("jobType", str "yield");
+             ("requester", str requester.did);
+             rule;
+           ];
+       ])
+    (`List
+       (List.map
+          (fun event -> Check.at event [ "payload" ])
+          (List.tl (A.stored w (Resource id)))))
+
 let counts = `Assoc [ ("found", `Int 2); ("persisted", `Int 2) ]
 
 let made =
@@ -824,6 +863,10 @@ let tests implementations =
          "has the ends the dispatcher concludes itself recorded as the facts \
           they are: a cancellation as job:cancelled, the sweep's as job:failed"
          conclusions;
+       case
+         "has it recorded that a rule asked for a job, with its assignment and \
+          its cancellation"
+         by_a_rule;
        case
          "is recorded as failed or completed when its worker states a member \
           no schema names, and that member is not"

@@ -8,6 +8,7 @@
   xynolog_conformance
   gateway_suite
   dispatcher_suite
+  steward_suite
   librarian_suite
   archivist_suite
   smelter_suite

@@ -27,9 +27,7 @@ let v =
                () );
            ( "requester",
              Author.schema ~ref_:(Author.ref User_id.v)
-               ~description:
-                 "The DID of the principal whose `job:create` created the job."
-               () );
+               ~description:Job_rule.requester () );
            ( "attempt",
              Author.schema
                ~description:

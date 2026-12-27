@@ -7,6 +7,7 @@ let () =
       [
         Gateway_suite.suite;
         Dispatcher_suite.suite;
+        Steward_suite.suite;
         Librarian_suite.suite;
         Archivist_suite.suite;
         Smelter_suite.suite;

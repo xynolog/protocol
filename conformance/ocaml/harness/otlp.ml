@@ -36,6 +36,9 @@ type metric = {
       (** Key → every value it carried. *)
   values : float Dynarray.t;
       (** Every value its sum and gauge points carried, in order. *)
+  latest : ((string * value) list, float) Hashtbl.t;
+      (** The last of those that came with each set of attributes, these in the
+          order of their keys. *)
   resources : resource Dynarray.t;  (** Each once, in arrival order. *)
 }
 
@@ -327,6 +330,7 @@ let metric_named metrics name =
           units = Dynarray.create ();
           attributes = Dynarray.create ();
           values = Dynarray.create ();
+          latest = Hashtbl.create 4;
           resources = Dynarray.create ();
         }
       in
@@ -354,7 +358,8 @@ let take_metric metrics (resource, exported) =
             point.point_attributes;
           match point.number with
           | Some n when instrument <> "histogram" && Float.is_finite n ->
-              Dynarray.add_last metric.values n
+              Dynarray.add_last metric.values n;
+              Hashtbl.replace metric.latest (sorted point.point_attributes) n
           | _ -> ())
         points)
     exported.data

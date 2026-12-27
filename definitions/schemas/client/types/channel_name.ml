@@ -188,6 +188,7 @@ let v =
            String_literal "job:status-requested";
            String_literal "job:list-requested";
            String_literal "job:create";
+           String_literal "job:ask";
            String_literal "job:claim";
            String_literal "job:status-result";
            String_literal "job:status-failed";
@@ -195,6 +196,8 @@ let v =
            String_literal "job:list-failed";
            String_literal "job:created";
            String_literal "job:create-failed";
+           String_literal "job:ask-ok";
+           String_literal "job:ask-failed";
            String_literal "job:claimed";
            String_literal "job:claim-failed";
            String_literal "job:cancel-ok";

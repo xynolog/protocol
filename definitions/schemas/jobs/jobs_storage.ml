@@ -39,8 +39,15 @@ let v =
                  [
                    ( "durableName",
                      Author.schema ~type_:[ String ] ~min_length:1 () );
+                   ( "maxAckPending",
+                     Author.schema
+                       ~description:
+                         "How many messages the broker delivers before one of \
+                          them is acknowledged. `-1` is any number."
+                       ~type_:[ Integer ] ~minimum:(-1.)
+                       ~maximum:9007199254740991. () );
                  ]
-               ~required:[ "durableName" ]
+               ~required:[ "durableName"; "maxAckPending" ]
                ~additional_properties:(Boolean_schema false) () );
            ( "bucket",
              Author.schema

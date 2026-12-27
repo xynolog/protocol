@@ -17,7 +17,7 @@ conformance harness in
 
 | Command | What it does |
 | --- | --- |
-| `xynolog-protocol check ROOT` | Holds Protocol as `definitions/` writes it to every rule of `lib/`, every table through its schema's model; holds the conformance corpus and `contract/ARCHIVIST.md` to the spec, and the directory of the fixtures to the extraction table; holds the printer to the index: it writes each file a value the index lists is placed at, each bundle, and no other (`Print`); and refuses a Markdown link to what the checkout does not have, and one to a file the printer writes, or to a directory of them, naming the module in `definitions/` it is written of (`Links`). It reads no file the printer writes. |
+| `xynolog-protocol check ROOT` | Holds Protocol as `definitions/` writes it to every rule of `lib/`, every table through its schema's model; holds the conformance corpus and `contract/ARCHIVIST.md` to the spec, `contract/STEWARD.md` to the rules it prints (`Steward_rules`), and the directory of the fixtures to the extraction table; holds the printer to the index: it writes each file a value the index lists is placed at, each bundle, and no other (`Print`); and refuses a Markdown link to what the checkout does not have, and one to a file the printer writes, or to a directory of them, naming the module in `definitions/` it is written of (`Links`). It reads no file the printer writes. |
 | `xynolog-protocol generate ROOT` | Writes each JSON file of `specs/src`, each OpenAPI document as one file (`specs/openapi.json`, `specs/archivist.openapi.json`) and each case of the corpus as the printer writes it of `definitions/`, and prints each file's path. |
 
 Each refusal is printed with its file and JSON pointer, and any refusal fails
@@ -56,5 +56,5 @@ printed files prints them with `Print.write`, given `Definitions.modules`,
 each file it must write and the module it is written of. sdk's generator
 has the submodule at `protocol/`, a link to it in `codegen/`, and
 `(vendored_dirs protocol)` in `codegen/dune`. The checks of the checkout
-itself, the directory of the fixtures, `contract/ARCHIVIST.md` and the
-Markdown's links, are `check`'s alone.
+itself, the directory of the fixtures, `contract/ARCHIVIST.md`,
+`contract/STEWARD.md` and the Markdown's links, are `check`'s alone.
