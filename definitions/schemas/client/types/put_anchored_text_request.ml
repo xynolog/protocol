@@ -19,6 +19,11 @@ let v =
               Author.schema
                 ~ref_:(Author.ref_at Representation.v "/properties/instrument")
                 () )
+         :: ( "jobId",
+              Author.schema ~ref_:(Author.ref Job_id.v)
+                ~description:
+                  "The job a worker adds it for. Absent for a person's own."
+                () )
          :: List.map
               (fun name ->
                 ( name,

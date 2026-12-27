@@ -3980,6 +3980,25 @@ let v =
                           ("language", `String "en");
                           ("instrument", stated);
                         ];
+                      case ~why:"a worker adds it, for the job it holds"
+                        [
+                          ("resourceId", `String "res-1");
+                          ( "data",
+                            `Assoc
+                              [
+                                ("file", `String "the text");
+                                ("contentChecksum", `String paper_checksum);
+                                ("jobId", `String "job-1");
+                                ("instrument", stated);
+                              ] );
+                        ]
+                        [
+                          ("resourceId", `String "res-1");
+                          ("content", `String "the text");
+                          ("contentChecksum", `String paper_checksum);
+                          ("jobId", `String "job-1");
+                          ("instrument", stated);
+                        ];
                     ];
                 };
                 {
@@ -8942,6 +8961,20 @@ let v =
                     fields_named = None;
                     fields = None;
                   };
+              ];
+          };
+          {
+            module_ = "anchoredText";
+            docs =
+              "What a program does with a resource's anchored text: unpacks \
+               the file that holds it, and finds the text under a rectangle on \
+               a page, which an annotation drawn there quotes. Held by \
+               definitions/tables/text/unpack_cases.ml and \
+               definitions/tables/annotations/text_under_cases.ml.";
+            members =
+              [
+                Function { member = "unpackAnchoredText"; named = None };
+                Function { member = "textUnder"; named = None };
               ];
           };
           {

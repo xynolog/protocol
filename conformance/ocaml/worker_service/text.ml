@@ -20,17 +20,6 @@ open Support
 open Case
 module Extraction = Xynolog_protocol.Tables.Worker_extraction_cases
 
-(* The bytes of a file the extraction table holds beside its cases, from the
-   directory of fixtures it names. The suite runs from the root of the
-   repository, which the directory is given from. *)
-let held_beside (which : Extraction.held_beside -> string) =
-  let ({ fixtures; held_beside; _ } : Extraction.t) =
-    (Protocol.tables ()).worker_extraction_cases
-  in
-  In_channel.with_open_bin
-    (Filename.concat fixtures (which held_beside))
-    In_channel.input_all
-
 (* A PDF of [bytes], with no text, and a job for its text, queued. *)
 let job_on ?metadata ?media_type (w : W.t) name bytes =
   let id = "res-ws-text-" ^ name in
@@ -159,13 +148,13 @@ let reads_a_scan (w : W.t) =
    get at. That is all there for a process kept from nothing, as this program
    is, so what it is kept from is the service's doing. *)
 let keeps_its_reader_to_itself (w : W.t) =
-  Reader_standin.with_one @@ fun arrived ->
+  Reader_standin.with_one (fun bystander -> Tries bystander) @@ fun around ->
   Check.equal "what a process that is kept from nothing gets at"
-    (strs (Reader_standin.all_said true))
-    (strs (Reader_standin.tried ()));
+    (strs Reader_standin.got_by_a_case)
+    (strs (around.gets_at ()));
   Check.equal "what it reaches by the network"
     (strs [ "a connection"; "a datagram" ])
-    (strs (arrived ()));
+    (strs (around.arrived ()));
   let scan = held_beside (fun beside -> beside.legible_scan) in
   let job = job_on w "taken-over" scan in
   let served =
@@ -175,10 +164,11 @@ let keeps_its_reader_to_itself (w : W.t) =
   let addition = addition_of w in
   ignore (expect_added ~read:scan job addition : int);
   Check.equal "what the process that read the pixels gets at"
-    (strs (Reader_standin.all_said false))
+    (strs Reader_standin.kept_from_all)
     (strs
        (Reader_standin.said_in (text_of (member "text" (outcome_of addition)))));
-  Check.equal "what it reaches by the network" (strs []) (strs (arrived ()));
+  Check.equal "what it reaches by the network" (strs [])
+    (strs (around.arrived ()));
   ends_with "added" job completion
 
 (* Bytes there is no text to be had from, and why: that is added in the text's
@@ -414,8 +404,8 @@ let tests implementations =
        case "reads a scan by OCR, and says so and how sure the engine was"
          reads_a_scan;
        case
-         "reads a scan in a process that has none of the service's variables, \
-          and can reach no other process, no file and no network"
+         "reads a scan in a process that gets at no key, and can neither end \
+          the service nor reach the network"
          keeps_its_reader_to_itself;
        case "adds why there is no text, of a file that is no PDF"
          (declined_as "corrupt" (fun () -> "%PDF- and nothing more"));
