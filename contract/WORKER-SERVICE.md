@@ -1412,7 +1412,8 @@ error's under `errors`, and a logged one's under `logged`.
   *Held by `worker-service/yield_pdf`.*
 - **Y18.** The reports are [Y8](#generation)'s, `creating-resource` and
   `complete-generated` after the last compile and before the upload. A repair
-  reports nothing.
+  has no report of its own: while it waits for its generation, the job says its
+  last one again ([F9](#failures)).
   *Held by `worker-service/yield_pdf`.*
 - **Y19.** The compiler has `pdfCompileTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))

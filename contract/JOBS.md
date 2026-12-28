@@ -580,7 +580,8 @@ than that, and the record still comes to hold the last its holder reported. No a
 on the next. A dispatcher that stops loses the ones it holds.
 
 **A report that the job has no [room](#the-job-record) for is not recorded,** on its own or with the attempt's
-end. The job keeps the last that was.
+end. The job keeps the last that was. It takes the place of none that waits, and delays none that comes
+after.
 *Held by `dispatcher/progress`, `dispatcher/clocks`.*
 
 ### `job:checkpoint`
