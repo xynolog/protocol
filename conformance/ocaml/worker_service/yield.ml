@@ -97,7 +97,7 @@ let end_to_end (w : W.t) =
          ("name", str "The Analytical Engine");
          ("format", str "text/markdown");
          ("storageUri", str "file://generated/analytical-engine.md");
-         ("language", str "en");
+         ("language", str "en-US");
          ("sourceResourceId", str case_source);
          ("generationPrompt", str "Write three sentences.");
          ("jobId", str job.id);
@@ -274,7 +274,7 @@ let anchored (w : W.t) =
          ("name", str "Charles Babbage");
          ("format", str "text/plain");
          ("storageUri", str "file://generated/babbage.txt");
-         ("language", str "de");
+         ("language", str "de-CH");
          ("sourceResourceId", str case_source);
          ("sourceAnnotationId", annotation_id);
          ("jobId", str job.id);

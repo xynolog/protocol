@@ -1072,6 +1072,9 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let svg_size_rules =
     Svg_size_rules.refusals tables.annotations_svg_size_cases
   in
+  let language_tag_rules =
+    Language_tag_rules.refusals tables.locales_registry tables.locales_tag_cases
+  in
   let shape_rules = Shape_rules.refusals ~ids ~files ~schema_at ~read_json in
   let option_defaults = Option_defaults.refusals ~ids ~read_json ~schema_at in
   let timing_rules = Timing_rules.refusals ~read_json in
@@ -1208,7 +1211,8 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
    @ client_types_rules @ protocol_rules @ control_rules @ retry_rules
    @ binary_rules @ worker_rules @ librarian_rules @ graph_rules @ shape_rules
    @ codes_rules @ telemetry_rules @ logged_rules @ boot_rules @ inference_rules
-   @ option_defaults @ timing_rules @ media_types_rules @ svg_size_rules)
+   @ option_defaults @ timing_rules @ media_types_rules @ svg_size_rules
+   @ language_tag_rules)
 
 (* [spec], each file walked as it holds it ([Author.visit]). *)
 let stamp visit (spec : t) =

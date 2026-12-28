@@ -67,7 +67,8 @@ let v =
                    be gone."
                 ~type_:[ String ] () );
             ( "language",
-              Author.schema ~description:"ISO 639-1 language code"
+              Author.schema
+                ~description:"IETF BCP 47 language tag (e.g., en, es-ES)."
                 ~type_:[ String ] () );
             ( "entityTypes",
               Author.schema
