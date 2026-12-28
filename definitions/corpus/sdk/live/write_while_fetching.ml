@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -6,9 +7,10 @@ let v =
     {
       about =
         "an event that carries an annotation writes it while the annotation's \
-         first request is unanswered, and that request is let go of: its \
-         answer, coming later, is not written, and nothing more is asked \
-         (B13b, B9)";
+         requests are unanswered, the first and the one made when the stream \
+         first carries the resource's scope. They are let go of: their \
+         answers, coming later, are not written, and nothing more is asked \
+         (B13b, B9, B13)";
       source =
         "contract/CACHE-SEMANTICS.md B13b; \
          definitions/tables/client/refresh.ml mark:body-updated";
@@ -85,6 +87,7 @@ let v =
               as_ = "d1";
             };
           Scopes { scopes = [ `Assoc [ ("$var", `String "r1") ] ] };
+          Steps.asks_for_annotation "d2";
           Backend
             {
               backend = Record;
@@ -187,6 +190,7 @@ let v =
                   ];
               turned_away = None;
             };
+          Steps.annotation_is ~correlation:"d2" (Steps.mark "highlighting");
           Quiet { quiet = 300 };
           Holds
             {

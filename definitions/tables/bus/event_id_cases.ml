@@ -10,15 +10,16 @@ let v =
          in three forms. THE RULE takes the first of these that applies. A \
          frame with a `scope` whose payload carries an integer \
          `metadata.sequenceNumber` is persisted: its id is \
-         `p-<scope>-<sequenceNumber>` (PersistedEventId). A frame with a \
-         `correlationId` is a reply: its id is `e-<channel>:<correlationId>` \
-         (ReplyEventId). Any other frame is ephemeral: its id is `e-` and the \
-         UUID the frame was given when it was published, the same on every \
-         connection that carries it and through every replica \
-         (EphemeralEventId). The frames the gateway makes for one connection \
-         alone, a `bus:resume-gap`, are ephemeral, each with an id of its own. \
-         A case gives a frame, as BusFrame states one, and the id it is \
-         carried under.";
+         `p-<scope>-<sequenceNumber>` (PersistedEventId). It is an event of \
+         the record, or the `bus:resume-gap` that stands for every event up to \
+         that one. A frame with a `correlationId` is a reply: its id is \
+         `e-<channel>:<correlationId>` (ReplyEventId). Any other frame is \
+         ephemeral: its id is `e-` and the UUID the frame was given when it \
+         was published, the same on every connection that carries it and \
+         through every replica (EphemeralEventId). Any other `bus:resume-gap`, \
+         which the gateway makes for one connection alone, is ephemeral, with \
+         an id of its own. A case gives a frame, as BusFrame states one, and \
+         the id it is carried under.";
       cases =
         [
           {
@@ -58,6 +59,42 @@ let v =
                 scope = Some "res-a-b";
               };
             id = Persisted { persisted = "p-res-a-b-1" };
+          };
+          {
+            why =
+              "A gap that says where it stands in the record: persisted, under \
+               the last event it stands for.";
+            frame =
+              {
+                channel = "bus:resume-gap";
+                correlation_id = None;
+                payload =
+                  `Assoc
+                    [
+                      ("scope", `String "res-1");
+                      ("reason", `String "no-last-event-id");
+                      ("metadata", `Assoc [ ("sequenceNumber", `Int 12) ]);
+                    ];
+                scope = Some "res-1";
+              };
+            id = Persisted { persisted = "p-res-1-12" };
+          };
+          {
+            why = "A gap that does not say where it stands: ephemeral.";
+            frame =
+              {
+                channel = "bus:resume-gap";
+                correlation_id = None;
+                payload =
+                  `Assoc
+                    [
+                      ("scope", `String "res-1");
+                      ("lastSeenId", `String "p-res-1-3");
+                      ("reason", `String "query-error");
+                    ];
+                scope = None;
+              };
+            id = Ephemeral;
           };
           {
             why = "A frame with a correlationId and no scope: a reply.";

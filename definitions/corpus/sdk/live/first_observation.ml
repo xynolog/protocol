@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -6,7 +7,9 @@ let v =
     {
       about =
         "the first observer of a key sees it pending, costs exactly one \
-         request, and sees the value that request is answered with (B1)";
+         request, and sees the value that request is answered with (B1); the \
+         client asks once more, and no more, when its stream first carries the \
+         resource's scope (B13)";
       source = "contract/CACHE-SEMANTICS.md B1";
       planes = None;
       tier = Some Fleet;
@@ -68,6 +71,7 @@ let v =
               as_ = None;
             };
           State { state = Open };
+          Steps.stream_waits;
           Observe
             {
               observe =
@@ -123,7 +127,10 @@ let v =
                     ("value", `Assoc [ ("$var", `String "one") ]);
                   ];
             };
+          Steps.stream_comes;
           Scopes { scopes = [ `Assoc [ ("$var", `String "r1") ] ] };
+          Steps.asks_for_resource "told";
+          Steps.resource_is ~correlation:"told" "one";
           Quiet { quiet = 300 };
         ];
     }

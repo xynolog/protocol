@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -123,6 +124,8 @@ let v =
               turned_away = None;
             };
           Scopes { scopes = [ `Assoc [ ("$var", `String "r1") ] ] };
+          Steps.asks_for_resource "told";
+          Steps.resource_is ~correlation:"told" "one";
           Observe
             {
               observe =
@@ -225,6 +228,8 @@ let v =
                   `Assoc [ ("$var", `String "r2") ];
                 ];
             };
+          Steps.asks_for_resource ~of_:"r2" "toldOther";
+          Steps.resource_is ~correlation:"toldOther" "two";
           Leave { leave = "b" };
           Scopes { scopes = [ `Assoc [ ("$var", `String "r2") ] ] };
           Leave { leave = "c" };

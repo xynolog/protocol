@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -78,6 +79,7 @@ let v =
               as_ = None;
             };
           State { state = Open };
+          Steps.stream_waits;
           Observe
             {
               observe =
@@ -141,6 +143,7 @@ let v =
             };
           Completes { completes = "a" };
           State { state = Closed };
+          Steps.stream_comes;
           Driver
             {
               driver = "open";
@@ -163,6 +166,7 @@ let v =
               as_ = None;
             };
           State { state = Open };
+          Steps.stream_waits;
           Observe
             {
               observe =

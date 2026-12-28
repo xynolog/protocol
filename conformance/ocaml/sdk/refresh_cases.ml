@@ -554,7 +554,8 @@ let cause (row : Refresh.refresh_item) all holding =
         ]
   | On { on = "bus:resume-gap"; _ } ->
       (* A gap with no drop: the scope is let go and taken again, with the
-         watermark an event left it, while the record cannot be read. *)
+         watermark an event left it, while its record cannot be read. The other
+         resource's can, so its scope resumes, and nothing of it is asked for. *)
       let added =
         match
           List.find_opt
@@ -574,7 +575,7 @@ let cause (row : Refresh.refresh_item) all holding =
       @ List.map (fun key -> step [ ("leave", `String key.observer) ]) of_scope
       @ [
           step [ ("scopes", `List [ var "r2" ]) ];
-          backend "archivist" [ ("replayFails", `Bool true) ];
+          backend "archivist" [ ("replayFails", var "r1") ];
         ]
       @ List.concat_map
           (fun key ->
@@ -678,6 +679,33 @@ let cause (row : Refresh.refresh_item) all holding =
          refresh_cases.ml cannot cause"
         on
 
+(* The steps around the first key held of a resource, and around no other: the
+   stream comes to carry the resource's scope for it, and is told where that
+   begins, so the client asks for the key again (B13). What is held of the
+   resource after it is asked for once. *)
+let joins key holding =
+  let of_resource key = List.mem key.of_ [ Some "r1"; Some "r2" ] in
+  let rec before = function
+    | [] -> []
+    | other :: _ when other.observer = key.observer -> []
+    | other :: rest -> other :: before rest
+  in
+  let carried =
+    List.sort_uniq compare
+      (List.filter_map
+         (fun other -> if of_resource other then other.of_ else None)
+         (before holding))
+  in
+  match key.of_ with
+  | Some resource when of_resource key && not (List.mem resource carried) ->
+      ( [ backend "hold" [ ("wire", `String "POST /bus/subscribe") ] ],
+        [
+          backend "release" [];
+          step [ ("scopes", `List (List.map var (carried @ [ resource ]))) ];
+        ]
+        @ asked key.asks ("told" ^ resource ^ "x") )
+  | _ -> ([], [])
+
 let query_name : Refresh.queries_item -> string = function
   | Asks { name; _ } | Reads { name; _ } -> name
 
@@ -766,12 +794,15 @@ let built (row : Refresh.refresh_item) all queries =
     @ List.concat
         (List.mapi
            (fun index key ->
-             [
-               step
-                 [
-                   ("observe", `Assoc key.observe); ("as", `String key.observer);
-                 ];
-             ]
+             let waits, comes = joins key holding in
+             waits
+             @ [
+                 step
+                   [
+                     ("observe", `Assoc key.observe);
+                     ("as", `String key.observer);
+                   ];
+               ]
              @ asked key.asks (Printf.sprintf "first%dx" (index + 1))
              @ [
                  step
@@ -782,9 +813,11 @@ let built (row : Refresh.refresh_item) all queries =
                          [ ("status", `String "ready"); ("value", key.value) ]
                      );
                    ];
-               ])
+               ]
+             @ comes)
            holding)
-    @ [ both_scopes ] @ cause row all holding
+    @ [ both_scopes; step [ ("quiet", `Int 200) ] ]
+    @ cause row all holding
     @ asked (refetched row holding) "again"
     @ List.map
         (fun key ->

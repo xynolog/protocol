@@ -217,7 +217,7 @@ The numbers live in the spec, not here:
 | How long a reply is retained | `/bus/subscribe` `x-xynolog-limits.replyRetentionSeconds` | `pendingReplies` no longer recovers it |
 | Heartbeat interval | `x-xynolog-limits.heartbeatSeconds` | — |
 | Bytes written to a connection and not yet taken | `x-xynolog-limits.pendingWriteBytes` | the connection is closed |
-| Live frames arriving during a replay | `x-xynolog-limits.replayBufferEvents` | the connection is closed |
+| Live frames arriving before the catch-up ends | `x-xynolog-limits.replayBufferEvents` | the connection is closed |
 | How old the issuer's key set may be | `bearerAuth` `x-xynolog-limits.keySetMaxAgeSeconds` | it is fetched again before an issuer token is verified |
 | How soon the key set is fetched again, for a key id it lacks or after a fetch that failed | `bearerAuth` `x-xynolog-limits.keyRefetchCooldownSeconds` | until then a token that needs the fetch is refused 401 |
 | How long one fetch of the key set may take, discovery included | `bearerAuth` `x-xynolog-limits.keyFetchDeadlineSeconds` | the fetch has failed; the tokens waiting on it are refused 401 |
@@ -393,7 +393,7 @@ the format is the frame's delivery class
 
 | Format | Spec pattern | Class | What it is |
 |---|---|---|---|
-| `p-<scope>-<seq>` | `PersistedEventId` | positioned | An event of the record, delivered on its resource's scope. `<scope>` is the resource id, `<seq>` its `metadata.sequenceNumber`. The same on every connection. |
+| `p-<scope>-<seq>` | `PersistedEventId` | positioned | An event of the record, delivered on its resource's scope, or the `bus:resume-gap` that stands for every event up to that one. `<scope>` is the resource id, `<seq>` its `metadata.sequenceNumber`. The same on every connection. |
 | `e-<channel>:<correlationId>` | `ReplyEventId` | correlated | A frame carrying a `correlationId`. The same on every connection it reaches, and when it is sent again. |
 | `e-<publishId>` | `EphemeralEventId` | passing | Any other frame. Given once, when the frame is published: the same on every connection that carries it, through every replica. |
 
@@ -404,27 +404,41 @@ case by case.
 
 Resumption is **per scope**. A client tracks the last `p-*` id it
 delivered on each scope and sends each as `lastEventId` on that scope's
-entry in the subscribe body. There is no `Last-Event-ID` header. For each
-scoped entry carrying one:
+entry in the subscribe body. There is no `Last-Event-ID` header. Each
+scoped entry is answered on its own:
 
-1. If it parses and its embedded scope matches the entry's `scope`, the
-   gateway reads the record for that scope's events with
-   `sequenceNumber > <seq>`, filtered to the entry's `channels`, and
-   replays them before the live tail. Other entries replay independently;
-   an entry with no `lastEventId` is a fresh subscription — no replay, no
-   gap.
-2. If replay cannot cover the gap, the gateway emits `bus:resume-gap`
-   carrying the entry's scope, the `lastEventId` it was given, and a
-   reason: `unparseable-last-event-id`, `scope-mismatch`,
+1. **It carries a `lastEventId`** that parses, and whose embedded scope is
+   the entry's `scope`. The gateway reads the record for that scope's
+   events with `sequenceNumber > <seq>`, filtered to the entry's
+   `channels`, and replays them before the live tail.
+2. **It carries one that replay cannot cover.** The gateway emits
+   `bus:resume-gap` carrying the entry's scope, the `lastEventId` it was
+   given, and a reason: `unparseable-last-event-id`, `scope-mismatch`,
    `retention-exceeded` or `query-error`.
+3. **It carries none**, because the client has been given no position on
+   that scope. The gateway tells it where the scope begins on this stream:
+   it reads the number of the resource's last event and emits
+   `bus:resume-gap` for `no-last-event-id`, on the scope, under the id
+   `p-<scope>-<seq>` of that number. The gap stands for every event up to
+   that one, so the client asks again for what it holds of the scope
+   ([CACHE-SEMANTICS.md § B13](./CACHE-SEMANTICS.md#b13--a-stream-that-reopens)),
+   and the id is the scope's `lastEventId` from then on. If the record
+   cannot be read, the gap is for `query-error` and gives no position.
 
-**The order on the stream** is fixed: for each scoped entry with a
-`lastEventId`, in the order the entries were sent, its replay (or its gap;
-for `retention-exceeded`, the gap, then the replay of what the record
-still holds); then every retained reply `pendingReplies` names; then the
-live frames that arrived while the replay ran, less any event the replay
-already delivered; then the live tail. The first `ping` follows the
-catch-up.
+An event recorded before a stream carried its scope is told of by nothing
+else: the client may have been answered before it, and no earlier stream
+carried it. So silence would read as "nothing was missed".
+
+A live event that arrives before the gap is written is delivered after it,
+and the gap then stands just before that event. So every event of the scope
+is one the gap stands for or one that follows it on the stream.
+
+**The order on the stream** is fixed: for each scoped entry, in the order
+the entries were sent, its replay or its gap (for `retention-exceeded`, the
+gap, then the replay of what the record still holds); then every retained
+reply `pendingReplies` names; then the live frames that arrived meanwhile,
+less any event that a replay already delivered or a gap stands for; then
+the live tail. The first `ping` follows the catch-up.
 
 *Held by `gateway/stream`, `gateway/bounds`, `sdk/wire/resumption`.*
 
@@ -504,8 +518,9 @@ sent.
 **A changed subscription** — a scope taken or let go — is a **handoff**:
 
 - The client opens a new stream with the changed matrix and, only once it
-  is open, retires the old one. Nothing is missed, and the state stays
-  `open`.
+  is open, retires the old one. Nothing is missed: a scope that has a
+  position resumes from it, and one that has none is told where it begins
+  ([above](#event-id-and-resumption)). The state stays `open`.
   *Held by `sdk/wire/subscribe-matrix`, `sdk/wire/passing-across-handoff`.*
 - Additions are gathered for `reconnectDebounceMs`, so several arriving
   together are one handoff. A removal waits `lazyRemoveMs`: it only

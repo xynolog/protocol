@@ -60,7 +60,9 @@ let v =
                                after it — those on the entry's channels — \
                                before the live tail, and writes a scoped \
                                `bus:resume-gap` (BusResumeGap) when it cannot \
-                               cover the gap."
+                               cover the gap. Absent for a scope the client \
+                               has been given no such id on: the gateway then \
+                               writes a `bus:resume-gap` whose id is one."
                             ~type_:[ String ] () );
                       ]
                     ~required:[ "scope"; "channels" ]
