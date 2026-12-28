@@ -168,7 +168,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   one is added as a representation, at the place the Archivist chooses, and
   says what it was read from, who added it and with what; each file of
   `text/unpack-cases` is taken or refused as its case says; a newer one is
-  written over the one it names, and both are in the log; one sent again
+  written over the one it names, and both are in the log; its file is beside its
+  resource's events, whose stream is listed, read and gone on from without it,
+  before a restart and after one; one sent again
   records nothing and puts its file right; the same bytes are recorded again
   when anything else of them is new; one of a content the display had before is
   recorded as that content's, and shown once the content is back; what is shown
@@ -262,7 +264,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   `resource`: exported under exactly the keys it lists for the Archivist,
   with `xynolog.kb` the DID of the `site.domain` its tree commits.
 - **Staging** ([`staging.ml`](staging.ml)): what reaches the git index and
-  within what bound, each kind of stream among it, a file whose name git could
+  within what bound, each kind of stream among it, a new one by its log and not
+  what else is in its directory, a file whose name git could
   take for a pattern staged alone, that an archive unstages nothing, the
   branch, a batch that cannot be staged, a path that git refuses, which costs no
   other of its batch its place and is named in the log, and a knowledge base that

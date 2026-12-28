@@ -207,9 +207,13 @@ let with_state (w : A.t) run =
           Edit.set_at [ "stateHome" ] (str state_home) (in_tree root document));
       A.files_under state_home)
 
-(* The directories an event file is refused in, as paths of the tree: the one
-   a knowledge base of an earlier release keeps its own events in, and others
-   that are no stream's. *)
+(* Where the shards of the resources' streams are, as a path of the tree. *)
+let resources (w : A.t) =
+  let one = A.stream_dir w (Resource (String.make 32 'a')) in
+  A.in_tree w (Filename.dirname (Filename.dirname (Filename.dirname one)))
+
+(* The directories an event file is refused in, as paths of the tree: each is
+   no stream's. *)
 let no_streams (w : A.t) =
   let at stream = A.in_tree w (A.stream_dir w stream) in
   let one = at (Resource (String.make 32 'a'))
@@ -224,7 +228,7 @@ let no_streams (w : A.t) =
         (Filename.dirname a <> Filename.dirname b))
     [ ("resources", one, other); ("conversations", c, d) ];
   [
-    folder // "events/__system__";
+    resources w // "__system__";
     Filename.dirname other // Filename.basename one;
     Filename.dirname d // Filename.basename c;
     folder // "conversations/c-1";
@@ -295,7 +299,7 @@ let other_files (w : A.t) =
            (fun file -> A.write_file (root // file) "kept\n")
            [
              folder // "notes.jsonl";
-             folder // "events/README.md";
+             resources w // "README.md";
              folder // "logs/events.jsonl";
              A.event_file_name 1;
              "exports/" ^ A.event_file_name 1;

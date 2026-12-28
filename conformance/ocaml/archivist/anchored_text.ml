@@ -54,13 +54,13 @@ let answered what expected (reply : Call.reply) =
 let at_its_place w id content =
   A.read_file (A.content_path w (text_place w id content))
 
-(* The files of all the texts the resource [id] was given. *)
+(* The files kept of the resource [id]: its events, and every text it was
+   given. *)
 let files w id =
   `Assoc
     (List.map
        (fun (name, bytes) -> (name, str bytes))
-       (A.files_under
-          (Filename.dirname (A.content_path w (text_place w id "")))))
+       (A.files_under (A.stream_dir w (Resource id))))
 
 (* The anchored texts the resource [id] shows. *)
 let texts w id =
@@ -80,7 +80,7 @@ let recorded w id =
        (A.stored w (Resource id)))
 
 (* An upload must be refused in the words of [name], and leave the record and
-   the files of the resource's anchored texts as they are. *)
+   the files kept of the resource as they are. *)
 let refused w id name fill what send =
   let before = files w id in
   holds_http_error what name fill (Conversations.unrecorded w what send);
@@ -127,6 +127,38 @@ let added w =
   Check.equal "read by its checksum" (str text) (str read.text);
   Check.equal "read with no checksum" (str content) (str (A.content w id).text);
   A.until_indexed w (A.in_tree w (A.content_path w uri))
+
+(* Its file is beside its resource's events and is none of them: the stream is
+   listed, read and gone on from as if it were not there. *)
+let beside_its_events w =
+  let content = "%PDF-1.7 beside its events" in
+  let id = shown w "beside" content in
+  let text = saying "Beside" in
+  answered "the anchored text added" (held w id content text)
+    (A.add w (ada w) id (read_from content) text);
+  let stands what types =
+    let stored = A.stored w (Resource id) in
+    Check.equal (what ^ ": its events") (strs types) (types_of stored);
+    let read = A.read_stream w (Resource id) "?fromSequence=1" in
+    Check.equal
+      (what ^ ": read by position")
+      (`List stored)
+      (Check.at (json_of what read) [ "events" ]);
+    Check.equal
+      (what ^ ": where it is listed to stand")
+      (`Int (List.length types))
+      (`Int (List.assoc (A.Resource id) (A.streams w)));
+    Check.equal
+      (what ^ ": the text's file")
+      (str text)
+      (str (at_its_place w id content))
+  in
+  let first = [ "yield:created"; "yield:representation-added" ] in
+  stands "with a text" first;
+  from_the_log w;
+  stands "started again" first;
+  ignore (A.ask (A.person w "editor") "mark:archive" (on id) : Yojson.Safe.t);
+  stands "gone on from" (first @ [ "mark:archived" ])
 
 (* Every file that unpacks is taken, a decline among them, and none that does
    not. *)
@@ -464,6 +496,10 @@ let tests implementations =
         "is a representation at the place the Archivist chooses, that says \
          what it was read from, who added it and with what"
         added;
+      case
+        "is beside its resource's events and is none of them, before a restart \
+         and after one"
+        beside_its_events;
       case "is taken when its bytes unpack, and refused when they do not"
         unpacked;
       case

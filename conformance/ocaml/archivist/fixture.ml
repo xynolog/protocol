@@ -1,7 +1,8 @@
 (* A tree written before (ARCHIVIST.md § The record on disk): the knowledge
    base in the fixture was written by the Archivist's first implementation,
    in TypeScript, and is kept as it was left, save that its profiles are
-   under their present names (principal:profiled, profiles.json), each
+   under their present names (principal:profiled, profiles.json), its
+   resources' streams are under their directory's present name, each
    view's representation has its present role (display), each resource
    and annotation says who made it (generator), as the event that made it
    says who sent it, and the vocabulary and each principal have a stream of

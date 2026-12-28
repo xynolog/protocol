@@ -32,6 +32,37 @@ let every_kind w =
   let namer = writes_called w ~called:"The Namer" "namer" "Staged" in
   A.until_indexed w (log_of w (Principal namer))
 
+(* What is beside a stream's events may be half written: a text of the
+   resource's, or a message of the conversation's. The index is held until such
+   a file is there, so it is there when the new stream is staged. *)
+let not_beside_a_log (w : A.t) =
+  let ada = World.person_did w.world "ada" in
+  let release = A.hold_git_index w.dirs.root in
+  let begun =
+    Fun.protect ~finally:release (fun () ->
+        let id =
+          A.created w ada (fields "Begun" "file://staged/begun.md") "begun\n"
+        in
+        let conversation = Conversations.fresh () in
+        ignore
+          (Conversations.said w conversation "q"
+             (Conversing.message "Begun")
+             "begun\n"
+            : string);
+        List.map
+          (fun stream ->
+            let half = A.stream_dir w stream // "half-written" in
+            A.write_file half "half";
+            (stream, A.in_tree w half))
+          [ A.Resource id; A.Conversation conversation ])
+  in
+  List.iter
+    (fun (stream, half) ->
+      A.until_indexed w (log_of w stream);
+      Check.that (half ^ " is not staged") (not (List.mem half (A.indexed w)));
+      Sys.remove (w.dirs.root // half))
+    begun
+
 (* Wait until the index holds a stream's log as it is on disk. *)
 let until_log_indexed (w : A.t) stream =
   let log = log_of w stream in
@@ -225,6 +256,10 @@ let tests implementations =
         "stages the vocabulary's stream, which was begun at boot, and a \
          principal's"
         every_kind;
+      case
+        "stages the log of a new stream, and no other file that is in its \
+         directory"
+        not_beside_a_log;
       case
         "stages each later event of a stream: the index holds the log as it is \
          on disk"
