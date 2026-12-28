@@ -378,10 +378,13 @@ let too_large (w : World.t) =
   in
   no_problems problems
 
+(* With a credential, since a gateway may ask for one under `/resources` before
+   it says that a path there is none it serves. *)
 let undeclared_path (w : World.t) =
+  let token = World.person w "undeclared-path" in
   List.iter
-    (fun path ->
-      let reply = Call.call (World.origin w) "GET" path in
+    (fun (token, path) ->
+      let reply = Call.call ?token (World.origin w) "GET" path in
       status path 404 reply;
       Check.that
         (path ^ ": its content type is application/json")
@@ -391,7 +394,11 @@ let undeclared_path (w : World.t) =
       Check.that
         (Printf.sprintf "%s: %s is an ErrorResponse" path reply.text)
         (is_error_response reply))
-    [ "/no/such/path"; "/api/no-such-route"; "/resources/res-1/jsonld" ]
+    [
+      (None, "/no/such/path");
+      (None, "/api/no-such-route");
+      (Some token, "/resources/res-1/jsonld");
+    ]
 
 let request_limits (w : World.t) =
   let token = World.person w "limits" in

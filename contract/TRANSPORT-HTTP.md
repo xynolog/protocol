@@ -90,7 +90,9 @@ a conversation (`GET /conversations/{conversationId}`) and of a run of one
 
 - **Errors are JSON.** Every non-2xx response, on every route, is
   `application/json` with an `ErrorResponse` body (`{error, code?, hint?}`)
-  — including a path the gateway does not serve, which answers 404.
+  — including a path the gateway does not serve, which answers 404. Where
+  such a path lies under one that takes a credential, as `/resources/{id}/x`
+  does, a gateway may ask for the credential first: 401 without it.
 - **The same headers on every one.**
   [`definitions/tables/gateway/response_headers.ml`](../definitions/tables/gateway/response_headers.ml)
   states each, with its value, and how an `OPTIONS` preflight is answered:

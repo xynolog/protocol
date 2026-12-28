@@ -117,6 +117,7 @@ let v =
                   ];
               turned_away = None;
             };
+          Steps.stream_waits;
           Observe
             {
               observe =
@@ -141,6 +142,7 @@ let v =
                     ("value", `Assoc [ ("$var", `String "one") ]);
                   ];
             };
+          Steps.stream_comes;
           Steps.carries [ "r1" ];
           Steps.asks_for_resource "told";
           Steps.resource_is ~correlation:"told" "one";

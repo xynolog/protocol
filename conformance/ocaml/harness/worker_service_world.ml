@@ -448,6 +448,16 @@ let give_text ?read_from kb id text =
     | other -> failwith ("a description is an object: " ^ Check.shown other));
   representation
 
+(* What a read says in its `Accept` it wants: one that names no file by its
+   checksum, for which an `Accept` says nothing. *)
+let wanted (r : Client_proxy.request) =
+  match Http.Header.get r.headers "accept" with
+  | Some accept
+    when r.meth = "GET" && (not (String.contains r.path '?')) && accept <> "*/*"
+    ->
+      Some accept
+  | _ -> None
+
 (* A worker's read of the anchored text of the resource [id], as [sequence]
    names it. *)
 let text_read id =
@@ -1205,10 +1215,9 @@ let emitted ?(matches = fun _ -> true) ?(count = 1) ?(timeout = 20.0) served
    Nor is where it says who works there, which it says again once it knows a
    model's limits. Each such list that is answered is a moment its idle workers
    claim at, so claims with nothing between them are given as one. A read that
-   says in its `Accept` what it wants is given with that: one that names no
-   file by its checksum, for which an `Accept` says nothing. Sign-ins,
-   streams and the question of which knowledge base this is are left out too:
-   what a worker does as it starts. *)
+   says what it wants is given with that ([wanted]). Sign-ins, streams and the
+   question of which knowledge base this is are left out too: what a worker does
+   as it starts. *)
 let sequence served =
   List.filter_map
     (fun (r : Client_proxy.request) ->
@@ -1229,13 +1238,9 @@ let sequence served =
             Some
               (r.meth ^ " " ^ r.path
               ^
-              match Http.Header.get r.headers "accept" with
-              | Some accept
-                when r.meth = "GET"
-                     && (not (String.contains r.path '?'))
-                     && accept <> "*/*" ->
-                  " for " ^ accept
-              | _ -> ""))
+              match wanted r with
+              | Some accept -> " for " ^ accept
+              | None -> ""))
     (requests served)
   |> List.fold_left
        (fun asked next ->
@@ -1271,12 +1276,25 @@ let clipped json =
   let text = Yojson.Safe.to_string json in
   if String.length text > 300 then String.sub text 0 300 else text
 
-(* Every request the gateway refused. *)
+(* Whether [r] was answered that the resource it asked an anchored text of has
+   none: a 406, or a 404 whose `code` is `representation`, for a resource with
+   no display or none with stored bytes. Either is an answer, and no failure
+   (contract/W3C-SELECTORS.md A2). *)
+let answered_no_text (r : Client_proxy.request) =
+  wanted r = Some Page_anchored_text.media_type
+  &&
+  match (r.status, r.answer) with
+  | Some 406, _ -> true
+  | Some 404, Some answer -> member "code" answer = str "representation"
+  | _ -> false
+
+(* Every request the gateway refused. That a resource has no anchored text is
+   an answer, and no refusal. *)
 let refused_requests served =
   List.filter_map
     (fun (r : Client_proxy.request) ->
       match r.status with
-      | Some status when status >= 400 ->
+      | Some status when status >= 400 && not (answered_no_text r) ->
           Some
             (Printf.sprintf "%s %s answered %d: %s → %s" r.meth r.path status
                (clipped (Option.value r.json ~default:`Null))
