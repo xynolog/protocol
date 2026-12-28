@@ -860,7 +860,7 @@ deterministic, so that no attempt is spent on them again.
   *Held by `worker-service/declines`, `worker-service/on_pdf`.*
 - **N2.** A `mark` job on a PDF whose anchored text says why there is no text
   (`declined`) completes declined, with the reason it gives: `encrypted`,
-  `corrupt`, `no-text-layer` or `too-large`.
+  `corrupt`, `no-text-layer`, `too-large` or `language-not-taken`.
   *Held by `worker-service/on_pdf`.*
 - **N3.** A `mark` job on a resource whose media type has no text fails as
   deterministic, `unextractable`. No bytes are read.
@@ -1481,7 +1481,10 @@ alone.
   A document with a text layer of its own is read from that layer, run by run,
   each with its place on its page. A scan is read from its pixels: each page's
   images are taken out and read by OCR, and each word is placed on the page by
-  the place of the image it was read from. A document with pages of each kind is
+  the place of the image it was read from. Between two words of a line that OCR read,
+  the text has a space where the image has one, and nothing where it has none: Chinese,
+  Japanese and Thai are written with no space between words, and an engine may hand
+  over a single character as a word. A document with pages of each kind is
   read both ways, and names the pages nothing was read from. A page that is a
   grid of cells is written as rows, each row's cells on one line in their order.
   A filled form's values are part of its text. A document that cannot be parsed
@@ -1494,7 +1497,18 @@ alone.
   much on it that the process which opens it ends first is not counted, and the job ends
   as [W6](#giving-a-resource-its-text) says. The outcome says how the text was
   got, and of a text read by OCR how sure the engine was.
-  *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan and two of the declines. That a text of too many words is declined is held by no case.*
+
+  An image is read in the language its resource is in. That is the one named by the
+  `language` of the resource's display, a tag, which is read as
+  [`definitions/tables/locales/tag_cases.ml`](../definitions/tables/locales/tag_cases.ml)
+  says, with Chinese in traditional characters told from other Chinese. Where the
+  display states no language, or an empty one, it is English. Where the service's OCR
+  engine has no data for the language, no image is read, and none is read in another language in its
+  place: a document that is nothing but scans is declined as `language-not-taken`, and one
+  that has pages with text of their own keeps that text, and names the scanned pages
+  among those nothing was read from. A page that has text of its own is read whatever
+  the language.
+  *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan, one in German and three of the declines. That a text of too many words is declined is held by no case, nor is where OCR finds a space.*
 - **W5.** Somebody else's file is opened in [a process of its own](#a-process-for-each-document). One process
   opens the PDF, with what the service brings for that. Another reads the pixels of an
   image: it is `tesseract`, found on the service's `PATH`. How many times either is
@@ -1539,9 +1553,12 @@ alone.
   where it had one, whatever the job's own `replaces` names; a PDF the job has just
   made has none. Its `instrument` is what the
   text was read with: the program that opened the PDF, and the OCR engine where
-  that read an image of it, each by its `name` and its `version`. A job for a
-  text states both programs so, whichever it comes to use, on the `job:settle`
-  that ends it. A job that made the PDF
+  that read an image of it, each by its `name` and its `version`. The version of the
+  OCR engine names the language data the text was read with too, so two texts read with
+  different data state different versions. A job for a
+  text states both programs, whichever it comes to use, on the `job:settle`
+  that ends it, and names no language data there: the OCR engine's version is the
+  program's alone, the same for every job. A job that made the PDF
   states its own instrument there, as [G6](#the-agent) says.
   *Held by `worker-service/text`, `worker-service/yield_pdf`.*
 - **W9.** An addition can come too late: somebody else added a text of the same

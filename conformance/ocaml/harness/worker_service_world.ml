@@ -342,7 +342,7 @@ let storage_uri id = "file://worker-service/" ^ id
 
 (* A resource's description on the bus, with no bytes behind the
    gateway. *)
-let describe ?(name = "A resource") ?checksum kb id media_type =
+let describe ?(name = "A resource") ?checksum ?language kb id media_type =
   Hashtbl.replace kb.descriptors id
     (`Assoc
        [
@@ -358,9 +358,12 @@ let describe ?(name = "A resource") ?checksum kb id media_type =
                     ("storageUri", str (storage_uri id));
                     ("rel", str "display");
                   ]
+                 @ (match checksum with
+                   | Some checksum -> [ ("checksum", str checksum) ]
+                   | None -> [])
                  @
-                 match checksum with
-                 | Some checksum -> [ ("checksum", str checksum) ]
+                 match language with
+                 | Some language -> [ ("language", str language) ]
                  | None -> []);
              ] );
        ])
@@ -379,8 +382,9 @@ let resource ?(media_type = "text/markdown") ?name kb id text =
 (* A PDF, by its description and its bytes behind the gateway, and with no
    anchored text. The bytes are no PDF's unless a case gives them. A resource
    that is there is given them as its new content, and its log has both.
-   [media_type] is how the record states what it is. *)
-let pdf ?(media_type = "application/pdf") ?bytes kb id =
+   [media_type] is how the record states what it is, and [language] the
+   language it states, if any. *)
+let pdf ?(media_type = "application/pdf") ?language ?bytes kb id =
   let bytes = Option.value bytes ~default:("%PDF- of " ^ id) in
   let archivist = kb.world.archivist in
   let log = Option.value ~default:[] (Hashtbl.find_opt archivist.events id) in
@@ -398,7 +402,7 @@ let pdf ?(media_type = "application/pdf") ?bytes kb id =
   Hashtbl.replace archivist.resources id
     (Archivist_standin.display (storage_uri id) media_type);
   Hashtbl.replace archivist.content (storage_uri id) bytes;
-  describe ~checksum:(Archivist_standin.sha256 bytes) kb id media_type
+  describe ~checksum:(Archivist_standin.sha256 bytes) ?language kb id media_type
 
 (* The description of the PDF a job made, once it is made, which the record
    answers with from then on. *)

@@ -424,14 +424,15 @@ let fixtures_of (extraction : Tables.Worker_extraction_cases.t) =
            | Bytes_declined _ -> [])
          extraction.cases)
   in
-  let ({ encrypted; legible_scan } : Tables.Worker_extraction_cases.held_beside)
-      =
+  let ({ encrypted; legible_scan; legible_german_scan }
+        : Tables.Worker_extraction_cases.held_beside) =
     extraction.held_beside
   in
   let beside =
     [
       ("/heldBeside/encrypted", encrypted);
       ("/heldBeside/legibleScan", legible_scan);
+      ("/heldBeside/legibleGermanScan", legible_german_scan);
     ]
   in
   match

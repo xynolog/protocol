@@ -20,9 +20,10 @@ let v =
              Author.schema
                ~description:
                  "The fixtures no case names, by what each is: `encrypted` \
-                  asks for a password, and `legibleScan` is a scan whose \
-                  pixels are words. Whoever runs the table holds a case of \
-                  each beside it."
+                  asks for a password, `legibleScan` is a scan whose pixels \
+                  are words in English, and `legibleGermanScan` is one whose \
+                  pixels are words in German. Whoever runs the table holds a \
+                  case of each beside it."
                ~type_:[ Object ]
                ~properties:
                  [
@@ -38,8 +39,14 @@ let v =
                          (Author.local
                             "/properties/cases/items/oneOf/0/properties/fixture")
                        () );
+                   ( "legibleGermanScan",
+                     Author.schema
+                       ~ref_:
+                         (Author.local
+                            "/properties/cases/items/oneOf/0/properties/fixture")
+                       () );
                  ]
-               ~required:[ "encrypted"; "legibleScan" ]
+               ~required:[ "encrypted"; "legibleScan"; "legibleGermanScan" ]
                ~additional_properties:(Boolean_schema false) () );
            ( "largestPdfBytes",
              Author.schema ~description:"The most bytes a document is read of."
@@ -79,6 +86,13 @@ let v =
                                     "A file in the directory `fixtures`."
                                   ~type_:[ String ]
                                   ~pattern:"^[a-z0-9-]+\\.pdf$" () );
+                              ( "language",
+                                Author.schema
+                                  ~description:
+                                    "The language tag the resource states; a \
+                                     case without it is of one that states \
+                                     none."
+                                  ~type_:[ String ] () );
                               ( "pdfClass",
                                 Author.schema
                                   ~description:
@@ -176,6 +190,12 @@ let v =
                                   ~ref_:
                                     (Author.local
                                        "/properties/cases/items/oneOf/0/properties/fixture")
+                                  () );
+                              ( "language",
+                                Author.schema
+                                  ~ref_:
+                                    (Author.local
+                                       "/properties/cases/items/oneOf/0/properties/language")
                                   () );
                               ( "declined",
                                 Author.schema

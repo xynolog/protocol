@@ -79,10 +79,8 @@ let every_decline (w : W.t) =
   List.iter
     (fun reason ->
       let id, checksum = recorded_pdf w in
-      skips w id checksum (Yojson.Safe.Util.to_string reason))
-    (Check.list
-       (Protocol.component_json Gateway "ExtractionDeclinedReason")
-       [ "enum" ])
+      skips w id checksum reason)
+    (Page_anchored_text.decline_reasons ())
 
 let another_text (w : W.t) =
   let id, checksum = recorded_pdf w in
