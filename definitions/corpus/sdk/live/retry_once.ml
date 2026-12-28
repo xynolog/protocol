@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -69,6 +70,7 @@ let v =
               as_ = None;
             };
           State { state = Open };
+          Steps.stream_waits;
           Observe
             {
               observe =
@@ -144,6 +146,10 @@ let v =
                     ("value", `Assoc [ ("$var", `String "one") ]);
                   ];
             };
+          Steps.stream_comes;
+          Steps.carries [ "r1" ];
+          Steps.asks_for_resource "told";
+          Steps.resource_is ~correlation:"told" "one";
           Quiet { quiet = 300 };
         ];
     }

@@ -51,7 +51,7 @@ These are appended to the event log. Everything else on this page is transient.
 | `smelt:settled` | A resource's text has been indexed | everyone |
 | `weave:applied` | An event has been applied to the graph | the services that name it |
 | `mark:body-update-failed` | A body update could not be recorded | the services that name it |
-| `bus:resume-gap` | A stream resumed past events it could not replay | everyone |
+| `bus:resume-gap` | A stream may not have carried every event of a resource: ask again for what is held of it | everyone |
 
 ## Commands
 

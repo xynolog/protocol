@@ -91,6 +91,18 @@ let gap reason scope last =
       ("lastSeenId", `String last);
     ]
 
+(* The gap that says where [scope] begins on a stream: it stands for every
+   event up to [at], under the id of that position, on the scope. *)
+let begins scope at =
+  `Assoc
+    [
+      ("reason", `String "no-last-event-id");
+      ("scope", `String scope);
+      ("metadata", `Assoc [ ("sequenceNumber", `Int at) ]);
+    ]
+
+let position scope at = Printf.sprintf "p-%s-%d" scope at
+
 let ids messages =
   `List
     (List.map
@@ -316,10 +328,14 @@ let scopes_resume_alone { world = w; _ } =
           (fun (m : Bus_stream.message) ->
             match m.frame with Some f -> f.channel = persisted | None -> false)
           (bus_events stream)));
+  (* Nothing on the stream may be read as "nothing was missed": the client can
+     have asked before the event 1 of [fresh], and no stream of its carried
+     it. So the fresh scope is told where it begins, and asks again. *)
   Check.equal "the gaps"
-    (`List [ gap "scope-mismatch" broken "p-res-elsewhere-3" ])
+    (`List [ begins fresh 1; gap "scope-mismatch" broken "p-res-elsewhere-3" ])
     (gaps stream);
-  Check.equal "the reads of the Archivist" (strings [ replaying ])
+  Check.equal "the reads of the Archivist"
+    (strings [ replaying; fresh ])
     (`List (List.filteri (fun i _ -> i >= before) (reads ())))
 
 let every_subscriber_in_order { world = w; _ } =
@@ -542,7 +558,102 @@ let replayed_in_order { world = w; _ } =
          ())
   in
   first_ping fresh;
-  Check.that "a fresh scope replays nothing" (bus_events fresh = [])
+  Check.equal "a fresh scope replays nothing: it is told where it begins"
+    (`List [ begins scope 5 ])
+    (`List
+       (List.map
+          (fun (m : Bus_stream.message) -> (Option.get m.frame).payload)
+          (bus_events fresh)))
+
+let where_a_scope_begins { world = w; _ } =
+  let scope = "res-" ^ Fresh.uuid () and empty = "res-" ^ Fresh.uuid () in
+  let longest =
+    Protocol.limit Archivist "GET" "/events/resources/{resourceId}" "maxEvents"
+  in
+  let last = longest + 3 in
+  let event = Archivist_standin.stored_event persisted scope in
+  let recorded = List.init last (fun i -> event (i + 1)) in
+  set_events w scope recorded;
+  let token = World.person w "resumer" in
+  let reads () =
+    List.length
+      (List.filter
+         (fun (c : Archivist_standin.call) ->
+           String.starts_with ~prefix:(log_of scope ^ "?") c.path)
+         (Dynarray.to_list w.archivist.calls))
+  in
+  let opened scoped =
+    let stream = World.open_stream w token (body ~scoped ()) in
+    first_ping stream;
+    stream
+  in
+  let first =
+    opened
+      [
+        Bus_stream.scope scope [ persisted ];
+        Bus_stream.scope empty [ persisted ];
+      ]
+  in
+  Check.equal "each scope's beginning, a record with no event's too"
+    (`List [ begins scope last; begins empty 0 ])
+    (gaps first);
+  Check.equal "their ids"
+    (strings [ position scope last; position empty 0 ])
+    (ids (bus_events first));
+  Check.that "each is on its scope"
+    (List.map (fun (f : Bus_stream.frame) -> f.scope) (Bus_stream.frames first)
+    = [ Some scope; Some empty ]);
+  Check.that "a long record is not read whole to find its end" (reads () = 1);
+  set_events w scope (recorded @ [ event (last + 1) ]);
+  set_events w empty [ Archivist_standin.stored_event persisted empty 1 ];
+  let resumed =
+    opened
+      [
+        Bus_stream.scope ~last_event_id:(position scope last) scope
+          [ persisted ];
+        Bus_stream.scope ~last_event_id:(position empty 0) empty [ persisted ];
+      ]
+  in
+  Check.equal "what a stream that sends them back is given: what came since"
+    (strings [ position scope (last + 1); position empty 1 ])
+    (ids (bus_events resumed))
+
+let live_before_the_gap { world = w; _ } =
+  let scope = "res-" ^ Fresh.uuid () in
+  let event = Archivist_standin.stored_event persisted scope in
+  set_events w scope (List.map event [ 1; 2; 3 ]);
+  w.archivist.mode.replay_delay <- 1.5;
+  Fun.protect
+    ~finally:(fun () -> w.archivist.mode.replay_delay <- 0.0)
+    (fun () ->
+      let stream =
+        World.open_stream w (World.person w "resumer")
+          (body ~scoped:[ Bus_stream.scope scope [ persisted ] ] ())
+      in
+      Run.sleep 0.3;
+      let emitter, _ = World.agent w "recorder" in
+      List.iter
+        (fun n ->
+          emitted "a live frame"
+            (World.emit w emitter
+               (`Assoc
+                  [
+                    ("channel", `String persisted);
+                    ("payload", event n);
+                    ("scope", `String scope);
+                  ])))
+        [ 3; 4 ];
+      first_ping stream;
+      ignore
+        (Bus_stream.next stream "the last live frame" (fun m ->
+             m.id = Some (position scope 4))
+          : Bus_stream.message);
+      Check.equal "the gap, just before the first live event"
+        (`List [ begins scope 2 ])
+        (gaps stream);
+      Check.equal "the frames, in order"
+        (strings (List.map (position scope) [ 2; 3; 4 ]))
+        (ids (bus_events stream)))
 
 let unhonoured_watermarks { world = w; _ } =
   let token = World.person w "resumer" in
@@ -581,13 +692,28 @@ let unhonoured_watermarks { world = w; _ } =
   Check.equal "what follows it"
     (strings [ "p-res-gap-3-6"; "p-res-gap-3-7" ])
     (ids (List.tl events));
-  w.archivist.mode.replay_fails <- true;
+  w.archivist.mode.replay_fails <- Some "res-gap-4";
   Fun.protect
-    ~finally:(fun () -> w.archivist.mode.replay_fails <- false)
+    ~finally:(fun () -> w.archivist.mode.replay_fails <- None)
     (fun () ->
       Check.equal "a failed read's gap"
         (`List [ gap "query-error" "res-gap-4" "p-res-gap-4-1" ])
-        (gaps (opened "res-gap-4" "p-res-gap-4-1")))
+        (gaps (opened "res-gap-4" "p-res-gap-4-1"));
+      let fresh =
+        World.open_stream w token
+          (body ~scoped:[ Bus_stream.scope "res-gap-4" [ persisted ] ] ())
+      in
+      first_ping fresh;
+      Check.equal "a failed read's gap, of a scope with no watermark"
+        (`List
+           [
+             `Assoc
+               [
+                 ("reason", `String "query-error");
+                 ("scope", `String "res-gap-4");
+               ];
+           ])
+        (gaps fresh))
 
 let off_spec_answer { world = w; _ } =
   let token = World.person w "resumer" in
@@ -824,8 +950,9 @@ let tests implementations =
         several_scopes;
       case
         "each scope on a connection resumes on its own: a watermarked one \
-         replays, a fresh sibling stays silent, and a watermark that names no \
-         position gaps only its own scope without a read"
+         replays, a fresh sibling is told where it begins, for an event may \
+         have come before it, and a watermark that names no position gaps only \
+         its own scope without a read"
         scopes_resume_alone;
       case
         "every subscriber of a channel receives each frame, in the order it \
@@ -851,6 +978,14 @@ let tests implementations =
         "a scope's persisted events after its watermark are replayed in order, \
          on its channels only, before the live tail"
         replayed_in_order;
+      case
+        "a scope with no watermark is told where it begins, at the last event \
+         of its record, under an id that resumes it from there"
+        where_a_scope_begins;
+      case
+        "a live event that arrives before a scope is told where it begins is \
+         delivered after it"
+        live_before_the_gap;
       case
         "each watermark the gateway cannot honour yields a scoped \
          bus:resume-gap naming why"

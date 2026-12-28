@@ -1047,11 +1047,9 @@ let backend run directive (args : (string * Yojson.Safe.t) list) =
             if List.assoc_opt "unscoped" args = Some (`Bool true) then []
             else [ ("scope", `String resource) ])
       done
-  | Archivist -> (
+  | Archivist ->
       allowed [ "replayFails" ];
-      match List.assoc_opt "replayFails" args with
-      | Some (`Bool fails) -> archivist.mode.replay_fails <- fails
-      | _ -> failwith "backend archivist needs replayFails, a boolean")
+      archivist.mode.replay_fails <- Some (text "replayFails")
   | Content ->
       allowed [ "resource"; "mediaType"; "bytes" ];
       let storage_uri = "file://seeded/" ^ text "resource" in
@@ -2454,7 +2452,7 @@ let run_case world command (case : Corpus.case) =
     Option.iter Otlp.close otlp;
     (* A case that fails between switching the Archivist and switching it
        back must not fail the next. *)
-    world.archivist.mode.replay_fails <- false
+    world.archivist.mode.replay_fails <- None
   in
   Fun.protect ~finally:ending @@ fun () ->
   match

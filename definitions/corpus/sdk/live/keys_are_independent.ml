@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -6,7 +7,9 @@ let v =
     {
       about =
         "one key failing leaves another untouched: each has its own requests, \
-         its own retry and its own state (B10)";
+         its own retry and its own state (B10). When the stream first carries \
+         their resources' scopes, the failed one is asked for again as the \
+         other is (B20)";
       source = "contract/CACHE-SEMANTICS.md B10";
       planes = None;
       tier = Some Parity;
@@ -27,6 +30,7 @@ let v =
                       ] );
                 ];
             };
+          Let { let_ = [ ("one", Steps.named "one") ] };
           Backend
             {
               backend = Listen;
@@ -68,6 +72,7 @@ let v =
               as_ = None;
             };
           State { state = Open };
+          Steps.stream_waits;
           Observe
             {
               observe =
@@ -197,6 +202,32 @@ let v =
                     ("error", `Assoc [ ("code", `String "bus.rejected") ]);
                   ];
             };
+          Quiet { quiet = 300 };
+          Steps.stream_comes;
+          Steps.carries [ "r1"; "r2" ];
+          Fetches
+            {
+              fetches =
+                [
+                  Bus_fetch
+                    {
+                      fetch = "browse:resource-requested";
+                      payload =
+                        Some (`Assoc [ ("resourceId", Steps.variable "r1") ]);
+                      as_ = "told";
+                    };
+                  Bus_fetch
+                    {
+                      fetch = "browse:resource-requested";
+                      payload =
+                        Some (`Assoc [ ("resourceId", Steps.variable "r2") ]);
+                      as_ = "toldOther";
+                    };
+                ];
+            };
+          Steps.resource_is ~correlation:"told" "one";
+          Steps.resource_is ~correlation:"toldOther" "two";
+          Steps.shows "a" (Steps.variable "one");
           Quiet { quiet = 300 };
         ];
     }

@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -116,6 +117,7 @@ let v =
               as_ = None;
             };
           State { state = Open };
+          Steps.stream_waits;
           Observe
             {
               observe =
@@ -147,7 +149,16 @@ let v =
                     ("value", `List [ `Assoc [ ("$var", `String "original") ] ]);
                   ];
             };
+          Steps.stream_comes;
           Scopes { scopes = [ `Assoc [ ("$var", `String "r1") ] ] };
+          Http_fetch
+            {
+              fetch = "GET /resources/{id}/annotations";
+              params =
+                Some (`Assoc [ ("id", `Assoc [ ("$var", `String "r1") ]) ]);
+              status = None;
+            };
+          Steps.at_rest;
           Backend
             {
               backend = Record;

@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -6,8 +7,9 @@ let v =
     {
       about =
         "an invalidation the caller asks for, of a key nothing holds, fetches \
-         it: an observer arriving afterwards is given the value and costs \
-         nothing (B8)";
+         it: an observer arriving afterwards is given the value at once, and \
+         costs only what the stream's first carrying the resource's scope does \
+         (B8, B13)";
       source = "contract/CACHE-SEMANTICS.md B8";
       planes = None;
       tier = Some Parity;
@@ -139,6 +141,9 @@ let v =
                     ("value", `Assoc [ ("$var", `String "one") ]);
                   ];
             };
+          Steps.carries [ "r1" ];
+          Steps.asks_for_resource "told";
+          Steps.resource_is ~correlation:"told" "one";
           Quiet { quiet = 300 };
         ];
     }

@@ -3035,13 +3035,13 @@ let v =
                             [
                               String
                                 "Written by the `/bus/subscribe` handler when \
-                                 a scoped entry's `lastEventId` cannot be \
-                                 honoured — the watermark is unparseable or \
-                                 names another scope, the record no longer \
-                                 holds the events after it, or the record \
-                                 could not be read. The client falls back to \
-                                 invalidating what it caches for that scope \
-                                 and re-reading it.";
+                                 a scoped entry carries no `lastEventId`, and \
+                                 when it cannot be honoured — the watermark is \
+                                 unparseable or names another scope, the \
+                                 record no longer holds the events after it, \
+                                 or the record could not be read. The client \
+                                 falls back to invalidating what it caches for \
+                                 that scope and re-reading it.";
                             ];
                         };
                     ];
