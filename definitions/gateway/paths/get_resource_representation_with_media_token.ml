@@ -68,32 +68,7 @@ let v =
                   Get_resource_representation.(
                     part cache_control part_description) );
                 ("401", Ref (Author.file_ref Unauthorized.v));
-                ( "404",
-                  Inline
-                    {
-                      description =
-                        "`Resource not found` when the knowledge base has no \
-                         such resource, or the path's `{id}` is not a \
-                         `ResourceId` and so names none; `Resource \
-                         representation not found` when it has the resource \
-                         but not its bytes, and the read's `Accept` does not \
-                         name the description's type, or no representation \
-                         with that `checksum`.";
-                      headers = None;
-                      content =
-                        Some
-                          [
-                            ( "application/json",
-                              {
-                                schema =
-                                  Author.schema
-                                    ~ref_:
-                                      (Author.ref
-                                         Definitions_schemas.Error_response.v)
-                                    ();
-                              } );
-                          ];
-                    } );
+                ("404", Get_resource_representation.not_found);
                 ("406", Get_resource_representation.not_acceptable);
                 ("416", Ref (Author.file_ref Range_not_satisfiable.v));
                 ("429", Ref (Author.file_ref Too_many_requests.v));

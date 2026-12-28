@@ -876,8 +876,8 @@ let descriptor t id =
   | Some view -> Check.at view [ "resource" ]
   | None -> failwith ("the record holds no resource " ^ id)
 
-(* The anchored text a reader of the resource [id] takes: what its bytes, read
-   by its checksum, unpack to, or why there is none. *)
+(* The anchored text of the resource [id], by what its descriptor says: what its
+   bytes, read by its checksum, unpack to, or why there is none. *)
 let extraction t id =
   Result.map
     (fun checksum ->

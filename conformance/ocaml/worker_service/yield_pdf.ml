@@ -227,17 +227,13 @@ let asked ?(cites = true) (upload : Archivist_standin.upload) reads =
   @ (if cites then [ "emit mark:commit" ] else [])
   @ [ "emit job:settle"; "emit job:claim" ]
 
-(* The read of [text], which the job's PDF has. *)
-let read_once (upload : Archivist_standin.upload) text =
-  [ look; W.text_read upload.resource_id text ]
-
-(* Hold that the job read [text], once. It may ask which content that is the text
-   of before it reads it, or after. *)
-let expect_read_once ?cites served upload text =
-  let read = read_once upload text in
+(* Hold that the job read the text its PDF has, once. It may ask which content
+   that is the text of before it reads it, or after. *)
+let expect_read_once ?cites served (upload : Archivist_standin.upload) =
+  let read = W.text_read upload.resource_id in
   expect_looked served
-    ~or_:(asked ?cites upload (read @ [ look ]))
-    (asked ?cites upload read)
+    ~or_:(asked ?cites upload [ look; read ])
+    (asked ?cites upload [ read; look ])
 
 (* The job's reports: its last, [last] times. *)
 let reports ?(last = 1) ?(truncated = false) job =
@@ -400,7 +396,7 @@ let end_to_end (w : W.t) =
   let completion = settled served job in
   expect_generations w.ollama [ generation model "yield-pdf" ];
   let upload = upload_of w in
-  expect_read_once served upload text;
+  expect_read_once served upload;
   Check.that "what it uploaded is a PDF"
     (String.starts_with ~prefix:"%PDF-" upload.file);
   (* 1700000000 seconds after 1970 began. *)
@@ -744,7 +740,7 @@ let declined (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   let upload = upload_of w in
-  expect_read_once ~cites:false served upload text;
+  expect_read_once ~cites:false served upload;
   Check.equal "why its log says there is no text" (str "too-large")
     (str (without_citations w served job completion));
   expect_progress served job (reports job)
@@ -760,7 +756,10 @@ let replaced (w : W.t) =
       given_new_content w id);
   let served = W.start w in
   let completion = settled served job in
-  expect_looked served (asked ~cites:false (upload_of w) [ look ]);
+  let upload = upload_of w in
+  expect_looked served
+    ~or_:(asked ~cites:false upload [ look ])
+    (asked ~cites:false upload [ W.text_read upload.resource_id; look ]);
   Check.equal "why its log says there is no text" (str "other-content")
     (str (without_citations w served job completion));
   expect_progress served job (reports job)
@@ -781,16 +780,15 @@ let adding_fails (w : W.t) =
   ignore (without_citations w served job completion : string);
   expect_progress served job (reports job)
 
-(* Somebody else's text was there first, and its file is not: the read begins
-   again from the description once, and then fails. The resource exists, and
-   the job completes: it is not the job that failed. *)
+(* Somebody else's text was there first, and its file is no anchored text by
+   now: the read fails, and is not made again. The resource exists, and the job
+   completes: it is not the job that failed. *)
 let reading_fails (w : W.t) =
   let job = pdf_job w in
   Ollama.script w.ollama [ answer written ];
   let text = read_of_the_page () in
   once_made w (fun id ->
       ignore (W.give_text w.own id text : Yojson.Safe.t);
-      (* Its file is written over: none has the checksum it is described by. *)
       let archivist = w.own.world.archivist in
       List.iter
         (fun (stored : Archivist_standin.stored) ->
@@ -799,8 +797,10 @@ let reading_fails (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   let upload = upload_of w in
-  let read = read_once upload text in
-  expect_looked served (asked ~cites:false upload (read @ read));
+  let read = W.text_read upload.resource_id in
+  expect_looked served
+    ~or_:(asked ~cites:false upload [ look; read ])
+    (asked ~cites:false upload [ read ]);
   ignore (without_citations w served job completion : string);
   expect_progress served job (reports job)
 

@@ -213,38 +213,41 @@ shows at most one, that of its present content
 Every reader takes the same one, and makes the same text of its bytes. In an
 SDK the reader is `browse.resourceAnchoredText`.
 
-- **A1. A reader takes the anchored text that was read from the display's
-  bytes:** the one whose `contentChecksum` is the display's `checksum`. One
-  read from other bytes is passed over, as if it were not there: the Archivist
-  shows no such text, and a reader compares the two all the same, since it would
-  put that text's words where they are not. Where there is none to take, the answer says why: `not-yet`, where the display's text is
-  derived and nobody has added a text read from these bytes; or `no-map`, where
-  the display's text is not derived, or the resource has no display.
-  *Held by `definitions/tables/text/anchored_text_cases.ml`.*
-- **A2. The description that names it is the Archivist's,** read on the bus
-  (`browse:resource-requested`). What a search answers of a resource may list
-  the display alone, and would say of every PDF that it has no text yet.
+- **A1. A reader asks for it by its media type,** in one read of the resource:
+  `GET /resources/{id}` with
+  `Accept: application/vnd.xynolog.anchored-text+json`, and no `checksum`
+  ([TRANSPORT-HTTP.md § Which representation is answered](TRANSPORT-HTTP.md#which-representation-is-answered)).
+  Which one it is given is the Archivist's to say: the one whose
+  `contentChecksum` is the display's `checksum`. One read from other bytes is
+  never given, since its words would be put where they are not.
+  *Held by `archivist/choice`, `sdk/live/anchored-text-read`.*
+- **A2. Where there is none, the answer says why,** and is an answer, not a
+  failure: `not-yet`, where the display's text is derived and nobody has added a
+  text read from these bytes; or `no-map`, where the display's text is not
+  derived, or the resource has no display, or none with bytes. The first is a
+  406 whose `code` is `not-yet`. The second is a 406 whose `code` is
+  `no-such-type`, or a 404 whose `code` is `representation`. A 404 whose `code`
+  is `resource` is a failure, `not-found`, and a text whose file cannot be read
+  is one too, as any other read's is: never a `no-map`.
   *Held by `sdk/live/anchored-text-read`.*
-- **A3. Its bytes are read by its checksum, and are that checksum's.** A newer
-  text of the same content is written over the older one before the record says
-  so, and an answer is held to no checksum by the one who gives it, so the reader hashes what it
-  reads. Where the resource has no file of that checksum any more, or the bytes
-  are another's, the reader begins again from the description, once. A second
-  time the read fails: as `not-found`, or, for other bytes, as `error`. Nobody
-  is given one text under another's name.
-  *Held by `sdk/live/anchored-text-read`.*
-- **A4. Its bytes are unpacked as the table says,** each word an item with its
+- **A3. Its bytes are unpacked as the table says,** each word an item with its
   page, its place and its offsets, and what they say of how the text was read
   carried as it is. Bytes that say why there is no text answer that,
   `declined`: it is an answer, as `not-yet` and `no-map` are, and no failure.
-  Bytes that do not unpack fail as `error`, and are not read again.
+  Bytes that do not unpack fail as `error`, on the error stream too, and are
+  not read again.
   *Held by `definitions/tables/text/unpack_cases.ml`, `sdk/live/anchored-text-read`.*
-- **A5. A read never waits.** A reader that wants to know when a resource's
+- **A4. A read never waits.** A reader that wants to know when a resource's
   text is there follows two events of the resource, and reads again at each:
   `yield:representation-added`, which says that a text was added, of the
   display's bytes or of bytes it had before; and `yield:updated`, which may
   bring back bytes that have one.
   *Held by `sdk/live/anchored-text-read`.*
+- **A5. Which of its files it is, the resource's descriptor says too.** Whoever
+  has to know that without reading the text, such as the Smelter, which indexes
+  one again only where it is another, goes by that. The Archivist lists one at
+  most, and what a search answers of a resource may list the display alone.
+  *Held by `definitions/tables/text/anchored_text_cases.ml`.*
 
 ## PDF selectors
 

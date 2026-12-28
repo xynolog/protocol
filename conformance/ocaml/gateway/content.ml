@@ -410,7 +410,10 @@ let not_found_each_way what ?(headers = []) ways query message =
       conforms "GET" template reply;
       Check.equal what
         (`String (Protocol.message_text message))
-        (`String (error_of reply)))
+        (`String (error_of reply));
+      Check.equal (what ^ ": its code")
+        (`String (Protocol.message_code message))
+        (`String (text_member "code" reply)))
     ways
 
 let small_upload ?(extra = []) () =

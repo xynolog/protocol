@@ -142,6 +142,30 @@ let part headers =
     @ content_length @ content_range)
     [ bytes ]
 
+let not_found : Xynolog_protocol_schema.Openapi.(response or_ref) =
+  Inline
+    {
+      description =
+        "`code` says which is missing. `resource`: the knowledge base has no \
+         such resource, or the path's `{id}` is not a `ResourceId` and so \
+         names none. `representation`: it has the resource but not its bytes, \
+         and the read's `Accept` does not name the description's type, or no \
+         representation with that `checksum`.";
+      headers = None;
+      content =
+        Some
+          [
+            ( "application/json",
+              {
+                schema =
+                  Author.schema
+                    ~ref_:
+                      (Author.ref Definitions_schemas.Representation_not_found.v)
+                    ();
+              } );
+          ];
+    }
+
 let not_acceptable : Xynolog_protocol_schema.Openapi.(response or_ref) =
   Inline
     {
@@ -275,32 +299,7 @@ let v =
                 ("200", whole cache_control whole_description);
                 ("206", part cache_control part_description);
                 ("401", Ref (Author.file_ref Unauthorized.v));
-                ( "404",
-                  Inline
-                    {
-                      description =
-                        "`Resource not found` when the knowledge base has no \
-                         such resource, or the path's `{id}` is not a \
-                         `ResourceId` and so names none; `Resource \
-                         representation not found` when it has the resource \
-                         but not its bytes, and the read's `Accept` does not \
-                         name the description's type, or no representation \
-                         with that `checksum`.";
-                      headers = None;
-                      content =
-                        Some
-                          [
-                            ( "application/json",
-                              {
-                                schema =
-                                  Author.schema
-                                    ~ref_:
-                                      (Author.ref
-                                         Definitions_schemas.Error_response.v)
-                                    ();
-                              } );
-                          ];
-                    } );
+                ("404", not_found);
                 ("406", not_acceptable);
                 ("416", Ref (Author.file_ref Range_not_satisfiable.v));
                 ("429", Ref (Author.file_ref Too_many_requests.v));

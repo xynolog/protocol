@@ -167,9 +167,8 @@ resource's description and the sequence number of its last event,
 for the people a reply names, `browse:conversations-requested` for what the
 conversations a reply names are called); a resource's bytes from the Archivist's own
 `GET /resources/{id}/content`, as its service account; and a resource's
-anchored text as an SDK reads it
-([W3C-SELECTORS.md](W3C-SELECTORS.md#the-anchored-text-of-a-resource)), its
-bytes from the gateway's `GET /resources/{id}`.
+anchored text as an SDK reads it, from the gateway's `GET /resources/{id}`
+([W3C-SELECTORS.md](W3C-SELECTORS.md#the-anchored-text-of-a-resource)).
 
 - **It answers eight operations,** each on its result channel, or on its
   failure channel with a message, under the correlation id of the request:

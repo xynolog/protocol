@@ -657,6 +657,8 @@ let v =
               ( "RepresentationNotAcceptable",
                 Author.ref Definitions_schemas.Representation_not_acceptable.v
               );
+              ( "RepresentationNotFound",
+                Author.ref Definitions_schemas.Representation_not_found.v );
               ( "OneOrMoreStrings",
                 Author.ref Definitions_schemas.One_or_more_strings.v );
               ( "OneOrMoreUris",
