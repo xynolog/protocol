@@ -425,7 +425,8 @@ let v =
             {
               why =
                 "a commenting job with a tone, a density and both languages, \
-                 and no instructions";
+                 and no instructions: each language's tag says more than its \
+                 code, and is said after the language's name";
               name = "commenting-toned";
               params =
                 `Assoc
@@ -433,8 +434,8 @@ let v =
                     ("motivation", `String "commenting");
                     ("tone", `String "conversational");
                     ("density", `Int 6);
-                    ("language", `String "de");
-                    ("sourceLanguage", `String "fr");
+                    ("language", `String "pt-BR");
+                    ("sourceLanguage", `String "zh-TW");
                   ];
               schema = None;
               asks = "commenting";
@@ -463,8 +464,8 @@ let v =
                  - Avoid obvious or trivial comments\n\
                  - Keep comments concise (1-3 sentences typically)\n\
                  - Aim for approximately 6 comments per 2000 words\n\n\
-                 Source text language: French.\n\n\
-                 IMPORTANT: Write your comments in German.\n\n\
+                 Source text language: Chinese (zh-TW).\n\n\
+                 IMPORTANT: Write your comments in Portuguese (pt-BR).\n\n\
                  Text to analyze:\n\
                  ---\n\
                  Ada Lovelace published the first program in 1843 — a method \
@@ -500,7 +501,7 @@ let v =
                     {
                       context_length = 8192;
                       options =
-                        { num_predict = 5228; num_ctx = 5831; temperature = 0. };
+                        { num_predict = 5224; num_ctx = 5833; temperature = 0. };
                     };
                 ];
             };
@@ -4019,8 +4020,8 @@ let v =
           Yield
             {
               why =
-                "a yield job of plain text in German, focused on an annotation \
-                 with a hint from its author";
+                "a yield job of plain text in the German of Switzerland, \
+                 focused on an annotation with a hint from its author";
               name = "yield-annotation";
               params =
                 `Assoc
@@ -4028,7 +4029,7 @@ let v =
                     ("yields", `String "resource");
                     ("title", `String "Charles Babbage");
                     ("storageUri", `String "file://generated/babbage.txt");
-                    ("language", `String "de");
+                    ("language", `String "de-CH");
                     ("outputMediaType", `String "text/plain");
                     ( "context",
                       `Assoc
@@ -4147,7 +4148,7 @@ let v =
                  **[Charles Babbage]**\n\
                 \ designed the engine in London...\n\
                  ---\n\n\n\
-                 IMPORTANT: Write the entire resource in German.\n\n\
+                 IMPORTANT: Write the entire resource in German (de-CH).\n\n\
                  Requirements:\n\
                  - Aim for approximately 500 tokens of content\n\
                  - Be factual and informative\n\
@@ -4160,7 +4161,7 @@ let v =
                     {
                       context_length = 8192;
                       options =
-                        { num_predict = 500; num_ctx = 762; temperature = 0.7 };
+                        { num_predict = 500; num_ctx = 765; temperature = 0.7 };
                     };
                 ];
             };
