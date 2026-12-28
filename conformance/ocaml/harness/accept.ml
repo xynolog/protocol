@@ -252,9 +252,14 @@ let header reply name =
   | Some value -> `String value
   | None -> `Null
 
+(* Fail if [reply] says where else something of the resource is. *)
+let links_nowhere what reply =
+  Check.equal (what ^ ": its Link") `Null (header reply "link")
+
 (* Fail unless [reply] says that it is the representation of this [checksum],
    and that its `Accept` chose it: not where the read [named] the checksum. *)
 let says_which what ~named checksum reply =
+  links_nowhere what reply;
   Check.equal
     (what ^ ": its Content-Location")
     (`String ("?checksum=" ^ checksum))
@@ -270,6 +275,7 @@ let status what expected (reply : Call.reply) =
 let refuses what id code (reply : Call.reply) =
   let name = refusal code in
   status what (Protocol.archivist_error name).status reply;
+  links_nowhere what reply;
   Check.equal (what ^ ": its body")
     (Protocol.archivist_error_body name [ ("id", id) ])
     (Option.value ~default:`Null reply.json)
@@ -277,6 +283,7 @@ let refuses what id code (reply : Call.reply) =
 (* Fail unless [reply] is [description], a resource's, chosen by its `Accept`. *)
 let describes what description (reply : Call.reply) =
   status what 200 reply;
+  links_nowhere what reply;
   Check.equal
     (what ^ ": its media type")
     (`String "application/ld+json; charset=utf-8")
@@ -285,6 +292,10 @@ let describes what description (reply : Call.reply) =
     (what ^ ": its Content-Location")
     `Null
     (header reply "content-location");
+  Check.equal
+    (what ^ ": its Accept-Ranges")
+    `Null
+    (header reply "accept-ranges");
   Check.equal (what ^ ": its Vary") (`String "Accept") (header reply "vary");
   Check.equal (what ^ ": it") description
     (Option.value ~default:`Null reply.json)

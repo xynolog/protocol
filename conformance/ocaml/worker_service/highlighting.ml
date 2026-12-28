@@ -124,20 +124,9 @@ let says_it_still_waits (w : W.t) =
   Ollama.script w.ollama [ Hold ];
   let served = W.start w in
   Ollama.asked w.ollama 1;
-  let asked = Run.steady () in
+  let since = Run.steady () in
   let analyzing = report job 30 (code "analyzing") in
-  let every =
-    float_of_int (Protocol.client_timing "inferenceHeartbeatMs") /. 1000.
-  in
-  ignore
-    (W.emitted ~count:2 ~timeout:(every +. 5.)
-       ~matches:(fun e -> Check.canonical e.payload = Check.canonical analyzing)
-       served "job:report-progress"
-      : W.emitted);
-  let waited = Run.steady () -. asked in
-  Check.that
-    (Printf.sprintf "it said so again %.1f s after it asked" waited)
-    (waited >= every -. 0.5);
+  expect_said_again served ~since analyzing;
   Ollama.release w.ollama (proposing [ exact "the first program" ]);
   ignore (settled served job : Yojson.Safe.t);
   expect_progress served job (analyzing :: reports job ~count:1);

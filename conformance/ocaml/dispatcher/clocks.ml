@@ -171,36 +171,57 @@ let kept_inside w =
 let progress_is what percentage job =
   Check.equal what (`Int percentage) (Check.at job [ "progress"; "percentage" ])
 
-(* The job's revision counts its writes, so the third report is the second
-   written only if the one between them never is. *)
+(* The job at this [revision], which counts its writes: its progress is written
+   first at the third. *)
+let written w (r : D.running) revision =
+  D.announced w r.held.id "with its progress" (revision_is revision)
+
+(* The third report is the second written only if the one between them never
+   is. *)
 let latest_kept w =
   let r = D.running w in
-  let written revision percentage =
-    progress_is
-      (Printf.sprintf "the progress at revision %d" revision)
-      percentage
-      (D.announced w r.held.id "with its progress" (revision_is revision))
-  in
   let report percentage = D.report_progress r.held (D.percentage percentage) in
   report 10;
-  written 3 10;
+  progress_is "the first progress written" 10 (written w r 3);
   report 20;
   D.pause ();
   report 30;
   D.pause ();
   progress_is "the progress while two reports wait" 10
     (D.status_of r.creator r.held.id);
-  written 4 30
+  progress_is "the second progress written" 30 (written w r 4)
 
 (* A job with a report recorded, and one that waits for its turn. *)
 let one_waits w =
   let r = D.running w in
   D.report_progress r.held (D.percentage 10);
-  ignore
-    (D.announced w r.held.id "with its progress" (revision_is 3)
-      : Yojson.Safe.t);
+  ignore (written w r 3 : Yojson.Safe.t);
   D.report_progress r.held (D.percentage 90);
   r
+
+(* The one that waits is still there when a report that no job has room for has
+   come after it. *)
+let too_large_replaces_none w =
+  let r = one_waits w in
+  D.report_progress r.held (too_large 95);
+  progress_is "the progress once the interval has passed" 90 (written w r 4)
+
+(* A report that no job has room for comes once another could be written, and is
+   not: the next is written without waiting for it. *)
+let too_large_delays_none w =
+  let r = D.running w in
+  D.report_progress r.held (D.percentage 10);
+  ignore (written w r 3 : Yojson.Safe.t);
+  let interval = D.timing w "progressWriteIntervalMs" in
+  D.pause ~seconds:(interval +. 0.5) ();
+  let began = Run.steady () in
+  D.report_progress r.held (too_large 20);
+  D.report_progress r.held (D.percentage 30);
+  progress_is "the progress of the next report" 30 (written w r 4);
+  let took = Run.steady () -. began in
+  Check.that
+    (Printf.sprintf "it was written at once, and not %.1f s later" took)
+    (took < interval)
 
 let recorded_with_the_end w =
   let r = one_waits w in
@@ -269,6 +290,13 @@ let tests implementations =
           "writes the first report at once and, of those that come too soon \
            after it, the last, when the interval has passed"
           latest_kept;
+        case
+          "keeps a report that waits when one comes that the job has no room \
+           for"
+          too_large_replaces_none;
+        case
+          "writes a report at once that comes after one the job has no room for"
+          too_large_delays_none;
         case "records a report that waits with the end of its attempt"
           recorded_with_the_end;
         case "writes no attempt's report on the next" not_on_the_next;

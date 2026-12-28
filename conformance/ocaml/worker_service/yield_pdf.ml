@@ -227,13 +227,12 @@ let asked ?(cites = true) (upload : Archivist_standin.upload) reads =
   @ (if cites then [ "emit mark:commit" ] else [])
   @ [ "emit job:settle"; "emit job:claim" ]
 
-(* Hold that the job read the text its PDF has, once. It may ask which content
-   that is the text of before it reads it, or after. *)
+(* Hold that the job read the text its PDF has, once, and asked only then which
+   content the PDF has: the text is that of the content it had when the text was
+   read. *)
 let expect_read_once ?cites served (upload : Archivist_standin.upload) =
-  let read = W.text_read upload.resource_id in
   expect_looked served
-    ~or_:(asked ?cites upload [ look; read ])
-    (asked ?cites upload [ read; look ])
+    (asked ?cites upload [ W.text_read upload.resource_id; look ])
 
 (* The job's reports: its last, [last] times. *)
 let reports ?(last = 1) ?(truncated = false) job =
@@ -579,6 +578,20 @@ let repaired (w : W.t) =
     (generated job ~cited:4 ~dropped:1 ~truncated:false)
     completion
 
+(* The repair's generation is held past the first time the job says again where
+   it stands. *)
+let says_it_still_repairs (w : W.t) =
+  let job = pdf_job w in
+  Ollama.script w.ollama [ answer broken; Hold ];
+  let since = Run.steady () in
+  let served = W.start w in
+  Ollama.asked w.ollama 2;
+  let generating = report job 5 (code "generating-resource") in
+  expect_said_again served ~since generating;
+  Ollama.release w.ollama tea;
+  ignore (settled served job : Yojson.Safe.t);
+  expect_progress served job (generating :: reports job)
+
 let given_up (w : W.t) =
   let job = pdf_job w in
   Ollama.script w.ollama [ answer broken; answer broken; answer broken ];
@@ -757,9 +770,7 @@ let replaced (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   let upload = upload_of w in
-  expect_looked served
-    ~or_:(asked ~cites:false upload [ look ])
-    (asked ~cites:false upload [ W.text_read upload.resource_id; look ]);
+  expect_read_once ~cites:false served upload;
   Check.equal "why its log says there is no text" (str "other-content")
     (str (without_citations w served job completion));
   expect_progress served job (reports job)
@@ -797,10 +808,8 @@ let reading_fails (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   let upload = upload_of w in
-  let read = W.text_read upload.resource_id in
-  expect_looked served
-    ~or_:(asked ~cites:false upload [ look; read ])
-    (asked ~cites:false upload [ read ]);
+  expect_sequence served
+    (asked ~cites:false upload [ W.text_read upload.resource_id ]);
   ignore (without_citations w served job completion : string);
   expect_progress served job (reports job)
 
@@ -891,6 +900,8 @@ let tests implementations =
          "makes one PDF of one source, to the last byte, and gives a PDF that \
           cites nothing its text too"
          cites_nothing;
+       case "says again where it stands while its model repairs a source"
+         says_it_still_repairs;
        case "fails, with no class, a job whose second repair is refused too"
          given_up;
        case ~timeout:90.0

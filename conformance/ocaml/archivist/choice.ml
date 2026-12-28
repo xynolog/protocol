@@ -9,6 +9,7 @@ open Case
 
 let ada w = World.person_did w.A.world "ada"
 let anchored = [ Page_anchored_text.media_type ]
+let description = [ Definitions_schemas.Get_resource_response.media_type ]
 let asking w id accept = A.content w ~headers:(Accept.headers accept) id
 
 (* A resource that has what a case holds: its id. *)
@@ -117,22 +118,37 @@ let paper_and_picture w name =
       picture
   in
   Check.equal "the picture, added" (`Int 200) (`Int reply.status);
-  (id, Accept.headers [ "image/png" ])
+  id
+
+let of_picture = [ "image/png" ]
 
 let named_whatever_is_accepted w =
-  let id, headers = paper_and_picture w "named" in
-  let reply = A.content w ~checksum:(A.sha256 paper) ~headers id in
-  Check.equal "its status" (`Int 200) (`Int reply.status);
-  Check.equal "its bytes" (str paper) (str reply.text);
-  Accept.says_which "the paper" ~named:true (A.sha256 paper) reply;
+  let id = paper_and_picture w "named" in
   let other = A.sha256 "other bytes" in
-  holds_http_error "a checksum it has none of" "content-no-checksum"
-    [ ("id", id); ("checksum", other) ]
-    (A.content w ~checksum:other ~headers id)
+  List.iter
+    (fun (what, accept) ->
+      let named checksum =
+        A.content w ~checksum ~headers:(Accept.headers accept) id
+      in
+      let reply = named (A.sha256 paper) in
+      Check.equal (what ^ ": its status") (`Int 200) (`Int reply.status);
+      Check.equal (what ^ ": its bytes") (str paper) (str reply.text);
+      Accept.says_which what ~named:true (A.sha256 paper) reply;
+      holds_http_error
+        (what ^ ": a checksum it has none of")
+        "content-no-checksum"
+        [ ("id", id); ("checksum", other) ]
+        (named other))
+    [
+      ("asking for the picture", of_picture);
+      ("asking for the description", description);
+    ]
+
+let ranged range accept = ("range", range) :: Accept.headers accept
 
 let range_of_the_chosen w =
-  let id, headers = paper_and_picture w "ranged" in
-  let asking range = A.content w ~headers:(("range", range) :: headers) id in
+  let id = paper_and_picture w "ranged" in
+  let asking range = A.content w ~headers:(ranged range of_picture) id in
   let holds what =
     Byte_range.holds what ~media_type:"image/png" ~bytes:picture
   in
@@ -141,6 +157,14 @@ let range_of_the_chosen w =
   Accept.says_which "a range of the picture" ~named:false (A.sha256 picture)
     part;
   holds "a range past its end" Not_satisfiable (asking "bytes=5000-")
+
+let no_range_of_the_description w =
+  let id = paper_and_picture w "described" in
+  List.iter
+    (fun range ->
+      Accept.describes ("asking for " ^ range) (described w id ())
+        (A.content w ~headers:(ranged range description) id))
+    [ "bytes=0-4"; "bytes=5000-" ]
 
 let tests implementations =
   with_archivist implementations "which representation is answered"
@@ -156,4 +180,6 @@ let tests implementations =
       case "the one a checksum names, whatever the Accept"
         named_whatever_is_accepted;
       case "a range of the one its Accept prefers" range_of_the_chosen;
+      case "the whole description, whatever range is asked for"
+        no_range_of_the_description;
     ]

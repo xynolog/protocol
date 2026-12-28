@@ -760,10 +760,14 @@ let not_an_id { world = w; _ } =
         id;
       let asked = Dynarray.length w.archivist.calls in
       List.iter
-        (fun path ->
-          let what = Printf.sprintf "%s with %s: %s" path segment why in
+        (fun (path, accept) ->
+          let what =
+            String.concat ", for "
+              (Printf.sprintf "%s with %s: %s" path segment why :: accept)
+          in
           let reply =
-            Call.call ~token (World.origin w) "GET"
+            Call.call ~token ~headers:(Accept.headers accept) (World.origin w)
+              "GET"
               (Protocol.fill_template
                  (Protocol.path Gateway "GET" path)
                  [ ("id", segment) ])
@@ -772,7 +776,13 @@ let not_an_id { world = w; _ } =
           match Call.non_conformance Gateway "GET" path reply with
           | [] -> ()
           | problems -> failwith (what ^ ": " ^ String.concat "; " problems))
-        (every_read @ [ "/api/resources/{id}" ]);
+        [
+          ("/resources/{id}", []);
+          ("/resources/{id}", [ description_type ]);
+          (media_alias, []);
+          (media_alias, [ description_type ]);
+          ("/resources/{id}/annotations", []);
+        ];
       Check.equal
         (Printf.sprintf "%s: %s: the Archivist's calls" segment why)
         (`List [])

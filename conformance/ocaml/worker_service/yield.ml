@@ -172,21 +172,9 @@ let says_it_still_writes (w : W.t) =
   Ollama.script w.ollama [ Hold ];
   let served = W.start w in
   Ollama.asked w.ollama 1;
-  let asked = Run.steady () in
+  let since = Run.steady () in
   let generating = report job 5 (code "generating-resource") in
-  let every =
-    float_of_int (Protocol.client_timing "inferenceHeartbeatMs") /. 1000.
-  in
-  ignore
-    (W.emitted ~count:2 ~timeout:(every +. 5.)
-       ~matches:(fun e ->
-         Check.canonical e.payload = Check.canonical generating)
-       served "job:report-progress"
-      : W.emitted);
-  let waited = Run.steady () -. asked in
-  Check.that
-    (Printf.sprintf "it said so again %.1f s after it asked" waited)
-    (waited >= every -. 0.5);
+  expect_said_again served ~since generating;
   Ollama.release w.ollama "It was never built.";
   ignore (settled served job : Yojson.Safe.t);
   expect_progress served job
@@ -225,18 +213,7 @@ let says_it_waits_for_the_record (w : W.t) =
     report job 100
       (code ~members:[ ("truncated", `Bool false) ] "complete-generated")
   in
-  let every =
-    float_of_int (Protocol.client_timing "inferenceHeartbeatMs") /. 1000.
-  in
-  ignore
-    (W.emitted ~count:2 ~timeout:(every +. 5.)
-       ~matches:(fun e -> Check.canonical e.payload = Check.canonical last)
-       served "job:report-progress"
-      : W.emitted);
-  let waited = Run.steady () -. committed_at in
-  Check.that
-    (Printf.sprintf "it said so again %.1f s after it committed" waited)
-    (waited >= every -. 0.5);
+  expect_said_again served ~since:committed_at last;
   Eio.Promise.resolve release ();
   ignore (settled served job : Yojson.Safe.t);
   expect_commits_count w 1;

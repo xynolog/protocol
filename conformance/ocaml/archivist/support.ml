@@ -562,6 +562,37 @@ let commit ?(cited = []) id annotations =
   `Assoc
     ([ ("resourceId", str id) ] @ cited @ [ ("annotations", `List annotations) ])
 
+(* [request], to annotate with a link. *)
+let linking request =
+  match request with
+  | `Assoc members ->
+      `Assoc
+        (List.map
+           (function
+             | "motivation", _ -> ("motivation", str "linking") | m -> m)
+           members)
+  | other -> other
+
+(* The body of an annotation that links to the resource [target]. *)
+let link_to target =
+  `Assoc
+    [
+      ("type", str "SpecificResource");
+      ("source", str target);
+      ("purpose", str "linking");
+    ]
+
+let update_body c id annotation_id operations =
+  A.ask c "bind:update-body"
+    (`Assoc
+       [
+         ("resourceId", str id);
+         ("annotationId", str annotation_id);
+         ("operations", `List operations);
+       ])
+
+let op name members = `Assoc (("op", str name) :: members)
+
 (* The id of the annotation [c] asks to be made on [id] by [request]. *)
 let marked (c : A.client) id request =
   A.string_member "annotationId"

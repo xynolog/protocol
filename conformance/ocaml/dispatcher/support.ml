@@ -185,6 +185,15 @@ let no_room_for () =
     (Protocol.limit Gateway "POST" "/bus/emit" "maxBodyBytes" - 2_000)
     'x'
 
+(* A report of progress that no job has room for. *)
+let too_large percentage =
+  `Assoc
+    [
+      ("percentage", `Int percentage);
+      ( "current",
+        `Assoc [ ("kind", str "category"); ("value", str (no_room_for ())) ] );
+    ]
+
 (* What the record says was made of each. *)
 let annotations n = `Assoc [ ("annotations", `Int n) ]
 
