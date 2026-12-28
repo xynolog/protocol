@@ -67,6 +67,23 @@ let replaces_the_last w =
   Check.equal "the job's progress, the later whole" (D.percentage 70)
     (Check.at (written_after r.creator job) [ "progress" ])
 
+(* The job keeps the last report it had room for, through its end. *)
+let no_room w =
+  let r = D.running w in
+  D.report_progress r.held (D.percentage 10);
+  let job = written_after r.creator r.held.job in
+  D.report_progress r.held
+    (`Assoc
+       [
+         ("percentage", `Int 20);
+         ( "current",
+           `Assoc [ ("kind", str "category"); ("value", str (no_room_for ())) ]
+         );
+       ]);
+  unchanged w r.creator job;
+  Check.equal "the job's progress, once it has ended" (D.percentage 10)
+    (Check.at (D.complete r.held) [ "progress" ])
+
 (* What [says] says of a job, by the holder of an attempt and for one, counts
    where they hold that attempt and it is open, and nowhere else. *)
 let of_the_open_attempt_alone (says : ?by:D.client -> D.held -> unit) w =
@@ -158,6 +175,19 @@ let per_unit w =
     (Some (`Assoc [ ("Person", cursor_at 2); ("Place", cursor_at 7) ]))
     (cursors job)
 
+let its_own_units w =
+  let job =
+    after (linked w)
+      [
+        ( Some [ ("Event", cursor_at 9); ("Place", cursor_at 7) ],
+          [ "Event"; "Person" ] );
+      ]
+  in
+  Check.equal "the units that are finished" (units [ "Person" ]) (finished job);
+  member_is "how far each unit got"
+    (Some (`Assoc [ ("Place", cursor_at 7) ]))
+    (cursors job)
+
 let finished_cursor_merged w =
   let job =
     after (linked w)
@@ -201,6 +231,7 @@ let tests implementations =
          heard of"
         whole;
       case "takes the place of the last, whole" replaces_the_last;
+      case "is not recorded where the job has no room for it" no_room;
       case
         "counts from the attempt's holder alone, for the attempt that is open"
         (of_the_open_attempt_alone (fun ?by held ->
@@ -222,6 +253,8 @@ let tests implementations =
            leaves the newer one whole"
           advances;
         case "keeps a cursor per unit" per_unit;
+        case "is recorded of the job's own units, and of nothing else"
+          its_own_units;
         case
           "keeps the cursor of a unit that finishes, and merges a later cursor \
            for it as any other: one further replaces it, one behind does not"

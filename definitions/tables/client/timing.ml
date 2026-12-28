@@ -495,7 +495,7 @@ let v =
             member = None;
             docs =
               "How often a worker says again where a job stands \
-               (`job:report-progress`) while a detection awaits a generation \
+               (`job:report-progress`) while a job awaits a generation \
                (WORKER-SERVICE.md F9), while a commit of a job's annotations \
                awaits the record's answer (F16), and while a file is read for \
                its text (W11, Y15). A text that is one piece crosses no \

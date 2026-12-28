@@ -165,6 +165,39 @@ let end_to_end (w : W.t) =
     (generated job ~cited:3 ~dropped:1 ~truncated:false)
     completion
 
+(* The model's answer is held past the first time the job says again where it
+   stands. *)
+let says_it_still_writes (w : W.t) =
+  let job = markdown_job w in
+  Ollama.script w.ollama [ Hold ];
+  let served = W.start w in
+  Ollama.asked w.ollama 1;
+  let asked = Run.steady () in
+  let generating = report job 5 (code "generating-resource") in
+  let every =
+    float_of_int (Protocol.client_timing "inferenceHeartbeatMs") /. 1000.
+  in
+  ignore
+    (W.emitted ~count:2 ~timeout:(every +. 5.)
+       ~matches:(fun e ->
+         Check.canonical e.payload = Check.canonical generating)
+       served "job:report-progress"
+      : W.emitted);
+  let waited = Run.steady () -. asked in
+  Check.that
+    (Printf.sprintf "it said so again %.1f s after it asked" waited)
+    (waited >= every -. 0.5);
+  Ollama.release w.ollama "It was never built.";
+  ignore (settled served job : Yojson.Safe.t);
+  expect_progress served job
+    [
+      generating;
+      generating;
+      report job 95 (code "creating-resource");
+      report job 100
+        (code ~members:[ ("truncated", `Bool false) ] "complete-generated");
+    ]
+
 (* The record's answer to the job's citation is held past the first time the job
    says again where it stands. *)
 let says_it_waits_for_the_record (w : W.t) =
@@ -518,6 +551,10 @@ let tests implementations =
            "generates from the gathered context, uploads what the model wrote \
             less its citation marks, and cites its sources on it"
            end_to_end;
+         case
+           "says again where it stands as often as the timing table states, \
+            while its model writes"
+           says_it_still_writes;
          case
            "says again where it stands as often as the timing table states, \
             while its commit waits for the record"

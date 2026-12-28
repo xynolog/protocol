@@ -105,8 +105,9 @@ attempt, whoever takes it.
 
 **What becomes of a job is an event of its resource's log before it is so in the queue.** When a job is taken,
 when a stop is accepted, and when an attempt or the job ends, the dispatcher has the Archivist append the
-event (`job:append`: [ARCHIVIST.md § A job](ARCHIVIST.md#a-job)). Then it writes its own record, then it
-announces the job, and then it answers whoever asked.
+event (`job:append`: [ARCHIVIST.md § A job](ARCHIVIST.md#a-job)). Then it writes its own record, and then it
+answers whoever asked. It announces the job once that is written, and independently of the answer: either may
+come first.
 
 - **Each event says how many of the job's events the dispatcher knew when it decided.** If the log has another
   number, nothing is appended. Either way the Archivist answers with how the job stands by the log, and what
@@ -153,7 +154,7 @@ announcement.
 | `metadata.completedUnits` | after a checkpoint | units finished in any attempt ([Checkpoints](#checkpoints)) |
 | `metadata.unitCursors` | after a checkpoint that states a cursor | the furthest each unit begun got, and what it had counted there ([Checkpoints](#checkpoints)) |
 | `params` | always | the job's params as the dispatcher holds them ([Admission](#jobcreate)), without the `context` of a job that makes a resource |
-| `attempt`, `holder` | once somebody took the job, but on a `pending` one | the attempt that is open, or was the last, and who holds it or held it |
+| `attempt`, `holder` | once somebody took the job, but on a `pending` one, and on one that was cancelled, or failed for want of its resource, while it waited | the attempt that is open, or was the last, and who holds it or held it |
 | `startedAt` | with `attempt` | ISO-8601 time they took it |
 | `heardAt` | `running` | ISO-8601 time the dispatcher last took a report of progress or a checkpoint in this attempt, or gave the job out. Nothing goes by it: it is for whoever looks at the job |
 | `worker` | `running`, claimed | the registered worker that claimed it. Absent when somebody took it by its id |
@@ -184,7 +185,10 @@ a job that [waits for a text](#what-a-claim-passes-over): it is `pending`, and n
 
 **No job is too large to be told of.** `job:create` refuses one that no message could carry, with its
 `context` and with all it can gain by its end: a progress, a cursor for each of its units, a last attempt,
-the longest `error` and a result ([`job:create`](#jobcreate), check 6).
+the longest `error` and a result ([`job:create`](#jobcreate), check 6). What its holder says of it is then
+kept within that room. There is enough for a report of progress and for a result that each say all there is
+to say of every unit of the job. A larger [report](#jobreport-progress) is not recorded, a larger
+[result](#jobsettle) is refused, and a [checkpoint](#checkpoints) is recorded of the job's own units alone.
 
 ### The state machine
 
@@ -373,8 +377,8 @@ Nothing the caller sent is changed: `schemaId` stays beside `schema`.
 more, until somebody would take it. The record shows then that it had ended, and nobody is given it: the
 queue stores it as it ended, and announces it.
 
-**Reply.** `job:created` with `{ response: <the job> }`. It is stored and announced before the
-reply is sent.
+**Reply.** `job:created` with `{ response: <the job> }`. It is stored before the reply is sent, and
+announced independently of it.
 *Held by `dispatcher/create`, `definitions/tables/jobs/id_cases.ml`.*
 
 ### `job:ask`
@@ -537,7 +541,8 @@ and `_userId` ([`JobSettleCommand`](../definitions/schemas/components/schemas/jo
 ([`MarkJobResult`](../definitions/schemas/components/schemas/mark_job_result.ml)), or how a `yield` job's
 resource was written or what became of the text it was to add
 ([`YieldJobResult`](../definitions/schemas/components/schemas/yield_job_result.ml)), or a decline from any. One of
-another kind is refused, `result-of-another`, and ends nothing.
+another kind is refused, `result-of-another`, and ends nothing. So is one that the job has no
+[room](#the-job-record) for, `job-too-large`.
 
 **`failed` is tried again where [a retry is allowed](#retries).** Then the job waits again, and has spent one.
 
@@ -553,8 +558,10 @@ the resource is there, in the answer to what it appends, and tries no failure of
 **Reply:** `job:settle-ok` with `{ response: { accepted, job } }`
 ([`JobReply`](../definitions/schemas/components/schemas/job_reply.ml)). `accepted` says that the attempt is over as
 its holder said: done, failed or let go. An end that is said again is `accepted` again. It is `false` where the
-sender does not hold that attempt, or ended it another way, and nothing is changed: the job says how it stands. A
-job the queue does not have is refused, `job:settle-failed` with `code: "not-found"`.
+sender did not hold that attempt, or ended it another way, and nothing is changed: the job says how it stands.
+The dispatcher knows whose the last attempt was that is over, and how it ended. Of one before that it knows only
+that somebody failed or let go, since the job went on: either is `accepted`, whoever says it, and `completed` is
+not. A job the queue does not have is refused, `job:settle-failed` with `code: "not-found"`.
 *Held by `dispatcher/settle`, `dispatcher/again`.*
 
 ### `job:report-progress`
@@ -571,6 +578,9 @@ waits already, and is recorded when the interval has passed, or with the attempt
 written no more often
 than that, and the record still comes to hold the last its holder reported. No attempt's report is recorded
 on the next. A dispatcher that stops loses the ones it holds.
+
+**A report that the job has no [room](#the-job-record) for is not recorded,** on its own or with the attempt's
+end. The job keeps the last that was.
 *Held by `dispatcher/progress`, `dispatcher/clocks`.*
 
 ### `job:checkpoint`
@@ -795,8 +805,8 @@ It is emitted:
 - **when a job that waits may be claimed that was [passed over](#what-a-claim-passes-over)** until now;
 - **when a request finds the job waiting,** and asks for what is so already
   ([What is asked for twice](#what-is-asked-for-twice-is-so-once));
-- **when the queue lets go of the job,** by [retention](#periodic-work), and when a request names a job it
-  does not have. So whoever followed a job that was lost with its queue hears of it;
+- **when the queue lets go of the job,** by [retention](#periodic-work), and when a take, an end or a stop
+  names a job it does not have. So whoever followed a job that was lost with its queue hears of it;
 - **when the store delivers the dispatcher a job it has not announced as the job stands**
   ([Storage](#storage)). So a dispatcher that starts tells again of every job that has not ended, and
   of each whose end the one before it wrote and did not announce.
@@ -864,7 +874,8 @@ It has two parts, merged differently ([`checkpoint.rs`](https://github.com/xynol
 
 - **`completedUnits` is a set, merged by union.** A unit is an entity type for a linking job, a
   category for a tagging job, and the job's own motivation for every other `mark` job. A unit
-  once recorded stays recorded. `completedUnits` is what says a unit is finished: a cursor never
+  once recorded stays recorded. What a checkpoint states of anything else, here or in `unitCursors`, is
+  passed over. `completedUnits` is what says a unit is finished: a cursor never
   says so, wherever it stands.
 - **`unitCursors` is merged monotonically per unit.** A cursor
   ([`UnitCursor`](../definitions/schemas/components/schemas/unit_cursor.ml)) is the furthest a unit got,
@@ -900,7 +911,7 @@ place and not at once: it does not interrupt a generation that is under way
 
 **A stop stays asked for** as long as the job is held, and nobody is given the job after it.
 
-**What a cancelled job says:** who asked for the stop, and, where somebody held it, who that was. One that was asked
+**What a cancelled job says:** who asked for the stop, and, where somebody held it then, who that was. One that was asked
 of somebody by name and that they themselves cancelled while it waited was turned down.
 
 ## Retries

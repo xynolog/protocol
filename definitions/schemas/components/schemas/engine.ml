@@ -14,8 +14,10 @@ let v =
            ("provider", Author.schema ~ref_:(Author.ref Inference_provider.v) ());
            ( "model",
              Author.schema
-               ~description:"The model identifier, as the provider names it."
-               ~type_:[ String ] ~min_length:1 () );
+               ~description:
+                 "The model identifier, as the provider names it: at most 256 \
+                  code points."
+               ~type_:[ String ] ~min_length:1 ~max_length:256 () );
          ]
        ~required:[ "provider"; "model" ]
        ~additional_properties:(Boolean_schema false) ())
