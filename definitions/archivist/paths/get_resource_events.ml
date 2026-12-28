@@ -36,7 +36,8 @@ let reading ~name ~operation_id ~of_ ?id () =
                  stream of any kind is read so, at `/events/` and its name. \
                  These are the reads of the event log by position this surface \
                  serves: the gateway reads a resource's to replay a scope a \
-                 subscriber resumes, and a service that follows the record \
+                 subscriber resumes, and to say where the scope begins for one \
+                 with no position in it, and a service that follows the record \
                  reads a stream to take what was not delivered to it.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];

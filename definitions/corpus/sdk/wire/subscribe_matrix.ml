@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -7,8 +8,10 @@ let v =
       about =
         "the stream names the client's global channels and one entry per \
          resource it holds; a resource joins when its first holder takes it \
-         and leaves when its last lets go; a changed subscription is handed to \
-         a new stream, and the connection stays open throughout";
+         and leaves when its last lets go; an entry has no watermark the first \
+         time, and from then on the place the gateway gave its scope; a \
+         changed subscription is handed to a new stream, and the connection \
+         stays open throughout";
       source =
         "contract/TRANSPORT-CONTRACT.md § Scopes; contract/TRANSPORT-HTTP.md § \
          Reconnect discipline; BusSubscribeRequest";
@@ -29,6 +32,7 @@ let v =
                           `String "beckon:focus";
                           `String "browse:resource-failed";
                           `String "browse:resource-result";
+                          `String "bus:resume-gap";
                         ] );
                     ( "timing",
                       `Assoc
@@ -56,6 +60,7 @@ let v =
                              `String "beckon:focus";
                              `String "browse:resource-failed";
                              `String "browse:resource-result";
+                             `String "bus:resume-gap";
                            ] );
                        ("scoped", `List []);
                        ("pendingReplies", `List []);
@@ -68,6 +73,7 @@ let v =
               waited = None;
             };
           State { state = Open };
+          Steps.driven "listen" [ ("channel", `String "bus:resume-gap") ];
           Driver
             {
               driver = "subscribe-resource";
@@ -93,6 +99,7 @@ let v =
                              `String "beckon:focus";
                              `String "browse:resource-failed";
                              `String "browse:resource-result";
+                             `String "bus:resume-gap";
                            ] );
                        ( "scoped",
                          `List
@@ -116,6 +123,7 @@ let v =
               follows = None;
               waited = None;
             };
+          Steps.begins ~of_:"r1" 0;
           Driver
             {
               driver = "subscribe-resource";
@@ -149,6 +157,7 @@ let v =
                              `String "beckon:focus";
                              `String "browse:resource-failed";
                              `String "browse:resource-result";
+                             `String "bus:resume-gap";
                            ] );
                        ( "scoped",
                          `List
@@ -156,6 +165,17 @@ let v =
                              `Assoc
                                [
                                  ("scope", `Assoc [ ("$var", `String "r1") ]);
+                                 ( "lastEventId",
+                                   `Assoc
+                                     [
+                                       ( "$join",
+                                         `List
+                                           [
+                                             `String "p-";
+                                             Steps.variable "r1";
+                                             `String "-0";
+                                           ] );
+                                     ] );
                                  ( "channels",
                                    `Assoc
                                      [
@@ -181,6 +201,7 @@ let v =
               follows = None;
               waited = None;
             };
+          Steps.begins ~of_:"r2" 0;
           Driver
             {
               driver = "release-resource";
@@ -214,6 +235,7 @@ let v =
                              `String "beckon:focus";
                              `String "browse:resource-failed";
                              `String "browse:resource-result";
+                             `String "bus:resume-gap";
                            ] );
                        ( "scoped",
                          `List
@@ -221,6 +243,17 @@ let v =
                              `Assoc
                                [
                                  ("scope", `Assoc [ ("$var", `String "r1") ]);
+                                 ( "lastEventId",
+                                   `Assoc
+                                     [
+                                       ( "$join",
+                                         `List
+                                           [
+                                             `String "p-";
+                                             Steps.variable "r1";
+                                             `String "-0";
+                                           ] );
+                                     ] );
                                  ( "channels",
                                    `Assoc
                                      [
@@ -230,6 +263,17 @@ let v =
                              `Assoc
                                [
                                  ("scope", `Assoc [ ("$var", `String "r2") ]);
+                                 ( "lastEventId",
+                                   `Assoc
+                                     [
+                                       ( "$join",
+                                         `List
+                                           [
+                                             `String "p-";
+                                             Steps.variable "r2";
+                                             `String "-0";
+                                           ] );
+                                     ] );
                                  ( "channels",
                                    `Assoc
                                      [
@@ -255,6 +299,7 @@ let v =
               follows = None;
               waited = None;
             };
+          Steps.begins ~of_:"r3" 0;
           Driver
             {
               driver = "release-resource";
@@ -280,6 +325,7 @@ let v =
                              `String "beckon:focus";
                              `String "browse:resource-failed";
                              `String "browse:resource-result";
+                             `String "bus:resume-gap";
                            ] );
                        ( "scoped",
                          `List
@@ -287,6 +333,17 @@ let v =
                              `Assoc
                                [
                                  ("scope", `Assoc [ ("$var", `String "r2") ]);
+                                 ( "lastEventId",
+                                   `Assoc
+                                     [
+                                       ( "$join",
+                                         `List
+                                           [
+                                             `String "p-";
+                                             Steps.variable "r2";
+                                             `String "-0";
+                                           ] );
+                                     ] );
                                  ( "channels",
                                    `Assoc
                                      [
@@ -296,6 +353,17 @@ let v =
                              `Assoc
                                [
                                  ("scope", `Assoc [ ("$var", `String "r3") ]);
+                                 ( "lastEventId",
+                                   `Assoc
+                                     [
+                                       ( "$join",
+                                         `List
+                                           [
+                                             `String "p-";
+                                             Steps.variable "r3";
+                                             `String "-0";
+                                           ] );
+                                     ] );
                                  ( "channels",
                                    `Assoc
                                      [

@@ -227,7 +227,7 @@ that identity lets the gateway and the client do.
 | Across a handover | delivered once | delivered once | delivered once |
 | Across a drop | replayed: the client names, per scope, the last position it holds | sent again: the client names the replies it still awaits | **lost** |
 | Bound | what the record still holds | how long the gateway retains a reply | none |
-| Past the bound | `bus:resume-gap` names the scope | the request's own timeout | nothing: there is no signal |
+| Past the bound, or with no position yet | `bus:resume-gap` names the scope | the request's own timeout | nothing: there is no signal |
 | Reaches | every client holding the scope | the one client, and principal, that asked | every client subscribed |
 | So a consumer may | apply each once, in order | await it inside its deadline | act only in ways that are safe when missed |
 
@@ -244,6 +244,13 @@ is passing.
   scope missed it says so, on that scope, and delivers what it still can.
   The client then asks again for what it holds of that scope.
   *Held by `gateway/stream`, `sdk/live/refresh-bus-resume-gap`.*
+- **Positioned, from the start.** A scope on which the client has been
+  given no position has nothing to resume from. The gateway tells the client
+  where the scope begins on its stream, and the client asks again for what it
+  holds of it: an event recorded before then is in what it is answered. So
+  an event that comes after the client asked, and before its stream carries
+  the scope, is not missed.
+  *Held by `gateway/stream`, `sdk/live/recorded-before-the-scope`, `sdk/live/recorded-while-down`, `sdk/live/recorded-while-away`.*
 - **Correlated.** A reply reaches only the client and principal that made
   the request. One published while the requester's stream was down is sent
   again when the stream reopens, and one carried by both connections of a
@@ -457,7 +464,7 @@ returns what lets it go.
   *Held by `sdk/wire/subscribe-matrix`, `gateway/stream`.*
 - A scope keeps its position after it is let go: taken again, it resumes
   from there.
-  *Held by `sdk/live/refresh-bus-resume-gap`.*
+  *Held by `sdk/live/refresh-bus-resume-gap`, `sdk/live/recorded-while-away`.*
 
 Application code does not call this. A live query of a resource holds the
 resource's scope while it is observed: freshness follows observation.

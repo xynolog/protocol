@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -9,8 +10,11 @@ let v =
          whose stream reopens after a drop asks again for what those events \
          feed and it holds: its lists of resources, the resources themselves, \
          the entity types and the tag schemas. What a scope's own events feed \
-         it does not ask for, and a stream handed over for a changed \
-         subscription costs no request at all (B13)";
+         it does not ask for: the scope has a position, given by the gateway \
+         when the stream first carried it, and what it missed is replayed. A \
+         stream handed over for a changed subscription costs a request only \
+         for what is held of a resource whose scope it is the first to carry \
+         (B13)";
       source =
         "contract/CACHE-SEMANTICS.md B13; definitions/tables/client/refresh.ml \
          reopened";
@@ -230,6 +234,7 @@ let v =
               state =
                 `Assoc [ ("status", `String "ready"); ("value", `List []) ];
             };
+          Steps.stream_waits;
           Observe
             {
               observe =
@@ -283,6 +288,10 @@ let v =
                     ("value", `Assoc [ ("$var", `String "one") ]);
                   ];
             };
+          Steps.stream_comes;
+          Steps.carries [ "r1" ];
+          Steps.asks_for_resource "told";
+          Steps.resource_is ~correlation:"told" "one";
           Observe
             {
               observe =
@@ -512,6 +521,7 @@ let v =
             };
           Scopes { scopes = [ `Assoc [ ("$var", `String "r1") ] ] };
           Quiet { quiet = 400 };
+          Steps.stream_waits;
           Observe
             {
               observe =
@@ -562,6 +572,7 @@ let v =
               state =
                 `Assoc [ ("status", `String "ready"); ("value", `List []) ];
             };
+          Steps.stream_comes;
           Scopes
             {
               scopes =
@@ -570,6 +581,8 @@ let v =
                   `Assoc [ ("$var", `String "r2") ];
                 ];
             };
+          Steps.asks_for_events ~of_:"r2" "toldOther";
+          Steps.no_events ~of_:"r2" ~correlation:"toldOther" ();
           Quiet { quiet = 400 };
           Holds
             {

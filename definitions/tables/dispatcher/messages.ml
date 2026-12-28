@@ -68,11 +68,13 @@ let v =
           };
           {
             name = "job-too-large";
-            operations = [ "job:create"; "job:ask" ];
+            operations = [ "job:create"; "job:ask"; "job:settle" ];
             code = None;
             situation =
               "A job that no message could carry to its holder, with its \
-               `context` and with all it can gain by its end (check 6).";
+               `context` and with all it can gain by its end (check 6). And a \
+               `job:settle` that says a job is completed, with a result that \
+               the job has no room for.";
             message = "The job is too large to be told of";
           };
           {

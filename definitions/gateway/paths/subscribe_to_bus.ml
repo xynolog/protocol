@@ -18,16 +18,18 @@ let v =
                **Messages** are BusStreamMessage: `bus-event` messages \
                carrying a BusFrame, and `ping` heartbeats. Each `data:` is one \
                line.\n\n\
-               **Order.** For each scoped entry that carries a `lastEventId`, \
-               in the order the entries were sent: that scope's persisted \
+               **Order.** For each scoped entry, in the order the entries were \
+               sent. One that carries a `lastEventId`: that scope's persisted \
                events after the watermark, on the entry's channels, in \
                sequence order — or a scoped `bus:resume-gap` when the \
                watermark cannot be honoured (for `retention-exceeded`, the gap \
-               and then what the record still holds). Then every retained \
-               reply named by `pendingReplies`. Then the live frames that \
-               arrived meanwhile, less any persisted event the replay already \
-               delivered. Then the live tail. An entry without a watermark is \
-               a fresh subscription: no replay and no gap.\n\n\
+               and then what the record still holds). One that carries none: a \
+               `bus:resume-gap` for `no-last-event-id`, which stands at the \
+               resource's last event, or just before the first live event that \
+               has already arrived for the scope. Then every retained reply \
+               named by `pendingReplies`. Then the live frames that arrived \
+               meanwhile, less any persisted event that the replay already \
+               delivered or the gap stands for. Then the live tail.\n\n\
                **Delivery.** A frame on a correlated channel (a registry \
                operation's result or failure) reaches only connections whose \
                `clientId` and principal emitted the request it answers; every \
@@ -40,7 +42,7 @@ let v =
                **Bounds.** A connection that has \
                `x-xynolog-limits.pendingWriteBytes` of frames written but not \
                yet taken by the client, or that receives more than \
-               `replayBufferEvents` live frames while its replay runs, is \
+               `replayBufferEvents` live frames before its catch-up ends, is \
                closed; the client reconnects with its watermarks and \
                `pendingReplies`.";
             tags = Some [ "Bus" ];

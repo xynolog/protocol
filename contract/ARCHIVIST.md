@@ -543,7 +543,9 @@ The first of these that is so refuses it, and nothing is stored or recorded:
 
 The requester is the `requester` of that `job:assigned`. **It is checked twice:** before any bytes are
 stored, and again in the step that appends, which nothing comes between. So once an attempt's end is in the
-log, nothing more is recorded for that attempt, in any log.
+log, nothing more is recorded for that attempt, in any log. A further file of an upload for a job is not
+recorded for the attempt: it is the principal's own addition to a resource that is made, its event names no
+job, and it is recorded though the attempt has ended since.
 
 ### What it was done with
 
@@ -1142,9 +1144,9 @@ and no `Idempotency-Key`: the text is the upload's name.
 5. `200` `{"resourceId":"<id>"}`, or `500` as above.
 
 **A refused upload never takes out a file that another resource holds,** whatever name of its place
-each was sent to. So while an upload that brings further files or makes a copy is at work, nothing else
-that takes a file into the record is: no other upload, on any route, and no `yield:create`, `yield:update`,
-`yield:clone-persist` or `yield:clone-create`. It is at work from before step 6 of `POST /resources`
+each was sent to. So while an upload that brings further files, makes a copy or is for a job is at work,
+nothing else that takes a file into the record is: no other upload, on any route, and no `yield:create`,
+`yield:update`, `yield:clone-persist` or `yield:clone-create`. It is at work from before step 6 of `POST /resources`
 until step 8 is done; one sent again, until its further files, if it brings any, are stored; and one that
 is refused, until the files it stored are taken out. It waits for all that are taking a file into the
 record then, an upload that is still recording its further files among them, and those that come after it
@@ -1271,8 +1273,8 @@ implementation need not reproduce any of it.
   have the file: the system may say of the second flush that all is well, and the Archivist does not
   write anew a file that it did not store.
 - A file that is sent alone, added with `POST /resources/{id}/representations` or as the display of a
-  new resource that is no copy, stays in the working tree when it is stored and its record then
-  fails, as when the disk fills. So do all the files of an upload that a crash cuts short before its
+  new resource that is no copy and for no job, stays in the working tree when it is stored and its
+  record then fails, as when the disk fills. So do all the files of an upload that a crash cuts short before its
   resource is recorded. The same upload sent again records them, unless a place is taken by then, or it
   makes a copy, whose token is forgotten when the Archivist starts again ([Clone
   tokens](#clone-tokens)). Other bytes are refused at such a place until somebody takes the file away, but
@@ -1312,8 +1314,8 @@ implementation need not reproduce any of it.
   long as the caller takes.
 - The upload is held in memory whole before it is written. No size is refused, nor any number of files,
   and telling the places of an upload's files apart takes some 300 bytes for each directory on the way
-  to one. What waits for an upload that brings further files or makes a copy waits for as long as
-  that upload takes to store its files.
+  to one. What waits for an upload that brings further files, makes a copy or is for a job waits for
+  as long as that upload takes to store its files.
 - Asking git whether the tree is a checkout, and which branch it is on, does not wait for the git
   command in progress.
 - A batch that failed on a locked index and was queued again after the driver was told to stop is
