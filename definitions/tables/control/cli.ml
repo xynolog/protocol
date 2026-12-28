@@ -112,6 +112,13 @@ let v =
                            reports every service, and a client picks the one \
                            it shows";
                       } );
+                  ( "--worker",
+                    Cli_only
+                      {
+                        cli_only =
+                          "narrows the report to one worker, as --service does \
+                           to one service";
+                      } );
                   ( "--refresh",
                     Cli_only
                       {
@@ -154,6 +161,9 @@ let v =
                   );
                   ( "--group",
                     Fields { fields = [ "stack.start.group" ]; notes = None } );
+                  ( "--worker",
+                    Fields { fields = [ "stack.start.worker" ]; notes = None }
+                  );
                   ( "--root",
                     Fields
                       { fields = [ "stack.start.target.root" ]; notes = None }
@@ -240,6 +250,8 @@ let v =
                   );
                   ( "--group",
                     Fields { fields = [ "stack.stop.group" ]; notes = None } );
+                  ( "--worker",
+                    Fields { fields = [ "stack.stop.worker" ]; notes = None } );
                   ( "--repo",
                     Fields
                       { fields = [ "stack.stop.target.repo" ]; notes = None } );
@@ -304,6 +316,224 @@ let v =
                   ("-h", Cli_only { cli_only = "help text, for a person" });
                 ];
             } );
+          ( "worker list",
+            {
+              parser = "workerList";
+              method_ = "workers.list";
+              positionals = None;
+              flags =
+                [
+                  ("--help", Cli_only { cli_only = "help text, for a person" });
+                  ("-h", Cli_only { cli_only = "help text, for a person" });
+                ];
+            } );
+          ( "worker add",
+            {
+              parser = "workerAdd";
+              method_ = "workers.add";
+              positionals =
+                Some
+                  [
+                    Fields { name = "<name>"; fields = [ "workers.add.name" ] };
+                  ];
+              flags =
+                [
+                  ( "--inference",
+                    Fields
+                      { fields = [ "workers.add.inference" ]; notes = None } );
+                  ( "--model",
+                    Fields { fields = [ "workers.add.model" ]; notes = None } );
+                  ("--help", Cli_only { cli_only = "help text, for a person" });
+                  ("-h", Cli_only { cli_only = "help text, for a person" });
+                ];
+            } );
+          ( "worker remove",
+            {
+              parser = "workerRemove";
+              method_ = "workers.remove";
+              positionals =
+                Some
+                  [
+                    Fields
+                      { name = "<name>"; fields = [ "workers.remove.name" ] };
+                  ];
+              flags =
+                [
+                  ("--help", Cli_only { cli_only = "help text, for a person" });
+                  ("-h", Cli_only { cli_only = "help text, for a person" });
+                ];
+            } );
+          ( "worker kb add",
+            {
+              parser = "workerKBAdd";
+              method_ = "workers.give";
+              positionals =
+                Some
+                  [
+                    Cli_only
+                      {
+                        name = "<domain>";
+                        cli_only =
+                          "a knowledge base somebody else runs, which no \
+                           client of this API adds or removes";
+                      };
+                  ];
+              flags =
+                [
+                  ( "--worker",
+                    Fields { fields = [ "workers.give.name" ]; notes = None } );
+                  ( "--root",
+                    Fields
+                      { fields = [ "workers.give.target.root" ]; notes = None }
+                  );
+                  ( "--gateway",
+                    Cli_only
+                      {
+                        cli_only =
+                          "the gateway of a knowledge base somebody else runs, \
+                           beside its <domain>";
+                      } );
+                  ( "--client-id",
+                    Cli_only
+                      {
+                        cli_only =
+                          "the worker's client at a knowledge base somebody \
+                           else runs, beside its <domain>";
+                      } );
+                  ("--help", Cli_only { cli_only = "help text, for a person" });
+                  ("-h", Cli_only { cli_only = "help text, for a person" });
+                ];
+            } );
+          ( "worker kb remove",
+            {
+              parser = "workerKBRemove";
+              method_ = "workers.withdraw";
+              positionals =
+                Some
+                  [
+                    Cli_only
+                      {
+                        name = "<domain>";
+                        cli_only =
+                          "a knowledge base somebody else runs, which no \
+                           client of this API adds or removes";
+                      };
+                  ];
+              flags =
+                [
+                  ( "--worker",
+                    Fields
+                      { fields = [ "workers.withdraw.name" ]; notes = None } );
+                  ( "--root",
+                    Fields
+                      {
+                        fields = [ "workers.withdraw.target.root" ];
+                        notes = None;
+                      } );
+                  ("--help", Cli_only { cli_only = "help text, for a person" });
+                  ("-h", Cli_only { cli_only = "help text, for a person" });
+                ];
+            } );
+          ( "identity workers",
+            {
+              parser = "identityWorkers";
+              method_ = "identity.workers.list";
+              positionals = None;
+              flags =
+                [
+                  ( "--root",
+                    Fields
+                      {
+                        fields = [ "identity.workers.list.target.root" ];
+                        notes = None;
+                      } );
+                  ( "--config",
+                    Cli_only
+                      {
+                        cli_only =
+                          "which of the knowledge base's Inference documents \
+                           to read its stack with; a request reads the one its \
+                           stack runs, else the one it would start on";
+                      } );
+                  ("--help", Cli_only { cli_only = "help text, for a person" });
+                  ("-h", Cli_only { cli_only = "help text, for a person" });
+                ];
+            } );
+          ( "identity grant",
+            {
+              parser = "identityGrant";
+              method_ = "identity.workers.grant";
+              positionals =
+                Some
+                  [
+                    Fields
+                      {
+                        name = "<name>";
+                        fields = [ "identity.workers.grant.name" ];
+                      };
+                  ];
+              flags =
+                [
+                  ( "--key",
+                    Fields
+                      {
+                        fields = [ "identity.workers.grant.key" ];
+                        notes =
+                          Some
+                            "the option names a file; a request carries what \
+                             the file holds";
+                      } );
+                  ( "--root",
+                    Fields
+                      {
+                        fields = [ "identity.workers.grant.target.root" ];
+                        notes = None;
+                      } );
+                  ( "--config",
+                    Cli_only
+                      {
+                        cli_only =
+                          "which of the knowledge base's Inference documents \
+                           to read its stack with; a request reads the one its \
+                           stack runs, else the one it would start on";
+                      } );
+                  ("--help", Cli_only { cli_only = "help text, for a person" });
+                  ("-h", Cli_only { cli_only = "help text, for a person" });
+                ];
+            } );
+          ( "identity revoke",
+            {
+              parser = "identityRevoke";
+              method_ = "identity.workers.revoke";
+              positionals =
+                Some
+                  [
+                    Fields
+                      {
+                        name = "<name>";
+                        fields = [ "identity.workers.revoke.name" ];
+                      };
+                  ];
+              flags =
+                [
+                  ( "--root",
+                    Fields
+                      {
+                        fields = [ "identity.workers.revoke.target.root" ];
+                        notes = None;
+                      } );
+                  ( "--config",
+                    Cli_only
+                      {
+                        cli_only =
+                          "which of the knowledge base's Inference documents \
+                           to read its stack with; a request reads the one its \
+                           stack runs, else the one it would start on";
+                      } );
+                  ("--help", Cli_only { cli_only = "help text, for a person" });
+                  ("-h", Cli_only { cli_only = "help text, for a person" });
+                ];
+            } );
           ( "logs",
             {
               parser = "Logs";
@@ -324,6 +554,9 @@ let v =
                   );
                   ( "--service",
                     Fields { fields = [ "logs.follow.service" ]; notes = None }
+                  );
+                  ( "--worker",
+                    Fields { fields = [ "logs.follow.worker" ]; notes = None }
                   );
                   ("--help", Cli_only { cli_only = "help text, for a person" });
                   ("-h", Cli_only { cli_only = "help text, for a person" });

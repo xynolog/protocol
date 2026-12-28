@@ -16,6 +16,12 @@ let v =
              Author.schema
                ~ref_:(Author.ref Service_role.v)
                ~description:"The role whose container wrote the line." () );
+           ( "worker",
+             Author.schema ~ref_:(Author.ref Worker_name.v)
+               ~description:
+                 "For the role worker: which of the machine's workers wrote \
+                  the line."
+               () );
            ( "stream",
              Author.schema
                ~ref_:(Author.ref Output_stream.v)
