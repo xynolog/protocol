@@ -98,7 +98,7 @@ let display storage_uri media_type =
    the Archivist's to choose, and nobody's to count on. *)
 let anchored_text ?language ?instrument ?by id read_from =
   {
-    storage_uri = Printf.sprintf "file://anchored-text/%s/%s" id read_from;
+    storage_uri = Printf.sprintf "file://stand-in/%s/%s" id read_from;
     media_type = Page_anchored_text.media_type;
     rel = Page_anchored_text.rel;
     language;

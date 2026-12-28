@@ -107,11 +107,10 @@ every implementation runs.
 
 | File | Key |
 |---|---|
-| A resource's event stream | the resource id |
+| A resource's event stream, and its anchored texts | the resource id |
 | A principal's event stream | the principal's DID |
 | A conversation's event stream, and its messages' files | the conversation id |
 | A resource's view | the resource id |
-| A resource's anchored texts | the resource id |
 | A storage-uri index entry | the entry's `uri` |
 
 ### The event log
@@ -141,11 +140,12 @@ and the events in it say whose it is.
 
 A stream is a sequence of files named `events-NNNNNN.jsonl`, numbered from `000001` in six decimal
 digits. A file holds at most 10,000 events; the next event opens the next file. The first file is
-created, empty, with the directory.
+created empty, and its directory with it where there is none.
 
-A conversation's directory holds its messages' files too ([The working tree](#the-working-tree)). Each
-has a resource's id as its name, and no such id is an event file's name. What is said here of a
-stream's files is said of its event files alone.
+Two kinds of stream have other files in their directory ([The working tree](#the-working-tree)). A
+resource's holds its anchored texts, each named by a checksum and `.json`. A conversation's holds its
+messages' files, each named by a resource's id. Neither is ever an event file's name. What is said here
+of a stream's files is said of its event files alone.
 
 **A stored event is one line:** compact JSON in UTF-8, ended by a single newline. Its keys are the
 event as the Archivist built it, then `id`, `timestamp` and `metadata`:
@@ -353,7 +353,7 @@ conversation.** The place of each kind is in the knowledge base's folder, at its
 |---|---|---|
 | A message | Its resource, in its conversation's directory | No |
 | A text given to a model | Its checksum | No |
-| An anchored text | The resource, and the content it was read from | Yes: a content has one, and earlier ones are its versions |
+| An anchored text | The checksum of the content it was read from, in its resource's directory | Yes: a content has one, and earlier ones are its versions |
 
 - The Archivist fills the place in and records it as the file's `storageUri`. No sender names one.
 - The bytes are stored before they are recorded. So a file at the place whose bytes are not the ones
@@ -431,9 +431,9 @@ syncs git, that is the git index; when it does not, nothing is staged and no git
   each once, by one `git add`, after `staging.flushMs` with no new change and never more than
   `staging.maxWaitMs` after the oldest pending change. Staged: a registered content file, a file
   added to a resource, an anchored text among them, a message's file and a text's given to a model, a
-  new stream's directory, and the log file after each append. Of a new conversation it is the first
-  event file, and not the directory, which may hold the temporary file of a message that is being
-  stored. A content file is given to git by
+  new stream's directory, and the log file after each append. Of a new resource or a new conversation it
+  is the first event file, and not the directory, which may hold the temporary file of an anchored text
+  or a message that is being stored. A content file is given to git by
   its path with no link on the way to it: git refuses a path that goes through one, and its whole batch
   with it until that path is out of it. Each path is given as a name and not as a pattern, so that a
   file with a `*`, a `?` or a `[` in its name brings in no other that the name would match.

@@ -63,7 +63,11 @@ let v =
                ~properties:
                  [
                    ( "resource",
-                     Author.schema ~description:"A resource's stream."
+                     Author.schema
+                       ~description:
+                         "A resource's stream. Its directory also holds the \
+                          resource's anchored texts, each named by the content \
+                          it was read from, which is no event file's name."
                        ~type_:[ Object ]
                        ~properties:
                          [
@@ -197,7 +201,10 @@ let v =
                ~properties:
                  [
                    ( "message",
-                     Author.schema ~description:"A message of a conversation."
+                     Author.schema
+                       ~description:
+                         "A message of a conversation, in the conversation's \
+                          directory."
                        ~type_:[ Object ]
                        ~properties:
                          [
@@ -245,8 +252,8 @@ let v =
                      Author.schema
                        ~description:
                          "The anchored text of one content of a resource, \
-                          which has at most one: it is named by the resource \
-                          and by that content's checksum."
+                          which has at most one: it is in the resource's \
+                          directory, named by that content's checksum."
                        ~type_:[ Object ]
                        ~properties:
                          [

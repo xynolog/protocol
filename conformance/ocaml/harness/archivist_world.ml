@@ -114,6 +114,10 @@ let layout () = (Protocol.tables ()).archivist_layout
 
 module Layout = Xynolog_protocol.Tables.Archivist_layout
 
+(* [text] with [hole] filled by [value]. *)
+let filled text (hole, value) =
+  Re.replace_string (Re.compile (Re.str hole)) ~by:value text
+
 (* The file or directory at [path], a template of
    definitions/tables/archivist/layout.ml's, in [tree], each of [fill]'s holes
    filled, and [{shard}] with the shard of [key]. *)
@@ -123,15 +127,9 @@ let placed t (tree : Layout.tree) path ?key fill =
     | Some key -> ("{shard}", shard_of key) :: fill
     | None -> fill
   in
-  let filled =
-    List.fold_left
-      (fun text (hole, value) ->
-        Re.replace_string (Re.compile (Re.str hole)) ~by:value text)
-      path fill
-  in
   List.fold_left ( // )
     (match tree with Root -> t.dirs.root | State_home -> t.dirs.state_home)
-    (String.split_on_char '/' filled)
+    (String.split_on_char '/' (List.fold_left filled path fill))
 
 (* A stream of the event log, by what it is of: a resource by its id, the
    vocabulary, a principal by their DID, or a conversation by its id. *)
@@ -217,29 +215,40 @@ let stream_dir t stream =
 (* The name of a stream's event file [number]. *)
 let event_file_name number =
   let file = (layout ()).event_file in
-  Re.replace_string
-    (Re.compile (Re.str "{number}"))
-    ~by:(Printf.sprintf "%0*d" file.digits number)
-    file.name
+  filled file.name ("{number}", Printf.sprintf "%0*d" file.digits number)
 
 (* The name of a stream's first event file. *)
 let first_event_file () = event_file_name (layout ()).event_file.first
 
+(* Whether [name] is that of a file which is in a stream's directory and is
+   none of its event files: a message's, in its conversation's, or an anchored
+   text's, in its resource's. *)
+let is_beside_events stream name =
+  let files = (layout ()).chosen_files in
+  let is_named path hole = Filename.basename (filled path hole) = name in
+  match stream with
+  | Conversation _ ->
+      is_named files.message.path ("{resourceId}", name)
+      && Protocol.refusals
+           (Protocol.component Archivist "ResourceId")
+           (`String name)
+         = []
+  | Resource _ ->
+      let checksum = Filename.remove_extension name in
+      is_named files.anchored_text.path ("{contentChecksum}", checksum)
+      && Check.matches_re "^[0-9a-f]{64}$" checksum
+  | Vocabulary | Principal _ -> false
+
 (* A stream's files, in order: the layout's, numbered from the first with
-   none missing. A conversation's directory holds its messages' files too,
-   each named by its resource's id: any other name there is one the layout
-   does not give, as any name but an event file's is in another stream's. *)
+   none missing. Any other name in its directory, but for the files that may be
+   beside them, is one the layout does not give. *)
 let stream_files t stream =
   let dir = stream_dir t stream in
   if not (Sys.file_exists dir) then []
   else
-    let resource_id = Protocol.component Archivist "ResourceId" in
     let files =
       List.filter
-        (fun name ->
-          match stream with
-          | Conversation _ -> Protocol.refusals resource_id (`String name) <> []
-          | Resource _ | Vocabulary | Principal _ -> true)
+        (fun name -> not (is_beside_events stream name))
         (List.sort compare (Array.to_list (Sys.readdir dir)))
     in
     let expected =

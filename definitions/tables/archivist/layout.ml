@@ -10,6 +10,8 @@ let stack = folder ^ "/stack"
 let knowledge_base = stack ^ "/knowledge-base.yaml"
 let knowledge_index = stack ^ "/index.yaml"
 let inference name = stack ^ "/inference/" ^ name ^ ".yaml"
+let resource = folder ^ "/resources/{shard}/{resourceId}"
+let conversation = folder ^ "/conversations/{shard}/{conversationId}"
 
 let v =
   Author.table "archivist" "layout" ~stamp
@@ -41,19 +43,20 @@ let v =
          directory, named by `eventFile`, numbered from `first` in `digits` \
          decimal digits, each holding at most `maxEvents` events, the next \
          event opening the next file; each line of one is a stored event, \
-         compact JSON ended by a single newline, as `storedEvent` names it. A \
-         conversation's directory also holds its messages' files, and no other \
-         stream's holds anything else. `chosenFiles` is where the file of a \
-         resource is when the Archivist chooses its place: a `message`'s, \
-         filed by its conversation's id, a `givenText`'s, which is not \
-         sharded, and an `anchoredText`'s, filed by the id of the resource it \
-         is of and named by the content it was read from, whose checksum is \
-         its `{contentChecksum}`. A given text's is its own. A resource's view \
-         is JSON indented by two spaces, as `view.schema` names it, and so is \
-         each of `projections`, what the vocabulary's stream and the \
-         principals' add up to, as its `schema` names it, and each entry of \
-         the storage-uri index, as `storageUriIndex.schema` names it; a \
-         projection file that is absent reads as empty.";
+         compact JSON ended by a single newline, as `storedEvent` names it. \
+         `chosenFiles` is where the file of a resource is when the Archivist \
+         chooses its place: a `message`'s, in its conversation's directory, a \
+         `givenText`'s, which is not sharded, and an `anchoredText`'s, in the \
+         directory of the resource it is of and named by the content it was \
+         read from, whose checksum is its `{contentChecksum}`. A given text's \
+         is its own. Beside its events a conversation's directory holds its \
+         messages' files, and a resource's its anchored texts; no other \
+         stream's holds anything else. A resource's view is JSON indented by \
+         two spaces, as `view.schema` names it, and so is each of \
+         `projections`, what the vocabulary's stream and the principals' add \
+         up to, as its `schema` names it, and each entry of the storage-uri \
+         index, as `storageUriIndex.schema` names it; a projection file that \
+         is absent reads as empty.";
       folder;
       project_file;
       stack =
@@ -66,11 +69,7 @@ let v =
       streams =
         {
           resource =
-            {
-              name = "resources/{resourceId}";
-              tree = Root;
-              path = folder ^ "/events/{shard}/{resourceId}";
-            };
+            { name = "resources/{resourceId}"; tree = Root; path = resource };
           vocabulary =
             { name = "vocabulary"; tree = Root; path = folder ^ "/vocabulary" };
           principal =
@@ -83,29 +82,19 @@ let v =
             {
               name = "conversations/{conversationId}";
               tree = Root;
-              path = folder ^ "/conversations/{shard}/{conversationId}";
+              path = conversation;
             };
         };
       chosen_files =
         {
-          message =
-            {
-              tree = Root;
-              path =
-                folder ^ "/conversations/{shard}/{conversationId}/{resourceId}";
-            };
+          message = { tree = Root; path = conversation ^ "/{resourceId}" };
           given_text =
             {
               tree = Root;
               path = folder ^ "/conversations/given/{contentChecksum}";
             };
           anchored_text =
-            {
-              tree = Root;
-              path =
-                folder
-                ^ "/anchored-text/{shard}/{resourceId}/{contentChecksum}.json";
-            };
+            { tree = Root; path = resource ^ "/{contentChecksum}.json" };
         };
       event_file =
         {
