@@ -351,7 +351,7 @@ let v =
             exclusive = false;
             sends = [ "notifications/progress" ];
             docs =
-              "Send a run's instance SIGTERM, then SIGKILL if it outlives 15 \
+              "Send a run's instance SIGTERM, then SIGKILL if it outlives 30 \
                seconds, or SIGKILL at once: xynolog signal.";
           };
         ];
