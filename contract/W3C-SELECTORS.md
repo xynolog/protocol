@@ -209,7 +209,7 @@ says that a type's text is `derived`, a resource's text is its **anchored
 text**: the text read out of its display, with the place of each word. It is a
 representation of the resource, whose `rel` is `anchored-text`, and a resource
 shows at most one, that of its present content
-([ARCHIVIST.md § How each event changes the views](ARCHIVIST.md#how-each-event-changes-the-views)).
+([ARCHIVIST.md § What each event changes](ARCHIVIST.md#what-each-event-changes)).
 Every reader takes the same one, and makes the same text of its bytes. In an
 SDK the reader is `browse.resourceAnchoredText`.
 

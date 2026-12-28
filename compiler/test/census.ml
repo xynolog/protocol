@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 482
+let classified_on_the_model = 502
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3725,6 +3725,123 @@ let () =
          }))
     "/cases: the cases ask by [resource-text], and the rules are \
      [archived-text,resource-text]";
+  let module Events = Tables.Archivist_event_rules in
+  (* The rules of the record's events, the function at [index] changed. *)
+  let changing index change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          archivist_event_rules =
+            {
+              t.archivist_event_rules with
+              functions = nth index change t.archivist_event_rules.functions;
+            };
+        })
+  in
+  (* The rule at [index] of a resource's, changed. *)
+  let refused_event ~why index change expected =
+    refuses ~why "archivist/event-rules.json"
+      (changing 0 (fun f -> { f with rules = nth index change f.rules }))
+      expected
+  in
+  (* The first line of that rule's first step, changed. *)
+  let refused_line ~why index change expected =
+    refused_event ~why index
+      (fun rule ->
+        {
+          rule with
+          steps =
+            nth 0
+              (fun (step : Events.rule_step) ->
+                { step with set = nth 0 change step.set })
+              rule.steps;
+        })
+      (Printf.sprintf "/functions/0/rules/%d/steps/0/%s" index expected)
+  in
+  let read ?member ?its ?value reads : Events.rule_term =
+    { reads; member; its; value; as_ = None }
+  in
+  let of_member member = Some (read Events.Payload ~member) in
+  refused_line ~why:"reads of an event what its payload has not" 7
+    (fun line -> { line with value = of_member "annotation" })
+    "set/0/value: reads annotation, which the payload of mark:removed has not";
+  refused_line ~why:"reads of an event what no event has" 7
+    (fun line -> { line with value = Some (read Events.Event ~member:"told") })
+    "set/0/value: reads told, which an event has not";
+  refused_line ~why:"reads what is within a member that may be absent" 0
+    (fun line -> { line with value = of_member "generatedFrom.resourceId" })
+    "set/0/value: reads generatedFrom.resourceId, and generatedFrom may be \
+     absent from the payload of yield:created: what is within it is its `its`";
+  refused_line ~why:"reads as if it may be absent what is always there" 6
+    (fun line ->
+      {
+        line with
+        value = Some (read Events.Payload ~member:"annotation" ~its:"id");
+      })
+    "set/0/value: annotation is always there: what is within it is no `its`";
+  refused_line ~why:"adds a thing it does not put together" 7
+    (fun line -> { line with value = Some (read Events.Added) })
+    "set/0/value: reads what is added, and nothing is";
+  refused_line ~why:"makes a member a value it does not state" 11
+    (fun line -> { line with value = Some (read Events.Value) })
+    "set/0/value: is a value, and states none";
+  refused_line ~why:"states a value and reads another" 11
+    (fun line ->
+      { line with value = Some (read Events.Id ~value:(`Bool true)) })
+    "set/0/value: states a value, and is read from elsewhere";
+  refused_line ~why:"says what a counted member is counted to" 11
+    (fun line -> { line with how = Counted })
+    "set/0: says a value, which counted does not take";
+  refused_line ~why:"adds nothing to a list" 9
+    (fun line -> { line with value = None })
+    "set/0: does not say a value, which keep-first takes";
+  refused_line ~why:"says by which member a thing is added" 9
+    (fun line -> { line with by = Some "id" })
+    "set/0: says by what, which keep-first does not take";
+  refused_line ~why:"keeps one of a key where things have none" 9
+    (fun line -> { line with member = "resource.wasAttributedTo" })
+    "set/0: keeps one of a key in resource.wasAttributedTo, a list with none";
+  refused_line ~why:"removes by a key where things have none" 10
+    (fun line -> { line with member = "resource.wasAttributedTo" })
+    "set/0: removes by the key of resource.wasAttributedTo, a list with none";
+  let refused_within ~why index change expected =
+    refused_event ~why index
+      (fun rule ->
+        {
+          rule with
+          steps =
+            nth 0
+              (fun (step : Events.rule_step) ->
+                { step with within = Option.map (nth 0 change) step.within })
+              rule.steps;
+        })
+      (Printf.sprintf "/functions/0/rules/%d/steps/0/within: %s" index expected)
+  in
+  refused_within ~why:"chooses a thing in two ways" 2
+    (fun within -> { within with key = of_member "contentChecksum" })
+    "chooses in resource.representations by a key and by a member";
+  refused_within ~why:"chooses by a key where things have none" 8
+    (fun within -> { within with list = "resource.wasAttributedTo" })
+    "chooses by the key of resource.wasAttributedTo, a list with none";
+  refused_event ~why:"has a rule for another stream's event" 11
+    (fun rule -> { rule with events = [ "principal:profiled" ] })
+    "/functions/0/rules/11/events: principal:profiled is an event of a \
+     principal's stream, and changeResource is of a resource's";
+  refused_event ~why:"has a rule for what is not recorded" 11
+    (fun rule -> { rule with events = [ "mark:shelved" ] })
+    "/functions/0/rules/11/events: mark:shelved is no recorded event";
+  refused_event ~why:"tells apart what it does not put together" 4
+    (fun rule -> { rule with added = None })
+    "/functions/0/rules/4/when: is of a thing added, and nothing is";
+  refused_event ~why:"does not say what else it does" 4
+    (fun rule -> { rule with otherwise = None })
+    "/functions/0/rules/4: says `when` or `otherwise` without the other";
+  refused_event ~why:"has no rule for a recorded event" 11
+    (fun rule -> { rule with events = [ "mark:unarchived" ] })
+    "/functions: mark:archived is recorded, and has no rule";
+  refused_event ~why:"has two rules for an event" 11
+    (fun rule -> { rule with events = [ "mark:unarchived" ] })
+    "/functions: mark:unarchived has 2 rules";
   let looking change =
     tables (fun (t : Tables.t) ->
         {

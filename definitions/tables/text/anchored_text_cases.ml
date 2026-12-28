@@ -64,9 +64,9 @@ let v =
          Where either is not stated, they are not the same. One that was read \
          from other bytes is passed over, and the answer is `not-yet`, as \
          where there is none. The Archivist shows no such text (ARCHIVIST.md § \
-         How each event changes the views), and the two are compared all the \
-         same: that text's words would be put where they are not. Where a \
-         representation is in the list says nothing. What the bytes are is \
+         What each event changes), and the two are compared all the same: that \
+         text's words would be put where they are not. Where a representation \
+         is in the list says nothing. What the bytes are is \
          definitions/tables/text/unpack_cases.ml's to say.";
       cases =
         [
