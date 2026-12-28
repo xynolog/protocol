@@ -41,7 +41,11 @@
    - a wait ends inside the wait around it: the gateway's call of the
      Archivist inside a client's [httpRequestTimeoutMs];
    - the gateway holds an emit's key longer than a client's attempts at it
-     can last ([idempotencySeconds] against client/timing.json). *)
+     can last ([idempotencySeconds] against client/timing.json);
+   - the gateway lets a page on another origin read each header an answer of
+     its is declared to carry: gateway/response-headers.json's
+     Access-Control-Expose-Headers names them, but for those a browser shows
+     to any page (Fetch § CORS-safelisted response-header name). *)
 
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 
@@ -58,6 +62,20 @@ let timing = "client/timing.json"
 let roles_table = "principals/roles.json"
 let error_response = Places.components ^ "ErrorResponse.json"
 let methods = [ "get"; "put"; "post"; "delete"; "patch"; "head"; "options" ]
+let response_headers = "gateway/response-headers.json"
+let expose = "Access-Control-Expose-Headers"
+
+(* Fetch's CORS-safelisted response-header names, in lower case. *)
+let shown_to_any_page =
+  [
+    "cache-control";
+    "content-language";
+    "content-length";
+    "content-type";
+    "expires";
+    "last-modified";
+    "pragma";
+  ]
 
 let positive = function
   | `Int n -> n > 0
@@ -748,4 +766,56 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) =
          "the emit's key cannot be held against a client's attempts: \
           emitRetry, emitTimeoutMs, refreshRetry, httpRequestTimeoutMs or POST \
           /bus/emit is missing");
+  (* What a page on another origin can read of an answer. *)
+  Option.iter
+    (fun table ->
+      let declared =
+        List.concat_map
+          (fun (_, item) ->
+            match deref gateway item with
+            | None -> []
+            | Some (file, item) ->
+                List.concat_map
+                  (fun method_ ->
+                    List.concat_map
+                      (fun (_, response) ->
+                        match deref file response with
+                        | None -> []
+                        | Some (_, response) ->
+                            List.map fst (members (member "headers" response)))
+                      (members
+                         (Option.bind (member method_ item) (member "responses"))))
+                  methods)
+          (members (Option.bind (read_json gateway) (member "paths")))
+      in
+      let named = declared @ Option.to_list (text (member "requestId" table)) in
+      let hidden =
+        List.filter
+          (fun name ->
+            not (List.mem (String.lowercase_ascii name) shown_to_any_page))
+          (List.sort_uniq
+             (fun a b ->
+               compare (String.lowercase_ascii a) (String.lowercase_ascii b))
+             named)
+      in
+      let stated =
+        match member "every" table with
+        | Some (`List rows) ->
+            List.find_map
+              (fun row ->
+                if text (member "name" row) = Some expose then
+                  text (member "value" row)
+                else None)
+              rows
+        | _ -> None
+      in
+      let owed = String.concat ", " hidden in
+      if stated <> Some owed then
+        refuse response_headers "/every"
+          "%s is %s, and the answers of the gateway carry, of what a browser \
+           hides, %S"
+          expose
+          (Option.fold ~none:"absent" ~some:(Printf.sprintf "%S") stated)
+          owed)
+    (read_json response_headers);
   List.rev !found

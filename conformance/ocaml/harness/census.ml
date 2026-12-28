@@ -8,6 +8,8 @@ let gates =
   [
     ( "definitions/tables/archivist/shard_cases.ml",
       fun () -> Lazy.force Archivist_world.shards_checked );
+    ( "definitions/tables/archivist/accept_cases.ml",
+      fun () -> Lazy.force Accept.cases_checked );
     ( "definitions/tables/graph/database_cases.ml",
       fun () -> Lazy.force Neo4j.databases_checked );
     ( "definitions/tables/graph/codec_cases.ml",

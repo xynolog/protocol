@@ -168,7 +168,9 @@ let schedule_delay implementations () =
 
 let bus_log implementations () =
   let id = "res-" ^ Fresh.uuid () in
-  let checksum = Archivist_standin.sha256 "bytes" and range = "bytes=1-3" in
+  let checksum = Archivist_standin.sha256 "bytes"
+  and range = "bytes=1-3"
+  and accept = [ "image/png;q=0.5"; "text/*" ] in
   let by_checksum = "?checksum=" ^ checksum in
   List.iter
     (fun on ->
@@ -189,9 +191,10 @@ let bus_log implementations () =
                       [ ("id", id) ]
                    ^ query)))
             [
-              (by_checksum, [], 200);
+              (by_checksum, Accept.headers accept, 200);
               (by_checksum, [ ("range", range) ], 206);
               ("", [], 200);
+              ("", Accept.headers accept, 200);
             ];
           if on then (
             let line = Telemetry.bus_line "EMIT" "beckon:focus" in
@@ -209,6 +212,8 @@ let bus_log implementations () =
                        ("range", `String range);
                      ];
                    `Assoc [ read ];
+                   `Assoc
+                     [ read; ("accept", `String (String.concat ", " accept)) ];
                  ])
               (`List
                  (Run.eventually "a line for each read of bytes" 5.0 (fun () ->
@@ -216,7 +221,7 @@ let bus_log implementations () =
                         Telemetry.bus_payloads "GET" "content"
                           (Process.output w.gateway.process)
                       with
-                      | _ :: _ :: _ :: _ as payloads -> Some payloads
+                      | _ :: _ :: _ :: _ :: _ as payloads -> Some payloads
                       | _ -> None))))
           else (
             Run.sleep 0.5;

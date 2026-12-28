@@ -236,8 +236,9 @@ let non_conformance which meth template reply =
         List.concat_map
           (fun (name, (header : Xynolog_protocol_schema.Openapi.header)) ->
             match Http.Header.get reply.headers name with
-            | None ->
+            | None when header.required ->
                 [ Printf.sprintf "%d carries no %s header" reply.status name ]
+            | None -> []
             | Some value -> (
                 match Protocol.refusals header.schema (`String value) with
                 | [] -> []

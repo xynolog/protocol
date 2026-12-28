@@ -14,6 +14,7 @@ let v =
             ( "Retry-After",
               {
                 description = "Seconds to wait before trying again.";
+                required = true;
                 schema = Author.schema ~type_:[ String ] ~pattern:"^[0-9]+$" ();
               } );
           ];

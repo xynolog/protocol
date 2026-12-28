@@ -61,6 +61,7 @@ let v =
                                 description =
                                   "A run grows until it ends, so a cache must \
                                    revalidate.";
+                                required = true;
                                 schema =
                                   Author.schema ~type_:[ String ]
                                     ~enum:[ String_literal "no-cache" ]

@@ -1180,14 +1180,15 @@ let added_at_a_stop (w : A.t) =
   staged w beside
 
 (* What a read of a resource's bytes answers. *)
-let reads w id what ?checksum media bytes =
-  let reply = A.content w ?checksum id in
+let reads w id what ?checksum ?(accept = []) media bytes =
+  let reply = A.content w ?checksum ~headers:(Accept.headers accept) id in
   Check.equal (what ^ ": its status") (`Int 200) (`Int reply.status);
   Check.equal
     (what ^ ": its content type")
     (str media)
     (header reply "content-type");
-  Check.that (what ^ ": its bytes") (reply.text = bytes)
+  Check.that (what ^ ": its bytes") (reply.text = bytes);
+  Accept.says_which what ~named:(checksum <> None) (A.sha256 bytes) reply
 
 let served w =
   let id, _, beside = sketch w "served" in
@@ -2124,6 +2125,10 @@ let told_by_its_role w =
     "content-no-representation"
     [ ("id", id) ]
     (A.content w id);
+  holds_http_error "the same, asked for the type of what it has"
+    "content-no-representation"
+    [ ("id", id) ]
+    (A.content w ~headers:(Accept.headers [ drawing ]) id);
   reads w id "the source's checksum" ~checksum:(A.sha256 strokes) drawing
     strokes;
   Check.equal "the refusal of new content for no display"
@@ -2154,6 +2159,7 @@ let told_by_its_role w =
     (representations w id);
   reads w id "the new content" png next;
   renewed w editor id uri strokes;
+  reads w id "the source, by its type" ~accept:[ drawing ] drawing strokes;
   reads w id "the checksum the display and the source have"
     ~checksum:(A.sha256 strokes) png strokes
 

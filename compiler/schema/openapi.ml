@@ -21,7 +21,10 @@ type parameter = {
 }
 
 type media_type = { schema : Schema.t }
-type header = { description : string; schema : Schema.t }
+
+(* A response's header. One not [required] is there when its [description] says
+   it is. *)
+type header = { description : string; required : bool; schema : Schema.t }
 
 type response = {
   description : string;
@@ -179,10 +182,11 @@ let encode_parameter ({ name; in_; required; description; schema } : parameter)
 let encode_media_type ({ schema } : media_type) =
   fields [ Some ("schema", Schema.encode schema) ]
 
-let encode_header ({ description; schema } : header) =
+let encode_header ({ description; required; schema } : header) =
   fields
     [
       Some ("description", string description);
+      Some ("required", `Bool required);
       Some ("schema", Schema.encode schema);
     ]
 

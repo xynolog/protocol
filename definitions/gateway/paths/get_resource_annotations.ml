@@ -48,6 +48,7 @@ let v =
                                 description =
                                   "Annotations change, so a cache must \
                                    revalidate.";
+                                required = true;
                                 schema =
                                   Author.schema ~type_:[ String ]
                                     ~enum:[ String_literal "no-cache" ]

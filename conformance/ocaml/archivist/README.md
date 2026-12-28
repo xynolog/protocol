@@ -81,6 +81,12 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   the address a resource came from, which new content leaves; a resource
   attributed to whoever sent it, whoever they say it is by; and the order
   facts are published in, to a resource's scope and to none.
+- **Which representation is answered** ([`choice.ml`](choice.ml)): each read of
+  [`definitions/tables/archivist/accept_cases.ml`](../../../definitions/tables/archivist/accept_cases.ml),
+  of a resource that holds what the case does; an anchored text once there is
+  one of the resource's present content, and a 406 until then; the one a
+  checksum names, whatever the `Accept`; and a range of the one its `Accept`
+  prefers.
 - **Representations** ([`representations.ml`](representations.ml)): a file
   added to a resource beside its display, stored, recorded, indexed and
   published; bytes the resource holds answered with the representation that
