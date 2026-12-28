@@ -420,45 +420,64 @@ let refused_whole w =
 let not_held w =
   List.iter
     (fun id ->
-      let answered name fill route suffix =
-        let path = A.resource_path id suffix in
-        holds_http_error path name fill (A.http w ~route "GET" path)
-      in
-      answered "content-no-resource"
-        [ ("id", id) ]
-        "/resources/{id}/content" "/content";
-      answered "jsonld-not-found" [] "/resources/{id}/jsonld" "/jsonld")
+      List.iter
+        (fun (what, accept) ->
+          holds_http_error
+            (Printf.sprintf "%s of %s" what id)
+            "content-no-resource"
+            [ ("id", id) ]
+            (A.content w ~headers:(Accept.headers accept) id))
+        [
+          ("the content", []);
+          ( "the description",
+            [ Definitions_schemas.Get_resource_response.media_type ] );
+        ])
     unused_ids
 
+(* It has the annotations of the resource, and none on another that links to
+   it. *)
 let described w =
   let reader = A.person w "reader" in
-  let id =
+  let created name =
     A.created w reader.did
-      [ ("name", "Described"); ("storageUri", "file://docs/described.md") ]
+      (fields name (Printf.sprintf "file://docs/%s.md" name))
       "described\n"
   in
+  let id = created "Described" and other = created "Linking" in
+  let grace = A.person w "grace" in
+  ignore (marked grace id (highlight id "described" 0) : string);
+  let link = marked grace other (linking (highlight other "described" 0)) in
+  ignore
+    (update_body grace other link [ op "add" [ ("item", link_to id) ] ]
+      : Yojson.Safe.t);
   let reply =
-    A.http w ~route:"/resources/{id}/jsonld" "GET"
-      (A.resource_path id "/jsonld")
+    A.content w id
+      ~headers:
+        (Accept.headers
+           [ Definitions_schemas.Get_resource_response.media_type ])
   in
-  Check.equal "its status" (`Int 200) (`Int reply.status);
-  Check.equal "its content type"
-    (str "application/ld+json; charset=utf-8")
-    (header reply "content-type");
   let browsed = A.ask reader "browse:resource-requested" (on id) in
   Check.like "the descriptor browse answers"
     (`Assoc
        [
          ("resource", `Assoc [ ("@id", str id); ("name", str "Described") ]);
-         ("lastSequence", `Int 1);
+         ("lastSequence", `Int 2);
        ])
     browsed;
-  Check.equal "the JSON-LD"
+  let annotations =
+    match A.annotations w id with
+    | Some listed -> Check.at listed [ "annotations" ]
+    | None -> failwith "it has no annotations"
+  in
+  Check.equal "how many annotations it has" (`Int 1)
+    (`Int (List.length (Yojson.Safe.Util.to_list annotations)));
+  Accept.describes "the JSON-LD"
     (`Assoc
        [
-         ("resource", Check.at browsed [ "resource" ]); ("annotations", `List []);
+         ("resource", Check.at browsed [ "resource" ]);
+         ("annotations", annotations);
        ])
-    (json_of "the JSON-LD" reply)
+    reply
 
 let guarded w =
   let id =
@@ -507,7 +526,6 @@ let guarded w =
         ^ "?fromSequence=1",
         "/events/principals/{principalDid}" );
       ("GET", A.resource_path id "/content", "/resources/{id}/content");
-      ("GET", A.resource_path id "/jsonld", "/resources/{id}/jsonld");
       ("GET", A.resource_path id "/annotations", "/resources/{id}/annotations");
       ("POST", "/resources", "/resources");
       ( "POST",
@@ -1061,7 +1079,8 @@ let ordered w =
            (A.facts follower))
       : Yojson.Safe.t);
   (* The upload is answered with the creation's fact queued, not published,
-     so it may reach the follower, who subscribed after the answer, first. *)
+     so it may reach the follower, who subscribed after the answer, first. What
+     tells the follower where the scope begins is no fact. *)
   let without_creation = function
     | 1 :: rest -> rest
     | sequences -> sequences
@@ -1072,7 +1091,9 @@ let ordered w =
        (without_creation
           (List.filter_map
              (fun (f : Bus_stream.frame) ->
-               if f.scope = Some id then Some (sequence_of f.payload) else None)
+               if f.scope = Some id && f.channel <> "bus:resume-gap" then
+                 Some (sequence_of f.payload)
+               else None)
              (Bus_stream.frames follower.stream))));
   Check.equal "the unscoped facts' sequence numbers" expected
     (ints
@@ -1178,8 +1199,9 @@ let tests implementations =
          not hold"
         not_held;
       case
-        "describes a resource as JSON-LD, its descriptor as browse answers it, \
-         and browse with the sequence number of its last event"
+        "describes a resource as JSON-LD, its descriptor as browse answers it \
+         and its own annotations alone, and browse with the sequence number of \
+         its last event"
         described;
       case "admits only a service to its HTTP surface" guarded;
       case "refuses an upload it cannot record, saying why" unrecordable;

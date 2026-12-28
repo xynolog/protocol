@@ -391,7 +391,7 @@ let undeclared_path (w : World.t) =
       Check.that
         (Printf.sprintf "%s: %s is an ErrorResponse" path reply.text)
         (is_error_response reply))
-    [ "/no/such/path"; "/api/no-such-route" ]
+    [ "/no/such/path"; "/api/no-such-route"; "/resources/res-1/jsonld" ]
 
 let request_limits (w : World.t) =
   let token = World.person w "limits" in

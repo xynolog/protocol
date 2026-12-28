@@ -114,38 +114,6 @@ let paper_checksum =
 let text_checksum =
   "ef0eabd592fe4a3676ebd63688b9c7fc0ed61bc64cb839126318d39b448f4404"
 
-let paper : Yojson.Safe.t =
-  `Assoc
-    [
-      ("mediaType", `String "application/pdf");
-      ("rel", `String "display");
-      ("checksum", `String paper_checksum);
-    ]
-
-let anchored_text ~checksum ~read_from : Yojson.Safe.t =
-  `Assoc
-    [
-      ("mediaType", `String Definitions_schemas.Page_anchored_text.media_type);
-      ("rel", `String Definitions_schemas.Anchored_text_fields.role);
-      ("checksum", `String checksum);
-      ("contentChecksum", `String read_from);
-    ]
-
-(* The record's description of a resource that has [representations]. *)
-let described representations : Yojson.Safe.t =
-  `Assoc
-    [
-      ( "resource",
-        `Assoc
-          [
-            ("@context", `String "https://schema.org/");
-            ("@id", `String "res-1");
-            ("name", `String "A paper");
-            ("representations", `List representations);
-          ] );
-      ("lastSequence", `Int 1);
-    ]
-
 (* The conversation, turn and run every case of one names. *)
 let in_conversation = ("conversationId", `String "c-1")
 let the_turn = ("turnId", `String "t-2")
@@ -345,8 +313,8 @@ let v =
           content =
             "An operation of the content transport: putBinary, \
              putRepresentation, putAnchoredText, putMessage, putGivenText, \
-             getBinary, getBinaryStream, getResourceGraph, getAnnotations, \
-             getConversation or getConversationRun.";
+             getBinary, getBinaryStream, getAnchoredText, getResourceGraph, \
+             getAnnotations, getConversation or getConversationRun.";
           gateway =
             "One of the gateway's own operations: getCurrentUser, getMediaUrl, \
              getProtectedResourceMetadata, healthCheck or getStatus.";
@@ -1243,7 +1211,7 @@ let v =
                 {
                   method_ = "resourceAnchoredText";
                   shape = Promise;
-                  via = Request { request = "browse:resource-requested" };
+                  via = Content { content = "getAnchoredText" };
                   parameters =
                     [
                       taking "resourceId"
@@ -1254,47 +1222,9 @@ let v =
                       (Author.ref Definitions_schemas.Anchored_text_answer.v);
                   cases =
                     [
-                      {
-                        (case
-                           ~why:
-                             "the description names a text read from the \
-                              display's bytes, which is read by its checksum"
-                           [ ("resourceId", `String "res-1") ]
-                           [ ("resourceId", `String "res-1") ])
-                        with
-                        answers =
-                          Some
-                            (described
-                               [
-                                 paper;
-                                 anchored_text ~checksum:text_checksum
-                                   ~read_from:paper_checksum;
-                               ]);
-                        then_ =
-                          Some
-                            [
-                              Content
-                                {
-                                  content = "getBinary";
-                                  sends =
-                                    `Assoc
-                                      [
-                                        ("resourceId", `String "res-1");
-                                        ("checksum", `String text_checksum);
-                                      ];
-                                };
-                            ];
-                      };
-                      {
-                        (case
-                           ~why:
-                             "where it names none, there is nothing further to \
-                              read"
-                           [ ("resourceId", `String "res-1") ]
-                           [ ("resourceId", `String "res-1") ])
-                        with
-                        answers = Some (described [ paper ]);
-                      };
+                      case
+                        [ ("resourceId", `String "res-1") ]
+                        [ ("resourceId", `String "res-1") ];
                     ];
                 };
                 {
@@ -8839,10 +8769,10 @@ let v =
             module_ = "anchoredText";
             docs =
               "What a program does with a resource's anchored text: finds \
-               which of the resource's files it is, or why there is none; \
-               unpacks that file; and finds the text under a rectangle on a \
-               page, which an annotation drawn there quotes. Held by \
-               definitions/tables/text/anchored_text_cases.ml, \
+               which of the resource's files it is, for whoever has to know \
+               that without reading it; unpacks that file; and finds the text \
+               under a rectangle on a page, which an annotation drawn there \
+               quotes. Held by definitions/tables/text/anchored_text_cases.ml, \
                definitions/tables/text/unpack_cases.ml and \
                definitions/tables/annotations/text_under_cases.ml.";
             members =

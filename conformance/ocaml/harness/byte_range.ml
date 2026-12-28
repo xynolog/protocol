@@ -157,6 +157,10 @@ let carries what ~media_type body (reply : Call.reply) =
     (what ^ ": its Content-Length")
     (`String (string_of_int (String.length body)))
     (header reply "content-length");
+  Check.equal
+    (what ^ ": its Accept-Ranges")
+    (`String "bytes")
+    (header reply "accept-ranges");
   Check.that (what ^ ": its bytes") (reply.text = body)
 
 (* Fail unless [reply] is the bytes [part], from [first] on, of a

@@ -72,14 +72,7 @@ let no_room w =
   let r = D.running w in
   D.report_progress r.held (D.percentage 10);
   let job = written_after r.creator r.held.job in
-  D.report_progress r.held
-    (`Assoc
-       [
-         ("percentage", `Int 20);
-         ( "current",
-           `Assoc [ ("kind", str "category"); ("value", str (no_room_for ())) ]
-         );
-       ]);
+  D.report_progress r.held (too_large 20);
   unchanged w r.creator job;
   Check.equal "the job's progress, once it has ended" (D.percentage 10)
     (Check.at (D.complete r.held) [ "progress" ])

@@ -58,7 +58,6 @@ let v =
           ("/resources/{id}", Author.file_ref Get_resource_representation.v);
           ( "/resources/{id}/representations",
             Author.file_ref Upload_representation.v );
-          ("/resources/{id}/jsonld", Author.file_ref Get_resource_json_ld.v);
           ( "/resources/{id}/annotations",
             Author.file_ref Get_resource_annotations.v );
           ( "/api/resources/{id}",
@@ -658,6 +657,8 @@ let v =
               ( "RepresentationNotAcceptable",
                 Author.ref Definitions_schemas.Representation_not_acceptable.v
               );
+              ( "RepresentationNotFound",
+                Author.ref Definitions_schemas.Representation_not_found.v );
               ( "OneOrMoreStrings",
                 Author.ref Definitions_schemas.One_or_more_strings.v );
               ( "OneOrMoreUris",

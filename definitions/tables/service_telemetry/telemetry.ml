@@ -127,7 +127,7 @@ let v =
             services = [ Gateway ];
             kind = Server;
             when_ = Traffic;
-            meaning = "A read of a resource's bytes.";
+            meaning = "A read of a resource's bytes, or of its description.";
             attributes = [ { key = "resource.id"; only = None; values = None } ];
           };
           {
@@ -144,21 +144,6 @@ let v =
             kind = Client;
             when_ = Traffic;
             meaning = "An upload forwarded to the Archivist.";
-            attributes =
-              [
-                {
-                  key = "peer.service";
-                  only = None;
-                  values = Some [ String "archivist" ];
-                };
-              ];
-          };
-          {
-            name = "archivist.resources.describe";
-            services = [ Gateway ];
-            kind = Client;
-            when_ = Traffic;
-            meaning = "A JSON-LD description asked of the Archivist.";
             attributes =
               [
                 {
@@ -203,7 +188,8 @@ let v =
             services = [ Gateway ];
             kind = Client;
             when_ = Traffic;
-            meaning = "Bytes read from the Archivist.";
+            meaning =
+              "A resource's bytes, or its description, read from the Archivist.";
             attributes =
               [
                 {

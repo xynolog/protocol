@@ -29,6 +29,7 @@ let words =
     "TextAnchoredTextCases";
     "anchored-text-cases";
     "anchored-text-read";
+    "getAnchoredText";
     (* How a client adds one, and the case of its upload. *)
     "yield.anchoredText";
     "putAnchoredText";

@@ -19,16 +19,6 @@ let resource w name =
 
 let whole ?extra = whole ?extra text
 
-let linking request =
-  match request with
-  | `Assoc members ->
-      `Assoc
-        (List.map
-           (function
-             | "motivation", _ -> ("motivation", str "linking") | m -> m)
-           members)
-  | other -> other
-
 let nth what list n =
   match List.nth_opt list n with
   | Some item -> item
@@ -437,25 +427,6 @@ let removed w =
   Check.equal "the annotations over HTTP"
     (`Assoc [ ("annotations", `List []); ("total", `Int 0) ])
     (listed w id)
-
-let update_body c id annotation_id operations =
-  A.ask c "bind:update-body"
-    (`Assoc
-       [
-         ("resourceId", str id);
-         ("annotationId", str annotation_id);
-         ("operations", `List operations);
-       ])
-
-let op name members = `Assoc (("op", str name) :: members)
-
-let link_to target =
-  `Assoc
-    [
-      ("type", str "SpecificResource");
-      ("source", str target);
-      ("purpose", str "linking");
-    ]
 
 let tagging value =
   `Assoc

@@ -2129,6 +2129,13 @@ let told_by_its_role w =
     "content-no-representation"
     [ ("id", id) ]
     (A.content w ~headers:(Accept.headers [ drawing ]) id);
+  Accept.describes "its description"
+    (`Assoc [ ("resource", A.descriptor w id); ("annotations", `List []) ])
+    (A.content w
+       ~headers:
+         (Accept.headers
+            [ Definitions_schemas.Get_resource_response.media_type ])
+       id);
   reads w id "the source's checksum" ~checksum:(A.sha256 strokes) drawing
     strokes;
   Check.equal "the refusal of new content for no display"

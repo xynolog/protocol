@@ -400,10 +400,9 @@ each of its models can take.
   [W3C-SELECTORS.md](W3C-SELECTORS.md#the-text-of-a-resource) says. For
   `derived`, the text is the resource's anchored text, read as
   [W3C-SELECTORS.md](W3C-SELECTORS.md#the-anchored-text-of-a-resource) says
-  and as an SDK reads it: the description again, and then the bytes of the
-  anchored text it names, by their checksum, under the agent's token. The
-  service reads none of the display's bytes for a `mark` job, and never works
-  the text out for one. For `none`, the job is not done ([N3](#declines)).
+  and as an SDK reads it: by its media type, in one request, under the agent's
+  token. The service reads none of the display's bytes for a `mark` job, and
+  never works the text out for one. For `none`, the job is not done ([N3](#declines)).
   *Held by `worker-service/highlighting`, `worker-service/on_pdf`, `worker-service/declines`.*
 - **J3.** A job that makes a resource reads nothing before it generates.
   Everything its model is told of its source is the context in the job. The
@@ -872,15 +871,15 @@ deterministic, so that no attempt is spent on them again.
     ([JOBS.md](JOBS.md#what-a-claim-passes-over)), it gives the job back:
     `released`. The job has spent no retry, and is given out again when that one
     is open no longer.
-  - Where there is none to wait for, it reads the description once more, and goes
-    on if the text is there by now.
+  - Where there is none to wait for, it asks for the text once more, and goes
+    on if it is there by now.
   - Otherwise it fails, with no class, so that a later attempt may find one:
     `text-not-made`, with the `error` of the job for that text that ended last,
     where that one failed, and `text-not-yet` otherwise.
 
   *Held by `worker-service/on_pdf`.*
 - **N5.** A `mark` job on a resource whose display was a PDF by the
-  description the job read first, and has no derived text by a later one
+  description the job read, and has no derived text by the time it asks for it
   (`no-map`), fails with no class, `display-changed`, so that a later attempt
   reads the resource as it has become.
   *Held by `worker-service/on_pdf`.*
@@ -1387,8 +1386,10 @@ error's under `errors`, and a logged one's under `logged`.
   It has the PDF's bytes, and reads none. The text cites the job, as whatever the
   job makes does. The citations are then placed by that text, or, where somebody
   else had added one ([W9](#giving-a-resource-its-text)), by the one that is
-  there, read as [J2](#what-a-job-reads) reads one, if the display still has the
-  bytes the job uploaded. The job says its last report again every `inferenceHeartbeatMs`
+  there, read as [J2](#what-a-job-reads) reads one. That is the text of the
+  content the PDF has when it is read, so the job asks for the PDF's description
+  after it, and goes by the text only where the display then has the bytes the
+  job uploaded. The job says its last report again every `inferenceHeartbeatMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
   meanwhile. Where that leaves the job without a text of its PDF, as when it is
   declined, or could not be made or added, or when somebody else's is no longer to
@@ -1413,7 +1414,8 @@ error's under `errors`, and a logged one's under `logged`.
   *Held by `worker-service/yield_pdf`.*
 - **Y18.** The reports are [Y8](#generation)'s, `creating-resource` and
   `complete-generated` after the last compile and before the upload. A repair
-  reports nothing.
+  has no report of its own: while it waits for its generation, the job says its
+  last one again ([F9](#failures)).
   *Held by `worker-service/yield_pdf`.*
 - **Y19.** The compiler has `pdfCompileTimeoutMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))

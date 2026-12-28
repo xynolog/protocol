@@ -168,7 +168,7 @@ language's SDK offers the same operations in its own idiom.
 
 `Bus` (`@xynolog/core`) is the typed bus over any transport, and a client hands its own out as `client.wire`. Its `request(operation, payload, timeoutMs?, signal?)` is a request and its reply.
 
-**`IContentTransport`**: `putBinary`, `putRepresentation`, `putAnchoredText`, `putMessage`, `putGivenText`, `getBinary`, `getBinaryStream`, `getResourceGraph`, `getAnnotations`, `getConversation`, `getConversationRun` and `dispose`.
+**`IContentTransport`**: `putBinary`, `putRepresentation`, `putAnchoredText`, `putMessage`, `putGivenText`, `getBinary`, `getBinaryStream`, `getAnchoredText`, `getResourceGraph`, `getAnnotations`, `getConversation`, `getConversationRun` and `dispose`.
 
 **`IGatewayOperations`**: `getCurrentUser`, `getMediaUrl`, `getProtectedResourceMetadata`, `healthCheck` and `getStatus`.
 
@@ -184,8 +184,8 @@ export const transport: Exactly<ITransport,
   | 'baseUrl' | 'state$' | 'errors$' | 'subscribeToResource' | 'trackReply' | 'bridgeInto' | 'dispose'> = true;
 export const content: Exactly<IContentTransport,
   | 'putBinary' | 'putRepresentation' | 'putAnchoredText' | 'putMessage' | 'putGivenText'
-  | 'getBinary' | 'getBinaryStream' | 'getResourceGraph' | 'getAnnotations'
-  | 'getConversation' | 'getConversationRun' | 'dispose'> = true;
+  | 'getBinary' | 'getBinaryStream' | 'getAnchoredText' | 'getResourceGraph'
+  | 'getAnnotations' | 'getConversation' | 'getConversationRun' | 'dispose'> = true;
 export const gateway: Exactly<IGatewayOperations,
   'getCurrentUser' | 'getMediaUrl' | 'getProtectedResourceMetadata' | 'healthCheck' | 'getStatus'> = true;
 ```
@@ -376,6 +376,10 @@ Everything a server refused, and every request the gateway never answered,
 is reported on the error stream as it is thrown to its caller, under a code
 from [`definitions/tables/errors/codes.ml`](../definitions/tables/errors/codes.ml).
 So is every line the stream carried that names no reader (§ The transport).
+A refusal that is itself the answer to what was asked is neither thrown nor
+reported: of a resource's anchored text, a 406, and a 404 whose `code` is
+`representation`
+([W3C-SELECTORS.md A2](./W3C-SELECTORS.md#the-anchored-text-of-a-resource)).
 
 - **A listener taken as soon as the client is made hears every failure**,
   from the transport's first request on, even when that request was refused
@@ -715,8 +719,13 @@ Bytes do not ride the bus.
   is not there fails as `not-found`.
   *Held by `sdk/wire/conversation-read`.*
 - The bytes a read returns are the display's, or, given a `checksum`, those
-  of the representation of the resource that has it.
+  of the representation of the resource that has it. No client's own `Accept`
+  brings it another.
   *Held by `sdk/wire/content-read`, for the display's, and `sdk/wire/content-add-representation`, for a `checksum`'s.*
+- A resource's anchored text is asked for by its media type, and is what its
+  bytes unpack to, or why there is none
+  ([W3C-SELECTORS.md § The anchored text of a resource](./W3C-SELECTORS.md#the-anchored-text-of-a-resource)).
+  *Held by `sdk/live/anchored-text-read`.*
 - Each of the gateway's own operations is one request to its own path,
   carrying the client's token.
   *Held by `sdk/wire/gateway-operations`, `sdk/wire/media-url`.*

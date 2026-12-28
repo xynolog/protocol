@@ -1,10 +1,10 @@
 (* Bytes in and out: POST /resources, POST /resources/{id}/representations,
    the pipe at GET /resources/{id} and its media-token alias, each with a
-   checksum and by its `Accept`, whole and by range, the JSON-LD description,
-   and a resource's annotations. The gateway stores nothing and records nothing:
-   it forwards an upload to the Archivist, which stores the bytes and records
-   the resource, and reads bytes, descriptions and annotations back from it (the
-   stand-in Archivist in harness/archivist_standin.ml). *)
+   checksum and by its `Accept`, whole and by range, the JSON-LD description it
+   answers too, and a resource's annotations. The gateway stores nothing and
+   records nothing: it forwards an upload to the Archivist, which stores the
+   bytes and records the resource, and reads bytes, descriptions and annotations
+   back from it (the stand-in Archivist in harness/archivist_standin.ml). *)
 
 open Xynolog_conformance
 open Support
@@ -210,21 +210,20 @@ let addition_whole { world = w; _ } =
     = Some World.gateway_client)
 
 (* [reply] must say this of how long it may be kept, or nothing. *)
-let kept what expected (reply : Call.reply) =
-  let json = function Some value -> `String value | None -> `Null in
+let kept what expected reply =
   Check.equal
     (what ^ ": its cache-control")
-    (json expected)
-    (json (Http.Header.get reply.headers "cache-control"))
+    expected
+    (Accept.header reply "cache-control")
 
-let kept_unasked = "private, max-age=31536000, immutable"
-let asked_again = "private, no-cache"
+let kept_unasked = `String "private, max-age=31536000, immutable"
+let asked_again = `String "private, no-cache"
 
 (* [reply] must say which representation it is, by its [checksum], and how long
    it may be kept: for good, where the read [named] that checksum. *)
 let says_which what ~named checksum reply =
   Accept.says_which what ~named checksum reply;
-  kept what (Some (if named then kept_unasked else asked_again)) reply
+  kept what (if named then kept_unasked else asked_again) reply
 
 let pipe_verbatim { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
@@ -239,12 +238,6 @@ let pipe_verbatim { world = w; _ } =
   Check.that "the pipe serves the bytes verbatim" (reply.text = every_byte);
   Check.equal "its content type" (`String "text/plain; charset=iso-8859-1")
     (`String (Option.get (Http.Header.get reply.headers "content-type")));
-  Check.equal "its link"
-    (`String
-       (Printf.sprintf
-          {|</resources/%s/jsonld>; rel="describedby"; type="application/ld+json"|}
-          id))
-    (`String (Option.get (Http.Header.get reply.headers "link")));
   Check.that "the gateway read the bytes as itself"
     (azp
        (last_call w (fun c ->
@@ -417,7 +410,10 @@ let not_found_each_way what ?(headers = []) ways query message =
       conforms "GET" template reply;
       Check.equal what
         (`String (Protocol.message_text message))
-        (`String (error_of reply)))
+        (`String (error_of reply));
+      Check.equal (what ^ ": its code")
+        (`String (Protocol.message_code message))
+        (`String (text_member "code" reply)))
     ways
 
 let small_upload ?(extra = []) () =
@@ -633,11 +629,12 @@ let chosen_by_accept { world = w; _ } =
           let asked = Dynarray.length w.archivist.calls in
           let reply = read ~headers:(Accept.headers case.accept) [] in
           conforms "GET" template reply;
-          Accept.holds what id case reply;
+          Accept.holds what id case reply ~described:(fun () ->
+              Hashtbl.find w.archivist.descriptions id);
           kept what
             (match case.answer with
-            | Given _ -> Some asked_again
-            | Refused _ -> None)
+            | Given _ | Described -> asked_again
+            | Refused _ -> `Null)
             reply;
           passed_on what w asked case.accept)
         (ways_by_bearer w id))
@@ -653,15 +650,27 @@ let paper_and_picture (w : World.t) =
     picture;
   (id, paper, picture, Accept.headers [ "image/png" ])
 
+let description_type = Definitions_schemas.Get_resource_response.media_type
+
 let named_whatever_is_accepted { world = w; _ } =
-  let id, paper, _, headers = paper_and_picture w in
+  let id, paper, _, _ = paper_and_picture w in
+  Hashtbl.replace w.archivist.descriptions id
+    (Archivist_standin.description id "Named");
   List.iter
     (fun (template, read) ->
-      let reply = read ~headers [ ("checksum", checksum paper) ] in
-      status template 200 reply;
-      conforms "GET" template reply;
-      Check.equal template (`String paper) (`String reply.Call.text);
-      says_which template ~named:true (checksum paper) reply)
+      List.iter
+        (fun accept ->
+          let what = template ^ ", asked for " ^ accept in
+          let reply =
+            read
+              ~headers:(Accept.headers [ accept ])
+              [ ("checksum", checksum paper) ]
+          in
+          status what 200 reply;
+          conforms "GET" template reply;
+          Check.equal what (`String paper) (`String reply.Call.text);
+          says_which what ~named:true (checksum paper) reply)
+        [ "image/png"; description_type ])
     (ways_to_read w id ~linked:(checksum paper))
 
 let range_of_the_chosen { world = w; _ } =
@@ -705,6 +714,10 @@ let pipe_not_found { world = w; _ } =
   not_found_each_way "no such resource"
     (ways_to_read w ("res-" ^ Fresh.uuid ()) ~linked)
     [] "resource-not-found";
+  not_found_each_way "an unknown resource, asked for its description"
+    ~headers:(Accept.headers [ description_type ])
+    (ways_by_bearer w ("res-" ^ Fresh.uuid ()))
+    [] "resource-not-found";
   not_found_each_way "a resource with no bytes"
     (ways_to_read w without_bytes ~linked)
     [] "representation-not-found";
@@ -713,8 +726,7 @@ let pipe_not_found { world = w; _ } =
     (ways_by_bearer w without_bytes)
     [] "representation-not-found"
 
-let every_read =
-  [ "/resources/{id}"; "/resources/{id}/jsonld"; "/resources/{id}/annotations" ]
+let every_read = [ "/resources/{id}"; "/resources/{id}/annotations" ]
 
 let paths_called calls =
   `List (List.map (fun (c : Archivist_standin.call) -> `String c.path) calls)
@@ -742,27 +754,20 @@ let not_an_id { world = w; _ } =
             (Archivist_standin.display ("file://" ^ segment) "text/plain");
           Hashtbl.replace w.archivist.content ("file://" ^ segment) "bytes";
           Hashtbl.replace w.archivist.descriptions id
-            (`Assoc
-               [
-                 ( "resource",
-                   `Assoc
-                     [
-                       ("@context", `String "https://schema.org/");
-                       ("@id", `String "res-stored");
-                       ("name", `String "Stored");
-                       ("representations", `List []);
-                     ] );
-                 ("annotations", `List []);
-               ]);
+            (Archivist_standin.description "res-stored" "Stored");
           Hashtbl.replace w.archivist.annotations id (fun () ->
               Some (`Assoc [ ("annotations", `List []); ("total", `Int 0) ])))
         id;
       let asked = Dynarray.length w.archivist.calls in
       List.iter
-        (fun path ->
-          let what = Printf.sprintf "%s with %s: %s" path segment why in
+        (fun (path, accept) ->
+          let what =
+            String.concat ", for "
+              (Printf.sprintf "%s with %s: %s" path segment why :: accept)
+          in
           let reply =
-            Call.call ~token (World.origin w) "GET"
+            Call.call ~token ~headers:(Accept.headers accept) (World.origin w)
+              "GET"
               (Protocol.fill_template
                  (Protocol.path Gateway "GET" path)
                  [ ("id", segment) ])
@@ -771,7 +776,13 @@ let not_an_id { world = w; _ } =
           match Call.non_conformance Gateway "GET" path reply with
           | [] -> ()
           | problems -> failwith (what ^ ": " ^ String.concat "; " problems))
-        (every_read @ [ "/api/resources/{id}" ]);
+        [
+          ("/resources/{id}", []);
+          ("/resources/{id}", [ description_type ]);
+          (media_alias, []);
+          (media_alias, [ description_type ]);
+          ("/resources/{id}/annotations", []);
+        ];
       Check.equal
         (Printf.sprintf "%s: %s: the Archivist's calls" segment why)
         (`List [])
@@ -984,39 +995,32 @@ let upload_not_resent { world = w; _ } =
   Check.that "nothing more was recorded"
     (Dynarray.length w.archivist.uploads = recorded)
 
+(* Of a resource with no display, so that nothing but the description could be
+   the answer. *)
 let description_whole { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
-  let description =
-    `Assoc
-      [
-        ( "resource",
+  let described =
+    Archivist_standin.description id "Described"
+      ~representations:
+        [
           `Assoc
-            [
-              ("@context", `String "https://schema.org/");
-              ("@id", `String id);
-              ("name", `String "Described");
-              ( "representations",
-                `List
-                  [
-                    `Assoc
-                      [
-                        ("mediaType", `String "text/plain");
-                        ("rel", `String "display");
-                      ];
-                  ] );
-            ] );
-        ("annotations", `List []);
-      ]
+            [ ("mediaType", `String "text/plain"); ("rel", `String "source") ];
+        ]
   in
-  Hashtbl.replace w.archivist.descriptions id description;
-  let token = World.person w "reader" in
-  let reply = get ~token w "/resources/{id}/jsonld" id in
-  status "the description" 200 reply;
-  conforms "GET" "/resources/{id}/jsonld" reply;
-  Check.that "its content type is JSON-LD"
-    (Check.matches_re {|^application\/ld\+json|}
-       (required_header "content-type" reply));
-  Check.equal "the description" description (Option.get reply.json)
+  Hashtbl.replace w.archivist.descriptions id described;
+  let headers = Accept.headers [ description_type ] in
+  List.iter
+    (fun (template, read) ->
+      List.iter
+        (fun (what, headers) ->
+          let reply = read ~headers [] in
+          conforms "GET" template reply;
+          Accept.describes (template ^ what) described reply;
+          kept (template ^ what) asked_again reply)
+        [ ("", headers); (", by a range", ("range", "bytes=0-4") :: headers) ])
+    (ways_by_bearer w id);
+  not_found_each_way "the same resource, asked for anything"
+    (ways_by_bearer w id) [] "representation-not-found"
 
 let annotations_passed_through { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
@@ -1037,12 +1041,6 @@ let annotations_passed_through { world = w; _ } =
   status "an unknown resource's annotations" 404 unknown;
   conforms "GET" "/resources/{id}/annotations" unknown
 
-let description_unknown { world = w; _ } =
-  let token = World.person w "reader" in
-  let reply = get ~token w "/resources/{id}/jsonld" ("res-" ^ Fresh.uuid ()) in
-  status "an unknown resource's description" 404 reply;
-  conforms "GET" "/resources/{id}/jsonld" reply
-
 let no_bus_request { world = w; requests } =
   let token = World.person w "uploader" in
   ignore (World.upload w token (small_upload ()) : Call.reply);
@@ -1050,7 +1048,10 @@ let no_bus_request { world = w; requests } =
     (World.upload w token (small_upload ~extra:[ ("cloneToken", "t") ] ())
       : Call.reply);
   ignore
-    (get ~token w "/resources/{id}/jsonld" ("res-" ^ Fresh.uuid ())
+    (read_bytes
+       ~headers:(Accept.headers [ description_type ])
+       w token
+       ("res-" ^ Fresh.uuid ())
       : Call.reply);
   Run.sleep 0.3;
   Check.equal "the requests the gateway published" (`List [])
@@ -1153,8 +1154,8 @@ let tests implementations =
          (definitions/tables/identifiers/kinds.ml)"
         not_an_id;
       case
-        "the pipe, the description and the annotations answer 503 when the \
-         Archivist cannot serve them"
+        "the pipe and the annotations answer 503 when the Archivist cannot \
+         serve them"
         cannot_serve;
       case
         "a read the Archivist closed its connection on, unanswered, is sent \
@@ -1168,14 +1169,14 @@ let tests implementations =
         "an upload the Archivist closed its connection on, unanswered, is not \
          sent again: a 503"
         upload_not_resent;
-      case "the JSON-LD description is the record's answer, never cached"
+      case
+        "the JSON-LD description is the record's answer to a read that names \
+         its type, never cached, and of a resource with no display too"
         description_whole;
       case
         "a resource's annotations are the record's answer, passed through \
          unread and never cached, and 404 for an unknown resource"
         annotations_passed_through;
-      case "the JSON-LD description of an unknown resource is a 404"
-        description_unknown;
       case
         "the gateway makes no bus request of its own: an upload and a \
          description ask the Archivist over HTTP"

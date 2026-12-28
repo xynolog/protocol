@@ -14,8 +14,8 @@ let v =
   Author.table_schema "text" "anchored-text-cases"
     (Author.schema
        ~description:
-         "definitions/tables/text/anchored_text_cases.ml: which anchored text \
-          a reader of a resource takes, or why it takes none."
+         "definitions/tables/text/anchored_text_cases.ml: which of a \
+          resource's files is its anchored text, or why none is."
        ~type_:[ Object ]
        ~properties:
          [
@@ -35,8 +35,7 @@ let v =
                               ("resource", resource);
                               ( "taken",
                                 Author.schema
-                                  ~description:
-                                    "The checksum its bytes are read by."
+                                  ~description:"The text's own checksum."
                                   ~type_:[ String ]
                                   ~pattern:("^" ^ Representation.checksum ^ "$")
                                   () );

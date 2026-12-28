@@ -42,24 +42,31 @@ let v =
   Author.table "text" "anchored-text-cases" ~stamp
     {
       comment =
-        "Which anchored text a reader of a resource takes, resource by \
-         resource, as every implementation that reads one must decide it from \
-         the resource's descriptor alone. An anchored text is a representation \
-         whose `rel` is `anchored-text`, and a resource shows at most one, its \
-         present content's. THE RULE. The resource's display, the \
-         representation whose `rel` is `display`, says whether there is one to \
-         have: its media type's `textSource`, in \
+        "Which of a resource's files is its anchored text, resource by \
+         resource, for whoever has to know it from the resource's descriptor, \
+         without reading the text: the Smelter, to index a text again only \
+         where it is another one; the Worker, to add one only where it is \
+         still wanted; and a viewer, to read again only what it does not hold. \
+         Whoever else reads the text asks for it by its media type, and \
+         decides nothing (contract/TRANSPORT-HTTP.md § Which representation is \
+         answered); the Smelter reads the one it found here, by its checksum. \
+         An anchored text is a representation whose `rel` is `anchored-text`, \
+         and a resource shows at most one, its present content's. THE RULE. \
+         The resource's display, the representation whose `rel` is `display`, \
+         says whether there is one to have: its media type's `textSource`, in \
          definitions/tables/media_types/registry.ml, is `derived`, or the \
          answer is `no-map`. A resource with no display has no media type, and \
-         is `no-map` too. The anchored text is `taken` where its \
-         `contentChecksum` is the display's `checksum`, and its bytes are read \
-         by its own `checksum`. Where either is not stated, they are not the \
-         same. One that was read from other bytes is passed over, and the \
-         answer is `not-yet`, as where there is none. The Archivist shows no \
-         such text (ARCHIVIST.md § How each event changes the views), and a \
-         reader compares the two all the same: it would put that text's words \
-         where they are not. Where a representation is in the list says \
-         nothing. What the bytes are is \
+         is `no-map` too. Whether the display has stored bytes is not looked \
+         at: of one that has none, a read of the text answers `no-map` \
+         (contract/W3C-SELECTORS.md A2), and this `not-yet`, since a text can \
+         be added once it has some. The anchored text is `taken`, by its own \
+         `checksum`, where its `contentChecksum` is the display's `checksum`. \
+         Where either is not stated, they are not the same. One that was read \
+         from other bytes is passed over, and the answer is `not-yet`, as \
+         where there is none. The Archivist shows no such text (ARCHIVIST.md § \
+         How each event changes the views), and the two are compared all the \
+         same: that text's words would be put where they are not. Where a \
+         representation is in the list says nothing. What the bytes are is \
          definitions/tables/text/unpack_cases.ml's to say.";
       cases =
         [

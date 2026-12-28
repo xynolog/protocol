@@ -370,7 +370,8 @@ says what content it was read from, by whom and with what
 - **What is indexed is the anchored text readers take,** whoever added it and
   whatever it was read with: the one read from the bytes the display has now,
   as [`definitions/tables/text/anchored_text_cases.ml`](../definitions/tables/text/anchored_text_cases.ml)
-  states. It is read by its own checksum, and unpacked as
+  states. It is read by its own checksum, which every point made from it states,
+  and unpacked as
   [`definitions/tables/text/unpack_cases.ml`](../definitions/tables/text/unpack_cases.ml)
   states.
   *Held by `smelter/follow/tests/smelter.rs` and `smelter/pdf`.*

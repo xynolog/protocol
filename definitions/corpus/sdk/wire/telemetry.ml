@@ -1,6 +1,11 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
+(* What a read asks for in its `Accept` to be given the resource's description. *)
+let described =
+  Some
+    [ ("Accept", `String Definitions_schemas.Get_resource_response.media_type) ]
+
 let v =
   Author.case Places.Wire "telemetry"
     {
@@ -311,13 +316,13 @@ let v =
             };
           Wire
             {
-              wire = "GET /resources/{id}/jsonld";
+              wire = "GET /resources/{id}";
               at = None;
               status = Some 200;
               params = None;
               body = None;
               token = None;
-              headers = None;
+              headers = described;
               answer = None;
               as_ = None;
               follows = None;

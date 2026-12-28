@@ -189,9 +189,14 @@ let non_conformance which meth template reply =
               | None -> ""
             in
             let media =
+              (* A reply that says which representation it is carries a stored
+                 file, of whatever type: one of a type declared for another
+                 body is not that body. *)
               match List.assoc_opt got media_types with
-              | Some found -> Some (got, found)
-              | None ->
+              | Some found
+                when Http.Header.get reply.headers "content-location" = None ->
+                  Some (got, found)
+              | _ ->
                   Option.map
                     (fun found -> ("*/*", found))
                     (List.assoc_opt "*/*" media_types)

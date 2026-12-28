@@ -649,6 +649,22 @@ let expect_progress served (job : W.job) expected =
     (`List (W.sorted_progress expected))
     (`List (W.progress served job.id))
 
+(* Hold that the job says [said] again while it waits for an answer, and not
+   before the time between two reports has passed [since] it began to wait. *)
+let expect_said_again served ~since said =
+  let every =
+    float_of_int (Protocol.client_timing "inferenceHeartbeatMs") /. 1000.
+  in
+  ignore
+    (W.emitted ~count:2 ~timeout:(every +. 5.)
+       ~matches:(fun e -> Check.canonical e.payload = Check.canonical said)
+       served "job:report-progress"
+      : W.emitted);
+  let waited = Run.steady () -. since in
+  Check.that
+    (Printf.sprintf "it said so again %.1f s after it began to wait" waited)
+    (waited >= every -. 0.5)
+
 let about_job (job : W.job) (e : W.emitted) =
   member "jobId" e.payload = str job.id
 
@@ -897,18 +913,16 @@ let stated_pdf = "Application/PDF; version=1.7"
 let look = "emit browse:resource-requested"
 
 (* What a job that found a text there already asked of the gateway, in order,
-   with each run of looks as one: how often it looks is not fixed. It is
-   [expected], or [or_]. *)
-let expect_looked ?or_ served expected =
+   with each run of looks as one: how often it looks is not fixed. *)
+let expect_looked served expected =
   let rec one_look = function
     | a :: (b :: _ as rest) when a = look && b = look -> one_look rest
     | a :: rest -> a :: one_look rest
     | [] -> []
   in
-  let asked = one_look (W.sequence served) in
-  if or_ <> Some asked then
-    Check.equal "what it asked the gateway for, each run of looks as one"
-      (strs expected) (strs asked)
+  Check.equal "what it asked the gateway for, each run of looks as one"
+    (strs expected)
+    (strs (one_look (W.sequence served)))
 
 (* ── A resource's text, as a job adds it ─────────────────────────────── *)
 

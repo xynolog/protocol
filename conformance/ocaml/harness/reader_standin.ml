@@ -312,6 +312,9 @@ let table read =
               row [ 5; 1; 1; 1; 1; at + 1; 10 * at; 0; 9; 10 ] "96" word)
             read))
 
+(* [read], the words of one line, in the text [tesseract] prints: a space
+   between two words, and a line feed after the last. *)
+let text = function [] -> "" | read -> String.concat " " read ^ "\n"
 let started_as name = Filename.basename Sys.argv.(0) = name
 
 (* Whether this program was started as [tesseract], or as the bystander. *)
@@ -327,11 +330,16 @@ let rows_without_end most write =
     write rows
   done
 
-(* What it answers an image with, by [write], or how it ends with no answer. *)
-let answer write =
+(* What it answers an image with, the table by [write] and then the text by
+   [write_text], or how it ends with no answer. *)
+let answer write write_text =
+  let says read =
+    write (table read);
+    write_text (text read)
+  in
   match ordered () with
-  | Reads_nothing -> write (table [])
-  | Tries pid -> write (table (tried pid))
+  | Reads_nothing -> says []
+  | Tries pid -> says (tried pid)
   | Crashes ->
       leaves_one ();
       Unix.kill (Unix.getpid ()) Sys.sigsegv;
@@ -343,16 +351,22 @@ let answer write =
   | Misstates ->
       write (table []);
       write "5\t1\t1\t1\t1\t1\t0\t0\t9e999\t10\t96\tMisstated\n"
-  | Takes_memory most ->
-      if takes_all most then write (table [ took_it_all ]) else exit 1
+  | Takes_memory most -> if takes_all most then says [ took_it_all ] else exit 1
   | Answers_on most ->
       write (table [ said_it_all ]);
       rows_without_end most (fun rows ->
           write rows;
-          prerr_string rows)
+          prerr_string rows);
+      write_text (text [ said_it_all ])
+
+(* Whether [asked], what comes after the image and where to write, asks for the
+   text too, in either way [tesseract] is asked for it. *)
+let asks_for_text asked =
+  List.mem "txt" asked || List.mem "tessedit_create_txt=1" asked
 
 (* What [tesseract] does with the arguments this program was started with: say
-   its version, or its languages, or read an image, as a table. *)
+   its version, or its languages, or read an image, as a table, and as a text
+   after it where that is asked for. *)
 let reads () =
   match List.tl (Array.to_list Sys.argv) with
   | [ "--version" ] -> print_string "tesseract 5.5.1\n"
@@ -363,14 +377,19 @@ let reads () =
       if image = "stdin" || image = "-" then
         ignore (In_channel.input_all stdin : string);
       match output with
-      | "stdout" | "-" -> answer print_string
+      | "stdout" | "-" ->
+          answer print_string
+            (if asks_for_text asked then print_string else ignore)
       | output ->
-          Out_channel.with_open_bin (output ^ ".tsv") (fun out ->
-              answer (output_string out)))
+          Out_channel.with_open_bin (output ^ ".tsv") @@ fun tsv ->
+          if asks_for_text asked then
+            Out_channel.with_open_bin (output ^ ".txt") @@ fun txt ->
+            answer (output_string tsv) (output_string txt)
+          else answer (output_string tsv) ignore)
   | asked ->
       prerr_endline
-        ("The stand-in reads an image as `tsv` alone. It was asked: "
-       ^ String.concat " " asked);
+        ("The stand-in reads an image as `tsv`, and as a text beside it. It \
+          was asked: " ^ String.concat " " asked);
       exit 1
 
 let run () = if started_as bystander then wait_without_end () else reads ()

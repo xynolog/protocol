@@ -20,7 +20,8 @@ let v =
                names the token's own `checksum`, and is refused 401 when it \
                names another or none, whatever bearer token comes beside it. \
                So the `Accept` a browser sends for an `<img>` or a player \
-               never changes which file the address opens.";
+               never changes which file the address opens, and no such address \
+               opens the resource's description.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ]; [ ("mediaToken", []) ] ];
             parameters =
@@ -62,37 +63,13 @@ let v =
               [
                 ( "200",
                   Get_resource_representation.(
-                    whole (link @ cache_control) whole_description) );
+                    whole cache_control whole_description) );
                 ( "206",
                   Get_resource_representation.(
-                    part (link @ cache_control) part_description) );
+                    part cache_control part_description) );
                 ("401", Ref (Author.file_ref Unauthorized.v));
-                ( "404",
-                  Inline
-                    {
-                      description =
-                        "`Resource not found` when the knowledge base has no \
-                         such resource, or the path's `{id}` is not a \
-                         `ResourceId` and so names none; `Resource \
-                         representation not found` when it has the resource \
-                         but not its bytes, whatever the read's `Accept`, or \
-                         no representation with that `checksum`.";
-                      headers = None;
-                      content =
-                        Some
-                          [
-                            ( "application/json",
-                              {
-                                schema =
-                                  Author.schema
-                                    ~ref_:
-                                      (Author.ref
-                                         Definitions_schemas.Error_response.v)
-                                    ();
-                              } );
-                          ];
-                    } );
-                ("406", Get_resource_representation.(not_acceptable (Some link)));
+                ("404", Get_resource_representation.not_found);
+                ("406", Get_resource_representation.not_acceptable);
                 ("416", Ref (Author.file_ref Range_not_satisfiable.v));
                 ("429", Ref (Author.file_ref Too_many_requests.v));
                 ("500", Ref (Author.file_ref Internal_error.v));

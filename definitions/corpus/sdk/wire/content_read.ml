@@ -1,18 +1,22 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
+(* What a read asks for in its `Accept` to be given the resource's description. *)
+let described =
+  Some
+    [ ("Accept", `String Definitions_schemas.Get_resource_response.media_type) ]
+
 let v =
   Author.case Places.Wire "content-read"
     {
       about =
         "a resource's bytes are read unchanged with their media type, whole or \
-         as a stream; its description is what the gateway answers; its \
-         annotations are what the gateway answers; and a resource that is not \
-         there fails as not-found";
+         as a stream, and are its display's, whatever is beside it; its \
+         description is what the gateway answers; its annotations are what the \
+         gateway answers; and a resource that is not there fails as not-found";
       source =
         "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own \
          operations; definitions/gateway/paths/get_resource_representation.ml, \
-         definitions/gateway/paths/get_resource_json_ld.ml, \
          definitions/gateway/paths/get_resource_annotations.ml";
       planes = None;
       tier = None;
@@ -81,6 +85,20 @@ let v =
                       `String
                         "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
                     );
+                  ];
+              turned_away = None;
+            };
+          (* What a client whose own `Accept` asked for JSON would be given. *)
+          Backend
+            {
+              backend = Representation;
+              with_ =
+                Some
+                  [
+                    ("resource", `Assoc [ ("$var", `String "r1") ]);
+                    ("mediaType", `String "application/json");
+                    ("rel", `String "source");
+                    ("bytes", `String "e30=");
                   ];
               turned_away = None;
             };
@@ -219,14 +237,14 @@ let v =
             };
           Wire
             {
-              wire = "GET /resources/{id}/jsonld";
+              wire = "GET /resources/{id}";
               at = None;
               status = Some 200;
               params =
                 Some (`Assoc [ ("id", `Assoc [ ("$var", `String "r1") ]) ]);
               body = None;
               token = Some (`Assoc [ ("$var", `String "token") ]);
-              headers = None;
+              headers = described;
               answer = Some (`Assoc [ ("$var", `String "graph") ]);
               as_ = None;
               follows = None;
@@ -299,14 +317,14 @@ let v =
             };
           Wire
             {
-              wire = "GET /resources/{id}/jsonld";
+              wire = "GET /resources/{id}";
               at = None;
               status = Some 404;
               params =
                 Some (`Assoc [ ("id", `Assoc [ ("$var", `String "r2") ]) ]);
               body = None;
               token = None;
-              headers = None;
+              headers = described;
               answer = None;
               as_ = None;
               follows = None;

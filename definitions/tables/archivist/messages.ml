@@ -722,8 +722,9 @@ let v =
               status = 404;
               code = Some "representation";
               situation =
-                "A view with no display, or one with no storage URI: `{id}` is \
-                 the path's id.";
+                "A view with no display, or one with no storage URI, and a \
+                 read whose `Accept` does not name `application/ld+json`: \
+                 `{id}` is the path's id.";
               error =
                 "Resource representation not found: no storageUri for {id}";
             };
@@ -781,15 +782,6 @@ let v =
                  the representation holds.";
               error =
                 "Range not satisfiable: the representation holds {length} bytes";
-            };
-            {
-              name = "jsonld-not-found";
-              method_ = Get;
-              route = "/resources/{id}/jsonld";
-              status = 404;
-              code = None;
-              situation = "A resource with no events.";
-              error = "Resource not found";
             };
             {
               name = "annotations-not-found";

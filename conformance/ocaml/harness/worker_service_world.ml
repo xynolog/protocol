@@ -448,10 +448,10 @@ let give_text ?read_from kb id text =
     | other -> failwith ("a description is an object: " ^ Check.shown other));
   representation
 
-(* The read of [text] a worker makes, as [sequence] names it. *)
-let text_read id text =
-  Printf.sprintf "GET /resources/%s?checksum=%s" id
-    (Archivist_standin.sha256 (anchored_text_bytes text))
+(* A worker's read of the anchored text of the resource [id], as [sequence]
+   names it. *)
+let text_read id =
+  Printf.sprintf "GET /resources/%s for %s" id Page_anchored_text.media_type
 
 (* ── The queue ───────────────────────────────────────────────────────── *)
 
@@ -1204,7 +1204,9 @@ let emitted ?(matches = fun _ -> true) ?(count = 1) ?(timeout = 20.0) served
    take one before it goes on, so where they fall among the rest is not fixed.
    Nor is where it says who works there, which it says again once it knows a
    model's limits. Each such list that is answered is a moment its idle workers
-   claim at, so claims with nothing between them are given as one. Sign-ins,
+   claim at, so claims with nothing between them are given as one. A read that
+   says in its `Accept` what it wants is given with that: one that names no
+   file by its checksum, for which an `Accept` says nothing. Sign-ins,
    streams and the question of which knowledge base this is are left out too:
    what a worker does as it starts. *)
 let sequence served =
@@ -1223,7 +1225,17 @@ let sequence served =
                 ]
             then None
             else Some ("emit " ^ e.channel)
-        | None -> Some (r.meth ^ " " ^ r.path))
+        | None ->
+            Some
+              (r.meth ^ " " ^ r.path
+              ^
+              match Http.Header.get r.headers "accept" with
+              | Some accept
+                when r.meth = "GET"
+                     && (not (String.contains r.path '?'))
+                     && accept <> "*/*" ->
+                  " for " ^ accept
+              | _ -> ""))
     (requests served)
   |> List.fold_left
        (fun asked next ->

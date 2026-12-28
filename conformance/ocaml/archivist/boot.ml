@@ -82,12 +82,18 @@ let health w =
     json
 
 let nowhere w =
+  let id =
+    A.created w
+      (World.person_did w.A.world "ada")
+      (fields "Held" "file://docs/held.md")
+      "held\n"
+  in
   List.iter
     (fun path ->
       let reply = A.http w "GET" path in
       Check.equal (path ^ ": its status") (`Int 404) (`Int reply.status);
       Check.equal (path ^ ": its body") (str "") (str reply.text))
-    [ "/api/health"; "/"; "/resources/abc" ]
+    [ "/api/health"; "/"; "/resources/abc"; A.resource_path id "/jsonld" ]
 
 let configured w =
   Check.equal "the world's document's refusals as an ArchivistConfig" (`List [])

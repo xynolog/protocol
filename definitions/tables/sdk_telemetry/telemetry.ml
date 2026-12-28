@@ -111,7 +111,9 @@ let v =
             name = "content.get";
             transport = Content;
             kind = Client;
-            meaning = "A read of a resource's bytes.";
+            meaning =
+              "A read of a resource's bytes, or of its anchored text, which is \
+               one of its files.";
             attributes =
               [
                 { key = "resource.id"; only = None; values = None };

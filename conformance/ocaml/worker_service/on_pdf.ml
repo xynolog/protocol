@@ -61,18 +61,15 @@ let job_on ?media_type (w : W.t) name text =
   ignore (W.give_text w.own job.resource_id text : Yojson.Safe.t);
   job
 
-(* What a job on a PDF asks before it has [text]: the description, for the
-   media type; the description again, for the text; the text, by its checksum;
-   and never the PDF. *)
-let reads (job : W.job) text =
-  [ "emit job:claim"; look; look; W.text_read job.resource_id text ]
+(* What a job on a PDF asks to have its text: the description, for the media
+   type; and the text, by its own; and never the PDF. *)
+let reads (job : W.job) =
+  [ "emit job:claim"; look; W.text_read job.resource_id ]
 
-(* What a job on a PDF asks when the second description names no text it can
-   take: [then_], and what ends it. *)
-let found_none then_ =
-  [ "emit job:claim"; look; look ]
-  @ then_
-  @ [ "emit job:settle"; "emit job:claim" ]
+(* What a job on a PDF asks when there is no text of its present content:
+   [then_], and what ends it. *)
+let found_none job then_ =
+  reads job @ then_ @ [ "emit job:settle"; "emit job:claim" ]
 
 let asks_the_queue = "emit job:list-requested"
 
@@ -88,7 +85,7 @@ let anchored (w : W.t) =
   let served = W.start w in
   let completion = settled served job in
   expect_sequence served
-    (reads job text
+    (reads job
     @ [
         "emit mark:commit";
         "emit job:checkpoint";
@@ -178,8 +175,7 @@ let declined ?media_type text reason (w : W.t) =
   Check.equal "its completion"
     (completed job [ ("declined", `Bool true); ("reason", str reason) ])
     completion;
-  expect_sequence served
-    (reads job text @ [ "emit job:settle"; "emit job:claim" ]);
+  expect_sequence served (reads job @ [ "emit job:settle"; "emit job:claim" ]);
   expect_generations_count w 0;
   expect_commits_count w 0
 
@@ -246,7 +242,7 @@ let waits_for status members (w : W.t) =
   Check.equal "its last word" (released job)
     (settled ~outcome:"released" served job);
   asked_of_the_queue served job;
-  expect_sequence served (found_none [ asks_the_queue ]);
+  expect_sequence served (found_none job [ asks_the_queue ]);
   expect_generations_count w 0
 
 (* Hold that the job failed, with no class, so that it may be tried again:
@@ -263,7 +259,8 @@ let has_none ?(name = "text-not-yet") ?(fill = []) given (w : W.t) =
        ([ ("job", mark_named "highlighting"); ("resourceId", job.resource_id) ]
        @ fill));
   asked_of_the_queue served job;
-  expect_sequence served (found_none [ asks_the_queue; look ]);
+  expect_sequence served
+    (found_none job [ asks_the_queue; W.text_read job.resource_id ]);
   expect_generations_count w 0
 
 (* A person has the job for the text, whom nobody waits for. *)
@@ -303,20 +300,16 @@ let made_meanwhile (w : W.t) =
     (completed job [ ("found", `Int 0) ])
     (settled served job);
   expect_sequence served
-    [
-      "emit job:claim";
-      look;
-      look;
-      asks_the_queue;
-      look;
-      W.text_read job.resource_id text;
-      "emit job:checkpoint";
-      "emit job:settle";
-      "emit job:claim";
-    ]
+    (reads job
+    @ [
+        asks_the_queue;
+        W.text_read job.resource_id;
+        "emit job:checkpoint";
+        "emit job:settle";
+        "emit job:claim";
+      ])
 
-(* The PDF is described with a text of other content, as the Archivist describes
-   none: a reader passes it over all the same. *)
+(* The PDF has a text of what it was before, which no reader is given. *)
 let text_of_what_it_was (w : W.t) (job : W.job) =
   ignore
     (W.give_text ~read_from:earlier w.own job.resource_id
@@ -324,7 +317,7 @@ let text_of_what_it_was (w : W.t) (job : W.job) =
           [ line ~y:700 [ (72, 240, 0, 24) ] ])
       : Yojson.Safe.t)
 
-(* The PDF becomes an image after the worker has read that it is a PDF. *)
+(* The PDF becomes an image once the worker has been told that it is a PDF. *)
 let becomes_an_image (w : W.t) =
   let job = pdf_job w "pdf-replaced" in
   w.own.hooks <-
@@ -333,10 +326,8 @@ let becomes_an_image (w : W.t) =
       described =
         Some
           (fun id ->
-            if Dynarray.length w.own.descriptor_reads > 1 then
-              W.describe
-                ~checksum:(Archivist_standin.sha256 "an image")
-                w.own id "image/png");
+            Hashtbl.replace w.own.world.archivist.resources id
+              (Archivist_standin.display (W.storage_uri id) "image/png"));
     };
   let served = W.start w in
   let failure, said = failure_of (settled ~outcome:"failed" served job) in
@@ -344,7 +335,7 @@ let becomes_an_image (w : W.t) =
   says "its error" said
     (error "display-changed"
        [ ("job", mark_named "highlighting"); ("resourceId", job.resource_id) ]);
-  expect_sequence served (found_none []);
+  expect_sequence served (found_none job []);
   expect_generations_count w 0
 
 let tests implementations =
@@ -394,8 +385,8 @@ let tests implementations =
         case "goes on where the text was added while it asked the queue"
           made_meanwhile;
         case
-          "fails so too a job on a PDF that is described with the text of what \
-           it was, and no other"
+          "fails so too a job on a PDF that has the text of what it was, and \
+           no other"
           (has_none text_of_what_it_was);
         case
           "fails, with no class, a job on a PDF that is replaced with an image \

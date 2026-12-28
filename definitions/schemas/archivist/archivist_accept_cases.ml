@@ -54,7 +54,10 @@ let answers =
           ( "given",
             Author.schema ~description:"The one's name." ~type_:[ String ]
               ~min_length:1 () );
-        answer "Refused" "None of them."
+        answer "Described" "The resource's description."
+          ( "described",
+            Author.schema ~type_:[ Boolean ] ~enum:[ Bool_literal true ] () );
+        answer "Refused" "Neither."
           ( "refused",
             Author.schema
               ~ref_:

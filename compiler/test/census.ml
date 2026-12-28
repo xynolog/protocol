@@ -4953,12 +4953,12 @@ let () =
          {
            t with
            spans =
-             nth 13
+             nth 12
                (fun (s : Tables.Service_telemetry_telemetry.spans_item) ->
                  { s with attributes = nth 0 drop_last_value s.attributes })
                t.spans;
          }))
-    "/spans/13/attributes/0/values: lists inference.provider values \
+    "/spans/12/attributes/0/values: lists inference.provider values \
      [\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\"], \
      not InferenceProvider's \
      [\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]";
@@ -5305,7 +5305,7 @@ let () =
          { r with headers = None }))
     "/post/responses/429: POST /bus/emit 429: carries no Retry-After header";
   let exposed =
-    "Accept-Ranges, Content-Location, Content-Range, Link, Retry-After, Vary, \
+    "Accept-Ranges, Content-Location, Content-Range, Retry-After, Vary, \
      WWW-Authenticate, X-Request-ID"
   in
   refuses ~why:"hides an answer's headers from a page on another origin"
@@ -5343,8 +5343,8 @@ let () =
        "/every: Access-Control-Expose-Headers is %S, and the answers of the \
         gateway carry, of what a browser hides, %S"
        exposed
-       "Accept-Ranges, Content-Location, Content-Range, Limit, Link, \
-        Retry-After, Vary, WWW-Authenticate, X-Request-ID");
+       "Accept-Ranges, Content-Location, Content-Range, Limit, Retry-After, \
+        Vary, WWW-Authenticate, X-Request-ID");
   refuses ~why:"gives an error no body" "paths/emit-on-bus.json"
     (emit_on_bus (fun o ->
          {
@@ -5526,13 +5526,14 @@ let () =
      \"{\", \"}\", \"?\" and \"#\"";
   refuses ~why:"has two paths that differ by a parameter's name" "openapi.json"
     (gateway_paths
-       (add_path "/resources/{rid}/jsonld" "paths/get-resource-json-ld.json"))
-    "/paths/~1resources~1{rid}~1jsonld: paths /resources/{id}/jsonld and \
-     /resources/{rid}/jsonld: one request could match both";
+       (add_path "/resources/{rid}/annotations"
+          "paths/get-resource-annotations.json"))
+    "/paths/~1resources~1{rid}~1annotations: paths /resources/{id}/annotations \
+     and /resources/{rid}/annotations: one request could match both";
   refuses ~why:"has two paths one request could match" "openapi.json"
     (gateway_paths
-       (add_path "/resources/special/{id}" "paths/get-resource-json-ld.json"))
-    "/paths/~1resources~1special~1{id}: paths /resources/{id}/jsonld and \
+       (add_path "/resources/special/{id}" "paths/get-resource-annotations.json"))
+    "/paths/~1resources~1special~1{id}: paths /resources/{id}/annotations and \
      /resources/special/{id}: one request could match both";
   refuses ~why:"has a path an id of another could be the word of" "openapi.json"
     (gateway_paths (add_path "/resources/given" "paths/get-status.json"))
@@ -5544,11 +5545,11 @@ let () =
     "/get/parameters: GET /api/status/{since}: declares no path parameter \
      \"since\", which its path names";
   refuses ~why:"declares a path parameter its path does not name"
-    "paths/get-resource-json-ld.json"
+    "paths/get-resource-annotations.json"
     (gateway_paths
-       (rekey ~from:"/resources/{id}/jsonld" ~onto:"/resources/jsonld"))
-    "/get/parameters: GET /resources/jsonld: declares path parameter \"id\", \
-     which its path does not name";
+       (rekey ~from:"/resources/{id}/annotations" ~onto:"/resources/annotations"))
+    "/get/parameters: GET /resources/annotations: declares path parameter \
+     \"id\", which its path does not name";
   refuses ~why:"declares a header twice, in another case"
     "paths/emit-on-bus.json"
     (emit_on_bus (fun o ->

@@ -109,7 +109,9 @@ lean on a variable the spec does not state.
     - a range of a resource's bytes, asked of the Archivist as it came and
       answered as it answers, by each route and by a media token; and a read
       its reader leaves part way, which the gateway leaves then;
-    - the JSON-LD description, and a resource's annotations;
+    - the JSON-LD description, given to a read whose `Accept` names it, of a
+      resource with no display too, and never to a media token; and a
+      resource's annotations;
     - an anchored text added to a resource, forwarded as any file is, a
       worker's with its roles and the job it cites, and refused as the
       Archivist refuses it;
