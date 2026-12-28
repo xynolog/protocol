@@ -6,7 +6,9 @@
    another directory. A root whose Markdown links a file the printer writes,
    or a directory every file of which it writes, is refused at that link,
    naming the module, as one that links what the root does not have is, but
-   in another repository's checkout (Links). *)
+   in another repository's checkout (Links). And a root is refused where a
+   file writes the name of a knowledge base's folder, but the layout's module,
+   which writes it once (Folder_rules). *)
 
 let failures = ref 0
 
@@ -237,6 +239,68 @@ let () =
       ("specs/src/errors/codes.json", "{}\n");
     ]
     []
+
+let layout = spec.tables.archivist_layout
+let owner = List.assoc Folder_rules.table Definitions.modules
+
+let named ~why files expected =
+  match
+    List.map Decode.error_to_string
+      (Folder_rules.refusals ~root:(rooted files) ~modules:Definitions.modules
+         layout)
+  with
+  | found when found = expected -> ()
+  | found ->
+      fail "A root where %s was refused with [%s], not [%s]" why
+        (String.concat "; " found)
+        (String.concat "; " expected)
+
+let () =
+  let folder = layout.folder in
+  let once = (owner, Printf.sprintf "let folder = %S\n" folder) in
+  let elsewhere file =
+    Printf.sprintf
+      "%s: /: writes the name of a knowledge base's folder, %S, or is under \
+       it, and the name is written in %s alone"
+      file folder owner
+  in
+  named ~why:"the layout's module alone writes the folder's name" [ once ] [];
+  let under = Printf.sprintf "conformance/ocaml/x/%s/config.yaml" folder in
+  named ~why:"other files write the folder's name, or are under it"
+    [
+      once;
+      (".github/workflows/ci.yml", Printf.sprintf "run: ls kb/%s/\n" folder);
+      (under, "project: {}\n");
+      ("conformance/ocaml/x.ml", Printf.sprintf "let kb = root // %S\n" folder);
+      ("contract/X.md", Printf.sprintf "The tree's `%s/`.\n" folder);
+      ("drafts/x.md", folder ^ "\u{2014}the folder\n");
+      ("scripts/x.sh", "ls " ^ folder);
+    ]
+    (List.map elsewhere
+       [
+         ".github/workflows/ci.yml";
+         under;
+         "conformance/ocaml/x.ml";
+         "contract/X.md";
+         "drafts/x.md";
+         "scripts/x.sh";
+       ]);
+  named ~why:"a file writes longer names, and the printer the layout"
+    [
+      once;
+      ( "contract/X.md",
+        Printf.sprintf "`a%s`, `%slog` and `%s-notes`\n" folder folder folder );
+      (Folder_rules.table, Printf.sprintf "{ \"folder\": %S }\n" folder);
+    ]
+    [];
+  named ~why:"the layout's module writes the folder's name twice"
+    [ (owner, Printf.sprintf "let folder = %S and again = %S\n" folder folder) ]
+    [
+      Printf.sprintf
+        "%s: /: writes the name of a knowledge base's folder, %S, 2 times, and \
+         not once"
+        owner folder;
+    ]
 
 let () =
   if !failures > 0 then (

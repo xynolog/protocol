@@ -4,8 +4,9 @@ let v =
   Author.schema_file "kb-identity" "ProjectConfig"
     (Author.schema ~title:"ProjectConfig"
        ~description:
-         "A knowledge base's committed `.xynolog/config.yaml`: its name, \
-          whether its changes are staged in git, and its permanent identity. A \
+         "A knowledge base's committed project file, `projectFile` of \
+          definitions/tables/archivist/layout.ml: its name, whether its \
+          changes are staged in git, and its permanent identity. A \
           deployment's documents never restate any of it."
        ~type_:[ Object ]
        ~properties:

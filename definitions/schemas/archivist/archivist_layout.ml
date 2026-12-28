@@ -4,8 +4,9 @@ let v =
   Author.table_schema "archivist" "layout"
     (Author.schema
        ~description:
-         "definitions/tables/archivist/layout.ml: where the Archivist keeps \
-          the record on disk."
+         "definitions/tables/archivist/layout.ml: what a knowledge base's \
+          folder is called, where each thing in it is, and where the Archivist \
+          keeps the record on disk."
        ~type_:[ Object ]
        ~properties:
          [
@@ -13,6 +14,45 @@ let v =
              Author.schema
                ~ref_:(Author.ref_at Case_table.v "/properties/$comment")
                () );
+           ( "folder",
+             Author.schema
+               ~description:
+                 "What a knowledge base's folder is called. It is at the top \
+                  of the working tree."
+               ~type_:[ String ] ~pattern:"^\\.[a-z]+$" () );
+           ( "projectFile",
+             Author.schema
+               ~description:
+                 "The project file's path in the working tree, `/`-separated, \
+                  as each path here is."
+               ~type_:[ String ] ~pattern:"^[^{}]*\\.yaml$" () );
+           ( "stack",
+             Author.schema
+               ~description:
+                 "Where the stack's documents are in the working tree: the \
+                  launcher reads them, and the Archivist does not."
+               ~type_:[ Object ]
+               ~properties:
+                 [
+                   ( "directory",
+                     Author.schema ~description:"The directory they are in."
+                       ~type_:[ String ] ~pattern:"^[^{}]*$" () );
+                   ( "knowledgeBase",
+                     Author.schema ~description:"The KnowledgeBase document."
+                       ~type_:[ String ] ~pattern:"^[^{}]*\\.yaml$" () );
+                   ( "knowledgeIndex",
+                     Author.schema ~description:"The KnowledgeIndex document."
+                       ~type_:[ String ] ~pattern:"^[^{}]*\\.yaml$" () );
+                   ( "inference",
+                     Author.schema
+                       ~description:
+                         "An Inference document, by its `metadata.name`."
+                       ~type_:[ String ]
+                       ~pattern:"^[^{}]*/\\{inferenceName\\}\\.yaml$" () );
+                 ]
+               ~required:
+                 [ "directory"; "knowledgeBase"; "knowledgeIndex"; "inference" ]
+               ~additional_properties:(Boolean_schema false) () );
            ( "streams",
              Author.schema
                ~description:
@@ -364,6 +404,9 @@ let v =
        ~required:
          [
            "$comment";
+           "folder";
+           "projectFile";
+           "stack";
            "streams";
            "chosenFiles";
            "eventFile";

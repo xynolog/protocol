@@ -31,7 +31,7 @@ let v =
                         ( "config",
                           Author.schema
                             ~description:
-                              "The text of <dir>/.xynolog/config.yaml, or null \
+                              "The text of the project file of <dir>, or null \
                                when there is none."
                             ~type_:[ String; Null ] () );
                         ( "refused",

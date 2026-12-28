@@ -1,13 +1,15 @@
 # stack — the documents that describe a knowledge base's stack, and the workers, issuer and vector store every knowledge base shares
 
 A knowledge base's repository commits its stack as documents in Kubernetes'
-resource format (`apiVersion`, `kind`, `metadata`, `spec`), one file for each
-document in `.xynolog/stack/`. Each kind is a group of services that lives
-and dies together, and each document names every container it runs with its
-image and its memory. A document never states where anything listens: the
-documents refer to one another by `metadata.name`, and whoever runs the
-stack places what they describe. The launcher places it on one machine; a
-deployment elsewhere edits its own copy.
+resource format (`apiVersion`, `kind`, `metadata`, `spec`), one file for
+each document in the `stack` of its folder
+([`layout.ml`](../../tables/archivist/layout.ml)). Each kind is a group of
+services that lives and dies together, and each document names every
+container it runs with its image and its memory. A document never states
+where anything listens: the documents refer to one another by
+`metadata.name`, and whoever runs the stack places what they describe. The
+launcher places it on one machine; a deployment elsewhere edits its own
+copy.
 
 | Kind | Schema | Holds |
 |---|---|---|
@@ -42,7 +44,8 @@ the file is what runs.
 
 ## The project file
 
-A knowledge base's project file, `.xynolog/config.yaml`, is held to
+A knowledge base's project file, at `projectFile` in
+[`layout.ml`](../../tables/archivist/layout.ml), is held to
 [`definitions/schemas/kb_identity/project_config.ml`](../kb_identity/project_config.ml): its
 name, whether its changes are staged in git, and its identity. No stack
 document restates any of it.

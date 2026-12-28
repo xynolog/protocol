@@ -552,7 +552,8 @@ let lists_directory (w : A.t) =
             (`Assoc [ ("path", str ".") ]))
          [ "entries" ])
   in
-  Check.that "the root lists no .xynolog" (not (List.mem (str ".xynolog") root));
+  Check.that "the root does not list the knowledge base's folder"
+    (not (List.mem (str (A.layout ()).folder) root));
   Check.that "the root lists no .git" (not (List.mem (str ".git") root));
 
   let refused path why =

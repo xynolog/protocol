@@ -333,8 +333,8 @@ let unnameable () =
       ("storage-uri-scheme", "../outside.md");
       ("storage-uri-outside", "file://");
       ("storage-uri-outside", "file://../outside.md");
-      ("storage-uri-outside", "file://.xynolog/../inside.md");
-      ("storage-uri-hidden", "file://.xynolog/config.yaml");
+      ("storage-uri-outside", "file://" ^ (A.layout ()).folder ^ "/../inside.md");
+      ("storage-uri-hidden", "file://" ^ (A.layout ()).project_file);
       ("storage-uri-hidden", "file://.git/config");
     ]
 

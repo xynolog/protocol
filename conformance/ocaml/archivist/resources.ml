@@ -947,7 +947,7 @@ let archived_naming_a_file w =
       "file://" ^ log;
       own;
       beside;
-      "file://.xynolog/config.yaml";
+      "file://" ^ (A.layout ()).project_file;
       "file://docs/nothing.md";
       "file://../outside.md";
     ]

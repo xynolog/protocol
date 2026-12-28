@@ -264,7 +264,7 @@ let every_stream (w : A.t) =
               (str (A.stream_dir w stream));
             let last = last (A.stream_name stream) (A.stored w stream) in
             Some (stream, sequence_of last))
-      (streams_under (w.dirs.root // ".xynolog"))
+      (streams_under (w.dirs.root // (A.layout ()).folder))
   in
   let after = A.streams w in
   let names listing =

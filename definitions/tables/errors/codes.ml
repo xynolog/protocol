@@ -476,8 +476,8 @@ let v =
                 code = "control.root-not-found";
                 docs =
                   "The root the request names is not a knowledge base's clone: \
-                   no such directory, no .xynolog/ in it, or a project file \
-                   the launcher refuses.";
+                   no such directory, no knowledge base's folder in it, or a \
+                   project file the launcher refuses.";
                 rpc = -32000;
                 retryable = false;
               };

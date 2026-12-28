@@ -117,7 +117,8 @@
  (libraries definitions xynolog_protocol))
 
 ; The directory of the fixtures holds what the extraction table names, and a
-; Markdown link to a file the printer writes is refused, naming its module.
+; Markdown link to a file the printer writes is refused, naming its module, and
+; so is the name of a knowledge base's folder outside the layout's module.
 (test
  (name checkout)
  (modules checkout)

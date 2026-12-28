@@ -498,7 +498,7 @@ started by a reconcile.
 - **It serves the knowledge base its settings name, and no other.** Before it
   reaches its vector database it asks the knowledge base which it is
   (`browse:kb-requested`, which the Archivist answers from the committed
-  `.xynolog/config.yaml`), and asks again while nothing answers there
+  project file), and asks again while nothing answers there
   (`bus.peer-unavailable`), as it asks again for a page of the catalog. It
   asks on a stream of its own, which names that request's replies and no
   event of the record, and closes it before it reaches its vector database.

@@ -6,6 +6,7 @@
    and annotation says who made it (generator), as the event that made it
    says who sent it, and the vocabulary and each principal have a stream of
    their own, numbered from 1, the agent named as an account's agent now is.
+   What its folder held is in `folder`, and the rest of its tree in `kb`.
    Its log has lines of a kind that is not written now (job:started), which
    are served as they are. An Archivist serves it, rebuilds from its log the
    very views it was left with, and goes on from it. *)
@@ -20,23 +21,30 @@ let fixture = "conformance/ocaml/archivist/fixtures/typescript-tree"
 (* The fixture's knowledge base, copied over the world's tree before the
    Archivist first boots. *)
 let copied (dirs : A.dirs) =
-  List.iter
-    (fun (name, bytes) -> A.write_file (dirs.root // name) bytes)
-    (A.files_under (fixture // "kb"))
+  let copy left into =
+    List.iter
+      (fun (name, bytes) -> A.write_file (into // name) bytes)
+      (A.files_under (fixture // left))
+  in
+  copy "kb" dirs.root;
+  copy "folder" (dirs.root // (A.layout ()).folder)
 
 let shared = "75cac8fed07641da9a9423a65108a2ce"
 let copy = "84660af034bb49b781d3904fde93f562"
 
 (* The lines of [stream] as the fixture left them: its first file, where the
-   world's tree keeps it. *)
+   world's folder keeps it. *)
 let left_lines (w : A.t) stream =
+  let folder = (w.dirs.root // (A.layout ()).folder) ^ "/" in
+  let directory = A.stream_dir w stream in
+  let within =
+    String.sub directory (String.length folder)
+      (String.length directory - String.length folder)
+  in
   List.filter
     (fun line -> line <> "")
     (String.split_on_char '\n'
-       (A.read_file
-          (fixture // "kb"
-          // A.in_tree w (A.stream_dir w stream)
-          // A.first_event_file ())))
+       (A.read_file (fixture // "folder" // within // A.first_event_file ())))
 
 let in_order =
   "the tree is judged as it was left before the last case goes on from it"

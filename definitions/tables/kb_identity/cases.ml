@@ -6,7 +6,7 @@ let v =
     {
       comment =
         "The knowledge base's identity as every reader must compute it from \
-         <dir>/.xynolog/config.yaml, the project file \
+         the project file of <dir>, which \
          definitions/schemas/kb_identity/project_config.ml holds. Every reader \
          of the file runs every case against the name, domain, DID and \
          resource it reads, and fails on any difference; every SDK runs each \

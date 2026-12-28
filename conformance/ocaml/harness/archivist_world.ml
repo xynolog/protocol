@@ -1074,9 +1074,9 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
   let dirs = { root = base // "kb"; state_home = base // "state" } in
   List.iter
     (fun dir -> Sys.mkdir dir 0o755)
-    [ dirs.root; dirs.root // ".xynolog"; dirs.state_home ];
+    [ dirs.root; dirs.root // (layout ()).folder; dirs.state_home ];
   write_file
-    (dirs.root // ".xynolog" // "config.yaml")
+    (dirs.root // (layout ()).project_file)
     (project_file world.kb ~git_sync);
   if git_sync then
     Result.iter_error

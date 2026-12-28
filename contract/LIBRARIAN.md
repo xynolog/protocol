@@ -1188,7 +1188,7 @@ opens its health port.
 - **It serves the knowledge base its document names, and no other.** Before
   it reaches the graph database it asks the knowledge base which it is
   (`browse:kb-requested`, which the Archivist answers from the committed
-  `.xynolog/config.yaml`), and asks again while nothing answers there
+  project file), and asks again while nothing answers there
   (`bus.peer-unavailable`). It asks on a stream of its own, which names that
   request's replies and no request it answers, and closes it before it
   reaches the graph database. A request reaches every stream that names its

@@ -46,7 +46,8 @@ The document carries no secret. The Archivist's own account at the issuer is the
 `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET`; without both it does not start.
 
 **What the knowledge base says of itself is read from the tree,** not from the document: the
-committed project file, `<root>/.xynolog/config.yaml`, held to
+committed project file, at `projectFile` in
+[`layout.ml`](../definitions/tables/archivist/layout.ml), held to
 [`ProjectConfig`](../definitions/schemas/kb_identity/project_config.ml). The Archivist reads three of its
 keys:
 
@@ -75,10 +76,10 @@ Two trees:
 
 | Tree | Where | Holds |
 |---|---|---|
-| The working tree | `root` | The content, and under `.xynolog/` the event log. Committed by people |
+| The working tree | `root` | The content, and in the knowledge base's folder the event log. Committed by people |
 | The state directory | `stateHome` | The views and projections, at its top: an Archivist serves one knowledge base, so the volume is that knowledge base's alone. Rebuilt from the log; never committed |
 
-[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what each stream of the event log is called and where it is, and where the views, the projections and the storage-uri index are, as this section says, for a reader of the Archivist's files.
+[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what **the knowledge base's folder** is called and where everything in it is: the project file, the stack's documents, which the launcher reads and the Archivist does not, and the record. It states what each stream of the event log is called, and where the views, the projections and the storage-uri index are. This section says what each is, and leaves the path of what is in the folder to that table.
 
 ### Identifiers and shards
 
@@ -116,14 +117,15 @@ every implementation runs.
 ### The event log
 
 The event log is a set of **streams**, each the events of one thing, in the order they were
-appended. A stream has a name and a directory, by what it is of:
+appended. A stream has a name, by what it is of, and a directory in the knowledge base's folder, at its
+`path` in [`layout.ml`](../definitions/tables/archivist/layout.ml):
 
-| The stream of | Its name | Its directory, under `<root>/.xynolog/` | Its events |
-|---|---|---|---|
-| A resource | `resources/<resourceId>` | `events/<ab>/<cd>/<resourceId>/` | Those with its `resourceId` |
-| The vocabulary | `vocabulary` | `vocabulary/` | `frame:entity-type-added` and `frame:tag-schema-added` |
-| A principal: a person or an agent | `principals/<DID>` | `principals/<ab>/<cd>/<h>/`, where `<h>` is the SHA-256 of the DID's UTF-8 bytes in lowercase hex | `principal:profiled`, by the DID that is its `userId` |
-| A conversation | `conversations/<conversationId>` | `conversations/<ab>/<cd>/<conversationId>/` | Those whose payload has its `conversationId`: `yield:turn-added`, `mark:conversation-named`, `conversation:run-started`, `conversation:tools-called`, `conversation:tool-returned` and `conversation:run-ended` |
+| The stream of | Its name | Its events |
+|---|---|---|
+| A resource | `resources/<resourceId>` | Those with its `resourceId` |
+| The vocabulary | `vocabulary` | `frame:entity-type-added` and `frame:tag-schema-added` |
+| A principal: a person or an agent | `principals/<DID>` | `principal:profiled`, by the DID that is its `userId` |
+| A conversation | `conversations/<conversationId>` | Those whose payload has its `conversationId`: `yield:turn-added`, `mark:conversation-named`, `conversation:run-started`, `conversation:tools-called`, `conversation:tool-returned` and `conversation:run-ended` |
 
 The knowledge base has one vocabulary, so that stream is not sharded.
 [The registry](../definitions/tables/bus/registry.ml) says of each recorded event which stream it is
@@ -344,14 +346,14 @@ systems pass over them in a name. The rule is for what is sent: a file the recor
 hidden place is still served, and its resource can be cloned.
 
 **The Archivist chooses the place of an anchored text, and of a file it makes a resource of for a
-conversation.** The place of each kind is in `chosenFiles` in
+conversation.** The place of each kind is in the knowledge base's folder, at its `path` in `chosenFiles` in
 [`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml):
 
-| The file | Its place, under `<root>/.xynolog/` | May a new event write over it |
+| The file | Named by | May a new event write over it |
 |---|---|---|
-| A message | `conversations/<ab>/<cd>/<conversationId>/<resourceId>`, in its conversation's directory | No |
-| A text given to a model | `conversations/given/<checksum>` | No |
-| An anchored text | `anchored-text/<ab>/<cd>/<resourceId>/<contentChecksum>.json`, named by the resource and by the content it was read from | Yes: a content has one, and earlier ones are its versions |
+| A message | Its resource, in its conversation's directory | No |
+| A text given to a model | Its checksum | No |
+| An anchored text | The resource, and the content it was read from | Yes: a content has one, and earlier ones are its versions |
 
 - The Archivist fills the place in and records it as the file's `storageUri`. No sender names one.
 - The bytes are stored before they are recorded. So a file at the place whose bytes are not the ones
@@ -1170,16 +1172,15 @@ The Archivist boots in this order, and a failure at any step ends the process wi
 1. Read and validate the configuration document.
 2. Read the project file ([Configuration](#configuration)).
 3. Refuse to start without a `site.domain`, and refuse to start on a tree with a **misplaced event
-   file**: one [named as a stream's files are](#the-event-log), anywhere under `.xynolog/`, in a
-   directory that is no stream's. A resource's stream is in the directory of its id, under the id's
-   shard, a conversation's likewise, and a principal's in that of the DID its first event has as its
-   `userId`. Such events would
-   be in no view and in no read, and nothing else would say so. That holds of a kind of stream this
-   Archivist does not know, too. Outside `.xynolog/` a file may have any name: nothing is looked for
-   there. Nothing has been written, no one has been asked anything, and `skipRebuild` changes none of
-   it. Each refusal of the Archivist's own here, and at steps 5 and 6, is written in the
-   boot-refusals table's line, in the words `definitions/tables/archivist/messages.ml` states under
-   `boot`.
+   file**: one [named as a stream's files are](#the-event-log), anywhere in the knowledge base's
+   folder, in a directory that is no stream's. A resource's stream is in the directory of its id,
+   under the id's shard, a conversation's likewise, and a principal's in that of the DID its first
+   event has as its `userId`. Such events would be in no view and in no read, and nothing else would
+   say so. That holds of a kind of stream this Archivist does not know, too. Outside the folder a
+   file may have any name: nothing is looked for there. Nothing has been written, no one has been
+   asked anything, and `skipRebuild` changes none of it. Each refusal of the Archivist's own here,
+   and at steps 5 and 6, is written in the boot-refusals table's line, in the words
+   `definitions/tables/archivist/messages.ml` states under `boot`.
 4. Sign in: its own account's token at the issuer, which is its bearer on the bus; the gateway
    names it by that account, as an agent, and answers its DID at `GET /api/users/me`. The token is
    renewed before it expires. It signs in once, and gives up when the gateway does not answer,

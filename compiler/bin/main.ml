@@ -6,8 +6,9 @@
    printer writes each file a value the index lists is placed at, each
    OpenAPI document's bundle, and no other (Print); and each Markdown link
    names what the checkout has, and no file the printer writes, but the
-   module in definitions/ it is written of (Links). It reads no file the
-   printer writes.
+   module in definitions/ it is written of (Links); and no file but the
+   layout's module writes the name of a knowledge base's folder
+   (Folder_rules). It reads no file the printer writes.
 
    xynolog-protocol generate ROOT: each JSON file of specs/src, each OpenAPI
    document bundled of them into specs/, and each case of the corpus, written
@@ -38,6 +39,8 @@ let () =
             @ Steward_rules.contract ~root spec.tables.steward_rules
             @ Corpus.refusals spec cases
             @ Links.refusals ~root Definitions.modules
+            @ Folder_rules.refusals ~root ~modules:Definitions.modules
+                spec.tables.archivist_layout
             @
             match Print.texts ~modules:Definitions.modules spec cases with
             | Ok _ -> []

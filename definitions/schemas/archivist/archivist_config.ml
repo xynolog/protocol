@@ -12,12 +12,11 @@ let v =
           a path that names no file, the Archivist refuses to start and says \
           which. No secret is a value here. What the knowledge base says of \
           itself is not here either: its name, its `site.domain` and its \
-          `git.sync` are read from the committed `.xynolog/config.yaml` of the \
-          tree at `root`. The Archivist's other inputs are the environment \
-          variables definitions/tables/service_environment/variables.ml lists \
-          for it. A document that is not this schema's is refused at boot, by \
-          its first fault \
-          (definitions/tables/service_environment/boot_refusals.ml's \
+          `git.sync` are read from the committed project file of the tree at \
+          `root`. The Archivist's other inputs are the environment variables \
+          definitions/tables/service_environment/variables.ml lists for it. A \
+          document that is not this schema's is refused at boot, by its first \
+          fault (definitions/tables/service_environment/boot_refusals.ml's \
           `invalid`)."
        ~type_:[ Object ]
        ~properties:
@@ -38,9 +37,9 @@ let v =
            ( "root",
              Author.schema
                ~description:
-                 "The knowledge base's working tree: the directory holding \
-                  `.xynolog/`. The event log, the content and the committed \
-                  config are under it."
+                 "The knowledge base's working tree: the directory holding its \
+                  folder (definitions/tables/archivist/layout.ml). The event \
+                  log, the content and the committed config are under it."
                ~type_:[ String ] ~min_length:1 () );
            ( "stateHome",
              Author.schema
