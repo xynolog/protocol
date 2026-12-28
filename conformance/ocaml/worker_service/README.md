@@ -121,8 +121,9 @@ bytes. One case at a time has that place, so each of these runs with no other
 case beside it. Any user can start it, but a service that may start only a `tesseract` of
 a fixed path can't start this one, which is the first on its `PATH`. It is asked
 as `tesseract` is: `--version`, `--list-langs`, or an image and where to write,
-with `tsv` among the rest. A service that asks `tesseract` for another output
-has the stand-in taught it. It needs about 350 MiB of address space to start: a
+with `tsv` among the rest. It answers with the table, and with its text after
+that where the service asks for one too. A service that asks `tesseract` for
+another output has the stand-in taught it. It needs about 350 MiB of address space to start: a
 service that gives `tesseract` less than that refuses to start with it. The two
 that go on until they are stopped end at 4 GiB of memory, of which sixteen
 processes take a share each where it can start them, and at 1 GiB of answer: a
