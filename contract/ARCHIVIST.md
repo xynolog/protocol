@@ -563,6 +563,8 @@ gateway verified. Of this the record says only that they said it.
   annotation, the archiving of a clone's source. No payload repeats it.
 - **Left out, it is absent** from the event and from what the event made. There is no other way to
   say nothing: an empty list is refused.
+- **It is bounded:** how many things, how many settings each has, and how long each text and each
+  setting's name is, as the schema says. One past a bound is refused before anything is recorded.
 - **Two are the same** when they hold the same things in the same order, each with equal members. The
   order of the names in `settings` says nothing, and a number is its value: `0` and `0.0` are one.
 
