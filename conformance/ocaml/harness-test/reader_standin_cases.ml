@@ -25,7 +25,11 @@ let started ?(variables = []) asked =
     (Filename.concat Reader_standin.directory Reader_standin.program :: asked)
     variables
 
-let an_image = [ "stdin"; "stdout"; "--psm"; "3"; "-l"; "eng"; "tsv" ]
+(* An image, asked for with [options] too. *)
+let an_image_with options =
+  [ "stdin"; "stdout"; "--psm"; "3"; "-l"; "eng" ] @ options @ [ "tsv" ]
+
+let an_image = an_image_with []
 
 (* What it says, asked so, once it has ended well. *)
 let ran ?variables asked =
@@ -84,6 +88,15 @@ let takes_it_all does said () =
   Reader_standin.with_one (fun _ -> does) @@ fun _ ->
   check ("it says " ^ said) (Re.execp (Re.compile (Re.str said)) (ran an_image))
 
+(* What it read is the last thing it says: as [last] of the table, or as a text
+   after it. *)
+let ends_with last options () =
+  Reader_standin.with_one (fun _ -> Takes_memory 1) @@ fun _ ->
+  let lines = String.split_on_char '\n' (ran (an_image_with options)) in
+  is "its last line" [ last ] [ List.nth lines (List.length lines - 1) ]
+
+let a_row = "5\t1\t1\t1\t1\t1\t0\t0\t9\t10\t96\t" ^ Reader_standin.took_it_all
+
 let tests =
   [
     Testo.create ~category:[ "a reader taken over" ]
@@ -118,4 +131,13 @@ let tests =
     Testo.create ~category:[ "a reader taken over" ]
       "answers all it is to, where nothing stops it, and says so"
       (takes_it_all (Answers_on 1) Reader_standin.said_it_all);
+    Testo.create ~category:[ "a reader taken over" ]
+      "says what it read as a table alone, where no text is asked for"
+      (ends_with a_row []);
+    Testo.create ~category:[ "a reader taken over" ]
+      "says it as a text after the table, where a variable asks for one"
+      (ends_with Reader_standin.took_it_all [ "-c"; "tessedit_create_txt=1" ]);
+    Testo.create ~category:[ "a reader taken over" ]
+      "says it as a text after the table, where a configuration asks for one"
+      (ends_with Reader_standin.took_it_all [ "txt" ]);
   ]
