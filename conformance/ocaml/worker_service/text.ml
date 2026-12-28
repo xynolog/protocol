@@ -10,7 +10,7 @@
 
    What each kind of PDF comes to is definitions/tables/worker/extraction_cases.ml,
    which every implementation runs through its own reader. The documents here
-   are a few lines of ASCII (harness/pdf.ml), but for the two files that table
+   are a few lines of ASCII (harness/pdf.ml), but for the three files that table
    holds beside its cases, and a case looks for whole words of them: never for
    a page's text as a whole, nor for where a space falls between two words, in
    which readers differ. *)
@@ -21,9 +21,9 @@ open Case
 module Extraction = Xynolog_protocol.Tables.Worker_extraction_cases
 
 (* A PDF of [bytes], with no text, and a job for its text, queued. *)
-let job_on ?metadata ?media_type (w : W.t) name bytes =
+let job_on ?metadata ?media_type ?language (w : W.t) name bytes =
   let id = "res-ws-text-" ^ name in
-  W.pdf ?media_type ~bytes w.own id;
+  W.pdf ?media_type ?language ~bytes w.own id;
   text_job ?metadata w.own id
 
 let start ?path (w : W.t) =
@@ -147,6 +147,65 @@ let reads_a_scan (w : W.t) =
     (String.trim (text_of (member "text" outcome)) <> "");
   ends_with "added" ~of_:scan job completion
 
+(* What the text of [job] says it was read with. *)
+let read_with (w : W.t) (job : W.job) =
+  match
+    List.filter
+      (fun (addition : Archivist_standin.addition) ->
+        addition.added_to = job.resource_id)
+      (additions w)
+  with
+  | [ addition ] ->
+      Yojson.Safe.from_string (List.assoc "instrument" addition.added_fields)
+  | additions ->
+      failwith
+        (Printf.sprintf "it added %d files to %s, not one"
+           (List.length additions) job.resource_id)
+
+(* A scan of a resource in German, whose tag says more than that, is read as
+   German: its words have letters that a reader of English makes others of. *)
+let reads_a_scan_in_german (w : W.t) =
+  let scan = held_beside (fun beside -> beside.legible_german_scan) in
+  let job = job_on w "german-scan" scan ~language:"de-DE" in
+  let served = start w in
+  let completion = settled_text served job in
+  let addition = addition_of w in
+  Check.equal "how many programs its text was read with" (`Int 2)
+    (`Int (expect_added ~read:scan job addition));
+  let read = text_of (member "text" (outcome_of addition)) in
+  List.iter
+    (fun word ->
+      Check.that
+        (Printf.sprintf "%s is in the text it added, which is %S" word read)
+        (Re.execp (Re.compile (Re.str word)) read))
+    [ "Gr\u{00fc}\u{00df}e"; "K\u{00f6}ln"; "Stra\u{00df}e"; "f\u{00fc}hrt" ];
+  ends_with "added" ~of_:scan job completion
+
+(* The version an OCR engine states names the data it read with. What opened
+   the two PDFs is the same program. *)
+let says_which_data_it_read_with (w : W.t) =
+  let english =
+    job_on w "stamped-english" (held_beside (fun beside -> beside.legible_scan))
+  in
+  let german =
+    job_on w "stamped-german" ~language:"de"
+      (held_beside (fun beside -> beside.legible_german_scan))
+  in
+  let served = start w in
+  List.iter
+    (fun job -> ignore (settled_text served job : Yojson.Safe.t))
+    [ english; german ];
+  let names instrument =
+    `List (List.map (member "name") (Yojson.Safe.Util.to_list instrument))
+  in
+  let of_english = read_with w english and of_german = read_with w german in
+  Check.equal "the programs that read the two" (names of_english)
+    (names of_german);
+  Check.that
+    ("the version of one of them is another for the German text: "
+   ^ Check.shown of_german)
+    (of_english <> of_german)
+
 (* A scan that takes over the process that reads its pixels: the stand-in for
    [tesseract] (harness/reader_standin.ml) says, as what it read, what it could
    get at of the service, which has a key. This program gets at all of that of a
@@ -181,9 +240,9 @@ let keeps_its_reader_to_itself (w : W.t) =
 
 (* Bytes there is no text to be had from, and why: that is added in the text's
    place, and it is the job's result. *)
-let declined_as reason bytes (w : W.t) =
+let declined_as ?language reason bytes (w : W.t) =
   let bytes = bytes () in
-  let job = job_on w ("declined-" ^ reason) bytes in
+  let job = job_on w ("declined-" ^ reason) bytes ?language in
   let served = start w in
   let completion = settled_text served job in
   expect_sequence served (asked [ bytes_of job; added_to job.resource_id ]);
@@ -442,6 +501,10 @@ let tests implementations =
          adds_its_text;
        case "reads a scan by OCR, and says so and how sure the engine was"
          reads_a_scan;
+       case "reads a scan in the language its resource is in"
+         reads_a_scan_in_german;
+       case "says which language's data it read a scan with"
+         says_which_data_it_read_with;
        case ~solo:Reader_standin.alone
          "reads a scan in a process that gets at no key, and can neither end \
           the service nor reach the network"
@@ -451,6 +514,11 @@ let tests implementations =
        case "adds why there is no text, of an encrypted PDF"
          (declined_as "encrypted" (fun () ->
               held_beside (fun beside -> beside.encrypted)));
+       case
+         "adds why there is no text, of a scan in a language its OCR engine \
+          has no data for"
+         (declined_as "language-not-taken" ~language:"qaa" (fun () ->
+              held_beside (fun beside -> beside.legible_scan)));
        case "reads from the first page when it is tried again" tried_again;
      ]
     @ [

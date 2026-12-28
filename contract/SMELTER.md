@@ -330,10 +330,10 @@ Smelter decides one of two things and says so.
   index after the signal, or never hears the signal, learns of the skip
   there.
   *Held by `smelter/follow/tests/smelter.rs`.*
-- **`skipped` carries its reason,** one of six: `no-extractor`, the media type
+- **`skipped` carries its reason,** one of seven: `no-extractor`, the media type
   has no text; `empty`, the text is nothing but white space; `no-text-layer`,
-  `encrypted`, `corrupt` and `too-large`, the ways a document is declined, as
-  its anchored text says it was.
+  `encrypted`, `corrupt`, `too-large` and `language-not-taken`, the ways a
+  document is declined, as its anchored text says it was.
   *Held by `smelter/follow/tests/smelter.rs`, `smelter/index` and `smelter/pdf`.*
 - **A skipped resource has no points.** Points made from bytes it had before
   are taken out. The points of its annotations are kept.

@@ -356,19 +356,17 @@ let tests implementations =
          anchored;
      ]
     @ List.map
-        (fun (what, text, reason) ->
+        (fun reason ->
           case
-            ("completes, declined, a job on a PDF whose anchored text says it \
-              is " ^ what)
-            (declined text reason))
-        [
-          ("encrypted", declined_for "encrypted", "encrypted");
-          ("corrupt", declined_for "corrupt", "corrupt");
-          ("without a text layer", declined_for "no-text-layer", "no-text-layer");
-          ("too large", declined_for "too-large", "too-large");
-          ("empty", extracted "  \n " [], "empty");
-        ]
+            ("completes, declined, a job on a PDF whose anchored text says why \
+              it has none: " ^ reason)
+            (declined (declined_for reason) reason))
+        (Page_anchored_text.decline_reasons ())
     @ [
+        case
+          "completes, declined, a job on a PDF whose anchored text is nothing \
+           but white space"
+          (declined (extracted "  \n " []) "empty");
         case
           "reads the anchored text of a PDF whose media type is recorded with \
            a parameter, and in capitals"

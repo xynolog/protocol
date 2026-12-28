@@ -14,6 +14,13 @@ let shape () =
   | Some schema -> member "$id" schema
   | None -> failwith "the protocol has no PageAnchoredText"
 
+(* Every reason a text says it is none for. *)
+let decline_reasons () =
+  List.map to_string
+    (Check.list
+       (Protocol.component_json Gateway "ExtractionDeclinedReason")
+       [ "enum" ])
+
 let number : Yojson.Safe.t -> float = function
   | `Int n -> float_of_int n
   | `Intlit digits -> float_of_string digits

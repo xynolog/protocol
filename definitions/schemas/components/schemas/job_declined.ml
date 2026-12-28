@@ -41,6 +41,7 @@ let v =
                    String_literal "encrypted";
                    String_literal "corrupt";
                    String_literal "too-large";
+                   String_literal "language-not-taken";
                    String_literal "empty";
                  ]
                () );
