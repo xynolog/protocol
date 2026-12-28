@@ -285,7 +285,7 @@ address an instance and this machine meet at.
   with no run in flight, it is refused with `control.instance-not-found`.
   *Held by no case.*
 - **R7.** A cancelled run's instance is sent SIGTERM, and SIGKILL if it has
-  not exited 15 seconds later, and the run is answered with
+  not exited 30 seconds later, and the run is answered with
   `control.cancelled`. When the control server shuts down (S1), each run in
   flight is cancelled so. An instance a launcher left running (a control
   server that was killed) is removed by `stack.stop` of its target, which
