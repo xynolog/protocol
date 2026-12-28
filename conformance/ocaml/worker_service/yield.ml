@@ -274,7 +274,7 @@ let anchored (w : W.t) =
          ("name", str "Charles Babbage");
          ("format", str "text/plain");
          ("storageUri", str "file://generated/babbage.txt");
-         ("language", str "de");
+         ("language", str "de-CH");
          ("sourceResourceId", str case_source);
          ("sourceAnnotationId", annotation_id);
          ("jobId", str job.id);
