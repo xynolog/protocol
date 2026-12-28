@@ -181,8 +181,9 @@ let reads_a_scan_in_german (w : W.t) =
     [ "Gr\u{00fc}\u{00df}e"; "K\u{00f6}ln"; "Stra\u{00df}e"; "f\u{00fc}hrt" ];
   ends_with "added" ~of_:scan job completion
 
-(* The version an OCR engine states names the data it read with. What opened
-   the two PDFs is the same program. *)
+(* The version an OCR engine states of a text names the data it read with. What
+   opened the two PDFs is the same program. A job names no data: what the two
+   say they are done with is the same. *)
 let says_which_data_it_read_with (w : W.t) =
   let english =
     job_on w "stamped-english" (held_beside (fun beside -> beside.legible_scan))
@@ -192,8 +193,14 @@ let says_which_data_it_read_with (w : W.t) =
       (held_beside (fun beside -> beside.legible_german_scan))
   in
   let served = start w in
+  let first = ref None in
+  let the_same what said =
+    match !first with
+    | None -> first := Some said
+    | Some before -> Check.equal (what ^ ", as of the other") before said
+  in
   List.iter
-    (fun job -> ignore (settled_text served job : Yojson.Safe.t))
+    (fun job -> ignore (settled_with the_same served job : Yojson.Safe.t))
     [ english; german ];
   let names instrument =
     `List (List.map (member "name") (Yojson.Safe.Util.to_list instrument))

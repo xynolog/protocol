@@ -1556,8 +1556,9 @@ alone.
   that read an image of it, each by its `name` and its `version`. The version of the
   OCR engine names the language data the text was read with too, so two texts read with
   different data state different versions. A job for a
-  text states both programs so, whichever it comes to use, on the `job:settle`
-  that ends it. A job that made the PDF
+  text states both programs, whichever it comes to use, on the `job:settle`
+  that ends it, and names no language data there: the OCR engine's version is the
+  program's alone, the same for every job. A job that made the PDF
   states its own instrument there, as [G6](#the-agent) says.
   *Held by `worker-service/text`, `worker-service/yield_pdf`.*
 - **W9.** An addition can come too late: somebody else added a text of the same
