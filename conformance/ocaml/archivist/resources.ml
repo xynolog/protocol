@@ -561,6 +561,14 @@ let unrecordable w =
       naming ("without " ^ missing) missing
         (post (form (List.remove_assoc missing good))))
     [ "name"; "format"; "storageUri" ];
+  List.iter
+    (fun (why, name, limit) ->
+      let reply =
+        post (form (("name", name) :: List.remove_assoc "name" good))
+      in
+      naming why "name" reply;
+      Resource_names.says_the_limit why limit reply.text)
+    Resource_names.refused;
   naming "without a file" "file" (post (form ~file:false good));
   naming "a file with no filename" "file"
     (post (form ~file:false (good @ [ ("file", "bytes") ])));
@@ -601,6 +609,20 @@ let unrecordable w =
   Check.that "nothing is stored at the URI"
     (not (Sys.file_exists (A.content_path w uri)));
   Check.that "nothing is indexed at the URI" (A.storage_uri_entry w uri = None)
+
+(* The longest name there is, as it was given: on the event, and in the view. *)
+let named_at_length w =
+  let ada = World.person_did w.A.world "ada" in
+  let id =
+    A.created w ada
+      (fields Resource_names.longest "file://docs/long.md")
+      "Named at length.\n"
+  in
+  let name = str Resource_names.longest in
+  Check.equal "the name on the event" name
+    (Check.at (List.hd (A.stored w (Resource id))) [ "payload"; "name" ]);
+  Check.equal "the name in the view" name
+    (Check.at (view w id) [ "resource"; "name" ])
 
 let misplaced w =
   let owner = A.person w "owner" in
@@ -1159,6 +1181,8 @@ let tests implementations =
         described;
       case "admits only a service to its HTTP surface" guarded;
       case "refuses an upload it cannot record, saying why" unrecordable;
+      case "records a name of the most code points one may have as it is given"
+        named_at_length;
       case
         "refuses an upload, a copy's too, at a place no caller may name, and \
          leaves what is there"

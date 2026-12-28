@@ -25,7 +25,7 @@ let v =
               alone, and records whoever the job is for as who asked for it. \
               Absent when the sender makes it on their own account."
          @ [
-             ("name", Author.schema ~type_:[ String ] ());
+             ("name", Resource_upload.given_name "What the resource is called.");
              ( "storageUri",
                Author.schema
                  ~description:

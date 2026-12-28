@@ -28,7 +28,7 @@ let v =
                   never supplied by a wire caller."
                () );
            Instrument.on_command;
-           ("name", Author.schema ~type_:[ String ] ());
+           ("name", Resource_upload.given_name "What the copy is called.");
            ( "storageUri",
              Author.schema
                ~description:

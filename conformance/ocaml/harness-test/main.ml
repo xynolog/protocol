@@ -578,8 +578,8 @@ let tests _env =
   @ Otlp_cases.tests @ Implementations_cases.tests @ Issuer_cases.tests
   @ Net_cases.tests @ Bus_stream_cases.tests @ Protocol_cases.tests
   @ Trace_cases.tests @ Process_cases.tests @ Boot_refusals_cases.tests
-  @ Bindings_cases.tests @ Instruments_cases.tests @ Byte_range_cases.tests
-  @ Query_cases.tests @ Upload_form_cases.tests
+  @ Bindings_cases.tests @ Instruments_cases.tests @ Resource_names_cases.tests
+  @ Byte_range_cases.tests @ Query_cases.tests @ Upload_form_cases.tests
   @ Anchored_text_added_cases.tests @ Record_standin_cases.tests
   @ Reader_standin_cases.tests @ Pdf_rectangle_cases.tests
 

@@ -19,11 +19,8 @@ let v =
                ~enum:[ String_literal Job_yield.resource ]
                () );
            ( "title",
-             Author.schema
-               ~description:
-                 "Title of the generated resource. Not empty: the gateway \
-                  refuses a `job:create` whose title is."
-               ~type_:[ String ] ~min_length:1 () );
+             Resource_upload.given_name "What the resource it makes is called."
+           );
            ( "storageUri",
              Author.schema
                ~description:

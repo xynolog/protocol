@@ -1,5 +1,18 @@
 open Xynolog_protocol_schema
 
+(* A name somebody gives a resource, wherever they give it one: here, in a
+   command, and as the title of what a job is to make. A gather leaves out a
+   resource whose name is empty (contract/LIBRARIAN.md), so nobody gives it that.
+   What says how a resource is recorded states no length: whatever is recorded
+   is read. *)
+let given_name description =
+  let most = 1024 in
+  Author.schema
+    ~description:
+      (Printf.sprintf "%s Not empty, and at most %d code points." description
+         most)
+    ~type_:[ String ] ~min_length:1 ~max_length:most ()
+
 let v =
   Author.component "ResourceUpload"
     (Author.schema
@@ -15,8 +28,7 @@ let v =
        ~properties:
          ([
             ( "name",
-              Author.schema ~description:"Human-readable resource name"
-                ~type_:[ String ] () );
+              given_name "What the resource is called, for people to read." );
             ( "file",
               Author.schema ~ref_:(Author.ref Binary.v)
                 ~description:

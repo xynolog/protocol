@@ -303,6 +303,69 @@ let done_with (w : World.t) =
         (Check.at first.payload [ "instrument" ]))
     [ (write, "tag", emit); (ending, "jobId", ends "completed" []) ]
 
+(* What gives a resource its name: the channel, the payload that gives this one,
+   and where in the payload it is. *)
+let naming =
+  let content = "named\n" in
+  let resource members name =
+    `Assoc
+      ([
+         ("name", `String name);
+         ("storageUri", `String "file://docs/named.md");
+         ("contentChecksum", `String (Archivist_standin.sha256 content));
+         ("byteSize", `Int (String.length content));
+         ("format", `String "text/markdown");
+       ]
+      @ members)
+  in
+  [
+    ("yield:create", resource [], [ "name" ]);
+    ("yield:clone-create", resource [ ("token", `String "clone_1") ], [ "name" ]);
+    ( "yield:clone-persist",
+      resource [ ("parentResourceId", `String "res-1") ],
+      [ "name" ] );
+    ( "job:create",
+      (fun title ->
+        asked_for
+          [
+            ("jobType", `String "yield");
+            ( "params",
+              Dispatcher_world.generation "res-1"
+                ~extra:[ ("title", `String title) ] );
+          ]),
+      [ "job"; "params"; "title" ] );
+  ]
+
+(* A name is held to its length before anybody hears of it, and one of the
+   longest is relayed as it was given. *)
+let names_a_resource (w : World.t) =
+  let token = World.person w "names-resources" in
+  let watcher = watch w (List.map (fun (channel, _, _) -> channel) naming) in
+  List.iter
+    (fun (channel, payload, place) ->
+      let give name =
+        World.emit w token (body channel ~payload:(payload name))
+      in
+      List.iter
+        (fun (why, name, limit) ->
+          let what = Printf.sprintf "%s with %s" channel why in
+          let reply = give name in
+          refused_400 what reply;
+          let error = text_member "error" reply in
+          Check.contains_text what ("/" ^ String.concat "/" place ^ ": ") error;
+          Resource_names.says_the_limit what limit error)
+        Resource_names.refused;
+      status
+        (channel ^ " with the longest name")
+        202
+        (give Resource_names.longest);
+      let relayed = Bus_stream.frame watcher channel ~matches:(fun _ -> true) in
+      Check.equal
+        ("the name in the first relayed on " ^ channel)
+        (`String Resource_names.longest)
+        (Check.at relayed.payload place))
+    naming
+
 (* A payload with one mistake in it, in a part that is one of several shapes
    and says which: by a member, or by being a list or not. *)
 type mistaken = {
@@ -1040,6 +1103,12 @@ let tests implementations =
           Instrument says is refused with 400, naming the setting it is \
           refused for and never what that held, and is not relayed"
          done_with;
+       case
+         "a resource's name is relayed at its longest, counted in code points; \
+          a longer one and an empty one are refused with 400, saying the \
+          limit, by each command that gives one and by a job that is to make a \
+          resource, and are not relayed"
+         names_a_resource;
        case
          "a payload that says which of several shapes it has is refused with \
           everything wrong with that one, and one that says none of them, or \

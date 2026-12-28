@@ -20,7 +20,7 @@ let v =
                () );
            Instrument.on_command;
            ("token", Author.schema ~type_:[ String ] ());
-           ("name", Author.schema ~type_:[ String ] ());
+           ("name", Resource_upload.given_name "What the copy is called.");
            ( "storageUri",
              Author.schema
                ~description:

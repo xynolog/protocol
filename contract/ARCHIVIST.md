@@ -568,6 +568,12 @@ gateway verified. Of this the record says only that they said it.
 
 ### Resources
 
+**A name is given at a length that is bounded:** it is not empty, and has at most as many code points as
+[`ResourceUpload`](../definitions/schemas/components/schemas/resource_upload.ml) says. That holds for the
+name in an upload, in `yield:create`, `yield:clone-create` and `yield:clone-persist`, and for the `title` of
+a job that makes a resource. Any other is refused, saying the limit, before anything is stored or recorded.
+What the record holds is read and answered whatever the length of its name.
+
 **`yield:create`** records a resource whose content is already in the working tree at `storageUri`.
 
 - One for a job is held to [what a write for a job is](#attribution). **A job makes one resource,** whose
