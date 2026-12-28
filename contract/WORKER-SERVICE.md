@@ -766,7 +766,10 @@ is asked in is
 [`definitions/tables/worker/answer_formats.ml`](../definitions/tables/worker/answer_formats.ml): the element
 of the array a detection asks for, by its motivation. A job's `sourceLanguage`
 is said in the prompt by its English name; so is the `language` its text is to
-be written in, unless that is English.
+be written in, unless that is English. A tag names English whatever more it says,
+so `en-US` is not said either:
+[`definitions/tables/locales/tag_cases.ml`](../definitions/tables/locales/tag_cases.ml)
+states which language a tag names.
 
 - **K1.** A **highlighting** job asks for an array of its motivation's
   element. Its prompt follows the job's `instructions` and `density` when it

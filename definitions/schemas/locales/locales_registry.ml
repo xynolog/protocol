@@ -23,9 +23,10 @@ let v =
                           Author.schema
                             ~description:
                               "The language's code, which names its \
-                               translation files and its place in a URL."
-                            ~type_:[ String ] ~pattern:"^[a-z]+(-[a-z0-9]+)*$"
-                            () );
+                               translation files and its place in a URL. It is \
+                               one subtag, the first of every tag that names \
+                               the language."
+                            ~type_:[ String ] ~pattern:"^[a-z]+$" () );
                         ( "nativeName",
                           Author.schema
                             ~description:"What the language calls itself."

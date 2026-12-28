@@ -11,8 +11,10 @@ let v =
          which names its translation files and its place in a URL. \
          `nativeName` is what the language calls itself: it is what a person \
          chooses from, whatever language the interface is in. `englishName` is \
-         what a model is told a text is written in. Every language here has a \
-         translation file in the TypeScript SDK's React UI, which holds none \
+         what a model is told a text is written in. A tag that says more than \
+         a code (`en-US`) names one of them as \
+         definitions/tables/locales/tag_cases.ml says. Every language here has \
+         a translation file in the TypeScript SDK's React UI, which holds none \
          for a language this list does not name. @xynolog/core generates its \
          table from this one.";
       locales =

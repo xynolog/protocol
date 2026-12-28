@@ -97,7 +97,7 @@ let end_to_end (w : W.t) =
          ("name", str "The Analytical Engine");
          ("format", str "text/markdown");
          ("storageUri", str "file://generated/analytical-engine.md");
-         ("language", str "en");
+         ("language", str "en-US");
          ("sourceResourceId", str case_source);
          ("generationPrompt", str "Write three sentences.");
          ("jobId", str job.id);

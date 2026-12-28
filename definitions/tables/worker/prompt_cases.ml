@@ -1,6 +1,75 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Worker_prompt_cases
 
+(* The prompt of a commenting job that asks for nothing beyond its motivation,
+   which [stated] adds nothing to. *)
+let plain_commenting ~why ~name stated =
+  Mark
+    {
+      why;
+      name;
+      params = `Assoc (("motivation", `String "commenting") :: stated);
+      schema = None;
+      asks = "commenting";
+      about = None;
+      piece =
+        "Ada Lovelace published the first program in 1843 — a method for \
+         computing Bernoulli numbers on the Analytical Engine.\n\n\
+         Charles Babbage designed the engine in London, but it was never \
+         built. Lovelace argued that the engine could manipulate symbols as \
+         well as numbers; nobody tested that claim for a century.\n\n\
+         The program was naïve by later standards, and London ignored it. \
+         London was wrong.";
+      prompt =
+        "Identify passages in this text that would benefit from explanatory \
+         comments.\n\
+         For each passage, provide contextual information, clarification, or \
+         background.\n\n\
+         Guidelines:\n\
+         - Select passages that reference technical terms, historical figures, \
+         complex concepts, or unclear references\n\
+         - Provide comments that ADD VALUE beyond restating the text\n\
+         - Focus on explanation, background, or connections to other ideas\n\
+         - Avoid obvious or trivial comments\n\
+         - Keep comments concise (1-3 sentences typically)\n\
+         - Aim for 3-8 comments per 2000 words (not too sparse or dense)\n\n\
+         Text to analyze:\n\
+         ---\n\
+         Ada Lovelace published the first program in 1843 — a method for \
+         computing Bernoulli numbers on the Analytical Engine.\n\n\
+         Charles Babbage designed the engine in London, but it was never \
+         built. Lovelace argued that the engine could manipulate symbols as \
+         well as numbers; nobody tested that claim for a century.\n\n\
+         The program was naïve by later standards, and London ignored it. \
+         London was wrong.\n\
+         ---\n\n\
+         Return a JSON array of comments. Each comment should have:\n\
+         - \"exact\": the exact text passage being commented on (quoted \
+         verbatim from source)\n\
+         - \"prefix\": up to 64 characters of text immediately before the \
+         passage\n\
+         - \"suffix\": up to 64 characters of text immediately after the passage\n\
+         - \"comment\": your explanatory comment (1-3 sentences, provide \
+         context/background/clarification)\n\n\
+         Respond with a valid JSON array.\n\n\
+         Example format:\n\
+         [\n\
+        \  {\"exact\": \"Ouranos\", \"prefix\": \"In the beginning, \", \
+         \"suffix\": \" ruled the universe\", \"comment\": \"Ouranos (also \
+         spelled Uranus) is the primordial Greek deity personifying the sky. \
+         In Hesiod's Theogony, he is the son and husband of Gaia (Earth) and \
+         father of the Titans.\"}\n\
+         ]";
+      requests =
+        [
+          Ollama
+            {
+              context_length = 8192;
+              options = { num_predict = 5246; num_ctx = 5816; temperature = 0. };
+            };
+        ];
+    }
+
 let v =
   Author.table "worker" "prompt-cases" ~stamp
     {
@@ -340,79 +409,18 @@ let v =
                     };
                 ];
             };
-          Mark
-            {
-              why =
-                "a commenting job that states nothing but its motivation: it \
-                 asks for comments that explain";
-              name = "commenting-plain";
-              params = `Assoc [ ("motivation", `String "commenting") ];
-              schema = None;
-              asks = "commenting";
-              about = None;
-              piece =
-                "Ada Lovelace published the first program in 1843 — a method \
-                 for computing Bernoulli numbers on the Analytical Engine.\n\n\
-                 Charles Babbage designed the engine in London, but it was \
-                 never built. Lovelace argued that the engine could manipulate \
-                 symbols as well as numbers; nobody tested that claim for a \
-                 century.\n\n\
-                 The program was naïve by later standards, and London ignored \
-                 it. London was wrong.";
-              prompt =
-                "Identify passages in this text that would benefit from \
-                 explanatory comments.\n\
-                 For each passage, provide contextual information, \
-                 clarification, or background.\n\n\
-                 Guidelines:\n\
-                 - Select passages that reference technical terms, historical \
-                 figures, complex concepts, or unclear references\n\
-                 - Provide comments that ADD VALUE beyond restating the text\n\
-                 - Focus on explanation, background, or connections to other \
-                 ideas\n\
-                 - Avoid obvious or trivial comments\n\
-                 - Keep comments concise (1-3 sentences typically)\n\
-                 - Aim for 3-8 comments per 2000 words (not too sparse or \
-                 dense)\n\n\
-                 Text to analyze:\n\
-                 ---\n\
-                 Ada Lovelace published the first program in 1843 — a method \
-                 for computing Bernoulli numbers on the Analytical Engine.\n\n\
-                 Charles Babbage designed the engine in London, but it was \
-                 never built. Lovelace argued that the engine could manipulate \
-                 symbols as well as numbers; nobody tested that claim for a \
-                 century.\n\n\
-                 The program was naïve by later standards, and London ignored \
-                 it. London was wrong.\n\
-                 ---\n\n\
-                 Return a JSON array of comments. Each comment should have:\n\
-                 - \"exact\": the exact text passage being commented on \
-                 (quoted verbatim from source)\n\
-                 - \"prefix\": up to 64 characters of text immediately before \
-                 the passage\n\
-                 - \"suffix\": up to 64 characters of text immediately after \
-                 the passage\n\
-                 - \"comment\": your explanatory comment (1-3 sentences, \
-                 provide context/background/clarification)\n\n\
-                 Respond with a valid JSON array.\n\n\
-                 Example format:\n\
-                 [\n\
-                \  {\"exact\": \"Ouranos\", \"prefix\": \"In the beginning, \
-                 \", \"suffix\": \" ruled the universe\", \"comment\": \
-                 \"Ouranos (also spelled Uranus) is the primordial Greek deity \
-                 personifying the sky. In Hesiod's Theogony, he is the son and \
-                 husband of Gaia (Earth) and father of the Titans.\"}\n\
-                 ]";
-              requests =
-                [
-                  Ollama
-                    {
-                      context_length = 8192;
-                      options =
-                        { num_predict = 5246; num_ctx = 5816; temperature = 0. };
-                    };
-                ];
-            };
+          plain_commenting
+            ~why:
+              "a commenting job that states nothing but its motivation: it \
+               asks for comments that explain"
+            ~name:"commenting-plain" [];
+          plain_commenting
+            ~why:
+              "a commenting job whose comments are to be in the English of \
+               Britain: English is what a model writes in where it is told \
+               nothing, so nothing is said of it, whatever more the tag says"
+            ~name:"commenting-english"
+            [ ("language", `String "en-GB") ];
           Mark
             {
               why =
@@ -3588,8 +3596,9 @@ let v =
           Yield
             {
               why =
-                "a yield job for a Markdown resource of prose, focused on a \
-                 resource, citing its sources, with a temperature and a length";
+                "a yield job for a Markdown resource of prose in the English \
+                 of the United States, focused on a resource, citing its \
+                 sources, with a temperature and a length";
               name = "yield-markdown";
               params =
                 `Assoc
@@ -3600,7 +3609,7 @@ let v =
                       `String "file://generated/analytical-engine.md" );
                     ("prompt", `String "Write three sentences.");
                     ("entityTypes", `List [ `String "Person" ]);
-                    ("language", `String "en");
+                    ("language", `String "en-US");
                     ("sourceLanguage", `String "en");
                     ("temperature", `Float 0.2);
                     ("maxTokens", `Int 300);

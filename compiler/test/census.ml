@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 447
+let classified_on_the_model = 452
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -334,6 +334,28 @@ let svg_size_case index change =
           {
             t.annotations_svg_size_cases with
             cases = nth index change t.annotations_svg_size_cases.cases;
+          };
+      })
+
+let tag_case index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        locales_tag_cases =
+          {
+            t.locales_tag_cases with
+            cases = nth index change t.locales_tag_cases.cases;
+          };
+      })
+
+let locale index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        locales_registry =
+          {
+            t.locales_registry with
+            locales = nth index change t.locales_registry.locales;
           };
       })
 
@@ -1815,6 +1837,29 @@ let () =
     (svg_size_case 26 (fun c -> { c with view_box = Some "0 0 0 400" }))
     "/cases/26/size: is 300 by 150 by SVG 2 and CSS Images 3, where the case \
      says 225 by 150";
+  refuses ~why:"has a tag of a country name no language"
+    "locales/tag-cases.json"
+    (tag_case 2 (fun c -> { c with language = None }))
+    "/cases/2: is en by the table's comment, where the case says none of the \
+     registry's";
+  refuses ~why:"has an old code taken for the one the registry has"
+    "locales/tag-cases.json"
+    (tag_case 22 (fun c -> { c with language = Some "he" }))
+    "/cases/22: is none of the registry's by the table's comment, where the \
+     case says he";
+  refuses ~why:"has a country count over the characters a tag states"
+    "locales/tag-cases.json"
+    (tag_case 14 (fun c -> { c with traditional_chinese = true }))
+    "/cases/14: is zh by the table's comment, where the case says zh, in \
+     traditional characters";
+  refuses ~why:"has what follows a subtag of one character read"
+    "locales/tag-cases.json"
+    (tag_case 18 (fun c -> { c with tag = "zh-hant" }))
+    "/cases/18: is zh, in traditional characters by the table's comment, where \
+     the case says zh";
+  refuses ~why:"has a code that a tag is never read as" "locales/registry.json"
+    (locale 0 (fun l -> { l with code = "nb" }))
+    "/locales/0/code: is nb, which locales/tag-cases.json reads as no";
   refuses ~why:"has a retry row a status set disagrees with" "retry/cases.json"
     (retry_rules (fun r ->
          {
@@ -4044,13 +4089,13 @@ let () =
     (mark_prompt 0 (fun p -> { p with schema = Some (`Assoc []) }))
     "/cases/0/schema: a highlighting job is handed no tag schema";
   refuses ~why:"hands a tagging job no tag schema" "worker/prompt-cases.json"
-    (mark_prompt 15 (fun p -> { p with schema = None }))
-    "/cases/15: a tagging job is handed the tag schema its schemaId names, and \
+    (mark_prompt 16 (fun p -> { p with schema = None }))
+    "/cases/16: a tagging job is handed the tag schema its schemaId names, and \
      this one is not";
   refuses ~why:"has a linking prompt about a type its job lacks"
     "worker/prompt-cases.json"
-    (mark_prompt 10 (fun p -> { p with about = Some "Planet" }))
-    "/cases/10/about: Planet is none of the job's entityTypes";
+    (mark_prompt 11 (fun p -> { p with about = Some "Planet" }))
+    "/cases/11/about: Planet is none of the job's entityTypes";
   refuses ~why:"has a highlighting prompt about an entity type"
     "worker/prompt-cases.json"
     (mark_prompt 0 (fun p -> { p with about = Some "Person" }))
