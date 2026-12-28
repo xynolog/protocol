@@ -155,9 +155,14 @@ representations the resource's description lists:
   `application/*` say nothing of it, so nobody who asks for a file is given it
   unawares. Where a representation weighs as much, it is the description that is
   given, since a reader of JSON-LD asks for plain JSON as well, and the resource
-  may be JSON. A representation of that same type is read by its `checksum`.
-- A resource with no display has no content. A read of it is given the
-  description if its `Accept` names it, and else a 404.
+  may be JSON. No representation is in that type itself, which is not among
+  those a resource's files may be in
+  ([`SupportedMediaType`](../definitions/schemas/components/schemas/supported_media_type.ml)).
+  The resource's address is the only one the description has, and no answer
+  carries a `Link` to another.
+- A resource with no display, or whose display has no stored bytes, has no
+  content. A read of it is given the description if its `Accept` names it, and
+  else a 404.
 - An anchored text is answered as any other representation is. One that says
   its reader found no text is a 200.
 - Every 200 and 206 says which representation it is, in

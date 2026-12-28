@@ -1386,8 +1386,10 @@ error's under `errors`, and a logged one's under `logged`.
   It has the PDF's bytes, and reads none. The text cites the job, as whatever the
   job makes does. The citations are then placed by that text, or, where somebody
   else had added one ([W9](#giving-a-resource-its-text)), by the one that is
-  there, read as [J2](#what-a-job-reads) reads one, if the display still has the
-  bytes the job uploaded. The job says its last report again every `inferenceHeartbeatMs`
+  there, read as [J2](#what-a-job-reads) reads one. That is the text of the
+  content the PDF has when it is read, so the job asks for the PDF's description
+  after it, and goes by the text only where the display then has the bytes the
+  job uploaded. The job says its last report again every `inferenceHeartbeatMs`
   ([`definitions/tables/client/timing.ml`](../definitions/tables/client/timing.ml))
   meanwhile. Where that leaves the job without a text of its PDF, as when it is
   declined, or could not be made or added, or when somebody else's is no longer to

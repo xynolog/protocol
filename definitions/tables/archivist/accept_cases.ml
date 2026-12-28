@@ -44,9 +44,8 @@ let twice =
 let note = [ display "text/markdown" ]
 let spelled = [ display "Text/HTML; Charset=UTF-8" ]
 
-(* Files in what a client of descriptions asks for. *)
+(* What a client of descriptions asks for beside them. *)
 let json = [ display "application/json" ]
-let linked = [ display description ]
 
 (* A read's [Accept], and what it is answered. *)
 
@@ -160,7 +159,7 @@ let descriptions =
     given
       "a context, as PyLD asks for one: it writes the profile without \
        quotation marks, so a file that is one is given, not what describes it"
-      linked
+      json
       [
         description ^ ";profile=http://www.w3.org/ns/json-ld#context, "
         ^ description
@@ -180,10 +179,6 @@ let descriptions =
     refused "anything but the description, of what has none else" note
       [ description ^ ";q=0" ]
       No_such_type;
-    described "a type the display has too: a checksum names the display" linked
-      [ description ];
-    given "whatever there is, of what is in the description's type" linked
-      [ "*/*" ] "the display";
   ]
 
 let weights =

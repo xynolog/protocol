@@ -29,8 +29,8 @@ let v =
                answered), streamed, with the media type the record stores: the \
                whole, or the range a `Range` asks for (§ A range of a \
                resource's bytes). A read whose `Accept` names \
-               `application/ld+json`, and prefers no other type to it, is \
-               given the resource's description.";
+               `application/ld+json` is given the resource's description, \
+               unless a representation weighs more.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters =

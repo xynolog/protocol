@@ -376,6 +376,10 @@ Everything a server refused, and every request the gateway never answered,
 is reported on the error stream as it is thrown to its caller, under a code
 from [`definitions/tables/errors/codes.ml`](../definitions/tables/errors/codes.ml).
 So is every line the stream carried that names no reader (§ The transport).
+A refusal that is itself the answer to what was asked is neither thrown nor
+reported: of a resource's anchored text, a 406, and a 404 whose `code` is
+`representation`
+([W3C-SELECTORS.md A2](./W3C-SELECTORS.md#the-anchored-text-of-a-resource)).
 
 - **A listener taken as soon as the client is made hears every failure**,
   from the transport's first request on, even when that request was refused

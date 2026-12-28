@@ -217,6 +217,7 @@ SDK the reader is `browse.resourceAnchoredText`.
   `GET /resources/{id}` with
   `Accept: application/vnd.xynolog.anchored-text+json`, and no `checksum`
   ([TRANSPORT-HTTP.md § Which representation is answered](TRANSPORT-HTTP.md#which-representation-is-answered)).
+  The Smelter alone does not ([A5](#the-anchored-text-of-a-resource)).
   Which one it is given is the Archivist's to say: the one whose
   `contentChecksum` is the display's `checksum`. One read from other bytes is
   never given, since its words would be put where they are not.
@@ -224,8 +225,8 @@ SDK the reader is `browse.resourceAnchoredText`.
 - **A2. Where there is none, the answer says why,** and is an answer, not a
   failure: `not-yet`, where the display's text is derived and nobody has added a
   text read from these bytes; or `no-map`, where the display's text is not
-  derived, or the resource has no display, or none with bytes. The first is a
-  406 whose `code` is `not-yet`. The second is a 406 whose `code` is
+  derived, or the resource has no display, or none with stored bytes. The first
+  is a 406 whose `code` is `not-yet`. The second is a 406 whose `code` is
   `no-such-type`, or a 404 whose `code` is `representation`. A 404 whose `code`
   is `resource` is a failure, `not-found`, and a text whose file cannot be read
   is one too, as any other read's is: never a `no-map`.
@@ -244,9 +245,12 @@ SDK the reader is `browse.resourceAnchoredText`.
   bring back bytes that have one.
   *Held by `sdk/live/anchored-text-read`.*
 - **A5. Which of its files it is, the resource's descriptor says too.** Whoever
-  has to know that without reading the text, such as the Smelter, which indexes
-  one again only where it is another, goes by that. The Archivist lists one at
-  most, and what a search answers of a resource may list the display alone.
+  has to know that without reading the text goes by that. The Archivist lists
+  one at most, and what a search answers of a resource may list the display
+  alone. The Smelter indexes a text again only where it is another, and says of
+  each point which text it was made from. So it reads the one the descriptor
+  names, by its `checksum`
+  ([SMELTER.md § The anchored text](SMELTER.md#the-anchored-text)).
   *Held by `definitions/tables/text/anchored_text_cases.ml`.*
 
 ## PDF selectors

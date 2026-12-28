@@ -220,8 +220,8 @@ let cache_control : headers =
 let whole_description =
   "The stored representation's bytes, verbatim, with the stored media type as \
    Content-Type (`application/octet-stream` when none is recorded); or the \
-   resource's description. A representation may be in `application/ld+json` \
-   too: one has a `Content-Location`, and the description has none."
+   resource's description, which is in `application/ld+json` as no \
+   representation is."
 
 let part_description =
   "Of a stored representation's bytes, the ones `Range` asks for: as many as \
@@ -250,10 +250,10 @@ let v =
                file's, which hashes to the representation's registered \
                checksum unless somebody has changed it since. A `Range` asks \
                for one range of them (§ A range of a resource's bytes).\n\n\
-               A read whose `Accept` names `application/ld+json`, and prefers \
-               no other type to it, is given the resource's description in \
-               JSON-LD: its descriptor and all its annotations. A read that \
-               only allows that type among others, by `application/*` or \
+               A read whose `Accept` names `application/ld+json` is given the \
+               resource's description in JSON-LD, unless a representation \
+               weighs more: its descriptor and all its annotations. A read \
+               that only allows that type among others, by `application/*` or \
                `*/*`, never is.\n\n\
                A read that names no `checksum` is of the resource as it is \
                now, and no cache answers it unasked. A reader that must have \

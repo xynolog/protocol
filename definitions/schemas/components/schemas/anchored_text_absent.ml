@@ -25,8 +25,8 @@ let v =
                   derived by reading its content, and nobody has added a text \
                   read from the display's present bytes. RETRY.\n\n\
                   `no-map` — the resource's media type has no derived text, or \
-                  the resource has no display. TERMINAL, while its display is \
-                  of that type."
+                  the resource has no display, or none with stored bytes. \
+                  TERMINAL, until it has another display."
                ~type_:[ String ]
                ~enum:(List.map (fun kind -> Schema.String_literal kind) kinds)
                () );
