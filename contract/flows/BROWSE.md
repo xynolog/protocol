@@ -18,7 +18,7 @@ A live query is asked for once and then kept current: when something it shows ch
 | `browse.conversationRun` | live query | `GET /conversations/{conversationId}/runs/{runId}`, over HTTP | One run: what the model was given, each tool it called, and what each call came to |
 | `browse.entityTypes` | live query | `browse:entity-types-requested` | The entity-type vocabulary |
 | `browse.tagSchemas` | live query | `browse:tag-schemas-requested` | The registered tag schemas |
-| `browse.engines` | live query | `browse:engines-requested` | The knowledge base's engines: each engine (a provider and a model) its Inference document names, and the jobs the document has it used for. It also asks each service that runs a model for that model's limits, which for the librarian is `match:limits-requested` and `gather:limits-requested` ([Limits](../LIBRARIAN.md#limits)) |
+| `browse.engines` | live query | `browse:engines-requested` | The knowledge base's engines: each engine (a provider and a model) its Inference document names. It also asks each service that runs a model for that model's limits, which for the librarian is `match:limits-requested` and `gather:limits-requested` ([Limits](../LIBRARIAN.md#limits)) |
 | `browse.resourceEvents` | one-shot | `browse:events-requested` | A resource's event history, each event with who did it |
 | `browse.annotationHistory` | one-shot | `browse:annotation-history-requested` | The event history of one annotation the resource holds: its creation and the changes to its body, each with who did it |
 | `browse.files` | one-shot | `browse:directory-requested` | A listing of a directory in the working tree |

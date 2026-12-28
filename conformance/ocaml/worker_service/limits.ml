@@ -43,13 +43,13 @@ let every_engine (w : W.t) =
   Run.eventually "both engines to have claimed" 15.0 (fun () ->
       if Dynarray.length w.own.claims >= 2 then Some () else None);
   Check.equal "its engines, their limits not known"
-    (`List
+    (in_no_order
        [ listed ~engine:first highlighting_only; listed ~engine:second yields ])
     (workers_in (Dynarray.get w.own.registrations 0));
   Eio.Promise.resolve tell ();
   let limits = shared context_length in
   Check.equal "its engines, their limits known"
-    (`List
+    (in_no_order
        [
          listed ~engine:first ~limits highlighting_only;
          listed ~engine:second ~limits yields;
@@ -138,7 +138,7 @@ let a_length_of_none (w : W.t) =
   ignore (started w W.ollama_engines : W.served);
   let limits = shared 4096 in
   Check.equal "its engines"
-    (`List
+    (in_no_order
        [
          listed ~engine:first ~limits highlighting_only;
          listed ~engine:second ~limits yields;
@@ -164,7 +164,7 @@ let of_anthropic (w : W.t) =
       ]
   in
   Check.equal "its engines"
-    (`List
+    (in_no_order
        [
          listed ~engine:first
            ~limits:

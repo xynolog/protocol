@@ -123,24 +123,32 @@ let opens_its_streams (w : W.t) =
     (`List [ `Bool true; `Bool false ])
     (`List (List.map (fun (s : W.opened) -> `Bool s.closed) (W.streams served)))
 
-(* The ids its engines claim by, in their order, as it lists them at [kb]. *)
-let ids_at (kb : W.kb) =
+(* The workers it lists at [kb], as it says last. *)
+let workers_at (kb : W.kb) =
   match Dynarray.find_last kb.registrations with
-  | Some registration ->
-      List.map
-        (fun worker -> text_of (member "id" worker))
-        (Check.list registration [ "workers" ])
+  | Some registration -> Check.list registration [ "workers" ]
   | None -> failwith "it said nothing of who works there"
+
+(* The ids its engines claim by at [kb]. *)
+let ids_at kb =
+  List.map (fun worker -> text_of (member "id" worker)) (workers_at kb)
+
+(* The id by which [engine] claims at [kb]. *)
+let id_of kb (engine : W.engine) =
+  let is_its worker =
+    Protocol.at worker [ "engine"; "model" ] = Some (str engine.model)
+  in
+  member "id" (List.find is_its (workers_at kb))
 
 let claims_for_each_engine (w : W.t) =
   let served = two_engines w in
   Check.equal "its engines, as it lists them"
-    (`List
+    (in_no_order
        [
          listed ~engine:first (first_jobs ());
          listed ~engine:second (second_jobs ());
        ])
-    (`List
+    (in_no_order
        (List.map
           (fun worker ->
             `Assoc (List.remove_assoc "limits" (W.members_of worker)))
@@ -188,7 +196,7 @@ let lists_what_it_reads (w : W.t) =
   in
   let texts = [ Dispatcher_world.texts pdf ] in
   Check.equal "its engines, as it lists them"
-    (`List
+    (in_no_order
        [
          listed ~engine:first ~limits:(shared context_length) (first_jobs ());
          listed texts;
@@ -406,16 +414,14 @@ let runs_on_its_engine (w : W.t) =
   ignore (settled ~engine:second served comments : Yojson.Safe.t);
   (* Each engine's claim was answered with the job it takes, and every claim
      was the one agent's. *)
-  let ids = ids_at w.own in
-  let given at (job : W.job) =
+  let given engine (job : W.job) =
     `Assoc
-      [
-        ("by", did); ("worker", str (List.nth ids at)); ("answered", str job.id);
-      ]
+      [ ("by", did); ("worker", id_of w.own engine); ("answered", str job.id) ]
   in
   Check.equal "the claims answered"
     (`List
-       (sorted_by (member "worker") [ given 0 highlights; given 1 comments ]))
+       (sorted_by (member "worker")
+          [ given first highlights; given second comments ]))
     (`List
        (sorted_by (member "worker")
           (List.filter_map

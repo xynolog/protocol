@@ -33,6 +33,12 @@ let () =
             (spelled
                (`List [ `Float 0.5; `Float 1.0; `Float 0.1 ])
                "[\n  0.5,\n  1,\n  0.1\n]\n");
+          case
+            "a power of two whose nearest decimal of as many digits reads back \
+             as the double below it"
+            (spelled
+               (`List [ `Float 0x1p-24; `Float 0x1p89 ])
+               "[\n  5.960464477539063e-8,\n  6.189700196426902e+26\n]\n");
           case "keys like an index first, ascending"
             (spelled
                (`Assoc

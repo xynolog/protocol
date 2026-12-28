@@ -263,21 +263,35 @@ one. Page geometry is.
 }
 ```
 
-`viewrect` is `left,top,width,height` in **PDF points, origin bottom-left**,
-Y increasing upward. The flip to canvas pixels happens in the browser.
+`viewrect` is `x,y,width,height` in **PDF points, origin bottom-left**, Y
+increasing upward: the rectangle's left edge, its bottom edge, and its size.
+The flip to canvas pixels happens in the browser.
 
-A reader takes the value as RFC 3778 writes one: parameters separated by `&`,
-in any order, each found by its whole name, the first of one given twice.
-`page` is a whole number in the digits `0` to `9`, the first page 1 and the
-last 9007199254740991, `PdfCoordinate`'s greatest; `viewrect` is exactly four
-numbers separated by commas, each a minus sign or not, digits, and a point and
-digits or not, that reads as a finite double. A value without either
-parameter, with page 0 or a page beyond the last, or with any other viewrect
-finds no region, and no other parameter is read. A writer writes
-`page=P&viewrect=X,Y,W,H`, each number the shortest decimal that reads back as
-that number. *Held by `definitions/tables/annotations/region_cases.ml` for
-reading, and by `definitions/tables/annotations/pdf_locate_cases.ml` for
-writing.*
+**This is not RFC 3778's rectangle, though `conformsTo` names that RFC.** The
+two parameters' names are the RFC's, and so is the order of the four numbers.
+But the RFC measures from the page's top left corner, and its second number is
+the rectangle's top edge. A program that follows the RFC draws this rectangle
+somewhere else.
+
+How a value is read is Protocol's own rule too. Its parameters are separated
+by `&`, in any order, each found by its whole name, which ends at the first
+`=`, and the first of one given twice. (The RFC also separates them by `#`,
+takes a name in capitals for the same name, and lets a later parameter
+override an earlier one.) A piece with no `=` is no parameter, and nothing is
+decoded. `page` is a whole number in the digits `0` to `9`, the first page 1
+and the last 9007199254740991, `PdfCoordinate`'s greatest; `viewrect` is
+exactly four numbers separated by commas, each a minus sign or not, digits,
+and a point and digits or not, that reads as a finite double. A value without
+either parameter, with page 0 or a page beyond the last, or with any other
+viewrect finds no rectangle, and no other parameter is read, nor `conformsTo`.
+
+A writer gives the whole selector, with the `conformsTo` above and the value
+`page=P&viewrect=X,Y,W,H`. Each number has the fewest digits that read back as
+that number, and never an exponent, however large or small it is, since a
+reader takes none. A rectangle that no reader would find is refused: one on a
+page below 1 or beyond the last, or with a number that is not finite. Nothing
+is written of it, and the call that would write it fails. *Held by
+`definitions/tables/annotations/pdf_fragment_cases.ml`.*
 
 **One selector per line.** A span crossing three lines produces three
 `FragmentSelector`s, each bounding that line's covered words — not one rectangle
@@ -382,14 +396,14 @@ is not before its end once both are rounded, it writes nothing.
 
 A `FragmentSelector` is read by the resource's anchoring and not by its
 `conformsTo`, which one may lack: on audio or video as Media Fragments URI 1.0
-(basic), and on a PDF as RFC 3778. A reader splits the value at each `&`, and
-each piece at its first `=`, and only then decodes percent-encoding. Of several
-`t`s the **last** valid one counts, where RFC 3778's reader takes the first,
-and a name it does not read counts for nothing. A time is seconds, `mm:ss` or
-`h:mm:ss`, each with a fraction or not, and with `npt:` before the first or
-not. A start left out is 0, and an end left out is the recording's end. An
-empty span, a reversed one, and a time in SMPTE's form or a clock's find
-nothing.
+(basic), and on a PDF as [PDF selectors](#pdf-selectors) says. A reader splits
+the value at each `&`, and each piece at its first `=`, and only then decodes
+percent-encoding. Of several `t`s the **last** valid one counts, where the
+rule for a PDF takes the first, and a name it does not read counts for
+nothing. A time is seconds, `mm:ss` or `h:mm:ss`, each with a fraction or not,
+and with `npt:` before the first or not. A start left out is 0, and an end
+left out is the recording's end. An empty span, a reversed one, and a time in
+SMPTE's form or a clock's find nothing.
 
 A value may have an `xywh` too, a rectangle of a video's picture during the
 span, or for the whole recording where there is no `t`. It is four whole

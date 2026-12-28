@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 439
+let classified_on_the_model = 447
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -368,6 +368,39 @@ let written_fragment index change =
             t.annotations_media_fragment_cases with
             written =
               nth index change t.annotations_media_fragment_cases.written;
+          };
+      })
+
+let read_pdf_fragment index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        annotations_pdf_fragment_cases =
+          {
+            t.annotations_pdf_fragment_cases with
+            read = nth index change t.annotations_pdf_fragment_cases.read;
+          };
+      })
+
+let written_pdf_fragment index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        annotations_pdf_fragment_cases =
+          {
+            t.annotations_pdf_fragment_cases with
+            written = nth index change t.annotations_pdf_fragment_cases.written;
+          };
+      })
+
+let located_in_a_pdf index change =
+  tables (fun (t : Tables.t) ->
+      {
+        t with
+        annotations_pdf_locate_cases =
+          {
+            t.annotations_pdf_locate_cases with
+            cases = nth index change t.annotations_pdf_locate_cases.cases;
           };
       })
 
@@ -1932,6 +1965,86 @@ let () =
     (written_fragment 10 (fun c -> { c with fragment = Some "t=10,10" }))
     "/written/10: is nothing by the table's comment, where the case says \
      t=10,10";
+  refuses ~why:"has a rectangle of a PDF found on another page than its value's"
+    "annotations/pdf-fragment-cases.json"
+    (read_pdf_fragment 0 (fun c ->
+         {
+           c with
+           rectangle =
+             Some { page = 2; x = 72.; y = 700.; width = 240.; height = 12. };
+         }))
+    "/read/0: is 72,700,240,12 on page 1 by the table's comment, where the \
+     case says 72,700,240,12 on page 2";
+  refuses ~why:"has a number of a PDF's rectangle read with an exponent"
+    "annotations/pdf-fragment-cases.json"
+    (read_pdf_fragment 0 (fun c ->
+         {
+           c with
+           selector =
+             update [ "value" ]
+               (fun _ -> `String "page=1&viewrect=7.2e1,700,240,12")
+               c.selector;
+         }))
+    "/read/0: is nothing by the table's comment, where the case says \
+     72,700,240,12 on page 1";
+  let written_with changed :
+      Tables.Annotations_pdf_fragment_cases.written_item ->
+      Tables.Annotations_pdf_fragment_cases.written_item = function
+    | Written c -> Written { c with selector = changed c.selector }
+    | Refused _ -> failwith "the case is refused"
+  in
+  refuses ~why:"has a number of a PDF's rectangle written with an exponent"
+    "annotations/pdf-fragment-cases.json"
+    (written_pdf_fragment 0
+       (written_with
+          (update [ "value" ] (fun _ -> `String "page=1&viewrect=72,7e2,240,12"))))
+    "/written/0: is \
+     {\"conformsTo\":\"http://tools.ietf.org/rfc/rfc3778\",\"type\":\"FragmentSelector\",\"value\":\"page=1&viewrect=72,700,240,12\"} \
+     by the table's comment, where the case says \
+     {\"conformsTo\":\"http://tools.ietf.org/rfc/rfc3778\",\"type\":\"FragmentSelector\",\"value\":\"page=1&viewrect=72,7e2,240,12\"}";
+  refuses ~why:"has a PDF's selector written without its syntax"
+    "annotations/pdf-fragment-cases.json"
+    (written_pdf_fragment 0
+       (written_with (members (List.remove_assoc "conformsTo"))))
+    "/written/0: is \
+     {\"conformsTo\":\"http://tools.ietf.org/rfc/rfc3778\",\"type\":\"FragmentSelector\",\"value\":\"page=1&viewrect=72,700,240,12\"} \
+     by the table's comment, where the case says \
+     {\"type\":\"FragmentSelector\",\"value\":\"page=1&viewrect=72,700,240,12\"}";
+  refuses ~why:"has a PDF's selector written that finds no rectangle"
+    "annotations/pdf-fragment-cases.json"
+    (written_pdf_fragment 0 (function
+      | Written c ->
+          Written
+            {
+              c with
+              rectangle = { c.rectangle with page = 0 };
+              selector =
+                update [ "value" ]
+                  (fun _ -> `String "page=0&viewrect=72,700,240,12")
+                  c.selector;
+            }
+      | Refused _ -> failwith "the case is refused"))
+    "/written/0/selector: is nothing by the table's comment, where the case \
+     says 72,700,240,12 on page 0";
+  refuses ~why:"refuses a rectangle of a PDF that PdfCoordinate has"
+    "annotations/pdf-fragment-cases.json"
+    (written_pdf_fragment 13 (function
+      | Refused c ->
+          Refused
+            {
+              c with
+              rectangle = update [ "page" ] (fun _ -> `Int 1) c.rectangle;
+            }
+      | Written _ -> failwith "the case is written"))
+    "/written/13: is refused, and PdfCoordinate allows its rectangle, by \
+     Protocol's validator";
+  refuses ~why:"has a span of a PDF on a rectangle that its fragment is not of"
+    "annotations/pdf-locate-cases.json"
+    (located_in_a_pdf 0 (fun c ->
+         { c with fragments = [ "page=1&viewrect=106,700,32.0,12" ] }))
+    "/cases/0/fragments: is page=1&viewrect=106,700,32,12 by \
+     annotations/pdf-fragment-cases.json's comment, where the case says \
+     page=1&viewrect=106,700,32.0,12";
   refuses ~why:"names a schema by its path"
     "components/schemas/JobCancelRequest.json"
     (schema "components/schemas/JobCancelRequest.json"
@@ -4964,6 +5077,20 @@ let () =
      [\"annotationOfResource\",\"annotationOfSpan\",\"reconcile\"] are not \
      client/surface.json's other annotations functions \
      [\"reconcile\",\"annotationOfSpan\",\"annotationOfResource\"]";
+  refuses ~why:"lists a PDF's reader and writer of rectangles out of order"
+    "annotations/pdf-fragment-cases.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           annotations_pdf_fragment_cases =
+             {
+               t.annotations_pdf_fragment_cases with
+               functions = List.rev t.annotations_pdf_fragment_cases.functions;
+             };
+         }))
+    "/functions: functions [\"pdfFragment\",\"pdfRectangle\"] are not, in \
+     order, those of them that client/surface.json's annotations module has, \
+     [\"pdfRectangle\",\"pdfFragment\"]";
   refuses ~why:"gives DeviceCode a member UserAction does not carry"
     "client/types/DeviceCode.json"
     (schema "client/types/DeviceCode.json"
@@ -5685,11 +5812,11 @@ let () =
      that says twice or not at all what came of it, whose askings its waits do \
      not part, that states a date and not which, whose most wait is less than \
      its least, or that is counted as no generation is, a span of a recording \
-     read or written otherwise than its rule, a shape case its schema \
-     disagrees with, a server URL its variables disagree with, a malformed or \
-     ambiguous path, a path parameter undeclared or unnamed, a parameter or an \
-     operationId twice, a response keyed by no status, an operation without \
-     the 2xx or the 4xx it owes, a timing overridden where nothing is or where \
-     another is, an integer with no maximum or one past 2^53 - 1, or a \
-     protocol fact left to the code; and it reads each value as the type its \
-     schema states"
+     or a rectangle of a PDF read or written otherwise than its rule, a shape \
+     case its schema disagrees with, a server URL its variables disagree with, \
+     a malformed or ambiguous path, a path parameter undeclared or unnamed, a \
+     parameter or an operationId twice, a response keyed by no status, an \
+     operation without the 2xx or the 4xx it owes, a timing overridden where \
+     nothing is or where another is, an integer with no maximum or one past \
+     2^53 - 1, or a protocol fact left to the code; and it reads each value as \
+     the type its schema states"

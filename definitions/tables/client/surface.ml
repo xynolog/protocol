@@ -1896,7 +1896,7 @@ let v =
                                    ref =
                                      Author.ref
                                        Definitions_schemas
-                                       .Create_annotation_request
+                                       .Mark_annotation_request
                                        .v;
                                    type_arguments = None;
                                  });
@@ -1941,6 +1941,43 @@ let v =
                                     ( "target",
                                       `Assoc [ ("source", `String "res-1") ] );
                                   ] );
+                            ];
+                        answers = None;
+                        then_ = None;
+                        correlation_id = None;
+                      };
+                      {
+                        why =
+                          Some
+                            "an annotation for a job its caller holds names \
+                             the job and their attempt, beside the annotation \
+                             and not in it";
+                        args =
+                          `Assoc
+                            [
+                              ( "input",
+                                `Assoc
+                                  [
+                                    ("motivation", `String "highlighting");
+                                    ( "target",
+                                      `Assoc [ ("source", `String "res-1") ] );
+                                    ("jobId", `String "job-1");
+                                    ("attempt", `Int 2);
+                                  ] );
+                            ];
+                        sends =
+                          `Assoc
+                            [
+                              ("resourceId", `String "res-1");
+                              ( "request",
+                                `Assoc
+                                  [
+                                    ("motivation", `String "highlighting");
+                                    ( "target",
+                                      `Assoc [ ("source", `String "res-1") ] );
+                                  ] );
+                              ("jobId", `String "job-1");
+                              ("attempt", `Int 2);
                             ];
                         answers = None;
                         then_ = None;
@@ -8693,10 +8730,11 @@ let v =
           {
             module_ = "annotations";
             docs =
-              "The readers of an annotation, its builders, and the reconciling \
-               of a quote: what a program that reads or makes annotations is \
-               given, so that none parses or builds one by hand. Held by \
-               specs/src/annotations's tables.";
+              "The readers of an annotation, its builders, the reconciling of \
+               a quote, and a rectangle on a page of a PDF read from a \
+               FragmentSelector and written as one: what a program that reads \
+               or makes annotations is given, so that none parses or builds \
+               one by hand. Held by specs/src/annotations's tables.";
             members =
               [
                 Reader { member = "bodySource" };
@@ -8723,6 +8761,8 @@ let v =
                 Function { member = "reconcile"; named = None };
                 Function { member = "annotationOfSpan"; named = None };
                 Function { member = "annotationOfResource"; named = None };
+                Function { member = "pdfRectangle"; named = None };
+                Function { member = "pdfFragment"; named = None };
                 Type
                   {
                     member = "QuotedText";

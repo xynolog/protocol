@@ -213,6 +213,11 @@ let held ?written file =
 let not_found = [ ("code", `String "not-found"); ("status", `Int 404) ]
 let error = [ ("code", `String "error") ]
 
+(* The client reads by a checksum that no file of the resource has, and says
+   so on its error stream. *)
+let not_there checksum =
+  bytes_read ~status:404 checksum @ [ Error { error = `Assoc not_found } ]
+
 let v =
   Author.case Places.Live "anchored-text-read"
     {
@@ -311,7 +316,7 @@ let v =
         @ read "gone"
             [
               described "d6" [ pdf; anchored_text gone ];
-              bytes_read ~status:404 gone;
+              not_there gone;
               described "d7" [ pdf; anchored_text first.checksum ];
               bytes_read first.checksum;
             ]
@@ -319,9 +324,9 @@ let v =
         @ read "goneTwice"
             [
               described "d8" [ pdf; anchored_text gone ];
-              bytes_read ~status:404 gone;
+              not_there gone;
               described "d9" [ pdf; anchored_text gone_too ];
-              bytes_read ~status:404 gone_too;
+              not_there gone_too;
             ]
             (Error not_found)
         @ read "noText"
@@ -331,7 +336,7 @@ let v =
             ]
             (Error error)
         (* The newer one is written over the first, and then recorded. *)
-        @ [ held ~written:newer first ]
+        @ [ held ~written:newer first; held newer ]
         @ read "writtenOver"
             [
               described "d11" [ pdf; anchored_text first.checksum ];

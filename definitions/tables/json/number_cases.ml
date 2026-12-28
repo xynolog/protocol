@@ -366,7 +366,7 @@ let v =
          A member of type `integer` is held by its schema's bounds, and its \
          value is written as its digits. The local rules of \
          definitions/tables/dispatcher/messages.ml (minutes) and \
-         definitions/tables/annotations/pdf_locate_cases.ml (a fragment's \
+         definitions/tables/annotations/pdf_fragment_cases.ml (a fragment's \
          coordinates) state the text they write themselves, and are not this \
          rule. HOW IT IS RUN. Every SDK reads each case's `read` as a `number` \
          member and writes it back, and reads it again as a member an open \

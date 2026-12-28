@@ -842,7 +842,7 @@ log holds it.
 | `browse:entity-types-requested` | `{entityTypes}` from `entitytypes.json` |
 | `browse:tag-schemas-requested` | `{tagSchemas}` from `tagschemas.json` |
 | `browse:engines-requested` | `{engines}`: the knowledge base's engines; see below |
-| `browse:profiles-requested` `{dids}` | `{profiles}`: the profile of each DID asked after that has one, keyed by DID, from the profiles projection. A DID with no profile is left out. At most 500 DIDs are asked at once |
+| `browse:profiles-requested` `{dids?}` | `{profiles}`: each principal asked after, as the `Agent` it is with the `name` that the profiles projection has for it, in the order of the DIDs' bytes. A DID with no profile is left out. At most 500 DIDs are asked at once. Without `dids`, everybody who has a profile |
 | `browse:kb-requested` | `{name, domain, gitBranch?}`, the domain and the branch read when asked |
 | `browse:directory-requested` `{path, sort?}` | `{path, entries}`: the directories and regular files at a path of the working tree, without names that begin `.`. A file a resource holds, by its storage URI, is `tracked` and carries the resource's id, entity types, annotation count and creator. Sorted by `name` in dictionary order (the default), by `mtime` newest first, or by `annotationCount` highest first. A path outside the root: `path escapes project root`. No such path: `path not found` |
 
@@ -850,11 +850,9 @@ log holds it.
 job of each motivation (`highlighting`, `commenting`, `assessing`, `linking`, `tagging`), for a
 `yield` job of each thing one yields that has an engine (`resource`), then for the actors `gatherer`,
 `matcher`. An entry is
-[`{engine, jobs?}`](../definitions/schemas/components/schemas/engine_entry.ml): the engine is
-`{provider, model}`, with no identity of its own, and `jobs` lists the jobs it is used for, each a
-[`JobFilter`](../definitions/schemas/components/schemas/job_filter.ml) as a claim would name it
-(`{jobType: "mark", params: {motivation}}` or `{jobType: "yield", params: {yields}}`), absent for an
-engine only actors ask.
+[`{engine}`](../definitions/schemas/components/schemas/engine_entry.ml): the engine is
+`{provider, model}`, with no identity of its own. Who takes which jobs, and with what engine, the dispatcher
+says ([JOBS.md](JOBS.md)).
 
 ## Enrichment
 

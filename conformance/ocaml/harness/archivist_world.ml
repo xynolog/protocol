@@ -284,29 +284,29 @@ let stream_lines t stream =
       lines)
     (stream_files t stream)
 
-(* A stream's events, oldest first, each line held to the stored event the
-   layout names, and each event to being one of that stream's. *)
-let stored t stream =
-  List.map
-    (fun line ->
-      let event = Yojson.Safe.from_string line in
-      (match Protocol.refusals (layout ()).stored_event event with
-      | [] -> ()
-      | refusals ->
-          failwith
-            (Printf.sprintf
-               "the stream %s holds a line that is no stored event (%s): %s"
-               (stream_name stream)
-               (String.concat "; " refusals)
-               line));
-      if stream_of event <> stream then
-        failwith
-          (Printf.sprintf "the stream %s holds an event of the stream %s: %s"
-             (stream_name stream)
-             (stream_name (stream_of event))
-             line);
-      event)
-    (stream_lines t stream)
+(* The event a [line] of [stream] is, held to the stored event the layout
+   names, and to being one of that stream's. *)
+let stored_event stream line =
+  let event = Yojson.Safe.from_string line in
+  (match Protocol.refusals (layout ()).stored_event event with
+  | [] -> ()
+  | refusals ->
+      failwith
+        (Printf.sprintf
+           "the stream %s holds a line that is no stored event (%s): %s"
+           (stream_name stream)
+           (String.concat "; " refusals)
+           line));
+  if stream_of event <> stream then
+    failwith
+      (Printf.sprintf "the stream %s holds an event of the stream %s: %s"
+         (stream_name stream)
+         (stream_name (stream_of event))
+         line);
+  event
+
+(* A stream's events, oldest first. *)
+let stored t stream = List.map (stored_event stream) (stream_lines t stream)
 
 (* The JSON file at [path], held to [schema]: None while it is absent. *)
 let document_at path schema what =

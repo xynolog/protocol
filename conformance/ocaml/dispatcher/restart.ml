@@ -261,7 +261,9 @@ let tests implementations =
            whoever follows it hears so, and each worker has to register"
           lost_with_its_broker;
       ]
-  @ with_dispatcher implementations "how many jobs may wait"
+  @ with_dispatcher implementations
+      ~timing:[ ("ackWaitMs", 1_000) ]
+      "how many jobs may wait"
       [
         case
           "are any number: one that starts announces each that waits, also on \

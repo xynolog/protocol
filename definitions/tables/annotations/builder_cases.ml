@@ -63,23 +63,23 @@ let v =
          place. There is no TextPositionSelector. The span is located as \
          definitions/tables/annotations/pdf_locate_cases.ml says, and before \
          the quote comes one FragmentSelector for each rectangle, in their \
-         order, with `conformsTo` \"http://tools.ietf.org/rfc/rfc3778\" and \
-         the rectangle's fragment as its `value`. The annotation is then \
-         refused if the span is located nowhere (`nothing-located`), or if \
-         `exact` is not in the covered text (`exact-not-covered`): the covered \
-         text is the anchored text from the least `start` to the greatest \
-         `end` of the items the span overlaps, and both it and `exact` have \
-         every run of white space made one space, and the white space at their \
-         ends dropped, before the one is looked for in the other. Its prefix \
-         and its suffix are then checked against the anchored text exactly as \
-         a text span's are against its text, with the same two refusals. \
-         `resources` BUILD an annotation of a resource as a whole, which has \
-         no span: the link from a resource to the one generated from it is \
-         one. A case gives the `resourceId`, the `motivation`, and maybe a \
-         `body`. The `annotation` has `@context` and `type` as above; the \
-         `motivation`; the `body` as given, and no `body` member when none \
-         was; a `target` that is the resource's id as its `source`, and \
-         nothing else; and an `id` derived as \
+         order, written as \
+         definitions/tables/annotations/pdf_fragment_cases.ml says. The \
+         annotation is then refused if the span is located nowhere \
+         (`nothing-located`), or if `exact` is not in the covered text \
+         (`exact-not-covered`): the covered text is the anchored text from the \
+         least `start` to the greatest `end` of the items the span overlaps, \
+         and both it and `exact` have every run of white space made one space, \
+         and the white space at their ends dropped, before the one is looked \
+         for in the other. Its prefix and its suffix are then checked against \
+         the anchored text exactly as a text span's are against its text, with \
+         the same two refusals. `resources` BUILD an annotation of a resource \
+         as a whole, which has no span: the link from a resource to the one \
+         generated from it is one. A case gives the `resourceId`, the \
+         `motivation`, and maybe a `body`. The `annotation` has `@context` and \
+         `type` as above; the `motivation`; the `body` as given, and no `body` \
+         member when none was; a `target` that is the resource's id as its \
+         `source`, and nothing else; and an `id` derived as \
          definitions/tables/annotations/id_cases.ml says, with the anchor the \
          empty string. `builders` names what builds: `reconcile`, which finds \
          the words a model quoted in a text and is held by \

@@ -254,12 +254,10 @@ let failed_for_good failure_class w =
   let ended = D.fail ~extra:(classed failure_class) r.held error in
   is_job "the job" "failed" ended;
   Check.matching "it"
-    [
-      ("error", str error);
-      ("failureClass", str failure_class);
-      ("metadata", `Assoc [ ("retryCount", `Int 0) ]);
-    ]
+    [ ("error", str error); ("failureClass", str failure_class) ]
     ended;
+  Check.equal "the retries it has spent" (`Int 0)
+    (Check.at ended [ "metadata"; "retryCount" ]);
   last_event w ended "job:failed" [ ("willRetry", `Bool false) ];
   declined (D.claim r.held.holder [ D.marks "assessing" ])
 
@@ -341,9 +339,10 @@ let given_back_after_a_stop w =
       ("attempt", `Int 1);
       ("holder", str r.held.holder.did);
       ("made", annotations 5);
-      ("cancelRequested", `Assoc [ ("by", str asker.did) ]);
     ]
     ended;
+  Check.equal "who asked for the stop" (str asker.did)
+    (Check.at ended [ "cancelRequested"; "by" ]);
   last_event w ended "job:cancelled"
     [
       ("requester", str r.creator.did);

@@ -78,39 +78,22 @@ let canonical (json : Yojson.Safe.t) =
     in
     i = n
   in
-  (* Number::toString: the fewest digits [s] that read back as [f], [k] of
-     them, and [n], where [f] is [s] times 10^(n - k). *)
+  (* Number::toString: with no exponent from 10^-6 to below 10^21 in
+     magnitude, and past either with one. *)
   let decimal f =
+    let magnitude = Float.abs f in
     if not (Float.is_finite f) then Error (Printf.sprintf "the number %h" f)
-    else if f = 0. then Ok "0"
+    else if f = 0. || (magnitude >= 1e-6 && magnitude < 1e21) then
+      Ok (Decimal.plain f)
     else
-      let sign = if f < 0. then "-" else "" and a = Float.abs f in
-      let rec fewest p =
-        let spelled = Printf.sprintf "%.*e" p a in
-        if float_of_string spelled = a || p = 16 then spelled else fewest (p + 1)
-      in
-      match String.split_on_char 'e' (fewest 0) with
-      | [ mantissa; power ] ->
-          let s = String.concat "" (String.split_on_char '.' mantissa) in
-          let k = String.length s and n = int_of_string power + 1 in
-          let zeros count = String.make count '0' in
-          Ok
-            (sign
-            ^
-            if k <= n && n <= 21 then s ^ zeros (n - k)
-            else if 0 < n && n <= 21 then
-              String.sub s 0 n ^ "." ^ String.sub s n (k - n)
-            else if -6 < n && n <= 0 then "0." ^ zeros (-n) ^ s
-            else
-              let e = n - 1 in
-              let digits =
-                if k = 1 then s
-                else String.sub s 0 1 ^ "." ^ String.sub s 1 (k - 1)
-              in
-              Printf.sprintf "%se%c%d" digits
-                (if e < 0 then '-' else '+')
-                (abs e))
-      | _ -> Error (Printf.sprintf "the number %h" f)
+      let digits, point = Decimal.digits magnitude in
+      let count = String.length digits in
+      Ok
+        (Printf.sprintf "%s%s%se%+d"
+           (if f < 0. then "-" else "")
+           (String.sub digits 0 1)
+           (if count = 1 then "" else "." ^ String.sub digits 1 (count - 1))
+           (point - 1))
   in
   let rec value depth (json : Yojson.Safe.t) =
     let indent d = Buffer.add_string out (String.make (2 * d) ' ') in

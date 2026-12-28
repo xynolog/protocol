@@ -148,15 +148,16 @@ await xynolog.yield.representation(resourceId, {
   storageUri: 'file://docs/doc.doc',
 });
 
-// Generate from a gathered context. Awaiting gives the job's completion.
+// Generate from a gathered context. Awaiting gives the job once it is complete,
+// and `made` is what the record has of it.
 const done = await xynolog.yield.delegate({
   yields: 'resource',
   title: 'Generated Summary',
   storageUri: 'file://generated/summary.md',
   context: gatheredContext,
 });
-if (done.result && 'resourceId' in done.result) {
-  console.log(done.result.resourceId);
+if (done.made && 'resourceId' in done.made) {
+  console.log(done.made.resourceId);
 }
 
 // Have a worker read the text of a PDF

@@ -60,12 +60,10 @@ let one_that_is_held w =
   let job = D.stopped asker r.held.id in
   is_job "the job, which its holder has still" "running" job;
   Check.matching "it"
-    [
-      ("attempt", `Int 1);
-      ("holder", str r.held.holder.did);
-      ("cancelRequested", `Assoc [ ("by", str asker.did) ]);
-    ]
+    [ ("attempt", `Int 1); ("holder", str r.held.holder.did) ]
     job;
+  Check.equal "who asked for the stop" (str asker.did)
+    (Check.at job [ "cancelRequested"; "by" ]);
   is_time "when they asked" job [ "cancelRequested"; "at" ];
   last_event w job "job:cancel-accepted"
     [

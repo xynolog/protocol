@@ -9,7 +9,7 @@ let v =
     ~source:"Claiming"
     (starts ()
     @ [
-        turned_away "job:claimed" ~correlation:"c1"
+        carried "job:claimed" ~correlation:"c1"
           [
             ( "response",
               `Assoc

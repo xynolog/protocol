@@ -64,6 +64,7 @@ let each_type_in_turn (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str job.id);
+             ("attempt", `Int job.attempt);
              done_with job;
              ( "annotations",
                `List
@@ -89,6 +90,7 @@ let each_type_in_turn (w : W.t) =
            [
              ("resourceId", str resource_id);
              ("jobId", str job.id);
+             ("attempt", `Int job.attempt);
              done_with job;
              ( "annotations",
                `List
@@ -228,8 +230,7 @@ let unchecked (w : W.t) =
   let finished =
     match
       List.filter
-        (fun p ->
-          Check.canonical (member "percentage" p) = Check.canonical (`Int 100))
+        (fun p -> Protocol.at p [ "progress"; "percentage" ] = Some (`Int 100))
         (W.progress served job.id)
     with
     | [ one ] -> member "progress" one

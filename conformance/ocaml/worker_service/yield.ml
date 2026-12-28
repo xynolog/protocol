@@ -136,7 +136,7 @@ let end_to_end (w : W.t) =
            [
              ("resourceId", str yielded);
              ("jobId", str job.id);
-             ("attempt", `Int 1);
+             ("attempt", `Int job.attempt);
              done_with job;
              ( "annotations",
                `List
@@ -459,12 +459,11 @@ let unsupported_format (w : W.t) =
   Check.equal "its failure" (failed ~failure_class:"deterministic" job) failure;
   made_nothing_of w served
 
-(* The gateway refuses the upload with [status]. *)
-let upload_refused (status, failure_class) (w : W.t) =
+(* The gateway refuses the upload with [status], in the Archivist's words. *)
+let upload_refused (status, failure_class, words) (w : W.t) =
   let job = markdown_job w in
   Ollama.script w.ollama [ answer "It was never built." ];
   let mode = w.own.world.archivist.mode in
-  let words = "Something else is stored at that place" in
   mode.refuse_uploads <- Some (status, words);
   Fun.protect ~finally:(fun () -> mode.refuse_uploads <- None) @@ fun () ->
   let served = W.start w in
@@ -556,7 +555,7 @@ let tests implementations =
   @ in_world ~allow_refused:true implementations "yield-refused"
       ~category:[ "a yield job" ]
       (List.map
-         (fun ((status, failure_class) as refusal) ->
+         (fun ((status, failure_class, _) as refusal) ->
            case
              (Printf.sprintf
                 "fails as %s, with the gateway's words, when its upload is \
@@ -565,6 +564,6 @@ let tests implementations =
              (upload_refused refusal))
          [
            (* Another file is at the place the job names, and stays there. *)
-           (409, "deterministic");
-           (503, "transient");
+           (409, "deterministic", "Something else is stored at that place");
+           (500, "transient", "The record could not be written");
          ])
