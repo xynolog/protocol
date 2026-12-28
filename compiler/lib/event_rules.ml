@@ -7,7 +7,10 @@
      its payload's. One within another is of a member that is always there, and
      one that may not be is read as `its`.
    - A change says what it has to and no more: how each is made, a key where a
-     list has one.
+     list has one. So does what a rule needs.
+   - Each member a state begins with, a rule sets or a rule looks at is one
+     that the type of what it is of has: the schemas of `types`, or the one a
+     thing added names.
 
    And contract/ARCHIVIST.md, outside the model, shows them as [print] has
    them, and no other. *)
@@ -105,14 +108,28 @@ let joined first = function
       [ first ^ " " ^ one ]
   | rest -> first :: indented rest
 
+(* [pieces] on as few lines as have room, each after the first further in. *)
+let filled = function
+  | [] -> []
+  | first :: rest ->
+      let lines, last =
+        List.fold_left
+          (fun (lines, line) piece ->
+            if String.length line + 1 + String.length piece <= width then
+              (lines, line ^ " " ^ piece)
+            else (line :: lines, "  " ^ piece))
+          ([], first) rest
+      in
+      List.rev (last :: lines)
+
 let braces opened = function
   | [ one ] when String.length opened + String.length one <= width - 3 ->
       [ Printf.sprintf "%s %s }" opened one ]
   | items -> opened :: ended " }" (indented items)
 
-let rec updated variable (steps : T.rule_step list) =
+let rec updated ?(before = "") variable (steps : T.rule_step list) =
   braces
-    (Printf.sprintf "{ %s with" variable)
+    (Printf.sprintf "%s{ %s with" before variable)
     (List.concat_map (step variable) steps)
 
 and step variable (s : T.rule_step) =
@@ -146,25 +163,71 @@ let members =
   List.map (fun (m : T.rule_member) ->
       Lean_notation.path m.member ^ " := " ^ term m.value)
 
-let rule_lines variable (rule : T.rules_item) =
+let need variable (n : T.rule_need) =
+  let rec within variable = function
+    | [] -> ([], variable)
+    | (at : T.rule_need_within_item) :: deeper ->
+        let chosen =
+          Option.fold ~none:"any"
+            ~some:(fun key -> "has " ^ argument key)
+            at.key
+        in
+        let opened =
+          Printf.sprintf "%s.%s.%s fun %s =>" variable
+            (Lean_notation.path at.list)
+            chosen at.each
+        in
+        let rest, last = within at.each deeper in
+        (opened :: rest, last)
+  in
+  let opened, last = within variable (Option.value ~default:[] n.within) in
+  let member = last ^ "." ^ Lean_notation.path n.member in
+  let member =
+    Option.fold ~none:member
+      ~some:(fun its ->
+        Printf.sprintf "(%s.flatMap (·.%s))" member (Lean_notation.path its))
+      n.its
+  in
+  let value print = Option.fold ~none:"" ~some:print n.value in
+  let said =
+    match n.how with
+    | Is -> member ^ " = " ^ value term
+    | Is_absent -> member ^ " = none"
+    | Has -> member ^ ".has " ^ value argument
+    | Has_none -> member ^ ".hasNone " ^ value argument
+    | Takes -> member ^ ".takes " ^ value argument
+  in
+  match opened @ [ said ^ ")" ] with
+  | first :: rest -> filled (("guard (" ^ first) :: rest)
+  | [] -> []
+
+(* Whether an event may not fit the state it comes to, by a rule of [f]. *)
+let may_refuse (f : T.functions_item) =
+  List.exists (fun (rule : T.rules_item) -> rule.needs <> None) f.rules
+
+let rule_lines ~may_refuse variable (rule : T.rules_item) =
+  let needs = Option.value ~default:[] rule.needs in
   let added =
     match rule.added with
     | None -> []
-    | Some { from; with_ } ->
-        let opened =
+    | Some { from; type_; with_ } ->
+        let typed = Option.fold ~none:"" ~some:(fun name -> " : " ^ name) type_
+        and opened =
           Option.fold ~none:"{"
             ~some:(fun from ->
               Printf.sprintf "{ p.%s with" (Lean_notation.path from))
             from
         in
-        braces ("let added := " ^ opened) (members with_)
+        braces (Printf.sprintf "let added%s := %s" typed opened) (members with_)
   in
+  let before = if may_refuse then "some " else "" in
   let became = function
-    | [] -> [ variable ]
-    | steps -> updated variable steps
+    | [] -> [ before ^ variable ]
+    | steps -> updated ~before variable steps
   in
   let body =
-    added
+    List.concat_map (need variable) needs
+    @ added
     @
     match rule.when_ with
     | None -> became rule.steps
@@ -187,7 +250,9 @@ let rule_lines variable (rule : T.rules_item) =
           (if reads_payload then "p" else "_"))
       rule.events
   in
-  joined (String.concat "\n  " arms ^ " =>") body
+  joined
+    (String.concat "\n  " arms ^ if needs = [] then " =>" else " => do")
+    body
 
 let fenced lines = String.concat "\n" (("```lean" :: lines) @ [ "```" ])
 
@@ -203,26 +268,29 @@ let print (f : T.functions_item) =
         | [] -> [])
   in
   let after = if f.shows_text = None then "" else "showText <| " in
+  let may_refuse = may_refuse f in
+  let comes_to = if may_refuse then "Option " ^ f.state else f.state
+  and fold = if may_refuse then "foldlM" else "foldl" in
   let takes_id =
     List.exists (fun (m : T.rule_member) -> m.value.reads = T.Id) f.begins
   in
   fenced
     ([
        Printf.sprintf "def %s (%s : %s) (e : Event) : %s :=" f.name v f.state
-         f.state;
+         comes_to;
      ]
     @ indented
         (every
         @ (after ^ "match e.payload with")
-          :: List.concat_map (rule_lines v) f.rules)
+          :: List.concat_map (rule_lines ~may_refuse v) f.rules)
     @ [
         "";
         Printf.sprintf "def %s %s(log : List Event) : %s :=" f.log
           (if takes_id then "(id : String) " else "")
-          f.state;
+          comes_to;
       ]
     @ indented
-        (braces (Printf.sprintf "log.foldl %s {" f.name) (members f.begins)))
+        (braces (Printf.sprintf "log.%s %s {" fold f.name) (members f.begins)))
 
 let table headings rows =
   let row cells = "| " ^ String.concat " | " cells ^ " |" in
@@ -232,6 +300,33 @@ let table headings rows =
     :: List.map row rows)
 
 let code text = "`" ^ text ^ "`"
+
+let print_types (rules : T.t) =
+  table [ "Type"; "Is" ]
+    (List.map
+       (fun (t : T.types_item) ->
+         let without =
+           Option.fold ~none:""
+             ~some:(fun names ->
+               " without " ^ String.concat " and " (List.map code names))
+             t.without
+         and holds =
+           Option.fold ~none:""
+             ~some:(fun lists ->
+               ", with "
+               ^ String.concat " and "
+                   (List.map
+                      (fun (l : T.holds_item) ->
+                        Printf.sprintf "%s, a list of %s" (code l.member)
+                          (code l.list_of))
+                      lists))
+             t.holds
+         in
+         [
+           code t.name;
+           String.concat " and " (List.map code t.is) ^ without ^ holds;
+         ])
+       rules.types)
 
 let print_lists (rules : T.t) =
   table
@@ -265,6 +360,7 @@ let print_words (rules : T.t) =
 let printed (rules : T.t) =
   List.map (fun (f : T.functions_item) -> (f.name, print f)) rules.functions
   @ [
+      ("the types", print_types rules);
       ("the lists", print_lists rules);
       ("the operations", print_operations rules);
       ("the words", print_words rules);
@@ -419,24 +515,25 @@ let edit (body : Yojson.Safe.t option) operations : Yojson.Safe.t =
 let or_none = function Some (`List []) -> None | value -> value
 
 let show_text state =
-  let representations = "resource.representations" in
   let is rel item = member "rel" item = Some (`String rel) in
-  let kept =
-    List.filter
-      (fun item -> not (is "anchored-text" item))
-      (items (member representations state))
-  in
-  let shown =
-    match List.find_opt (is "display") kept with
-    | None -> []
-    | Some display ->
-        List.filter
-          (fun text ->
-            member "contentChecksum" text = member "checksum" display)
-          (items (member "texts" state))
-  in
-  with_at (segments representations)
-    (fun _ -> Some (`List (kept @ shown)))
+  with_at
+    (segments "resource.representations")
+    (Option.map (fun was ->
+         let kept =
+           List.filter
+             (fun item -> not (is "anchored-text" item))
+             (items (Some was))
+         in
+         let shown =
+           match List.find_opt (is "display") kept with
+           | None -> []
+           | Some display ->
+               List.filter
+                 (fun text ->
+                   member "contentChecksum" text = member "checksum" display)
+                 (items (member "texts" state))
+         in
+         `List (kept @ shown)))
     state
 
 (* Dictionary order, of ASCII: by the letters, whatever their case, and then a
@@ -531,7 +628,11 @@ let make_change lists reading prefix json (c : T.rule_change) =
     | Insert -> (
         match (was, Option.bind c.under (read reading), value) with
         | Some (`Assoc held), Some (`String under), Some value ->
-            Some (`Assoc (List.remove_assoc under held @ [ (under, value) ]))
+            Some
+              (`Assoc
+                 (List.sort
+                    (fun (a, _) (b, _) -> compare a b)
+                    ((under, value) :: List.remove_assoc under held)))
         | _ -> invalid_arg (c.member ^ " takes nothing under a key"))
     | Edit -> or_none (Some (edit was (items value)))
   in
@@ -586,7 +687,53 @@ let put_together reading base (with_ : T.rule_member list) =
       with_at (segments m.member) (fun _ -> read reading m.value) made)
     base with_
 
-(* The state of [f] after [event], from [state]. *)
+(* Whether what [need] says is so of [state]. *)
+let is_so lists reading state (need : T.rule_need) =
+  let value = Option.bind need.value (read reading) in
+  (* The keys of [things], of the list at [path]. *)
+  let keys path things =
+    let _, key = keyed lists (String.concat "." path) in
+    List.filter_map key things
+  in
+  let rec within path json = function
+    | (at : T.rule_need_within_item) :: deeper -> (
+        let path = path @ [ at.list ] in
+        let things = items (member at.list json) in
+        let any = List.exists (fun thing -> within path thing deeper) in
+        match at.key with
+        | None -> any things
+        | Some key -> (
+            let _, key_of = keyed lists (String.concat "." path) in
+            match read reading key with
+            | None -> true
+            | key -> any (List.filter (fun thing -> key_of thing = key) things))
+        )
+    | [] -> (
+        let its = member need.member json in
+        let path = path @ [ need.member ] in
+        match (need.how, value) with
+        | Is, _ -> its = value
+        | Is_absent, _ -> its = None
+        | (Has | Has_none), None -> true
+        | Has, Some key -> List.mem key (keys path (items its))
+        | Has_none, Some key -> not (List.mem key (keys path (items its)))
+        | Takes, _ ->
+            let path = path @ Option.to_list need.its in
+            let own =
+              match need.its with
+              | None -> items its
+              | Some list ->
+                  List.concat_map
+                    (fun thing -> items (member list thing))
+                    (items its)
+            in
+            let keys = keys path (own @ items value) in
+            List.length (List.sort_uniq compare keys) = List.length keys)
+  in
+  within [] state (Option.value ~default:[] need.within)
+
+(* The state of [f] after [event], from [state]: none, where the event does not
+   fit. *)
 let change (f : T.functions_item) ~id state event =
   let type_ =
     match member "type" event with Some (`String t) -> t | _ -> "none"
@@ -595,11 +742,17 @@ let change (f : T.functions_item) ~id state event =
     List.find_opt (fun (r : T.rules_item) -> List.mem type_ r.events) f.rules
   with
   | None -> invalid_arg (Printf.sprintf "%s has no rule for %s" f.name type_)
+  | Some rule
+    when not
+           (List.for_all
+              (is_so f.lists { id; event; added = None } state)
+              (Option.value ~default:[] rule.needs)) ->
+      None
   | Some rule ->
       let reading = { id; event; added = None } in
       let added =
         Option.map
-          (fun ({ from; with_ } : T.added) ->
+          (fun ({ from; with_; type_ = _ } : T.added) ->
             let base =
               match from with
               | None -> `Assoc []
@@ -621,19 +774,30 @@ let change (f : T.functions_item) ~id state event =
       let state =
         List.fold_left (take_step f.lists reading []) state (f.every @ steps)
       in
-      if f.shows_text = None then state else show_text state
+      Some (if f.shows_text = None then state else show_text state)
 
 let begin_ (f : T.functions_item) ~id =
   put_together { id; event = `Null; added = None } (`Assoc []) f.begins
 
-(* What the events of [log], one stream's in their order, add up to by [f]. *)
+(* What the events of [log], one stream's in their order, add up to by [f]:
+   nothing, where one does not fit those before it. *)
 let state (f : T.functions_item) ~id log =
-  List.fold_left (change f ~id) (begin_ f ~id) log
+  List.fold_left
+    (fun state event ->
+      Option.bind state (fun state -> change f ~id state event))
+    (Some (begin_ f ~id))
+    log
 
 let of_stream (rules : T.t) stream =
   List.find (fun (f : T.functions_item) -> f.stream = stream) rules.functions
 
 (* ── Held to the record ──────────────────────────────────────────────── *)
+
+(* What a thing is: one of `types`, or a schema, in the file it is of. *)
+type shape = Named of T.types_item | Schema of string * Yojson.Safe.t
+
+(* What a member is: a thing, or a list of them. *)
+type held = One of shape | Each of shape
 
 let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) (registry : R.t)
     (rules : T.t) =
@@ -668,6 +832,79 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) (registry : R.t)
             in
             ((source, its), required))
           (Decode.at_pointer ("/properties" / name) schema))
+  in
+  let of_component name =
+    Option.map
+      (fun json -> Schema (component name, json))
+      (read_json (component name))
+  in
+  let of_type name =
+    match
+      List.find_opt (fun (t : T.types_item) -> t.name = name) rules.types
+    with
+    | Some type_ -> Some (Named type_)
+    | None -> of_component name
+  in
+  (* The member [name] of a thing that is [shape]. *)
+  let rec its_member shape name =
+    match shape with
+    | Named t -> (
+        let own =
+          List.find_opt
+            (fun (l : T.holds_item) -> l.member = name)
+            (Option.value ~default:[] t.holds)
+        in
+        match own with
+        | Some list ->
+            Option.map (fun shape -> Each shape) (of_type list.list_of)
+        | None when List.mem name (Option.value ~default:[] t.without) -> None
+        | None ->
+            List.find_map
+              (fun schema ->
+                Option.bind (of_component schema) (fun shape ->
+                    its_member shape name))
+              t.is)
+    | Schema (source, schema) ->
+        Option.map
+          (fun ((source, its), _) -> One (Schema (source, its)))
+          (stated (source, schema) name)
+  in
+  (* What each thing of a member is, where that is a list or may be one. *)
+  let each_of = function
+    | Each shape -> Some shape
+    | One (Named _) -> None
+    | One (Schema (source, schema)) ->
+        Option.bind (followed source schema) (fun (source, schema) ->
+            let items = Decode.at_pointer "/items" in
+            let found =
+              match (items schema, Decode.at_pointer "/oneOf" schema) with
+              | None, Some (`List ways) -> List.find_map items ways
+              | found, _ -> found
+            in
+            Option.map (fun its -> Schema (source, its)) found)
+  in
+  (* What is at [path] of a thing that is [shape]: through the things of each
+     list on the way, where [through_lists]. *)
+  let rec reached ?(through_lists = false) shape = function
+    | [] -> None
+    | [ name ] -> its_member shape name
+    | name :: rest ->
+        Option.bind (its_member shape name) (fun held ->
+            let within =
+              match (held, each_of held) with
+              | _, Some thing when through_lists -> Some thing
+              | One shape, _ -> Some shape
+              | Each _, _ -> None
+            in
+            Option.bind within (fun shape -> reached ~through_lists shape rest))
+  in
+  (* The thing [what], of [shape], has the member [path]. Where it is not known
+     what the thing is, that is refused elsewhere. *)
+  let has pointer verb ~what shape path =
+    match shape with
+    | Some shape when reached shape (segments path) = None ->
+        refuse pointer "%s %s, which %s has not" verb path what
+    | _ -> ()
   in
   (* What [reads] finds in the schema [name], which there must be. *)
   let of_schema pointer name reads =
@@ -736,7 +973,8 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) (registry : R.t)
     if t.reads <> Value && t.value <> None then
       refuse pointer "states a value, and is read from elsewhere"
   in
-  let change pointer keys payloads ~adds (c : T.rule_change) =
+  let change pointer keys payloads ~adds ~what shape (c : T.rule_change) =
+    has pointer "sets" ~what shape c.member;
     let says what stated wanted =
       if stated && not wanted then
         refuse pointer "says %s, which %s does not take" what
@@ -758,15 +996,39 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) (registry : R.t)
     Option.iter (term (pointer / "value") payloads ~adds) c.value;
     Option.iter (term (pointer / "under") payloads ~adds) c.under
   in
-  let steps pointer keys payloads ~adds steps =
+  (* The keys of the lists within a thing of the list at [prefix], each by its
+     path from there. *)
+  let keys_within prefix =
+    List.filter_map (fun (path, key) ->
+        if String.starts_with ~prefix path then
+          let n = String.length prefix in
+          Some (String.sub path n (String.length path - n), key)
+        else None)
+  in
+  (* What each thing is of the list [list] of the thing [what], of [shape]. *)
+  let things pointer verb ~what shape list =
+    has pointer verb ~what shape list;
+    Option.bind shape (fun shape ->
+        Option.bind
+          (reached shape (segments list))
+          (fun held ->
+            let each = each_of held in
+            if each = None then
+              refuse pointer "%s %s of %s, which is no list" verb list what;
+            each))
+  in
+  let in_a list = "a thing of " ^ list in
+  let steps pointer keys payloads ~adds ~what shape steps =
     List.iteri
       (fun i (s : T.rule_step) ->
         let pointer = pointer / string_of_int i in
-        let prefix =
+        let prefix, what, shape =
           List.fold_left
-            (fun prefix (w : T.rule_within) ->
+            (fun (prefix, what, shape) (w : T.rule_within) ->
               let pointer = pointer / "within" in
               let path = prefix ^ w.list in
+              let shape = things pointer "changes things in" ~what shape w.list
+              and what = in_a path in
               if w.key <> None && w.where <> None then
                 refuse pointer "chooses in %s by a key and by a member" path;
               if w.key <> None && not (List.mem_assoc path keys) then
@@ -774,33 +1036,123 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) (registry : R.t)
               Option.iter (term pointer payloads ~adds) w.key;
               Option.iter
                 (fun (where : T.rule_within_where) ->
+                  has pointer "chooses by" ~what shape where.member;
                   term pointer payloads ~adds where.is)
                 w.where;
-              path ^ ".")
-            ""
+              (path ^ ".", what, shape))
+            ("", what, shape)
             (Option.value ~default:[] s.within)
         in
-        let keys =
-          List.filter_map
-            (fun (path, key) ->
-              if String.starts_with ~prefix path then
-                let n = String.length prefix in
-                Some (String.sub path n (String.length path - n), key)
-              else None)
-            keys
-        in
+        let keys = keys_within prefix keys in
         List.iteri
           (fun j ->
-            change (pointer / "set" / string_of_int j) keys payloads ~adds)
+            change
+              (pointer / "set" / string_of_int j)
+              keys payloads ~adds ~what shape)
           s.set)
       steps
   in
+  let need pointer keys payloads ~what shape (n : T.rule_need) =
+    let how = T.rule_need_how_value n.how in
+    let prefix, what, shape =
+      List.fold_left
+        (fun (prefix, what, shape) (w : T.rule_need_within_item) ->
+          let path = prefix ^ w.list in
+          let shape = things pointer "looks in" ~what shape w.list in
+          if w.key <> None && not (List.mem_assoc path keys) then
+            refuse pointer "looks by the key of %s, a list with none" path;
+          Option.iter (term pointer payloads ~adds:false) w.key;
+          (path ^ ".", in_a path, shape))
+        ("", what, shape)
+        (Option.value ~default:[] n.within)
+    in
+    has pointer "looks at" ~what shape n.member;
+    let list = prefix ^ String.concat "." (n.member :: Option.to_list n.its) in
+    Option.iter
+      (fun its ->
+        has pointer "looks at"
+          ~what:(in_a (prefix ^ n.member))
+          (things pointer "looks in" ~what shape n.member)
+          its;
+        if n.how <> Takes then
+          refuse pointer "says `its`, which %s does not take" how)
+      n.its;
+    (match n.how with
+    | Has | Has_none | Takes ->
+        if not (List.mem_assoc list keys) then
+          refuse pointer "looks for a key in %s, a list with none" list
+    | Is | Is_absent -> ());
+    if n.how = Is_absent && n.value <> None then
+      refuse pointer "says a value, which %s does not take" how
+    else if n.how <> Is_absent && n.value = None then
+      refuse pointer "does not say a value, which %s takes" how;
+    Option.iter (term (pointer / "value") payloads ~adds:false) n.value
+  in
+  List.iteri
+    (fun i (t : T.types_item) ->
+      let pointer = "" / "types" / string_of_int i in
+      if of_component t.name <> None then
+        refuse (pointer / "name") "%s is what a schema is called" t.name;
+      List.iter
+        (fun schema ->
+          if of_component schema = None then
+            refuse (pointer / "is") "%s is no schema" schema)
+        t.is;
+      let theirs name =
+        List.exists
+          (fun schema ->
+            Option.bind (of_component schema) (fun shape ->
+                its_member shape name)
+            <> None)
+          t.is
+      in
+      List.iter
+        (fun name ->
+          if not (theirs name) then
+            refuse (pointer / "without") "none of its schemas has %s" name)
+        (Option.value ~default:[] t.without);
+      List.iter
+        (fun (l : T.holds_item) ->
+          if of_type l.list_of = None then
+            refuse (pointer / "holds") "%s is no schema, and none of `types`"
+              l.list_of)
+        (Option.value ~default:[] t.holds))
+    rules.types;
   List.iteri
     (fun i (f : T.functions_item) ->
       let pointer = "" / "functions" / string_of_int i in
       let keys = List.map (fun (l : T.lists_item) -> (l.list, l.key)) f.lists in
       let stream = T.bus_registry_kind_value f.stream in
-      steps (pointer / "every") keys [] ~adds:false f.every;
+      let what = "a " ^ f.state in
+      let state =
+        match
+          List.find_opt (fun (t : T.types_item) -> t.name = f.state) rules.types
+        with
+        | Some type_ -> Some (Named type_)
+        | None ->
+            refuse (pointer / "state") "%s is none of `types`" f.state;
+            None
+      in
+      List.iter
+        (fun (m : T.rule_member) ->
+          has (pointer / "begins") "sets" ~what state m.member)
+        f.begins;
+      List.iteri
+        (fun j (l : T.lists_item) ->
+          let pointer = pointer / "lists" / string_of_int j in
+          let each =
+            Option.bind state (fun state ->
+                Option.bind
+                  (reached ~through_lists:true state (segments l.list))
+                  each_of)
+          in
+          if state <> None && each = None then
+            refuse pointer "%s is no list of %s" l.list what;
+          Option.iter
+            (has pointer "tells apart by" ~what:(in_a l.list) each)
+            l.key)
+        f.lists;
+      steps (pointer / "every") keys [] ~adds:false ~what state f.every;
       List.iteri
         (fun j (rule : T.rules_item) ->
           let pointer = pointer / "rules" / string_of_int j in
@@ -823,9 +1175,37 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) (registry : R.t)
               rule.events
           in
           let adds = rule.added <> None in
+          List.iteri
+            (fun k ->
+              need
+                (pointer / "needs" / string_of_int k)
+                keys payloads ~what state)
+            (Option.value ~default:[] rule.needs);
           Option.iter
-            (fun ({ from; with_ } : T.added) ->
+            (fun ({ from; type_; with_ } : T.added) ->
               let pointer = pointer / "added" in
+              let what, shape =
+                match (from, type_) with
+                | Some from, None ->
+                    ( "the " ^ from ^ " of the payload",
+                      List.find_map
+                        (fun (_, payload) ->
+                          Option.bind (of_component payload) (fun shape ->
+                              match reached shape (segments from) with
+                              | Some (One shape) -> Some shape
+                              | Some (Each _) | None -> None))
+                        payloads )
+                | None, Some name ->
+                    if of_type name = None then
+                      refuse (pointer / "type")
+                        "%s is no schema, and none of `types`" name;
+                    ("a " ^ name, of_type name)
+                | Some _, Some _ | None, None ->
+                    refuse pointer
+                      "says what it is by one of `from` and `type`, and by no \
+                       more";
+                    ("it", None)
+              in
               Option.iter
                 (fun from ->
                   term pointer payloads ~adds:false
@@ -839,6 +1219,7 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) (registry : R.t)
                 from;
               List.iter
                 (fun (m : T.rule_member) ->
+                  has (pointer / m.member) "sets" ~what shape m.member;
                   term (pointer / m.member) payloads ~adds:false m.value)
                 with_)
             rule.added;
@@ -846,9 +1227,9 @@ let refusals ~ids ~(read_json : string -> Yojson.Safe.t option) (registry : R.t)
             refuse (pointer / "when") "is of a thing added, and nothing is";
           if rule.when_ = None <> (rule.otherwise = None) then
             refuse pointer "says `when` or `otherwise` without the other";
-          steps (pointer / "steps") keys payloads ~adds rule.steps;
+          steps (pointer / "steps") keys payloads ~adds ~what state rule.steps;
           Option.iter
-            (steps (pointer / "otherwise") keys payloads ~adds)
+            (steps (pointer / "otherwise") keys payloads ~adds ~what state)
             rule.otherwise)
         f.rules)
     rules.functions;

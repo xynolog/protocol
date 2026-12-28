@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 502
+let classified_on_the_model = 533
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3842,6 +3842,189 @@ let () =
   refused_event ~why:"has two rules for an event" 11
     (fun rule -> { rule with events = [ "mark:unarchived" ] })
     "/functions: mark:unarchived has 2 rules";
+  refused_line ~why:"sets a member its state has not" 11
+    (fun line -> { line with member = "resource.shelf" })
+    "set/0: sets resource.shelf, which a View has not";
+  refused_within ~why:"changes things in a list its state has not" 2
+    (fun within -> { within with list = "resource.shelves" })
+    "changes things in resource.shelves, which a View has not";
+  refused_within ~why:"changes things in what is no list" 2
+    (fun within -> { within with list = "resource.name" })
+    "changes things in resource.name of a View, which is no list";
+  refused_within ~why:"chooses by a member no thing has" 2
+    (fun within ->
+      {
+        within with
+        where =
+          Option.map
+            (fun (where : Events.rule_within_where) ->
+              { where with member = "shelf" })
+            within.where;
+      })
+    "chooses by shelf, which a thing of resource.representations has not";
+  let refused_added ~why change expected =
+    refused_event ~why 0
+      (fun rule -> { rule with added = Option.map change rule.added })
+      ("/functions/0/rules/0/added" ^ expected)
+  in
+  refused_added ~why:"adds a thing of no type there is"
+    (fun added -> { added with type_ = Some "Shelf" })
+    "/type: Shelf is no schema, and none of `types`";
+  refused_added ~why:"adds a thing and does not say what it is"
+    (fun added -> { added with type_ = None })
+    ": says what it is by one of `from` and `type`, and by no more";
+  refused_added ~why:"adds a thing with a member that its type has not"
+    (fun added ->
+      { added with with_ = [ { member = "shelf"; value = read Events.Id } ] })
+    "/shelf: sets shelf, which a Representation has not";
+  let first_list change (f : Events.functions_item) =
+    { f with lists = nth 0 change f.lists }
+  in
+  refuses ~why:"has a list of what is none" "archivist/event-rules.json"
+    (changing 0 (first_list (fun l -> { l with list = "resource.name" })))
+    "/functions/0/lists/0: resource.name is no list of a View";
+  refuses ~why:"tells things apart by a member they have not"
+    "archivist/event-rules.json"
+    (changing 0 (first_list (fun l -> { l with key = Some "shelf" })))
+    "/functions/0/lists/0: tells apart by shelf, which a thing of \
+     resource.representations has not";
+  refuses ~why:"begins with a member its state has not"
+    "archivist/event-rules.json"
+    (changing 0 (fun f ->
+         { f with begins = [ { member = "shelf"; value = read Events.Id } ] }))
+    "/functions/0/begins: sets shelf, which a View has not";
+  refuses ~why:"has a state of no type there is" "archivist/event-rules.json"
+    (changing 0 (fun f -> { f with state = "Shelf" }))
+    "/functions/0/state: Shelf is none of `types`";
+  (* The need at [need] of the rule at [index] of a conversation's, changed. *)
+  let refused_need ~why index need change expected =
+    refuses ~why "archivist/event-rules.json"
+      (changing 3 (fun f ->
+           {
+             f with
+             rules =
+               nth index
+                 (fun (rule : Events.rules_item) ->
+                   { rule with needs = Option.map (nth need change) rule.needs })
+                 f.rules;
+           }))
+      (Printf.sprintf "/functions/3/rules/%d/needs/%d%s" index need expected)
+  in
+  refused_need ~why:"looks at a member its state has not" 0 0
+    (fun need -> { need with member = "shelf" })
+    ": looks at shelf, which a ConversationSoFar has not";
+  refused_need ~why:"looks for a key in what has none" 0 0
+    (fun need -> { need with member = "name" })
+    ": looks for a key in name, a list with none";
+  refused_need ~why:"says of what a member is absent" 0 0
+    (fun need -> { need with how = Is_absent })
+    ": says a value, which is-absent does not take";
+  refused_need ~why:"does not say which key a list has not" 0 0
+    (fun need -> { need with value = None })
+    ": does not say a value, which has-none takes";
+  refused_need ~why:"looks for one key in the lists of each thing" 0 0
+    (fun need -> { need with its = Some "calls" })
+    ": says `its`, which has-none does not take";
+  refused_need ~why:"looks for a key its payload has not" 0 0
+    (fun need -> { need with value = of_member "shelf" })
+    "/value: reads shelf, which the payload of yield:turn-added has not";
+  let its_place index change (need : Events.rule_need) =
+    { need with within = Option.map (nth index change) need.within }
+  in
+  refused_need ~why:"looks in a list its state has not" 0 2
+    (its_place 0 (fun place -> { place with list = "shelves" }))
+    ": looks in shelves, which a ConversationSoFar has not";
+  refused_need ~why:"looks by a key where things have none" 4 1
+    (its_place 1 (fun place -> { place with key = of_member "callId" }))
+    ": looks by the key of runs.steps, a list with none";
+  refused_need ~why:"looks at a list that no thing has" 3 1
+    (fun need -> { need with its = Some "shelf" })
+    ": looks at shelf, which a thing of runs.steps has not";
+  let refused_type ~why index change expected =
+    refuses ~why "archivist/event-rules.json"
+      (tables (fun (t : Tables.t) ->
+           {
+             t with
+             archivist_event_rules =
+               {
+                 t.archivist_event_rules with
+                 types = nth index change t.archivist_event_rules.types;
+               };
+           }))
+      (Printf.sprintf "/types/%d/%s" index expected)
+  in
+  refused_type ~why:"calls a state what a schema is called" 3
+    (fun type_ -> { type_ with name = "Conversation" })
+    "name: Conversation is what a schema is called";
+  refused_type ~why:"has a state of a schema there is not" 0
+    (fun type_ -> { type_ with is = [ "Shelf" ] })
+    "is: Shelf is no schema";
+  refused_type ~why:"leaves out of a state what its schemas have not" 3
+    (fun type_ -> { type_ with without = Some [ "shelf" ] })
+    "without: none of its schemas has shelf";
+  refused_type ~why:"has a state that holds things of no type there is" 0
+    (fun type_ ->
+      { type_ with holds = Some [ { member = "texts"; list_of = "Shelf" } ] })
+    "holds: Shelf is no schema, and none of `types`";
+  (* The streams the rules are held to. *)
+  let module Cases = Tables.Archivist_event_rule_cases in
+  let streams = spec.tables.archivist_event_rule_cases.cases in
+  let first_that_comes_to chosen =
+    match
+      List.find_index
+        (fun (case : Cases.cases_item) -> chosen case.comes_to)
+        streams
+    with
+    | Some i -> i
+    | None -> failwith "no stream comes to it"
+  in
+  let a_view =
+    first_that_comes_to (function Cases.View _ -> true | _ -> false)
+  and a_vocabulary =
+    first_that_comes_to (function Cases.Vocabulary _ -> true | _ -> false)
+  in
+  let refused_stream ~why index change expected =
+    refuses ~why "archivist/event-rule-cases.json"
+      (tables (fun (t : Tables.t) ->
+           {
+             t with
+             archivist_event_rule_cases =
+               {
+                 t.archivist_event_rule_cases with
+                 cases = nth index change t.archivist_event_rule_cases.cases;
+               };
+           }))
+      (Printf.sprintf "/cases/%d/%s" index expected)
+  in
+  let events_of i = (List.nth streams i).events in
+  let set place value = nth 0 (update place (fun _ -> value)) in
+  refused_stream ~why:"has a stream with an event no channel records" a_view
+    (fun case ->
+      { case with events = set [ "type" ] (`String "mark:shelved") case.events })
+    "events/0/type: names no recorded event";
+  refused_stream ~why:"has a stream whose event is numbered otherwise" a_view
+    (fun case ->
+      {
+        case with
+        events = set [ "metadata"; "sequenceNumber" ] (`Int 7) case.events;
+      })
+    "events/0: is not numbered 1";
+  refused_stream ~why:"has events of two streams in a case" a_view
+    (fun case -> { case with events = case.events @ events_of a_vocabulary })
+    "events: are not of one stream";
+  refused_stream ~why:"has a stream in two cases" (a_view + 1)
+    (fun case -> { case with events = events_of a_view })
+    "events: are of a stream that is another case's too";
+  refused_stream ~why:"has two events of one id" (a_view + 1)
+    (fun case -> { case with events = events_of a_view })
+    "events/0/id: is another event's too";
+  refused_stream ~why:"has a resource's stream come to a vocabulary" a_view
+    (fun case ->
+      { case with comes_to = (List.nth streams a_vocabulary).comes_to })
+    "comesTo: is not what a resource's stream comes to";
+  refused_stream ~why:"has a view that is none" a_view
+    (fun case -> { case with comes_to = View { view = `Assoc [] } })
+    "comesTo/view: is not as ResourceView has it: lacks resource";
   let looking change =
     tables (fun (t : Tables.t) ->
         {
@@ -6338,5 +6521,7 @@ let () =
      read, a kind of file in a knowledge base's folder whose path, shard, \
      encoding or stream the rest of the layout disagrees with, an example of a \
      knowledge base that has a file of no kind or of two, lacks a kind or a \
-     recorded event, or holds what a kind's schema refuses, or a protocol fact \
+     recorded event, or holds what a kind's schema refuses, a rule of what an \
+     event changes that reads, needs or sets what is not there, a stream those \
+     rules are held to that is none the record can hold, or a protocol fact \
      left to the code; and it reads each value as the type its schema states"

@@ -275,16 +275,27 @@ indented by two spaces, written as a view is.
 **What the record adds up to is worked out by four functions,** one for each kind of stream. Each takes a
 state and the next event of the stream, in the order of their sequence numbers, and is the state after it.
 [`definitions/tables/archivist/event_rules.ml`](../definitions/tables/archivist/event_rules.ml) states them
-as data. The rules and the three tables below are printed here from there, and a page that shows one
-otherwise is refused.
+as data. The rules and the four tables below are printed here from there, and a page that shows one
+otherwise is refused. [`definitions/tables/archivist/event_rule_cases.ml`](../definitions/tables/archivist/event_rule_cases.ml)
+gives streams of a few events, each with what it adds up to.
 
 **The notation is Lean's.** That is a way to write a rule down and no more: nothing gives it to Lean to
 check. In a rule `e` is the event and `p` its payload, and the type `mark:archived` is written
 `.markArchived`. Where what a rule reads is absent, the member it sets is absent too. What a rule does not
-name stays as it was.
+name stays as it was. A thing that a rule puts together says its type.
 
-**A resource's state** is its `ResourceView`, and beside it `texts`: the [anchored
-text](#the-http-surface) of each content the resource has had. No file holds those.
+**A type is a schema's name, or one of these:**
+
+| Type | Is |
+|---|---|
+| `View` | `ResourceView`, with `texts`, a list of `Representation` |
+| `Vocabulary` | `EntityTypesProjection` and `TagSchemasProjection` |
+| `Profiles` | `ProfilesProjection` |
+| `ConversationSoFar` | `Conversation` without `title`, with `runs`, a list of `Run` |
+| `Run` | `ConversationRun`, with `steps`, a list of `ToolCallsMade` |
+
+**A resource's state** has, as its `texts`, the [anchored text](#the-http-surface) of each content the
+resource has had. No file holds those.
 
 ```lean
 def changeResource (v : View) (e : Event) : View :=
@@ -294,7 +305,7 @@ def changeResource (v : View) (e : Event) : View :=
     lastSequence := e.metadata.sequenceNumber }
   showText <| match e.payload with
   | .yieldCreated p =>
-    let added := {
+    let added : Representation := {
       mediaType := p.format
       checksum := p.contentChecksum
       byteSize := p.contentByteSize
@@ -315,7 +326,7 @@ def changeResource (v : View) (e : Event) : View :=
       resource.madeAs := p.madeAs
       resource.representations := v.resource.representations ++ [added] }
   | .yieldCloned p =>
-    let added := {
+    let added : Representation := {
       mediaType := p.format
       checksum := p.contentChecksum
       byteSize := p.contentByteSize
@@ -404,8 +415,7 @@ def resourceState (id : String) (log : List Event) : View :=
     texts := [] }
 ```
 
-**The vocabulary's state** is its two projections, `EntityTypesProjection` and `TagSchemasProjection`, in
-one.
+**The vocabulary's state** is its two projections in one.
 
 ```lean
 def changeVocabulary (k : Vocabulary) (e : Event) : Vocabulary :=
@@ -420,13 +430,14 @@ def vocabularyState (log : List Event) : Vocabulary :=
     tagSchemas := [] }
 ```
 
-**What principals are called** is one state, a `ProfilesProjection`, which every principal's stream adds to.
+**What principals are called** is one state, which every principal's stream adds to. It has them in the
+order of the DIDs' bytes, whichever was added first.
 
 ```lean
 def changeProfiles (k : Profiles) (e : Event) : Profiles :=
   match e.payload with
   | .principalProfiled p =>
-    let added := {
+    let added : Profile := {
       name := p.name
       since := e.timestamp }
     { k with profiles := k.profiles.insert e.userId added }
@@ -435,16 +446,21 @@ def profilesState (log : List Event) : Profiles :=
   log.foldl changeProfiles { profiles := {} }
 ```
 
-**A conversation's state** is what a [`Conversation`](../definitions/schemas/components/schemas/conversation.ml)
-says but its `title`. Each run has its `steps` beside it, as a
-[`ConversationRunDetail`](../definitions/schemas/components/schemas/conversation_run_detail.ml) has them. No
-event of a conversation changes a file.
+**A conversation's state** has its runs' steps in the runs, which a
+[`ConversationRunDetail`](../definitions/schemas/components/schemas/conversation_run_detail.ml) has beside
+its run. No event of a conversation changes a file.
+
+**An event of a conversation may not fit what came before it.** What a rule needs is in its `guard`s. Where
+one of them is not so, there is no state, whatever comes after: the conversation cannot be read.
 
 ```lean
-def changeConversation (c : Conversation) (e : Event) : Conversation :=
+def changeConversation (c : ConversationSoFar) (e : Event) : Option ConversationSoFar :=
   match e.payload with
-  | .yieldTurnAdded p =>
-    let added := {
+  | .yieldTurnAdded p => do
+    guard (c.turns.hasNone p.turnId)
+    guard (c.turns.has p.priorTurnId)
+    guard (c.runs.has p.runId fun run => run.state = .«open»)
+    let added : ConversationTurn := {
       turnId := p.turnId
       priorTurnId := p.priorTurnId
       message := p.message
@@ -452,15 +468,17 @@ def changeConversation (c : Conversation) (e : Event) : Conversation :=
       «by» := agent e.userId
       instrument := e.instrument
       added := e.timestamp }
-    { c with
-      turns := c.turns.keepFirst added
+    some { c with
+      turns := c.turns ++ [added]
       runs := c.runs.change p.runId fun run =>
         { run with
           state := .answered
           ended := e.timestamp } }
-  | .markConversationNamed p => { c with name := p.name }
-  | .conversationRunStarted p =>
-    let added := {
+  | .markConversationNamed p => some { c with name := p.name }
+  | .conversationRunStarted p => do
+    guard (c.runs.hasNone p.runId)
+    guard (c.turns.has p.answersTurnId)
+    let added : Run := {
       runId := p.runId
       answersTurnId := p.answersTurnId
       given := p.given
@@ -471,39 +489,45 @@ def changeConversation (c : Conversation) (e : Event) : Conversation :=
       started := e.timestamp
       state := .«open»
       steps := [] }
-    { c with runs := c.runs.keepFirst added }
-  | .conversationToolsCalled p =>
-    let added := {
+    some { c with runs := c.runs ++ [added] }
+  | .conversationToolsCalled p => do
+    guard (c.runs.has p.runId fun run => run.state = .«open»)
+    guard (c.runs.has p.runId fun run => (run.steps.flatMap (·.calls)).takes p.calls)
+    let added : ToolCallsMade := {
       said := p.said
       calls := p.calls
       «by» := agent e.userId
       instrument := e.instrument
       called := e.timestamp }
-    { c with
+    some { c with
       runs := c.runs.change p.runId fun run => { run with steps := run.steps ++ [added] } }
-  | .conversationToolReturned p =>
-    let added := {
+  | .conversationToolReturned p => do
+    guard (c.runs.has p.runId fun run => run.state = .«open»)
+    guard (c.runs.has p.runId fun run => run.steps.any fun step =>
+      step.calls.has p.callId fun call => call.result = none)
+    let added : ToolCallResult := {
       outcome := p.outcome
       told := p.told
       «by» := agent e.userId
       instrument := e.instrument
       returned := e.timestamp }
-    { c with
+    some { c with
       runs := c.runs.change p.runId fun run =>
         { run with
           steps := run.steps.map fun step =>
             { step with
               calls := step.calls.change p.callId fun call => { call with result := added } } } }
-  | .conversationRunEnded p =>
-    { c with
+  | .conversationRunEnded p => do
+    guard (c.runs.has p.runId fun run => run.state = .«open»)
+    some { c with
       runs := c.runs.change p.runId fun run =>
         { run with
           state := p.outcome
           ended := e.timestamp
           reason := p.reason } }
 
-def conversationState (id : String) (log : List Event) : Conversation :=
-  log.foldl changeConversation {
+def conversationState (id : String) (log : List Event) : Option ConversationSoFar :=
+  log.foldlM changeConversation {
     conversationId := id
     turns := []
     runs := [] }
@@ -523,7 +547,7 @@ def conversationState (id : String) (log : List Event) : Conversation :=
 | `c.runs` | `runId` | as added |
 | `c.runs.steps.calls` | `callId` | as added |
 
-**What a rule does with a list:**
+**What a rule does with a list, or asks of one:**
 
 | Written | Is |
 |---|---|
@@ -535,12 +559,20 @@ def conversationState (id : String) (log : List Event) : Conversation :=
 | `l.change k fun a => b` | `l` with `b` in place of `a`, the thing that has the key `k`. `l` as it is, where none has or `k` is absent. |
 | `l.changeWhere (·.m = x) fun a => b` | The same of each thing that has `x` as its `m`. `l` as it is, where none has or `x` is absent. |
 | `l.map fun a => b` | The same of each thing in `l`. |
-| `l.insert k a` | `l`, which is by key, with `a` under `k`, in place of what was there. |
+| `l.insert k a` | `l`, which is by key and in the order of the keys' bytes, with `a` under `k`, in place of what was there. |
+| `l.has k` | A thing in `l` has the key `k`. This is so, too, where `k` is absent. |
+| `l.has k fun a => b` | The thing in `l` that has the key `k` is there, and `b` is so of it. This is so, too, where `k` is absent. |
+| `l.hasNone k` | No thing in `l` has the key `k`. |
+| `l.any fun a => b` | `b` is so of a thing in `l`. |
+| `l.flatMap (·.m)` | What the `m` of each thing in `l` holds, all in one list. |
+| `l.takes m` | No two things have one key, of those in `l` and those in `m` together. |
 
 **What a rule says in a word:**
 
 | Word | Is |
 |---|---|
+| `guard b` | Where `b` is not so, the event does not fit what came before it. There is no state after it, and none after any that comes later. |
+| `some s` | `s`, the state after an event that fits. |
 | `agent d` | The agent the DID `d` stands for: software or a person, as definitions/tables/principals/kind_cases.ml reads it, with `d` as its `@id` and nothing else. |
 | `place u` | The one place in the working tree that the storage URI `u` is of, however it spells it: its path, with no empty or `.` part. |
 | `orEmpty x` | `x`, or an empty list where it is absent. |

@@ -39,10 +39,22 @@ let rule =
               Rule_term.name
                 "The member of the payload it is, but for what `with` says. \
                  Absent where `with` says all of it." );
+            ( "type",
+              name
+                "Its type, a schema's name or one of `types`. Stated where \
+                 `with` says all of it, and there alone: the payload's schema \
+                 says what a member of it is." );
             ( "with",
               member_values "Its members, each absent where its value is." );
           ]
           [ "with" ] );
+      ( "needs",
+        list_of
+          ~description:
+            "What must be so of the state it comes to. Absent where the event \
+             fits any."
+          ~min_items:1
+          (Author.schema ~ref_:(Author.ref Rule_need.v) ()) );
       ( "when",
         closed
           ~description:
@@ -59,6 +71,34 @@ let rule =
     ]
     [ "events"; "steps" ]
 
+let type_ =
+  closed
+    ~description:
+      "A type of a state, or of a thing in one, which is not one schema's as \
+       it stands."
+    [
+      ("name", name "What it is called, which is no schema's name.");
+      ( "is",
+        list_of ~description:"The schemas whose members it has." ~min_items:1
+          (name "A schema's name.") );
+      ( "without",
+        list_of ~description:"Members of theirs that it has not." ~min_items:1
+          (name "The member.") );
+      ( "holds",
+        list_of
+          ~description:"Lists it has beside those members, or in place of one."
+          ~min_items:1
+          (closed
+             [
+               ("member", name "The list.");
+               ( "listOf",
+                 name "What its things are: a schema's name or one of `types`."
+               );
+             ]
+             [ "member"; "listOf" ]) );
+    ]
+    [ "name"; "is" ]
+
 let v =
   Author.table_schema "archivist" "event-rules"
     (closed
@@ -70,11 +110,14 @@ let v =
            Author.schema
              ~ref_:(Author.ref_at Case_table.v "/properties/$comment")
              () );
+         ( "types",
+           list_of ~description:"What each state is, and each thing in one."
+             ~min_items:1 type_ );
          ( "functions",
            list_of
              ~description:
                "One for each kind of stream: from a state and an event, the \
-                state after it."
+                state after it, or none where the event does not fit."
              ~min_items:1
              (closed
                 [
@@ -83,7 +126,7 @@ let v =
                     Author.schema ~ref_:Bus_registry.stream_kind
                       ~description:"The kind of stream whose events it takes."
                       () );
-                  ("state", name "What its state is called.");
+                  ("state", name "The type of its state, one of `types`.");
                   ("variable", name "What the state is called in a rule.");
                   ("log", name "The name of what a whole log adds up to.");
                   ("begins", member_values "The state before the first event.");
@@ -133,12 +176,14 @@ let v =
                 ]) );
          ( "operations",
            list_of
-             ~description:"What each change of a list does, as it is written."
+             ~description:
+               "What a rule changes of a list, or asks of one, as it is \
+                written."
              ~min_items:1
              (closed
                 [
                   ("written", words "How it is written.");
-                  ("does", words "What it does.");
+                  ("does", words "What it does, or when it is so.");
                 ]
                 [ "written"; "does" ]) );
          ( "words",
@@ -152,4 +197,4 @@ let v =
                 ]
                 [ "written"; "means" ]) );
        ]
-       [ "$comment"; "functions"; "operations"; "words" ])
+       [ "$comment"; "types"; "functions"; "operations"; "words" ])

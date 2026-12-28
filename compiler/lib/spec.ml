@@ -1051,6 +1051,10 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
     Event_rules.refusals ~ids ~read_json tables.bus_registry
       tables.archivist_event_rules
   in
+  let event_case_rules =
+    Event_case_rules.refusals ~ids ~codes ~schema_at tables.bus_registry
+      tables.archivist_event_rule_cases
+  in
   let jobs_rules = Jobs_rules.refusals ~ids ~read_json in
   let steward_rules =
     Steward_rules.refusals ~read_json tables.steward_words tables.steward_rules
@@ -1219,12 +1223,13 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
    @ directory_names @ listed_names @ shared_responses @ empty_services
    @ validation @ public_api @ client_surface @ mcp_rules @ reply_bounds
    @ offset_units @ registry_rules @ followed_rules @ stream_rules
-   @ layout_rules @ example_rules @ event_rules @ jobs_rules @ steward_rules
-   @ archivist_rules @ smelter_rules @ identifiers_rules @ client_types_rules
-   @ protocol_rules @ control_rules @ retry_rules @ binary_rules @ worker_rules
-   @ librarian_rules @ graph_rules @ shape_rules @ codes_rules @ telemetry_rules
-   @ logged_rules @ boot_rules @ inference_rules @ option_defaults
-   @ timing_rules @ media_types_rules @ svg_size_rules @ language_tag_rules)
+   @ layout_rules @ example_rules @ event_rules @ event_case_rules @ jobs_rules
+   @ steward_rules @ archivist_rules @ smelter_rules @ identifiers_rules
+   @ client_types_rules @ protocol_rules @ control_rules @ retry_rules
+   @ binary_rules @ worker_rules @ librarian_rules @ graph_rules @ shape_rules
+   @ codes_rules @ telemetry_rules @ logged_rules @ boot_rules @ inference_rules
+   @ option_defaults @ timing_rules @ media_types_rules @ svg_size_rules
+   @ language_tag_rules)
 
 (* [spec], each file walked as it holds it ([Author.visit]). *)
 let stamp visit (spec : t) =

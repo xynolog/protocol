@@ -1,13 +1,14 @@
 (* event_rules.exe ROOT: the rules of archivist/event-rules.json, carried out on
-   the example knowledge base (archivist/example-cases.json), come to every view,
-   projection, storage-uri entry and conversation it says; the rules, wrong in one
-   place, do not, but where [unnoticed] says so; and contract/ARCHIVIST.md, under
-   Protocol's ROOT, shows the rules as they are printed.
-
-   With [print] for ROOT, it prints them. *)
+   the example knowledge base (archivist/example-cases.json) and on each stream
+   of archivist/event-rule-cases.json, come to every view, projection,
+   storage-uri entry and conversation those say; the rules, wrong in one place,
+   do not, but where [unnoticed] says why; and contract/ARCHIVIST.md, under
+   Protocol's ROOT, shows the rules as they are printed. *)
 
 module T = Tables.Archivist_event_rules
+module R = Tables.Bus_registry
 module Example = Tables.Archivist_example_cases
+module Cases = Tables.Archivist_event_rule_cases
 module Rules = Xynolog_protocol.Event_rules
 
 let spec =
@@ -52,22 +53,19 @@ let events (example : Example.cases_item) =
     example.files
 
 (* What [log], the events of every stream, adds up to by [rules]: each kind of
-   stream's state, by the id of what the stream is of. *)
+   stream's state, by the id of what the stream is of, and none where an event of
+   it does not fit. *)
 let states (rules : T.t) log =
-  let stream_of event =
-    List.find_map
-      (function
-        | Tables.Bus_registry.Stored_event { event = name; stream; _ }
-          when name = text "type" event ->
-            Some (Tables.Bus_registry.kind_value stream.kind)
-        | _ -> None)
-      tables.bus_registry.channels
+  let kind_of event =
+    Option.map
+      (fun (kind, _) -> R.kind_value kind)
+      (Event_case_rules.stream_of tables.bus_registry event)
   in
   let of_ stream id_of =
     let f = Rules.of_stream rules stream in
     let own =
       List.filter
-        (fun e -> stream_of e = Some (T.bus_registry_kind_value stream))
+        (fun e -> kind_of e = Some (T.bus_registry_kind_value stream))
         log
     in
     List.map
@@ -79,6 +77,14 @@ let states (rules : T.t) log =
     of_ Vocabulary (fun _ -> ""),
     of_ Principal (fun _ -> ""),
     of_ Conversation (text "payload.conversationId") )
+
+(* [states], each of which there is. *)
+let there states =
+  List.map
+    (function
+      | id, Some state -> (id, state)
+      | id, None -> failwith (Printf.sprintf "%S comes to nothing" id))
+    states
 
 (* [json] with the members of each object in one order. *)
 let rec sorted : Yojson.Safe.t -> Yojson.Safe.t = function
@@ -118,20 +124,66 @@ let rec named profiles : Yojson.Safe.t -> Yojson.Safe.t = function
   | `List items -> `List (List.map (named profiles) items)
   | json -> json
 
-(* What [example] says that [rules] do not come to, each by its name. *)
+(* What is said that the rules do not come to, each by its name. *)
+type found = string list ref
+
+let holds (found : found) what expected got =
+  if sorted expected <> sorted got then
+    found :=
+      Printf.sprintf "%s is\n  %s\nand the rules come to\n  %s" what
+        (Yojson.Safe.to_string (sorted expected))
+        (Yojson.Safe.to_string (sorted got))
+      :: !found
+
+(* The part [name] of [vocabulary], which is a projection. *)
+let part name vocabulary = `Assoc [ (name, member name vocabulary) ]
+
+(* That the conversation [id], of [state], is answered as [conversation], and
+   each of its runs as one of [runs]: called what its first message is, one of
+   [resources], where it has no name, and with each agent called what [profiles]
+   say. *)
+let holds_conversation found ~resources ~profiles id state conversation runs =
+  let state = named profiles state in
+  let title =
+    match Rules.member "name" state with
+    | Some name -> name
+    | None ->
+        let first = List.hd (list "turns" state) in
+        member "resource.name"
+          (List.assoc (text "message.resourceId" first) resources)
+  in
+  holds found ("the conversation " ^ id) conversation
+    (Rules.with_at [ "title" ]
+       (fun _ -> Some title)
+       (within "runs"
+          (function
+            | `List runs -> `List (List.map (without "steps") runs) | it -> it)
+          state));
+  List.iter
+    (fun detail ->
+      let run_id = member "run.runId" detail in
+      let run =
+        List.find (fun run -> member "runId" run = run_id) (list "runs" state)
+      in
+      holds found
+        ("the run " ^ Yojson.Safe.to_string run_id)
+        detail
+        (`Assoc
+           [
+             ("conversationId", `String id);
+             ("run", without "steps" run);
+             ("steps", member "steps" run);
+           ]))
+    runs
+
+(* What [example] says that [rules] do not come to. *)
 let differences (rules : T.t) (example : Example.cases_item) =
   let resources, vocabulary, principals, conversations =
     states rules (events example)
   in
+  let resources = there resources and conversations = there conversations in
   let found = ref [] in
-  let holds what expected got =
-    if sorted expected <> sorted got then
-      found :=
-        Printf.sprintf "%s is\n  %s\nand the rules come to\n  %s" what
-          (Yojson.Safe.to_string (sorted expected))
-          (Yojson.Safe.to_string (sorted got))
-        :: !found
-  in
+  let holds = holds found in
   let derived =
     List.map
       (fun (f : Example.derived_item) ->
@@ -148,21 +200,31 @@ let differences (rules : T.t) (example : Example.cases_item) =
         if k = kind then Some f.value else None)
       derived
   in
-  let one = function
+  let one states =
+    match there states with
     | [ (_, state) ] -> state
     | states ->
         failwith (Printf.sprintf "there are %d states" (List.length states))
   in
   let vocabulary = one vocabulary and profiles = one principals in
-  let part name = `Assoc [ (name, member name vocabulary) ] in
+  (* Whom [profiles] are of, in the order they are in. *)
+  let whose profiles =
+    match member "profiles" profiles with
+    | `Assoc members -> `List (List.map (fun (did, _) -> `String did) members)
+    | _ -> failwith "the profiles are by no key"
+  in
   List.iter
     (fun (kind, state) ->
       List.iter (fun value -> holds kind value state) (of_kind kind))
     [
-      ("entityTypes", part "entityTypes");
-      ("tagSchemas", part "tagSchemas");
+      ("entityTypes", part "entityTypes" vocabulary);
+      ("tagSchemas", part "tagSchemas" vocabulary);
       ("profiles", profiles);
     ];
+  List.iter
+    (fun value ->
+      holds "the order of the profiles" (whose value) (whose profiles))
+    (of_kind "profiles");
   let views = of_kind "view" in
   holds "whose the views are"
     (`List (List.sort compare (List.map (member "resource.@id") views)))
@@ -194,45 +256,54 @@ let differences (rules : T.t) (example : Example.cases_item) =
   holds "the storage-uri entries"
     (`List (List.sort compare (List.map sorted (of_kind "storageUri"))))
     (`List (List.sort_uniq compare (List.map sorted entries)));
-  let title conversation =
-    match Rules.member "name" conversation with
-    | Some name -> name
-    | None ->
-        let first = List.hd (list "turns" conversation) in
-        member "resource.name"
-          (List.assoc (text "message.resourceId" first) resources)
-  in
   List.iter
     (fun (given : Example.conversations_item) ->
       let id = text "conversationId" given.conversation in
-      let state = named profiles (List.assoc id conversations) in
-      holds ("the conversation " ^ id) given.conversation
-        (Rules.with_at [ "title" ]
-           (fun _ -> Some (title state))
-           (within "runs"
-              (function
-                | `List runs -> `List (List.map (without "steps") runs)
-                | it -> it)
-              state));
-      List.iter
-        (fun detail ->
-          let run_id = member "run.runId" detail in
-          let run =
-            List.find
-              (fun run -> member "runId" run = run_id)
-              (list "runs" state)
-          in
-          holds
-            ("the run " ^ Yojson.Safe.to_string run_id)
-            detail
-            (`Assoc
-               [
-                 ("conversationId", `String id);
-                 ("run", without "steps" run);
-                 ("steps", member "steps" run);
-               ]))
-        given.runs)
+      holds_conversation found ~resources ~profiles id
+        (List.assoc id conversations)
+        given.conversation given.runs)
     example.conversations;
+  List.rev !found
+
+(* What [cases] say that [rules] do not come to. *)
+let cases_differ (rules : T.t) (cases : Cases.cases_item list) =
+  let found = ref [] in
+  let says (case : Cases.cases_item) what =
+    found := Printf.sprintf "%S: %s" case.why what :: !found
+  in
+  let come_to =
+    List.map
+      (fun (case : Cases.cases_item) -> (case, states rules case.events))
+      cases
+  in
+  let resources =
+    List.concat_map (fun (_, (resources, _, _, _)) -> there resources) come_to
+  in
+  List.iter
+    (fun ((case : Cases.cases_item), come_to) ->
+      match (case.comes_to, come_to) with
+      | View { view }, ([ (_, Some state) ], _, _, _) ->
+          holds found case.why (view_of view) (view_of state)
+      | Vocabulary { entity_types; tag_schemas }, (_, [ (_, Some state) ], _, _)
+        ->
+          holds found case.why entity_types (part "entityTypes" state);
+          holds found case.why tag_schemas (part "tagSchemas" state)
+      | Conversation { conversation; runs }, (_, _, _, [ (id, Some state) ]) ->
+          holds_conversation found ~resources ~profiles:(`Assoc []) id state
+            conversation runs
+      | Misfit, (_, _, _, [ (_, None) ]) -> (
+          let all_but_last =
+            List.filteri
+              (fun i _ -> i < List.length case.events - 1)
+              case.events
+          in
+          match states rules all_but_last with
+          | _, _, _, [ (_, Some _) ] -> ()
+          | _ -> says case "an event before the last does not fit")
+      | Misfit, _ -> says case "the rules come to a state"
+      | (View _ | Vocabulary _ | Conversation _), _ ->
+          says case "the rules come to nothing")
+    come_to;
   List.rev !found
 
 let each f items = List.concat (List.mapi f items)
@@ -348,7 +419,17 @@ let wrong =
           (fun j (r : T.rules_item) ->
             let again r = again { f with rules = nth j r f.rules } in
             let say = List.hd r.events in
-            of_steps say r.steps (fun steps -> again { r with steps })
+            let needs = Option.value ~default:[] r.needs in
+            each
+              (fun k (n : T.rule_need) ->
+                [
+                  ( Printf.sprintf "%s: needs %s %s" say
+                      (T.rule_need_how_value n.how)
+                      n.member,
+                    again { r with needs = Some (but k needs) } );
+                ])
+              needs
+            @ of_steps say r.steps (fun steps -> again { r with steps })
             @ Option.fold ~none:[]
                 ~some:(fun steps ->
                   of_steps (say ^ " otherwise") steps (fun steps ->
@@ -362,60 +443,21 @@ let wrong =
           f.rules)
     rules.functions
 
-(* What of [wrong] the example says the same with. Each waits for a case of its
-   own. *)
+(* What of [wrong] comes to the same whatever the log, each with why. *)
 let unnoticed =
+  let own_key = "a text is its own key, so it takes its own place"
+  and no_empty_body = "no annotation has an empty list as its body" in
   [
-    "changeResource: begins resource.name";
-    "changeResource: begins resource.representations";
-    "changeResource: begins resource.entityTypes";
-    "changeResource: begins annotations.updatedAt";
-    "yield:created: becomes resource.entityTypes without or-empty";
-    "yield:created: becomes resource.wasDerivedFrom";
-    "yield:created: becomes resource.originatedFrom";
-    "yield:cloned: becomes resource.entityTypes without or-empty";
-    "yield:cloned: becomes resource.instrument";
-    "yield:cloned: added instrument";
-    "yield:updated: in resource.representations, each thing";
-    "yield:moved: in resource.representations, each thing";
-    "yield:moved: in resource.representations, not as a place";
-    "yield:moved: becomes storageUri";
-    "yield:moved: in texts, each thing";
-    "yield:moved: in texts, not as a place";
-    "yield:moved: becomes resource.dateModified";
-    "yield:representation-added: keep-last texts as keep-first";
-    "yield:representation-added: keep-last texts as append";
-    "yield:representation-added otherwise: keep-first resource.representations \
-     as keep-last";
-    "yield:representation-added otherwise: keep-first resource.representations \
-     as append";
-    "yield:representation-removed: remove texts";
-    "mark:added: keep-first annotations.annotations as keep-last";
-    "mark:added: keep-first annotations.annotations as append";
-    "mark:added: added body";
-    "mark:added: added body without or-none";
-    "mark:entity-tag-added: keep-first resource.entityTypes as keep-last";
-    "mark:entity-tag-added: keep-first resource.entityTypes as append";
-    "changeVocabulary: begins entityTypes";
-    "changeVocabulary: begins tagSchemas";
-    "changeVocabulary: the order of tagSchemas";
-    "frame:entity-type-added: keep-first entityTypes as keep-last";
-    "frame:tag-schema-added: keep-last tagSchemas as keep-first";
-    "frame:tag-schema-added: keep-last tagSchemas as append";
-    "changeConversation: begins turns";
-    "changeConversation: begins runs";
-    "yield:turn-added: keep-first turns as keep-last";
-    "yield:turn-added: keep-first turns as append";
-    "yield:turn-added: in runs, each thing";
-    "conversation:run-started: keep-first runs as keep-last";
-    "conversation:run-started: keep-first runs as append";
-    "conversation:run-started: added callsShownFromTurnId";
-    "conversation:run-started: added state";
-    "conversation:tools-called: in runs, each thing";
-    "conversation:tool-returned: in runs, each thing";
-    "conversation:tool-returned: in calls, each thing";
-    "conversation:tool-returned: added instrument";
-    "conversation:run-ended: becomes reason";
+    ( "changeResource: begins annotations.updatedAt",
+      "every event says when it was, and a resource has one" );
+    ("mark:added: added body", no_empty_body);
+    ("mark:added: added body without or-none", no_empty_body);
+    ( "mark:entity-tag-added: keep-first resource.entityTypes as keep-last",
+      own_key );
+    ( "changeVocabulary: begins entityTypes",
+      "an Archivist adds the entity types it begins with before any other" );
+    ("frame:entity-type-added: keep-first entityTypes as keep-last", own_key);
+    ("changeConversation: begins turns", "a conversation with no turn is none");
   ]
 
 let fail fmt =
@@ -485,28 +527,29 @@ let of_agents () =
     tables.principals_kind_cases.cases
 
 let () =
-  let examples = tables.archivist_example_cases.cases in
-  (match List.concat_map (differences rules) examples with
+  let differ rules =
+    List.concat_map (differences rules) tables.archivist_example_cases.cases
+    @ cases_differ rules tables.archivist_event_rule_cases.cases
+  in
+  (match differ rules with
   | [] -> ()
-  | found ->
-      fail "The example is not what the rules come to:\n%s"
-        (String.concat "\n" found));
+  | found -> fail "The rules do not come to it:\n%s" (String.concat "\n" found));
   let same_with rules =
-    List.for_all
-      (fun example ->
-        match differences rules example with
-        | [] -> true
-        | _ :: _ -> false
-        | exception (Failure _ | Not_found | Invalid_argument _) -> false)
-      examples
+    match differ rules with
+    | [] -> true
+    | _ :: _ -> false
+    | exception (Failure _ | Not_found | Invalid_argument _) -> false
   in
   let found =
     List.filter_map
       (fun (what, rules) -> if same_with rules then Some what else None)
       wrong
   in
-  if found <> unnoticed then
-    fail "Of %d ways the rules could be wrong, the example does not notice:\n%s"
+  if found <> List.map fst unnoticed then
+    fail
+      "Of %d ways the rules could be wrong, neither the example nor a case \
+       notices:\n\
+       %s"
       (List.length wrong)
       (String.concat "\n" (List.map (Printf.sprintf "%S;") found));
   of_agents ();
@@ -516,6 +559,7 @@ let () =
       fail "%s" (String.concat "\n" (List.map Decode.error_to_string found)));
   of_the_page Sys.argv.(1);
   Printf.printf
-    "The rules come to what the example says; of %d ways they could be wrong \
-     it notices all but %d; and ARCHIVIST.md shows them as they are printed\n"
+    "The rules come to what the example and the cases say; of %d ways they \
+     could be wrong all but %d, which no log can show, are noticed; and \
+     ARCHIVIST.md shows them as they are printed\n"
     (List.length wrong) (List.length unnoticed)

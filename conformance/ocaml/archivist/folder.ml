@@ -86,6 +86,18 @@ let in_no_order view =
         view
   | _ -> view
 
+(* The conversation [id] is answered as [conversation], and each of its runs as
+   one of [runs]. *)
+let holds_conversation w id conversation runs =
+  Check.equal ("the conversation " ^ id) conversation
+    (json_of "the conversation" (A.conversation w id));
+  List.iter
+    (fun run ->
+      let run_id = A.string_member "runId" (Check.at run [ "run" ]) in
+      Check.equal ("the run " ^ run_id) run
+        (json_of "the run" (A.run w id run_id)))
+    runs
+
 let comes_to_its_state (w : A.t) =
   let example = example () in
   let made = A.files_under w.dirs.state_home in
@@ -103,15 +115,9 @@ let comes_to_its_state (w : A.t) =
     example.derived;
   List.iter
     (fun (given : F.Example.conversations_item) ->
-      let id = A.string_member "conversationId" given.conversation in
-      Check.equal ("the conversation " ^ id) given.conversation
-        (json_of "the conversation" (A.conversation w id));
-      List.iter
-        (fun run ->
-          let run_id = A.string_member "runId" (Check.at run [ "run" ]) in
-          Check.equal ("the run " ^ run_id) run
-            (json_of "the run" (A.run w id run_id)))
-        given.runs)
+      holds_conversation w
+        (A.string_member "conversationId" given.conversation)
+        given.conversation given.runs)
     example.conversations
 
 let left_as_it_was (w : A.t) =
