@@ -39,12 +39,9 @@ let tree ?config ~git run =
   let base = Filename.temp_dir "conformance-kb-refused-" "" in
   let root = Filename.concat base "kb" in
   Sys.mkdir root 0o755;
-  Sys.mkdir (Filename.concat root ".xynolog") 0o755;
+  Sys.mkdir (Filename.concat root (A.layout ()).folder) 0o755;
   Option.iter
-    (fun config ->
-      Out_channel.with_open_bin
-        (Filename.concat (Filename.concat root ".xynolog") "config.yaml")
-        (fun out -> output_string out config))
+    (A.write_file (Filename.concat root (A.layout ()).project_file))
     config;
   if git then
     Result.iter_error
@@ -219,6 +216,7 @@ let no_streams (w : A.t) =
   and other = at (Resource (String.make 32 'b')) in
   let conversation id = at (Conversation id) in
   let c = conversation "c-1" and d = conversation "c-2" in
+  let folder = (A.layout ()).folder in
   List.iter
     (fun (what, a, b) ->
       Check.that
@@ -226,16 +224,16 @@ let no_streams (w : A.t) =
         (Filename.dirname a <> Filename.dirname b))
     [ ("resources", one, other); ("conversations", c, d) ];
   [
-    ".xynolog/events/__system__";
+    folder // "events/__system__";
     Filename.dirname other // Filename.basename one;
     Filename.dirname d // Filename.basename c;
-    ".xynolog/conversations/c-1";
-    ".xynolog/conversations/given";
-    ".xynolog/conversations";
+    folder // "conversations/c-1";
+    folder // "conversations/given";
+    folder // "conversations";
     at (Principal (World.person_did w.world "grace"));
     at Vocabulary // "words";
-    ".xynolog/logs";
-    ".xynolog";
+    folder // "logs";
+    folder;
   ]
 
 (* Neither the issuer nor the gateway is there to be asked. *)
@@ -287,17 +285,18 @@ let misplaced_events (w : A.t) =
   refuses ~skip_rebuild:true ~number:1 first;
   refuses ~skip_rebuild:false ~number:2 first
 
-(* Files that are no misplaced events: in `.xynolog/`, by their names, and
+(* Files that are no misplaced events: in the folder, by their names, and
    outside it, whatever their names. *)
 let other_files (w : A.t) =
+  let folder = (A.layout ()).folder in
   ignore
     (with_state w (fun root change ->
          List.iter
            (fun file -> A.write_file (root // file) "kept\n")
            [
-             ".xynolog/notes.jsonl";
-             ".xynolog/events/README.md";
-             ".xynolog/logs/events.jsonl";
+             folder // "notes.jsonl";
+             folder // "events/README.md";
+             folder // "logs/events.jsonl";
              A.event_file_name 1;
              "exports/" ^ A.event_file_name 1;
            ];
@@ -333,12 +332,13 @@ let gateway_elsewhere (w : A.t) =
            (List.map
               (fun f -> `String f)
               (Array.to_list (Sys.readdir state_home))));
-      Check.equal "the tree's .xynolog"
-        (`List [ str "config.yaml" ])
+      Check.equal "the files in the tree's folder"
+        (`List [ str (Filename.basename (A.layout ()).project_file) ])
         (`List
            (List.map
               (fun f -> `String f)
-              (Array.to_list (Sys.readdir (Filename.concat root ".xynolog"))))))
+              (Array.to_list
+                 (Sys.readdir (Filename.concat root (A.layout ()).folder))))))
 
 let stops w =
   tree ~config:(A.project_file w.A.world.kb ~git_sync:false) ~git:false
@@ -384,8 +384,8 @@ let tests implementations =
            file, before it asks anything or writes anything"
           misplaced_events;
         case
-          "starts on a tree that keeps other files under `.xynolog/`, and \
-           files named as the event log's are outside it"
+          "starts on a tree that keeps other files in its folder, and files \
+           named as the event log's are outside it"
           other_files;
         case
           "refuses a gateway that serves another knowledge base than its tree, \

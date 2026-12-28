@@ -19,7 +19,7 @@ Each file runs its cases in a world of its own
 ([harness/archivist_world.ml](../harness/archivist_world.ml)):
 
 - a knowledge base's working tree, made fresh, with its committed
-  `.xynolog/config.yaml`, and a git checkout unless the file is about one
+  project file, and a git checkout unless the file is about one
   that is not;
 - a state volume beside it;
 - the trusted issuer ([harness/issuer.ml](../harness/issuer.ml)), which
@@ -59,9 +59,9 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   unreadable, not JSON, or refused by its schema; no service account; no
   project file, so no `site.domain`; a knowledge base that syncs git and is
   not a checkout; an event file where no stream is, refused before anything
-  is asked or written, as other files under `.xynolog/` are not; a gateway
-  that serves another knowledge base than the tree, refused naming both, with
-  nothing of the tree touched. And a clean stop.
+  is asked or written, as other files in the knowledge base's folder are not;
+  a gateway that serves another knowledge base than the tree, refused naming
+  both, with nothing of the tree touched. And a clean stop.
 - **Resources** ([`resources.ml`](resources.ml)): an upload stored, recorded
   and published; the line in the log, the view, the index entry, where each
   is filed; the descriptor `browse:resource` answers, with the sequence

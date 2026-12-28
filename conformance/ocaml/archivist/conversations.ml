@@ -76,7 +76,8 @@ let record w =
         `Assoc
           (List.map
              (fun (path, bytes) -> (path, str bytes))
-             (A.files_under (w.A.dirs.root // ".xynolog/conversations"))) );
+             (A.files_under
+                (w.A.dirs.root // (A.layout ()).folder // "conversations"))) );
     ]
 
 (* What [f] leaves the record as it was. *)

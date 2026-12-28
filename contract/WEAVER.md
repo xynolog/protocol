@@ -304,7 +304,7 @@ reconcile once that sweep is done.
 - **It serves the knowledge base its settings name, and no other.** Before it
   connects to the graph database it asks the knowledge base which it is
   (`browse:kb-requested`, which the Archivist answers from the committed
-  `.xynolog/config.yaml`), and asks again while nothing answers there
+  project file), and asks again while nothing answers there
   (`bus.peer-unavailable`). It asks on a stream of its own, which names that
   request's replies and not `weave:rebuild`, and closes it before it connects
   to the graph database. A request reaches every stream that names its

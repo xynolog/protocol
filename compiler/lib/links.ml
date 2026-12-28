@@ -85,24 +85,26 @@ let resolved directory target =
        (if directory = "" || String.starts_with ~prefix:"/" path then path
         else directory ^ "/" ^ path))
 
+let hidden = String.starts_with ~prefix:"."
+
 (* Every file under [root]'s [relative], as a path from [root], but those
-   whose name or a directory's begins with "." or "_", those a symbolic link
-   reaches, and those of another repository's checkout, a directory that
-   holds a .git. *)
-let rec files root relative =
+   whose name or a directory's is [passed_over] or begins with "_", those a
+   symbolic link reaches, and those of another repository's checkout, a
+   directory that holds a .git. *)
+let rec files ~passed_over root relative =
   Sys.readdir (Filename.concat root relative)
   |> Array.to_list |> List.sort compare
   |> List.concat_map (fun name ->
       let path = if relative = "" then name else relative ^ "/" ^ name in
       let full = Filename.concat root path in
       if
-        String.starts_with ~prefix:"." name
+        passed_over name
         || String.starts_with ~prefix:"_" name
         || (Unix.lstat full).st_kind = Unix.S_LNK
       then []
       else if Sys.is_directory full then
         if Sys.file_exists (Filename.concat full ".git") then []
-        else files root path
+        else files ~passed_over root path
       else [ path ])
 
 (* Each link of each Markdown file under [root] that names a file the printer
@@ -110,7 +112,7 @@ let rec files root relative =
    have. [modules] is each file the printer writes, from [root], and the
    module it is written of (Definitions.modules). *)
 let refusals ~root modules =
-  let held = files root "" in
+  let held = files ~passed_over:hidden root "" in
   let printed file = List.mem_assoc file modules in
   let sources file =
     List.filter_map

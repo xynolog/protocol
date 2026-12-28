@@ -83,11 +83,11 @@ let v =
               "The DID of the knowledge base the service serves: `kb_did` of \
                its document's `kb.domain`, or, for the Archivist, which reads \
                what the knowledge base says of itself from its tree, of the \
-               `site.domain` its committed `.xynolog/config.yaml` names. A \
-               service that serves several knowledge bases names none in its \
-               resource, and carries `xynolog.kb` instead on each span and \
-               data point of its own rows that list it: the DID of the \
-               knowledge base whose job the work was.";
+               `site.domain` its committed project file names. A service that \
+               serves several knowledge bases names none in its resource, and \
+               carries `xynolog.kb` instead on each span and data point of its \
+               own rows that list it: the DID of the knowledge base whose job \
+               the work was.";
             default = None;
           };
         ];

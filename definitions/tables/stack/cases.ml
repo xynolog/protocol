@@ -1,45 +1,49 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Stack_cases
 
+(* The launcher's fixture knowledge base, each file where the layout says. *)
+let fixture path = "cli/internal/launcher/testdata/kb/" ^ path
+let knowledge_base = fixture Archivist.Layout.knowledge_base
+let knowledge_index = fixture Archivist.Layout.knowledge_index
+let anthropic = fixture (Archivist.Layout.inference "anthropic")
+let project_file = fixture Archivist.Layout.project_file
+
 let v =
   Author.table "stack" "cases" ~stamp
     {
       comment =
         "What the launcher's documents are held to: a knowledge base's, the \
          stack's kinds (KnowledgeBase, KnowledgeIndex, Inference) and the \
-         project file `.xynolog/config.yaml` (ProjectConfig, in \
-         ../kb-identity); and the shared ones, the workers' (WorkerPool), the \
-         issuer's (Issuer) and the vector store's (VectorStore), which belong \
-         to no knowledge base. Each case names the schema it is read against \
-         and gives the document: `document`, YAML text, where YAML's own \
-         reading is the point or no fixture holds the kind; or `base`, a file \
-         of the launcher's fixtures (its fixture knowledge base, and the state \
-         home's documents beside it), with `patch`, a JSON merge patch (RFC \
-         7396) applied to it. `verdict` is `accepted`, or `refused` with `at`, \
-         the JSON pointer of the value refused, and `reason`: `unknown-field`, \
-         a field the schema does not name; `missing-required`; `wrong-type`; \
-         `not-allowed`, a value of the right type the schema refuses (a \
-         constant, a list, a pattern, a bound); or `exactly-one`, one of the \
-         ways to say a thing given more than one or none. A runner reads each \
-         case against the schema it names, and fails on a verdict, `at` or \
-         `reason` other than the case's. A schema with no refused case is held \
-         to nothing.";
+         project file (ProjectConfig, in ../kb-identity); and the shared ones, \
+         the workers' (WorkerPool), the issuer's (Issuer) and the vector \
+         store's (VectorStore), which belong to no knowledge base. Each case \
+         names the schema it is read against and gives the document: \
+         `document`, YAML text, where YAML's own reading is the point or no \
+         fixture holds the kind; or `base`, a file of the launcher's fixtures \
+         (its fixture knowledge base, and the state home's documents beside \
+         it), with `patch`, a JSON merge patch (RFC 7396) applied to it. \
+         `verdict` is `accepted`, or `refused` with `at`, the JSON pointer of \
+         the value refused, and `reason`: `unknown-field`, a field the schema \
+         does not name; `missing-required`; `wrong-type`; `not-allowed`, a \
+         value of the right type the schema refuses (a constant, a list, a \
+         pattern, a bound); or `exactly-one`, one of the ways to say a thing \
+         given more than one or none. A runner reads each case against the \
+         schema it names, and fails on a verdict, `at` or `reason` other than \
+         the case's. A schema with no refused case is held to nothing.";
       cases =
         [
           Patch_accepted
             {
               why = "the fixture's KnowledgeBase, as it is";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch = `Assoc [];
             };
           Patch_accepted
             {
               why = "a broker and an issuer somebody else runs";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch =
                 `Assoc
                   [
@@ -87,8 +91,7 @@ let v =
             {
               why = "a misspelled field beside the right one";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch =
                 `Assoc
                   [
@@ -132,8 +135,7 @@ let v =
             {
               why = "a port written as text";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch =
                 `Assoc
                   [
@@ -150,8 +152,7 @@ let v =
                 "a service with no image: the document names every image it \
                  runs";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch =
                 `Assoc
                   [
@@ -185,8 +186,7 @@ let v =
             {
               why = "a memory ceiling in another unit";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -221,8 +221,7 @@ let v =
             {
               why = "a document of another kind";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch = `Assoc [ ("kind", `String "KnowledgeIndex") ];
               at = "/kind";
               reason = Not_allowed;
@@ -250,8 +249,7 @@ let v =
             {
               why = "a broker the launcher runs and somebody else's at once";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch =
                 `Assoc
                   [
@@ -286,8 +284,7 @@ let v =
             {
               why = "somebody else's broker, with an image left behind";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch =
                 `Assoc
                   [
@@ -323,8 +320,7 @@ let v =
             {
               why = "a graph store nobody runs";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -342,8 +338,7 @@ let v =
             {
               why = "the shared issuer and somebody else's at once";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch =
                 `Assoc
                   [
@@ -370,8 +365,7 @@ let v =
             {
               why = "an issuer named neither shared nor somebody else's";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch =
                 `Assoc
                   [
@@ -386,8 +380,7 @@ let v =
                 "an Issuer document named from the knowledge base, which the \
                  machine's state home now holds";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch =
                 `Assoc
                   [
@@ -404,8 +397,7 @@ let v =
                 "the shared issuer with no lifespan for the knowledge base's \
                  realm";
               schema = Stack_knowledge_base;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/knowledge-base.yaml";
+              base = knowledge_base;
               patch =
                 `Assoc
                   [
@@ -427,8 +419,7 @@ let v =
             {
               why = "graph and vector stores somebody else runs";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -486,8 +477,7 @@ let v =
                 "a graph store somebody else runs, at an address whose scheme \
                  picks no connection";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -523,8 +513,7 @@ let v =
                 "a vector store somebody else runs, with no token for the \
                  Librarian";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -559,8 +548,7 @@ let v =
                 "a vector store of the knowledge base's own, which the \
                  launcher runs";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -591,8 +579,7 @@ let v =
                 "the shared vector store and one of the knowledge base's own \
                  at once";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -622,8 +609,7 @@ let v =
             {
               why = "the shared vector store and somebody else's at once";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -664,8 +650,7 @@ let v =
                 "a vector store named neither shared, nor the knowledge base's \
                  own, nor somebody else's";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -681,8 +666,7 @@ let v =
                 "a vector store of the knowledge base's own with no memory \
                  ceiling";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -709,8 +693,7 @@ let v =
                 "the shared vector store with a port, which is the machine's \
                  VectorStore document's to say";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -826,8 +809,7 @@ let v =
             {
               why = "a similarity above one";
               schema = Knowledge_index;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/index.yaml";
+              base = knowledge_index;
               patch =
                 `Assoc
                   [
@@ -1049,16 +1031,14 @@ let v =
             {
               why = "the fixture's Inference for Anthropic, as it is";
               schema = Inference;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/inference/anthropic.yaml";
+              base = anthropic;
               patch = `Assoc [];
             };
           Patch_refused
             {
               why = "a provider no engine can name";
               schema = Inference;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/inference/anthropic.yaml";
+              base = anthropic;
               patch =
                 `Assoc
                   [
@@ -1073,8 +1053,7 @@ let v =
             {
               why = "engines with none for the actors";
               schema = Inference;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/inference/anthropic.yaml";
+              base = anthropic;
               patch =
                 `Assoc
                   [
@@ -1088,8 +1067,7 @@ let v =
             {
               why = "a job's engine of a provider no engine can name";
               schema = Inference;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/inference/anthropic.yaml";
+              base = anthropic;
               patch =
                 `Assoc
                   [
@@ -1122,8 +1100,7 @@ let v =
             {
               why = "a key written into the document instead of named";
               schema = Inference;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/inference/anthropic.yaml";
+              base = anthropic;
               patch =
                 `Assoc
                   [
@@ -1149,8 +1126,7 @@ let v =
             {
               why = "a secret named by a variable name no shell has";
               schema = Inference;
-              base =
-                "cli/internal/launcher/testdata/kb/.xynolog/stack/inference/anthropic.yaml";
+              base = anthropic;
               patch =
                 `Assoc
                   [
@@ -1197,21 +1173,21 @@ let v =
             {
               why = "the fixture's project file, as it is";
               schema = Project_config;
-              base = "cli/internal/launcher/testdata/kb/.xynolog/config.yaml";
+              base = project_file;
               patch = `Assoc [];
             };
           Patch_accepted
             {
               why = "a project file with no version, which nothing changes";
               schema = Project_config;
-              base = "cli/internal/launcher/testdata/kb/.xynolog/config.yaml";
+              base = project_file;
               patch = `Assoc [ ("project", `Assoc [ ("version", `Null) ]) ];
             };
           Patch_refused
             {
               why = "a project file with a key nothing reads";
               schema = Project_config;
-              base = "cli/internal/launcher/testdata/kb/.xynolog/config.yaml";
+              base = project_file;
               patch =
                 `Assoc
                   [
@@ -1225,7 +1201,7 @@ let v =
             {
               why = "a project file with no identity";
               schema = Project_config;
-              base = "cli/internal/launcher/testdata/kb/.xynolog/config.yaml";
+              base = project_file;
               patch = `Assoc [ ("site", `Assoc [ ("domain", `Null) ]) ];
               at = "/site/domain";
               reason = Missing_required;

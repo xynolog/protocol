@@ -17,7 +17,7 @@ conformance harness in
 
 | Command | What it does |
 | --- | --- |
-| `xynolog-protocol check ROOT` | Holds Protocol as `definitions/` writes it to every rule of `lib/`, every table through its schema's model; holds the conformance corpus and `contract/ARCHIVIST.md` to the spec, `contract/STEWARD.md` to the rules it prints (`Steward_rules`), and the directory of the fixtures to the extraction table; holds the printer to the index: it writes each file a value the index lists is placed at, each bundle, and no other (`Print`); and refuses a Markdown link to what the checkout does not have, and one to a file the printer writes, or to a directory of them, naming the module in `definitions/` it is written of (`Links`). It reads no file the printer writes. |
+| `xynolog-protocol check ROOT` | Holds Protocol as `definitions/` writes it to every rule of `lib/`, every table through its schema's model; holds the conformance corpus and `contract/ARCHIVIST.md` to the spec, `contract/STEWARD.md` to the rules it prints (`Steward_rules`), and the directory of the fixtures to the extraction table; holds the printer to the index: it writes each file a value the index lists is placed at, each bundle, and no other (`Print`); and refuses a Markdown link to what the checkout does not have, and one to a file the printer writes, or to a directory of them, naming the module in `definitions/` it is written of (`Links`), and the name of a knowledge base's folder in any file but the layout's module (`Folder_rules`). It reads no file the printer writes. |
 | `xynolog-protocol generate ROOT` | Writes each JSON file of `specs/src`, each OpenAPI document as one file (`specs/openapi.json`, `specs/archivist.openapi.json`) and each case of the corpus as the printer writes it of `definitions/`, and prints each file's path. |
 
 Each refusal is printed with its file and JSON pointer, and any refusal fails
@@ -42,7 +42,7 @@ committed.
 | [`derive/`](derive/) | | `derive.exe`, which writes `Model` as OCaml (`Tables_ml`), `Tables`, each model's types, encoders and stampers, and the decoders of the harness's models, which read its files, from `definitions/schemas/`' JSON Schemas as values: a dune rule in `lib/dune` runs it whenever one changes, so no derived model is committed. |
 | [`index/`](index/) | | `index.exe`, which writes `definitions/`'s index from its files, each value listed by its kind and by its module's file, and `definitions/schemas/`' own, every JSON Schema: dune rules in `definitions/dune` and `definitions/schemas/dune` run it, so no index is committed. |
 | [`bin/`](bin/) | | The `xynolog-protocol` program. |
-| [`test/`](test/) | | The compiler's own tests, among them a census that the model, as `definitions/` writes it, refuses itself changed, that the walk over the model gives each schema and reference where its file holds it (`walked`), that the printer writes each file a value the index lists is placed at and no other (`printer`), that the directory of the fixtures holds what the extraction table names and a Markdown link to a file the printer writes is refused (`checkout`), and that what a value cannot be written without, or with, does not compile (`uncompiled.t`). |
+| [`test/`](test/) | | The compiler's own tests, among them a census that the model, as `definitions/` writes it, refuses itself changed, that the walk over the model gives each schema and reference where its file holds it (`walked`), that the printer writes each file a value the index lists is placed at and no other (`printer`), that the directory of the fixtures holds what the extraction table names and a Markdown link to a file the printer writes is refused, as is the name of a knowledge base's folder outside the layout's module (`checkout`), and that what a value cannot be written without, or with, does not compile (`uncompiled.t`). |
 
 ## Reading Protocol from another repository
 
@@ -57,4 +57,5 @@ each file it must write and the module it is written of. sdk's generator
 has the submodule at `protocol/`, a link to it in `codegen/`, and
 `(vendored_dirs protocol)` in `codegen/dune`. The checks of the checkout
 itself, the directory of the fixtures, `contract/ARCHIVIST.md`,
-`contract/STEWARD.md` and the Markdown's links, are `check`'s alone.
+`contract/STEWARD.md`, the Markdown's links and the name of a knowledge
+base's folder, are `check`'s alone.
