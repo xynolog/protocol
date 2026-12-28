@@ -35,6 +35,12 @@ let v =
                ~description:
                  "Just this one group of services, as --group names it."
                () );
+           ( "worker",
+             Author.schema ~ref_:(Author.ref Worker_name.v)
+               ~description:
+                 "Just this one worker, as --worker names it. Refused beside \
+                  service or group, whose worker is every worker."
+               () );
            ( "delete",
              Author.schema
                ~description:

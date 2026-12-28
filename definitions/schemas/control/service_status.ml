@@ -16,6 +16,12 @@ let v =
              Author.schema
                ~ref_:(Author.ref Service_role.v)
                ~description:"The service, as xynolog status names it." () );
+           ( "worker",
+             Author.schema ~ref_:(Author.ref Worker_name.v)
+               ~description:
+                 "For the role worker: which of the machine's workers, each of \
+                  which is a service of its own here."
+               () );
            ( "group",
              Author.schema
                ~ref_:(Author.ref Service_group.v)

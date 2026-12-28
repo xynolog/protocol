@@ -150,7 +150,7 @@ before it. Frames and failures are sequences: every one, in order.
 | `emit` | `channel`, `payload`, and `scope`, `correlationId`, `continuing`, `child` when given | `{"subscribers": n}`, or `{}` when the gateway gave no count |
 | `request` | `operation` (a request channel of the registry), `payload`, `timeoutMs` | `{"response": ...}`, or `{}` when the reply carries none |
 | `abandon` | `request`: the `id` of a `request` or an `upload` not yet settled, which its caller now abandons | `null`; that operation then settles as `abandoned` |
-| `put` | `name`, `format`, `storageUri`, `bytes` (base64), given as a source that states its length, and any of `language`, `entityTypes`, `sourceResourceId`, `sourceAnnotationId`, `generationPrompt`, `originatedFrom`, `instrument`, `jobId`, `isDraft`, `representations`: the resource's further files, each its `format`, `rel`, `storageUri` and `bytes`, and `language` and `instrument` when it has one | `{"resourceId": "..."}` |
+| `put` | `name`, `format`, `storageUri`, `bytes` (base64), given as a source that states its length, and any of `language`, `entityTypes`, `sourceResourceId`, `sourceAnnotationId`, `generationPrompt`, `originatedFrom`, `instrument`, `jobId`, `attempt`, `isDraft`, `representations`: the resource's further files, each its `format`, `rel`, `storageUri` and `bytes`, and `language` and `instrument` when it has one | `{"resourceId": "..."}` |
 | `upload` | as `put`: the same upload, reporting its progress as it is sent, and one its caller can abandon | `{"resourceId": "..."}` |
 | `upload-unsized` | as `upload`, its `bytes` given as a source the driver opens afresh each time the SDK asks, which states no length | `{"resourceId": "..."}` |
 | `upload-held` | as `upload`, and `file`: a name for a file the driver writes its `bytes` to and keeps, given as a held source, the handle to that file its SDK takes (`ByteSource`) | `{"resourceId": "..."}` |
@@ -388,7 +388,7 @@ no other.
 | `listen` | `channels`, `scope` | the participant subscribes: globally, or to one scope |
 | `emit` | `channel`, `payload`, `scope`, `correlationId` | the participant emits; the gateway must accept it. With the `correlationId` of a request the client sent, it emits in the trace that request was sent under, as a service answers in the trace of what it answers |
 | `record` | `resource`, `channel`, `sequence`, `count`, `live`, `payload`, `enriched`, `unscoped` | a persisted event, with `payload` when given, enters the resource's record, or `count` of them at the sequence numbers from `sequence` on; with `live`, each is also published, with the fields of `enriched` added, on the resource's scope, or to every client with `unscoped` |
-| `archivist` | `replayFails` | the Archivist fails, or stops failing, the gateway's reads of a record |
+| `archivist` | `replayFails` | the Archivist fails the gateway's reads of this resource's record |
 | `content` | `resource`, `mediaType`, `bytes` | the Archivist holds these bytes for the resource |
 | `representation` | `resource`, `mediaType`, `rel`, `bytes`, `written` | the Archivist holds these bytes as a file of the resource beside its display. With `written`, the file has been written over: a read by the checksum of `bytes` is answered with `written` |
 | `description` | `resource`, `graph` | the Archivist holds this description of the resource |

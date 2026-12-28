@@ -1,4 +1,4 @@
-# stack — the documents that describe a knowledge base's stack, and the worker, issuer and vector store every knowledge base shares
+# stack — the documents that describe a knowledge base's stack, and the workers, issuer and vector store every knowledge base shares
 
 A knowledge base's repository commits its stack as documents in Kubernetes'
 resource format (`apiVersion`, `kind`, `metadata`, `spec`), one file for each
@@ -36,7 +36,7 @@ the file is what runs.
 
 | Kind | Schema | File | Holds |
 |---|---|---|---|
-| `WorkerPool` | [`definitions/schemas/stack/worker_pool.ml`](worker_pool.ml) | `stack/workers.yaml` | the worker: its image, its memory and its log level. A knowledge base's jobs are done when its Inference document gives a job an engine |
+| `WorkerPool` | [`definitions/schemas/stack/worker_pool.ml`](worker_pool.ml) | `stack/workers.yaml` | how each worker on this machine runs (its image, its memory and its log level), and the workers the machine itself provides, each with its name, its providers and its engines. A knowledge base's Inference documents define the others |
 | `Issuer` | [`definitions/schemas/stack/issuer.ml`](issuer.ml) | `stack/issuer.yaml` | the issuer the launcher runs for every knowledge base that names `shared`, with a realm for each: its image, its memory, the port it is published on, and the database it keeps the realms in |
 | `VectorStore` | [`definitions/schemas/stack/vector_store.ml`](vector_store.ml) | `stack/vectors.yaml` | the vector store the launcher runs for every knowledge base that names `shared`, each knowledge base's index in collections of its own: its image, its memory, and the port it is published on |
 

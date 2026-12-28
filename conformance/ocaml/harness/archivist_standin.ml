@@ -205,7 +205,8 @@ type mode = {
       (** Every token is refused: the gateway's service account has lost the
           Archivist. *)
   mutable replay_delay : float;  (** The event read waits this long, s. *)
-  mutable replay_fails : bool;  (** The event read answers 500. *)
+  mutable replay_fails : string option;
+      (** The resource whose event read answers 500. *)
   mutable replay_answer : Yojson.Safe.t option;
       (** The event read answers this body instead, whatever it is — for a case
           that needs the Archivist to answer outside its spec. It lands in
@@ -460,7 +461,7 @@ let start (issuer : Issuer.t) =
       passes_on = None;
       refuses_gateway = false;
       replay_delay = 0.;
-      replay_fails = false;
+      replay_fails = None;
       replay_answer = None;
       refuse_uploads = None;
       refuse_additions = None;
@@ -921,7 +922,8 @@ let start (issuer : Issuer.t) =
                   with
                   | Some from when from >= 1 -> (
                       if mode.replay_delay > 0. then Run.sleep mode.replay_delay;
-                      if mode.replay_fails then error 500 "event read failed"
+                      if mode.replay_fails = Some (id ()) then
+                        error 500 "event read failed"
                       else
                         match mode.replay_answer with
                         | Some body -> json 200 body

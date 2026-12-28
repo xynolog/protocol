@@ -31,7 +31,7 @@ let v =
            ( "signal",
              Author.schema
                ~description:
-                 "term: SIGTERM, and SIGKILL 15 seconds later if it has not \
+                 "term: SIGTERM, and SIGKILL 30 seconds later if it has not \
                   exited. kill: SIGKILL, so nothing it would settle on the way \
                   out is settled."
                ~type_:[ String ]

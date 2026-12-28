@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -6,9 +7,9 @@ let v =
     {
       about =
         "a stream reopened after a drop resumes each scope from the last \
-         persisted event the client delivered on it, a scope with none \
-         carrying no watermark, and what was recorded meanwhile is delivered \
-         once, in order";
+         persisted event the client delivered on it, a scope on which nothing \
+         was recorded from where the gateway said it begins, and what was \
+         recorded meanwhile is delivered once, in order";
       source =
         "contract/TRANSPORT-CONTRACT.md § The three classes; \
          contract/TRANSPORT-HTTP.md § Event id and resumption";
@@ -41,7 +42,10 @@ let v =
               with_ =
                 Some
                   [
-                    ("channels", `List [ `String "beckon:sparkle" ]);
+                    ( "channels",
+                      `List
+                        [ `String "beckon:sparkle"; `String "bus:resume-gap" ]
+                    );
                     ( "timing",
                       `Assoc
                         [ ("reconnectMs", `Int 50); ("lazyRemoveMs", `Int 50) ]
@@ -62,7 +66,11 @@ let v =
                   (`Assoc
                      [
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                       ("global", `List [ `String "beckon:sparkle" ]);
+                       ( "global",
+                         `List
+                           [
+                             `String "beckon:sparkle"; `String "bus:resume-gap";
+                           ] );
                        ("scoped", `List []);
                        ("pendingReplies", `List []);
                      ]);
@@ -82,6 +90,7 @@ let v =
               fails = None;
               as_ = None;
             };
+          Steps.driven "listen" [ ("channel", `String "bus:resume-gap") ];
           Driver
             {
               driver = "subscribe-resource";
@@ -101,7 +110,11 @@ let v =
                   (`Assoc
                      [
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                       ("global", `List [ `String "beckon:sparkle" ]);
+                       ( "global",
+                         `List
+                           [
+                             `String "beckon:sparkle"; `String "bus:resume-gap";
+                           ] );
                        ( "scoped",
                          `List
                            [
@@ -124,6 +137,7 @@ let v =
               follows = None;
               waited = None;
             };
+          Steps.begins ~of_:"r1" 0;
           Driver
             {
               driver = "subscribe-resource";
@@ -143,13 +157,28 @@ let v =
                   (`Assoc
                      [
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                       ("global", `List [ `String "beckon:sparkle" ]);
+                       ( "global",
+                         `List
+                           [
+                             `String "beckon:sparkle"; `String "bus:resume-gap";
+                           ] );
                        ( "scoped",
                          `List
                            [
                              `Assoc
                                [
                                  ("scope", `Assoc [ ("$var", `String "r1") ]);
+                                 ( "lastEventId",
+                                   `Assoc
+                                     [
+                                       ( "$join",
+                                         `List
+                                           [
+                                             `String "p-";
+                                             Steps.variable "r1";
+                                             `String "-0";
+                                           ] );
+                                     ] );
                                  ( "channels",
                                    `Assoc
                                      [
@@ -175,6 +204,7 @@ let v =
               follows = None;
               waited = None;
             };
+          Steps.begins ~of_:"r2" 0;
           Backend
             {
               backend = Record;
@@ -285,7 +315,11 @@ let v =
                   (`Assoc
                      [
                        ("clientId", `Assoc [ ("$var", `String "clientId") ]);
-                       ("global", `List [ `String "beckon:sparkle" ]);
+                       ( "global",
+                         `List
+                           [
+                             `String "beckon:sparkle"; `String "bus:resume-gap";
+                           ] );
                        ( "scoped",
                          `List
                            [
@@ -312,6 +346,17 @@ let v =
                              `Assoc
                                [
                                  ("scope", `Assoc [ ("$var", `String "r2") ]);
+                                 ( "lastEventId",
+                                   `Assoc
+                                     [
+                                       ( "$join",
+                                         `List
+                                           [
+                                             `String "p-";
+                                             Steps.variable "r2";
+                                             `String "-0";
+                                           ] );
+                                     ] );
                                  ( "channels",
                                    `Assoc
                                      [

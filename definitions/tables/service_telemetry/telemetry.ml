@@ -219,7 +219,9 @@ let v =
             kind = Client;
             when_ = Traffic;
             meaning =
-              "A scope's persisted events read from the Archivist for a replay.";
+              "A scope's persisted events read from the Archivist: those a \
+               replay sends, or none and the number of the last, which is \
+               where the scope begins.";
             attributes =
               [
                 {
@@ -382,7 +384,7 @@ let v =
             unit = None;
             when_ = Traffic;
             planes = None;
-            meaning = "Resumes answered with a gap, by the gap's reason.";
+            meaning = "Gaps the streams' scopes were sent, by the gap's reason.";
             attributes =
               [ { key = "bus.resume_gap.reason"; only = None; values = None } ];
           };

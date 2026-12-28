@@ -427,7 +427,9 @@ holds every SDK to it, case by case.
    - *Revalidation on rehydrate* (B18), which covers what replay cannot:
      when NO place was kept for a scope, that scope's entry carries no
      `lastEventId` and the server replays **nothing** for it — the state of
-     a reload that comes while the gate is holding the place back.
+     a reload that comes while the gate is holding the place back. The
+     server says where the scope begins instead (B13), which refreshes what
+     is held of that scope and nothing else.
 3. **Settled values only.** The store never contains B15 failure markers,
    so neither does a kept document; a key whose refetch failed keeps the
    value it last had, and a previously-failed key that had none rehydrates
@@ -533,7 +535,7 @@ Boundaries:
 - **Why it is not redundant with replay.** Replay reconciles only when a
   bookmark exists to resume from. On a reload that comes while the
   flush gate is correctly holding the id pending, storage contains no
-  bookmark at all and the reconnect is live-only. B18 does not depend on
+  bookmark at all and nothing is replayed. B18 does not depend on
   replay, on the bookmark, or on any timing argument.
 
 **Cost, honestly stated:** a reload is not request-free. It is not a
@@ -708,6 +710,22 @@ watermark unparseable, scope mismatch, the record unreadable — it emits
 everything it holds of that scope: the resource, its annotations (the list
 and each one held), its event history and what refers to it.
 
+The server sends the same event for a scope that comes with **no
+watermark**, as every scope does the first time a stream carries it. The
+cache may have been answered before an event that no stream carried to it,
+and nothing else would say so. That gap has a position, which is the
+scope's watermark from then on, so the server sends it once per scope and
+not at each stream that follows. It covers a scope on which nothing has
+happened yet, too: a drop, or a scope let go and taken again, is then a
+replay like any other.
+
+*What it costs:* what is held of a resource when the stream first carries
+its scope is asked for twice, once when it is first observed and once then.
+A query of that resource observed later is asked for once.
+
+*Held by `sdk/live/recorded-before-the-scope`,
+`sdk/live/recorded-while-down`, `sdk/live/recorded-while-away`.*
+
 **Events without one.** `yield:created`, `yield:updated`, `yield:cloned`,
 `yield:moved`, `frame:entity-type-added`, `frame:tag-schema-added`,
 `yield:turn-added`, `mark:conversation-named`, `conversation:run-started`
@@ -723,9 +741,10 @@ changed engines presents as a drop.
 
 **A handoff is not a drop.** A changed subscription is handed from the old
 stream to a new one, and the old delivers until the new is open: nothing
-is missed, and the cache does nothing. A transport tells the two apart
-by its connection state, which stays `open` across a handoff and leaves it
-only for a drop.
+is missed of what the old stream carried, and the cache does nothing for
+it. A scope that joins on the new stream is told where it begins, as
+above. A transport tells the two apart by its connection state, which
+stays `open` across a handoff and leaves it only for a drop.
 
 Each of these is for a key the cache holds (B20) and goes through that
 key's window (B19). With B7 (SWR) they are not destructive: observers keep

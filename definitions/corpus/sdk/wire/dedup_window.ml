@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -93,6 +94,14 @@ let v =
               fails = None;
               as_ = None;
             };
+          Driver
+            {
+              driver = "subscribe-resource";
+              with_ = Some [ ("resource", `Assoc [ ("$var", `String "r2") ]) ];
+              returns = None;
+              fails = None;
+              as_ = None;
+            };
           Wire
             {
               wire = "POST /bus/subscribe";
@@ -111,6 +120,15 @@ let v =
                              `Assoc
                                [
                                  ("scope", `Assoc [ ("$var", `String "r1") ]);
+                                 ( "channels",
+                                   `Assoc
+                                     [
+                                       ("$var", `String "resourceScopedChannels");
+                                     ] );
+                               ];
+                             `Assoc
+                               [
+                                 ("scope", `Assoc [ ("$var", `String "r2") ]);
                                  ( "channels",
                                    `Assoc
                                      [
@@ -164,7 +182,7 @@ let v =
             };
           Driver
             {
-              driver = "subscribe-resource";
+              driver = "release-resource";
               with_ = Some [ ("resource", `Assoc [ ("$var", `String "r2") ]) ];
               returns = None;
               fails = None;
@@ -205,15 +223,6 @@ let v =
                                            ] );
                                      ] );
                                ];
-                             `Assoc
-                               [
-                                 ("scope", `Assoc [ ("$var", `String "r2") ]);
-                                 ( "channels",
-                                   `Assoc
-                                     [
-                                       ("$var", `String "resourceScopedChannels");
-                                     ] );
-                               ];
                            ] );
                        ("pendingReplies", `List []);
                      ]);
@@ -246,14 +255,7 @@ let v =
             };
           Frames { frames = "mark:added"; count = 512 };
           Backend { backend = Release; with_ = None; turned_away = None };
-          Scopes
-            {
-              scopes =
-                [
-                  `Assoc [ ("$var", `String "r1") ];
-                  `Assoc [ ("$var", `String "r2") ];
-                ];
-            };
+          Steps.carries [ "r1" ];
           Backend
             {
               backend = Record;

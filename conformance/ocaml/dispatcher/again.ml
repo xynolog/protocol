@@ -49,6 +49,30 @@ let end_said_once_another_has_it (outcome, members) w =
   the_same w "job:settle" next.job send;
   is_job "the job its next holder ended" "complete" (D.complete next)
 
+(* An attempt that is over is over for its holder, and as they ended it: nobody
+   else ended it, and it ended no other way. *)
+let end_said_otherwise ?(stop_after = false) (outcome, members) w =
+  let r = D.running w in
+  let ended = D.must_accept "job:settle" (D.settle r.held outcome members) in
+  let job = if stop_after then D.stopped r.creator r.held.id else ended in
+  let events = event_types w job in
+  let other = D.person w "other" in
+  List.iter
+    (fun (said, members) ->
+      let not_so_by by =
+        Check.equal
+          ("the job, as it is answered that it is not " ^ said)
+          job
+          (not_so "job:settle" (D.settle ~by r.held said members))
+      in
+      not_so_by other;
+      if said <> outcome then not_so_by r.held.holder)
+    [ ("completed", []); ("failed", error); ("released", []) ];
+  unchanged w r.creator job;
+  log_is w job events;
+  Check.equal "the job, as its holder says its end again" job
+    (D.must_accept "job:settle" (D.settle r.held outcome members))
+
 let end_said_at_once w =
   let r = D.running w in
   let answers =
@@ -171,6 +195,22 @@ let tests implementations =
         (end_said_once_another_has_it ("released", []));
       case "is recorded once, though its copies come at once" end_said_at_once;
     ]
+  @ with_dispatcher implementations
+      "an end that is said by somebody else, or as another"
+      [
+        case "is not so: the work is done"
+          (end_said_otherwise ("completed", []));
+        case "is not so: it failed, and the job waits again"
+          (end_said_otherwise ("failed", error));
+        case "is not so: it failed for good"
+          (end_said_otherwise ("failed", for_good));
+        case "is not so: the job was given back"
+          (end_said_otherwise ("released", []));
+        case "is not so: it failed, and the job was stopped as it waited"
+          (end_said_otherwise ~stop_after:true ("failed", error));
+        case "is not so: the job was given back, and was stopped as it waited"
+          (end_said_otherwise ~stop_after:true ("released", []));
+      ]
   @ with_dispatcher implementations "a stop that is asked for twice"
       [
         case

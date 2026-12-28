@@ -1,3 +1,4 @@
+open Definitions_examples
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
@@ -6,7 +7,8 @@ let v =
     {
       about =
         "two observers that arrive at a key before it has a value cost one \
-         request between them, and see the same value (B3)";
+         request between them, and see the same value (B3); so they do again \
+         when the stream first carries the resource's scope";
       source = "contract/CACHE-SEMANTICS.md B3";
       planes = None;
       tier = Some Fleet;
@@ -68,6 +70,7 @@ let v =
               as_ = None;
             };
           State { state = Open };
+          Steps.stream_waits;
           Observe
             {
               observe =
@@ -149,6 +152,10 @@ let v =
                     ("value", `Assoc [ ("$var", `String "one") ]);
                   ];
             };
+          Steps.stream_comes;
+          Steps.carries [ "r1" ];
+          Steps.asks_for_resource "told";
+          Steps.resource_is ~correlation:"told" "one";
           Quiet { quiet = 300 };
         ];
     }
