@@ -146,7 +146,7 @@ The underscore prefix is the convention's marker — anything starting with `_` 
 
 **What the emitter used is the emitter's to say.** A command that is somebody's act may carry an `instrument`, a list of what it was done with: a model and its settings, an application, a pen ([`Instrument`](../definitions/schemas/components/schemas/instrument.ml)). It has no underscore, because it is no stamp: the gateway relays it as it came, and nothing checks it. Each channel that can be an act says in the registry's `instrument` whether its payload takes one, or why it does not. The event records it beside `userId`, and the two are never mixed ([ARCHIVIST.md § What it was done with](./ARCHIVIST.md#what-it-was-done-with)).
 
-The payload's schema refuses a setting that is no number, flag or short text, and one whose name a credential goes by. `/bus/emit` then answers `400` and relays nothing. The reason names the setting, and never its value.
+The payload's schema refuses a setting that is no number, flag or short text, and one whose name a credential goes by. It bounds the rest too: how many things, how many settings, and how long a name is. `/bus/emit` then answers `400` and relays nothing. The reason names the setting, and never its value.
 
 ## Correlation: request/response over a fan-out bus
 
