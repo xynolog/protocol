@@ -1481,7 +1481,10 @@ alone.
   A document with a text layer of its own is read from that layer, run by run,
   each with its place on its page. A scan is read from its pixels: each page's
   images are taken out and read by OCR, and each word is placed on the page by
-  the place of the image it was read from. A document with pages of each kind is
+  the place of the image it was read from. Between two words of a line that OCR read,
+  the text has a space where the image has one, and nothing where it has none: Chinese,
+  Japanese and Thai are written with no space between words, and an engine may hand
+  over a single character as a word. A document with pages of each kind is
   read both ways, and names the pages nothing was read from. A page that is a
   grid of cells is written as rows, each row's cells on one line in their order.
   A filled form's values are part of its text. A document that cannot be parsed
@@ -1505,7 +1508,7 @@ alone.
   that has pages with text of their own keeps that text, and names the scanned pages
   among those nothing was read from. A page that has text of its own is read whatever
   the language.
-  *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan, one in German and three of the declines. That a text of too many words is declined is held by no case.*
+  *Held by `definitions/tables/worker/extraction_cases.ml`, every case of which an implementation's own tests run, and by `worker-service/text`, for a text layer, a scan, one in German and three of the declines. That a text of too many words is declined is held by no case, nor is where OCR finds a space.*
 - **W5.** Somebody else's file is opened in [a process of its own](#a-process-for-each-document). One process
   opens the PDF, with what the service brings for that. Another reads the pixels of an
   image: it is `tesseract`, found on the service's `PATH`. How many times either is
