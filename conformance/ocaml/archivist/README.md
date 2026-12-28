@@ -37,7 +37,8 @@ Cases play people, workers and sidecars. They emit through the gateway and
 read replies and facts off their own streams, call the HTTP surface with a
 service account's token, and read the log, the views, the projections, the
 index and the git index straight off the disk, each where
-[`definitions/tables/archivist/layout.ml`](../../../definitions/tables/archivist/layout.ml) files it.
+[`definitions/tables/archivist/layout.ml`](../../../definitions/tables/archivist/layout.ml) or
+[`definitions/tables/archivist/derived.ml`](../../../definitions/tables/archivist/derived.ml) files it.
 Every frame a stream carries must be what the registry says its channel
 carries; every response what the Archivist's API declares; every file what
 its schema says; and a case fails otherwise, whatever it was about.
@@ -245,6 +246,13 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   disk, and a flush with a link to `/dev/null` there: the Archivist has to
   open the file for each append. The suite sees no other flush: neither that
   of a new file's name nor that of an upload's content.
+- **The knowledge base's folder** ([`folder.ml`](folder.ml)): each file an
+  Archivist leaves in it is of one kind of
+  [`definitions/tables/archivist/layout.ml`](../../../definitions/tables/archivist/layout.ml)
+  and of no other. One started on the knowledge base of
+  [`definitions/tables/archivist/example_cases.ml`](../../../definitions/tables/archivist/example_cases.ml)
+  makes the very files the example says, answers its conversations as it says,
+  and leaves its folder as it was.
 - **A tree written before** ([`fixture.ml`](fixture.ml)): the knowledge base
   in `fixtures/typescript-tree`, written by the Archivist's first
   implementation and kept as it was left, but for what `fixture.ml` says was

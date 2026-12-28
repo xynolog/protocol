@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 454
+let classified_on_the_model = 482
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -5744,6 +5744,318 @@ let () =
          }))
     "/streams/principal/name: has a {principalName} in it, and PrincipalName \
      is no kind of id of identifiers/kinds.json";
+  (* The list of every kind of file in a knowledge base's folder, and that of
+     the files the Archivist makes of the record. *)
+  let layout change =
+    tables (fun (t : Tables.t) ->
+        { t with archivist_layout = change t.archivist_layout })
+  in
+  let kinds_of_file change =
+    layout (fun layout -> { layout with files = change layout.files })
+  in
+  let derived change =
+    tables (fun (t : Tables.t) ->
+        { t with archivist_derived = change t.archivist_derived })
+  in
+  refuses ~why:"has a file named by a part it says nothing of"
+    "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           given_text =
+             {
+               files.given_text with
+               path = files.given_text.path ^ ".{language}";
+             };
+         }))
+    "/files/givenText/path: has a {language} in it, which /holes does not name";
+  refuses ~why:"says what fills a part of no path" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         { files with inference = { files.inference with path = "x.yaml" } }))
+    (Printf.sprintf
+       "/holes/%d/name: is {inferenceName}, which no path has in it"
+       (Option.get
+          (List.find_index
+             (fun (hole : Tables.Archivist_layout.path_hole) ->
+               hole.name = "inferenceName")
+             spec.tables.archivist_layout.holes)));
+  refuses ~why:"shards a file by a key it does not name" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         { files with message = { files.message with sharded_by = None } }))
+    "/files/message: has a shard in its path, and no shardedBy";
+  refuses ~why:"names the key of a shard a path has not" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           given_text =
+             { files.given_text with sharded_by = Some Conversation_id };
+         }))
+    "/files/givenText/shardedBy: is the key of a shard, and the path has none";
+  refuses ~why:"keeps two kinds of file at one path" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           knowledge_index =
+             { files.knowledge_index with path = files.knowledge_base.path };
+         }))
+    "/files/knowledgeIndex/path: is the path of knowledgeBase too";
+  refuses ~why:"keeps a file outside the knowledge base's folder"
+    "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           project_file = { files.project_file with path = "x.yaml" };
+         }))
+    (Printf.sprintf
+       "/files/projectFile/path: is not in the knowledge base's folder, %s"
+       spec.tables.archivist_layout.folder);
+  refuses ~why:"does not say what a file's value is" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           anchored_text = { files.anchored_text with schema = None };
+         }))
+    "/files/anchoredText: holds a value, and has no schema";
+  refuses ~why:"says what the value is of a file that holds none"
+    "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           message = { files.message with schema = files.project_file.schema };
+         }))
+    "/files/message/schema: is a value's, and the file holds none";
+  refuses ~why:"keeps a stream where no kind of file is" "archivist/layout.json"
+    (layout (fun layout ->
+         {
+           layout with
+           streams =
+             {
+               layout.streams with
+               vocabulary =
+                 {
+                   layout.streams.vocabulary with
+                   directory = layout.folder ^ "/words";
+                 };
+             };
+         }))
+    (Printf.sprintf
+       "/streams/vocabulary/directory: holds no kind of file: none of /files \
+        is at %s/words/{eventFile}"
+       spec.tables.archivist_layout.folder);
+  refuses ~why:"keeps an event file where no stream is" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           vocabulary_events =
+             {
+               files.vocabulary_events with
+               path = spec.tables.archivist_layout.folder ^ "/words/{eventFile}";
+             };
+         }))
+    "/files/vocabularyEvents/path: is an event file's, and in no stream's \
+     directory";
+  refuses ~why:"numbers an event file as no path takes it"
+    "archivist/layout.json"
+    (layout (fun layout ->
+         { layout with event_file = { layout.event_file with digits = 7 } }))
+    (Printf.sprintf
+       "/holes/%d/schema: does not take events-0000001.jsonl, the first event \
+        file's name"
+       (Option.get
+          (List.find_index
+             (fun (hole : Tables.Archivist_layout.path_hole) ->
+               hole.name = "eventFile")
+             spec.tables.archivist_layout.holes)));
+  refuses ~why:"has a derived file named by a part it says nothing of"
+    "archivist/derived.json"
+    (derived (fun derived ->
+         {
+           derived with
+           files =
+             {
+               derived.files with
+               profiles =
+                 {
+                   derived.files.profiles with
+                   path = "projections/{didHash}.json";
+                 };
+             };
+         }))
+    "/files/profiles/path: has a {didHash} in it, which /holes does not name";
+  (* The example of a whole knowledge base, held to both lists. *)
+  let example change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          archivist_example_cases =
+            {
+              t.archivist_example_cases with
+              cases = List.map change t.archivist_example_cases.cases;
+            };
+        })
+  in
+  let example_file = "archivist/example-cases.json" in
+  let the_example = List.hd spec.tables.archivist_example_cases.cases in
+  let files = the_example.files in
+  let listed = spec.tables.archivist_layout in
+  let folder = listed.folder in
+  let numbered path =
+    match
+      List.find_index
+        (fun (file : Tables.Archivist_example_cases.files_item) ->
+          file.path = path)
+        files
+    with
+    | Some i -> i
+    | None -> failwith ("the example has no file at " ^ path)
+  in
+  let files_changed change =
+    example (fun example -> { example with files = change example.files })
+  in
+  let file_changed i change =
+    files_changed
+      (List.mapi (fun j file -> if i = j then change file else file))
+  in
+  let project = numbered listed.files.project_file.path in
+  let vocabulary =
+    numbered
+      (listed.streams.vocabulary.directory ^ "/"
+      ^ Layout_rules.event_file_name listed.event_file listed.event_file.first)
+  in
+  let text_of i = (List.nth files i).text in
+  let text_changed i change =
+    file_changed i (fun file -> { file with text = change file.text })
+  in
+  let replaced what by text =
+    match Re.exec_opt (Re.compile (Re.str what)) text with
+    | Some found ->
+        String.sub text 0 (Re.Group.start found 0)
+        ^ by
+        ^ String.sub text (Re.Group.stop found 0)
+            (String.length text - Re.Group.stop found 0)
+    | None -> failwith (what ^ " is not in the text")
+  in
+  refuses ~why:"has an example without one of the kinds of file" example_file
+    (files_changed
+       (List.filteri (fun i _ ->
+            i <> numbered listed.files.knowledge_index.path)))
+    "/cases/0/files: has no knowledgeIndex, a kind archivist/layout.json lists";
+  refuses ~why:"has an example with a file of no kind" example_file
+    (file_changed project (fun file ->
+         { file with path = folder ^ "/notes.txt" }))
+    (Printf.sprintf
+       "/cases/0/files/%d/path: is of no kind archivist/layout.json lists"
+       project);
+  refuses ~why:"lists two kinds of file that one file may be of" example_file
+    (kinds_of_file (fun files ->
+         {
+           files with
+           knowledge_index =
+             {
+               files.knowledge_index with
+               path = folder ^ "/stack/{inferenceName}.yaml";
+             };
+         }))
+    (Printf.sprintf
+       "/cases/0/files/%d/path: is of more than one kind archivist/layout.json \
+        lists: knowledgeBase, knowledgeIndex"
+       (numbered listed.files.knowledge_base.path));
+  refuses ~why:"has an example with two files at one path" example_file
+    (files_changed (fun files -> files @ [ List.nth files project ]))
+    (Printf.sprintf "/cases/0/files/%d/path: is another's too"
+       (List.length files));
+  refuses ~why:"has an example whose YAML is not the value beside it"
+    example_file
+    (text_changed project (replaced "sync: false" "sync: true"))
+    (Printf.sprintf "/cases/0/files/%d/text: is not its value, as YAML" project);
+  refuses ~why:"has an example whose YAML is beside no value" example_file
+    (file_changed project (fun file -> { file with value = None }))
+    (Printf.sprintf
+       "/cases/0/files/%d: is YAML, and does not say what it reads as" project);
+  refuses ~why:"has an example whose document its schema refuses" example_file
+    (file_changed project (fun file ->
+         { file with value = Some (`Assoc [ ("git", `Assoc []) ]) }))
+    (Printf.sprintf
+       "/cases/0/files/%d/value: is not as projectFile has it: lacks project"
+       project);
+  refuses ~why:"has an example whose event is numbered otherwise" example_file
+    (text_changed vocabulary
+       (replaced "\"sequenceNumber\":3}" "\"sequenceNumber\":4}"))
+    (Printf.sprintf "/cases/0/files/%d/text: line 3 is not numbered 3"
+       vocabulary);
+  refuses ~why:"has an example whose event is not compact" example_file
+    (text_changed vocabulary (replaced "\"version\":1" "\"version\": 1"))
+    (Printf.sprintf "/cases/0/files/%d/text: line 1 is not compact JSON"
+       vocabulary);
+  refuses ~why:"has an example whose last event ends no line" example_file
+    (text_changed vocabulary (fun text ->
+         String.sub text 0 (String.length text - 1)))
+    (Printf.sprintf "/cases/0/files/%d/text: does not end with a newline"
+       vocabulary);
+  refuses ~why:"has an example with an event no channel records" example_file
+    (text_changed vocabulary
+       (replaced "frame:entity-type-added" "frame:entity-type-lost"))
+    (Printf.sprintf
+       "/cases/0/files/%d/text/line 1/type: names no recorded event" vocabulary);
+  refuses ~why:"has an example without one of the recorded events" example_file
+    (files_changed
+       (List.filter (fun (file : Tables.Archivist_example_cases.files_item) ->
+            Re.execp (Re.compile (Re.str "yield:cloned")) file.text = false)))
+    "/cases/0/files: has no yield:cloned, which bus/registry.json records";
+  refuses ~why:"has an example without one of the kinds of derived file"
+    example_file
+    (example (fun example ->
+         {
+           example with
+           derived =
+             List.filter
+               (fun (file : Tables.Archivist_example_cases.derived_item) ->
+                 file.path <> spec.tables.archivist_derived.files.profiles.path)
+               example.derived;
+         }))
+    "/cases/0/derived: has no profiles, a kind archivist/derived.json lists";
+  refuses ~why:"has an example with a derived file of another shape"
+    example_file
+    (example (fun example ->
+         {
+           example with
+           derived =
+             List.map
+               (fun (file : Tables.Archivist_example_cases.derived_item) ->
+                 if
+                   file.path = spec.tables.archivist_derived.files.profiles.path
+                 then { file with value = `Assoc [] }
+                 else file)
+               example.derived;
+         }))
+    (Printf.sprintf
+       "/cases/0/derived/%d/value: is not as profiles has it: lacks profiles"
+       (Option.get
+          (List.find_index
+             (fun (file : Tables.Archivist_example_cases.derived_item) ->
+               file.path = spec.tables.archivist_derived.files.profiles.path)
+             the_example.derived)));
+  refuses ~why:"has an example whose content is in the folder" example_file
+    (example (fun example ->
+         {
+           example with
+           content =
+             [ { path = folder ^ "/config.yaml"; text = text_of project } ];
+         }))
+    "/cases/0/content/0/path: is in the knowledge base's folder, and not in \
+     /files";
+  refuses ~why:"has an example whose conversation is none" example_file
+    (example (fun example ->
+         {
+           example with
+           conversations =
+             List.map
+               (fun (c : Tables.Archivist_example_cases.conversations_item) ->
+                 { c with conversation = `Assoc [] })
+               example.conversations;
+         }))
+    "/cases/0/conversations/0/conversation: is not as Conversation has it: \
+     lacks conversationId";
   let stream_name = "archivist/ArchivistStreamName.json" in
   let pattern =
     match List.assoc stream_name spec.schemas with
@@ -5906,5 +6218,8 @@ let () =
      operation without the 2xx or the 4xx it owes, a timing overridden where \
      nothing is or where another is, an integer with no maximum or one past \
      2^53 - 1, a header of an answer's that no page on another origin could \
-     read, or a protocol fact left to the code; and it reads each value as the \
-     type its schema states"
+     read, a kind of file in a knowledge base's folder whose path, shard, \
+     encoding or stream the rest of the layout disagrees with, an example of a \
+     knowledge base that has a file of no kind or of two, lacks a kind or a \
+     recorded event, or holds what a kind's schema refuses, or a protocol fact \
+     left to the code; and it reads each value as the type its schema states"

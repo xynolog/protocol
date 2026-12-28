@@ -8,6 +8,8 @@ let gates =
   [
     ( "definitions/tables/archivist/shard_cases.ml",
       fun () -> Lazy.force Archivist_world.shards_checked );
+    ( "definitions/tables/archivist/example_cases.ml",
+      fun () -> Lazy.force Knowledge_base_folder.example_checked );
     ( "definitions/tables/archivist/accept_cases.ml",
       fun () -> Lazy.force Accept.cases_checked );
     ( "definitions/tables/graph/database_cases.ml",

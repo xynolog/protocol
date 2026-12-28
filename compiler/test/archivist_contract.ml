@@ -78,6 +78,15 @@ let () =
     (Some (without "definitions/tables/archivist/layout.ml"))
     registry
     "does not name the table's module definitions/tables/archivist/layout.ml";
+  refused ~why:"leaves out the module of the table of derived files"
+    (Some (without "definitions/tables/archivist/derived.ml"))
+    registry
+    "does not name the table's module definitions/tables/archivist/derived.ml";
+  refused ~why:"leaves out the module of the example of a knowledge base"
+    (Some (without "definitions/tables/archivist/example_cases.ml"))
+    registry
+    "does not name the table's module \
+     definitions/tables/archivist/example_cases.ml";
   refused ~why:"leaves out a persisted event"
     (Some (without ("`" ^ persisted ^ "`")))
     registry

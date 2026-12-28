@@ -26,7 +26,7 @@
  (modules census)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries definitions xynolog_protocol yojson))
+ (libraries definitions xynolog_protocol yojson re))
 
 ; An anchored text is a representation of its resource, and Protocol prints no
 ; route, channel, store or setting of its own for it.

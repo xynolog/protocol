@@ -224,19 +224,19 @@ let recorded_as_it_happens w =
         "What did Bea",
         "text/markdown",
         "message",
-        A.message_place w ~conversation:c q,
+        A.message_place ~conversation:c q,
         question );
       ( a,
         "One letter",
         "text/markdown",
         "message",
-        A.message_place w ~conversation:c a,
+        A.message_place ~conversation:c a,
         answer );
       ( given,
         "Instructions",
         "text/plain",
         "instructions",
-        A.given_place w (A.sha256 instructions),
+        A.given_place (A.sha256 instructions),
         instructions );
     ]
 
@@ -261,7 +261,7 @@ let as_the_table_says w =
         [
           ("name", str c.name);
           ("format", str c.format);
-          ("storageUri", str (A.given_place w c.content_checksum));
+          ("storageUri", str (A.given_place c.content_checksum));
           ("madeAs", str made_as);
         ]
         (Check.at (List.hd (A.stored w (Resource id))) [ "payload" ]))
@@ -517,8 +517,8 @@ let content_fixed w =
         ("new content for " ^ made_as)
         (new_content id uri (A.read_file (A.content_path w uri))))
     [
-      (id, "message", A.message_place w ~conversation:c id);
-      (text, "tool-definitions", A.given_place w (A.sha256 "[]"));
+      (id, "message", A.message_place ~conversation:c id);
+      (text, "tool-definitions", A.given_place (A.sha256 "[]"));
     ];
   ignore (A.ask client "mark:archive" (on id) : Yojson.Safe.t);
   Check.equal "an archived message" (`Bool true)
@@ -716,7 +716,7 @@ let message_again w =
   unrecorded w "the message sent again" (again first);
   unrecorded w "the message sent again, said to be written otherwise"
     (again (message "Asked"));
-  let place = A.message_place w ~conversation:c id in
+  let place = A.message_place ~conversation:c id in
   let refuses_each () =
     List.iter
       (fun (what, principal, fields, content) ->
@@ -741,7 +741,7 @@ let message_again w =
   Check.equal "the file put right" (str content)
     (str (A.read_file (A.content_path w place)));
   let text = given w "instructions" "Be brief.\n" in
-  let kept = A.given_place w (A.sha256 "Be brief.\n") in
+  let kept = A.given_place (A.sha256 "Be brief.\n") in
   A.write w kept "changed by hand\n";
   Check.equal "the text sent again" (str text)
     (str (given w "instructions" "Be brief.\n"));
@@ -776,13 +776,13 @@ let over_what_is_there w =
         String.sub (A.sha256 (Yojson.Safe.to_string (strs [ c; "q" ]))) 0 32
       in
       let said =
-        stored_at (A.message_place w ~conversation:c id) (fun () ->
+        stored_at (A.message_place ~conversation:c id) (fun () ->
             said w c "q" (message "Asked") content)
       in
       Check.equal "the message" (str id) (str said);
       ignore
         (stored_at
-           (A.given_place w (A.sha256 content))
+           (A.given_place (A.sha256 content))
            (fun () -> given w "instructions" content)
           : string))
     [
@@ -1098,9 +1098,9 @@ let staged w =
   List.iter (A.until_indexed w)
     [
       A.in_tree w (A.stream_dir w (Conversation c) // A.first_event_file ());
-      path (A.message_place w ~conversation:c q);
-      path (A.message_place w ~conversation:c a);
-      path (A.given_place w (A.sha256 instructions));
+      path (A.message_place ~conversation:c q);
+      path (A.message_place ~conversation:c a);
+      path (A.given_place (A.sha256 instructions));
     ]
 
 let tests implementations =

@@ -22,6 +22,7 @@ let suite : Xynolog_conformance.Suite.t =
             Environment.tests;
             Events.tests;
             Fixture.tests;
+            Folder.tests;
             Idempotency.tests;
             Instrument.tests;
             Jobs.tests;

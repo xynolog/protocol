@@ -112,7 +112,8 @@ let vocabulary (w : A.t) =
     (strs
        (sorted
           (strings
-             (present "entitytypes.json" (A.projection w "entitytypes.json"))
+             (present "entitytypes.json"
+                (A.projection w (A.derived ()).files.entity_types))
              [ "entityTypes" ])));
 
   (* The vocabulary's facts are published once, with no scope. *)
@@ -169,7 +170,8 @@ let tag_schemas (w : A.t) =
           answered));
   Check.equal "tagschemas.json"
     (`Assoc [ ("tagSchemas", `List answered) ])
-    (present "tagschemas.json" (A.projection w "tagschemas.json"));
+    (present "tagschemas.json"
+       (A.projection w (A.derived ()).files.tag_schemas));
   Check.equal "the tag schemas added" (`Int 3)
     (`Int
        (List.length
@@ -360,7 +362,7 @@ let profile_of (profiled : Yojson.Safe.t) =
 
 let profiles (w : A.t) =
   Check.at
-    (present "profiles.json" (A.projection w "profiles.json"))
+    (present "profiles.json" (A.projection w (A.derived ()).files.profiles))
     [ "profiles" ]
 
 (* The gateway profiles a principal, from the name its token carries, when it

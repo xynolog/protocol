@@ -29,12 +29,9 @@ let tables =
 let ( / ) pointer token = pointer ^ "/" ^ Decode.escape token
 let fold_cases = "weaver/fold-cases.json"
 
-(* How the event at [pointer] of the fold's cases is none the record can
-   hold. *)
-let unrecorded ~ids ~codes ~schema_at (registry : R.t) pointer event =
-  let refusal pointer message =
-    { Decode.file = fold_cases; pointer; message }
-  in
+(* How the event at [pointer] of [file] is none the record can hold. *)
+let unrecorded ~ids ~codes ~schema_at (registry : R.t) file pointer event =
+  let refusal pointer message = { Decode.file; pointer; message } in
   let own name =
     Option.value (Decode.at_pointer ("" / name) event) ~default:`Null
   in
@@ -111,7 +108,7 @@ let refusals ~ids ~schema_at ~(read_json : string -> Yojson.Safe.t option)
            List.concat
              (List.mapi
                 (fun j event ->
-                  unrecorded ~ids ~codes ~schema_at registry
+                  unrecorded ~ids ~codes ~schema_at registry fold_cases
                     ("" / "cases" / string_of_int i / "history"
                    / string_of_int j)
                     event)

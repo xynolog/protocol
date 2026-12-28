@@ -46,7 +46,7 @@ The document carries no secret. The Archivist's own account at the issuer is the
 `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET`; without both it does not start.
 
 **What the knowledge base says of itself is read from the tree,** not from the document: the
-committed project file, at `projectFile` in
+committed project file, `projectFile` in
 [`layout.ml`](../definitions/tables/archivist/layout.ml), held to
 [`ProjectConfig`](../definitions/schemas/kb_identity/project_config.ml). The Archivist reads three of its
 keys:
@@ -79,7 +79,11 @@ Two trees:
 | The working tree | `root` | The content, and in the knowledge base's folder the event log. Committed by people |
 | The state directory | `stateHome` | The views and projections, at its top: an Archivist serves one knowledge base, so the volume is that knowledge base's alone. Rebuilt from the log; never committed |
 
-[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what **the knowledge base's folder** is called and where everything in it is: the project file, the stack's documents, which the launcher reads and the Archivist does not, and the record. It states what each stream of the event log is called, and where the views, the projections and the storage-uri index are. This section says what each is, and leaves the path of what is in the folder to that table.
+[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what **the knowledge base's folder** is called, and every kind of file in it: the project file, the stack's documents, which the launcher reads and the Archivist does not, and the record. Of each kind it says where it is, what it holds, who writes it, whether it may change once it is written, and whether a knowledge base must have it. A file in the folder that is of no kind there is no part of the knowledge base. It states what each stream of the event log is called, too.
+
+[`definitions/tables/archivist/derived.ml`](../definitions/tables/archivist/derived.ml) lists what is in the state directory: the views, the projections and the storage-uri index, which are made from the record and are no part of a knowledge base. This section says what each is, and leaves its path to those tables.
+
+[`definitions/tables/archivist/example_cases.ml`](../definitions/tables/archivist/example_cases.ml) is a whole knowledge base, small and invented, with every kind of file and every recorded event, and what they add up to. An Archivist started on it comes to that.
 
 ### Identifiers and shards
 
@@ -116,8 +120,8 @@ every implementation runs.
 ### The event log
 
 The event log is a set of **streams**, each the events of one thing, in the order they were
-appended. A stream has a name, by what it is of, and a directory in the knowledge base's folder, at its
-`path` in [`layout.ml`](../definitions/tables/archivist/layout.ml):
+appended. A stream has a name, by what it is of, and a `directory` in the knowledge base's folder, both in
+`streams` of [`layout.ml`](../definitions/tables/archivist/layout.ml):
 
 | The stream of | Its name | Its events |
 |---|---|---|
@@ -220,7 +224,10 @@ and not by any other read that skips it.
 
 ### The views
 
-**A resource's view** is the file `resources/<ab>/<cd>/<resourceId>.json` in the state directory, a
+Where each file of this section is, is in
+[`definitions/tables/archivist/derived.ml`](../definitions/tables/archivist/derived.ml).
+
+**A resource's view** is a file of its own, a
 [`ResourceView`](../definitions/schemas/components/schemas/resource_view.ml): the resource's descriptor,
 its annotations (a [`ResourceAnnotations`](../definitions/schemas/components/schemas/resource_annotations.ml)),
 and `lastSequence`, the sequence number of the last event applied. It is written as JSON indented by
@@ -234,14 +241,14 @@ left in place for the next write to replace. When the log cannot be read either,
 cannot be listed when they have to be read, the read fails and why is logged: it is never answered as
 if there were nothing.
 
-**Three projections hold what the vocabulary's stream and the principals' add up to,** in
-`projections/` in the state directory, each JSON indented by two spaces:
+**Three projections hold what the vocabulary's stream and the principals' add up to,** each JSON
+indented by two spaces:
 
-| File | Schema | Holds |
+| In `files` | Schema | Holds |
 |---|---|---|
-| `entitytypes.json` | [`EntityTypesProjection`](../definitions/schemas/components/schemas/entity_types_projection.ml) | Every entity type added, each once, in dictionary order |
-| `tagschemas.json` | [`TagSchemasProjection`](../definitions/schemas/components/schemas/tag_schemas_projection.ml) | Every tag schema added, in dictionary order of `id` |
-| `profiles.json` | [`ProfilesProjection`](../definitions/schemas/components/schemas/profiles_projection.ml) | Each principal's current name and since when, by DID, in the order of the DIDs' bytes |
+| `entityTypes` | [`EntityTypesProjection`](../definitions/schemas/components/schemas/entity_types_projection.ml) | Every entity type added, each once, in dictionary order |
+| `tagSchemas` | [`TagSchemasProjection`](../definitions/schemas/components/schemas/tag_schemas_projection.ml) | Every tag schema added, in dictionary order of `id` |
+| `profiles` | [`ProfilesProjection`](../definitions/schemas/components/schemas/profiles_projection.ml) | Each principal's current name and since when, by DID, in the order of the DIDs' bytes |
 
 A projection file that is absent reads as empty. Each is written as a view is: to a temporary file,
 renamed onto the path.
@@ -258,9 +265,8 @@ file a resource holds has an entry, its display's and each other representation'
 entry, however the record spells its URI: the entry's `uri` is `file://` and the path from the root of
 the working tree, with no `/` before it and no empty or `.` part, so `file://a/b.png` for
 `file:///a//b.png`. Where a place has [more than one name](#the-working-tree), the path of each name
-the record uses has an entry of its own. An entry is the file
-`projections/storage-uri/<ab>/<cd>/<h>.json` in the state directory, where `<h>` is the SHA-256 of
-that `uri`'s UTF-8 bytes in lowercase hex. It is a
+the record uses has an entry of its own. An entry is a file named by the SHA-256 of that `uri`'s UTF-8
+bytes. It is a
 [`StorageUriEntry`](../definitions/schemas/components/schemas/storage_uri_entry.ml), `uri` first, JSON
 indented by two spaces, written as a view is.
 
@@ -316,9 +322,9 @@ theirs.
 | `mark:archived` | `archived` becomes `true`. The storage-uri entry stays |
 | `mark:unarchived` | `archived` becomes `false` |
 | `job:assigned`, `job:cancel-accepted`, `job:released`, `job:completed`, `job:failed`, `job:cancelled` | Nothing but the three counters above |
-| `frame:entity-type-added` | `entitytypes.json` gains the payload's `entityType`, once, and is sorted |
-| `frame:tag-schema-added` | `tagschemas.json` gains the payload's `schema`, in place of one with the same `id` if it holds one, and is sorted by `id` |
-| `principal:profiled` | `profiles.json` records the principal's DID, the event's `userId`, as `{name, since}`: the payload's `name` and the event's timestamp |
+| `frame:entity-type-added` | The projection `entityTypes` gains the payload's `entityType`, once, and is sorted |
+| `frame:tag-schema-added` | The projection `tagSchemas` gains the payload's `schema`, in place of one with the same `id` if it holds one, and is sorted by `id` |
+| `principal:profiled` | The projection `profiles` records the principal's DID, the event's `userId`, as `{name, since}`: the payload's `name` and the event's timestamp |
 | `yield:turn-added`, `mark:conversation-named`, `conversation:run-started`, `conversation:tools-called`, `conversation:tool-returned`, `conversation:run-ended` | Nothing in any file |
 
 **An append is four steps in order:** write the line; change the views; attach the annotation to the
@@ -346,20 +352,16 @@ systems pass over them in a name. The rule is for what is sent: a file the recor
 hidden place is still served, and its resource can be cloned.
 
 **The Archivist chooses the place of an anchored text, and of a file it makes a resource of for a
-conversation.** The place of each kind is in the knowledge base's folder, at its `path` in `chosenFiles` in
-[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml):
-
-| The file | Named by | May a new event write over it |
-|---|---|---|
-| A message | Its resource, in its conversation's directory | No |
-| A text given to a model | Its checksum | No |
-| An anchored text | The checksum of the content it was read from, in its resource's directory | Yes: a content has one, and earlier ones are its versions |
+conversation.** The place of each kind is in the knowledge base's folder: `message`, `givenText` and
+`anchoredText` in [`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml).
+A new event writes over an anchored text, and over neither of the others: a content has one anchored
+text, and earlier ones are its versions.
 
 - The Archivist fills the place in and records it as the file's `storageUri`. No sender names one.
 - The bytes are stored before they are recorded. So a file at the place whose bytes are not the ones
   recorded for it was left by a crash or changed by hand, and the next upload that is accepted for that
   place puts it right, even one that records nothing new. No other file is stored over what is there,
-  but where the table says that a new event's is.
+  but an anchored text, as above.
 - Where such a file is, is read from the record, and never taken from a command.
 - Nothing takes one away. The anchored text of a content the resource had before stays where it is.
 
@@ -836,7 +838,7 @@ concurrently, in no particular order. A resource's annotations are no bus read: 
 follows the document's, and they are read over HTTP (§ The HTTP surface). Nor is a conversation, which
 grows without a bound, or a run of one, whose tools may answer at any length.
 
-**Names.** A reply that mentions principals names them from `profiles.json`: every object of type
+**Names.** A reply that mentions principals names them from the projection `profiles`: every object of type
 `Person` or `Software`, a person or an agent, whose DID has a profile carries that profile's name, as
 [`definitions/tables/principals/naming_cases.ml`](../definitions/tables/principals/naming_cases.ml) states. If the projection cannot
 be read, the reply names no one. A history (`browse:events-requested`,
@@ -851,8 +853,8 @@ log holds it.
 | `browse:annotation-requested` `{annotationId, resourceId}` | `{annotation, resource, resolvedResource}`: the annotation, its resource's descriptor, and the descriptor of the resource its body links to, if any. An annotation not in the view fails with `code` `not-found` and message `Annotation not found`, and one asked for on a resource with no view with `code` `not-found` and message `Resource <id> not found in view storage` |
 | `browse:annotation-history-requested` `{annotationId, resourceId}` | `{events, total, annotationId, resourceId}`: the resource's events about that annotation, in sequence order. It fails as `browse:annotation-requested` does, for an annotation not in the view and for a resource with no view |
 | `browse:events-requested` `{resourceId, type?, userId?, limit?}` | `{events, total, resourceId}`: the resource's events in log order, filtered, then the first `limit`. Each event carries `agent`, its sender as an agent. A resource with no events fails with `code` `not-found` and message `Resource not found`; one whose events the filters leave out is answered with none |
-| `browse:entity-types-requested` | `{entityTypes}` from `entitytypes.json` |
-| `browse:tag-schemas-requested` | `{tagSchemas}` from `tagschemas.json` |
+| `browse:entity-types-requested` | `{entityTypes}` from the projection of that name |
+| `browse:tag-schemas-requested` | `{tagSchemas}` from the projection of that name |
 | `browse:engines-requested` | `{engines}`: the knowledge base's engines; see below |
 | `browse:profiles-requested` `{dids?}` | `{profiles}`: each principal asked after, as the `Agent` it is with the `name` that the profiles projection has for it, in the order of the DIDs' bytes. A DID with no profile is left out. At most 500 DIDs are asked at once. Without `dids`, everybody who has a profile |
 | `browse:kb-requested` | `{name, domain, gitBranch?}`, the domain and the branch read when asked |
