@@ -25,15 +25,10 @@ let v =
              Author.schema ~description:"Why the content was skipped."
                ~type_:[ String ]
                ~enum:
-                 [
-                   String_literal "no-extractor";
-                   String_literal "empty";
-                   String_literal "no-text-layer";
-                   String_literal "encrypted";
-                   String_literal "corrupt";
-                   String_literal "too-large";
-                   String_literal "language-not-taken";
-                 ]
+                 ([
+                    Schema.String_literal "no-extractor"; String_literal "empty";
+                  ]
+                 @ Extraction_declined_reason.reasons)
                () );
          ]
        ~required:[ "resourceId"; "contentChecksum"; "outcome" ]

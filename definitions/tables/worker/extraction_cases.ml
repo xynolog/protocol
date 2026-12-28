@@ -33,23 +33,23 @@ let v =
          nothing is read from is declined as no-text-layer. A page read by OCR \
          is read in the language the resource states, which its tag names as \
          definitions/tables/locales/tag_cases.ml says, and in English where \
-         the resource states none. Where the OCR engine has no data for that \
-         language, no image is read, and none is read in another language in \
-         its place: a document of class B that has an image is declined as \
-         language-not-taken, and one of class C keeps the text its other pages \
-         have, with each page that has none of its own in `unreadPages`. A \
-         page that has text of its own is read whatever language is stated. \
-         WHAT IS NOT STATED. A case states what any reader of its document \
-         finds. It does not state the text whole, an offset, a place on a \
-         page, how many items there are, the order two columns are read in, or \
-         how sure the OCR engine was: readers differ in where a space falls \
-         and in how a line is cut into runs. No case's fixture has a character \
-         in its pixels, so no case has text read by OCR, and no case's fixture \
-         is encrypted, so no case is declined as encrypted: this table holds \
-         neither. Nor has it a document of too many words, which every \
-         Worker's own tests hold its count to. READING A CASE. `fixture` names \
-         a file in the directory `fixtures`, given from the root of the \
-         repository. The files are kept in the repository: \
+         the resource states none, or an empty one. Where the OCR engine has \
+         no data for that language, no image is read, and none is read in \
+         another language in its place: a document of class B that has an \
+         image is declined as language-not-taken, and one of class C keeps the \
+         text its other pages have, with each page that has none of its own in \
+         `unreadPages`. A page that has text of its own is read whatever \
+         language is stated. WHAT IS NOT STATED. A case states what any reader \
+         of its document finds. It does not state the text whole, an offset, a \
+         place on a page, how many items there are, the order two columns are \
+         read in, or how sure the OCR engine was: readers differ in where a \
+         space falls and in how a line is cut into runs. No case's fixture has \
+         a character in its pixels, so no case has text read by OCR, and no \
+         case's fixture is encrypted, so no case is declined as encrypted: \
+         this table holds neither. Nor has it a document of too many words, \
+         which every Worker's own tests hold its count to. READING A CASE. \
+         `fixture` names a file in the directory `fixtures`, given from the \
+         root of the repository. The files are kept in the repository: \
          worker/tools/fixtures/scripts/make-pdf-fixtures.py writes them, the \
          same bytes on every run, and says what is drawn on each page of each. \
          Every one of them has a case but three, which `heldBeside` names by \
@@ -332,6 +332,16 @@ let v =
                  layer";
               fixture = "scanned.pdf";
               language = Some "qaa";
+              declined = No_text_layer;
+            };
+          File_declined
+            {
+              why =
+                "a resource whose language is empty states none, so the image \
+                 of bars is read in English, and there is nothing to read in \
+                 it";
+              fixture = "scanned-image.pdf";
+              language = Some "";
               declined = No_text_layer;
             };
           File_declined

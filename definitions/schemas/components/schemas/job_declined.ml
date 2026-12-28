@@ -36,14 +36,8 @@ let v =
                   would be English everywhere."
                ~type_:[ String ]
                ~enum:
-                 [
-                   String_literal "no-text-layer";
-                   String_literal "encrypted";
-                   String_literal "corrupt";
-                   String_literal "too-large";
-                   String_literal "language-not-taken";
-                   String_literal "empty";
-                 ]
+                 (Extraction_declined_reason.reasons
+                 @ [ Schema.String_literal "empty" ])
                () );
            Anchored_text_fields.read_by_a_job;
          ]

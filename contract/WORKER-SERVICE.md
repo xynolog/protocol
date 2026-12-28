@@ -1498,8 +1498,8 @@ alone.
   `language` of the resource's display, a tag, which is read as
   [`definitions/tables/locales/tag_cases.ml`](../definitions/tables/locales/tag_cases.ml)
   says, with Chinese in traditional characters told from other Chinese. Where the
-  display states no language, it is English. Where the service's OCR engine has no
-  data for the language, no image is read, and none is read in another language in its
+  display states no language, or an empty one, it is English. Where the service's OCR
+  engine has no data for the language, no image is read, and none is read in another language in its
   place: a document that is nothing but scans is declined as `language-not-taken`, and one
   that has pages with text of their own keeps that text, and names the scanned pages
   among those nothing was read from. A page that has text of its own is read whatever

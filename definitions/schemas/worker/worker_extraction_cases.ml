@@ -92,7 +92,7 @@ let v =
                                     "The language tag the resource states; a \
                                      case without it is of one that states \
                                      none."
-                                  ~type_:[ String ] ~min_length:1 () );
+                                  ~type_:[ String ] () );
                               ( "pdfClass",
                                 Author.schema
                                   ~description:
