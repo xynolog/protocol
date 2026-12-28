@@ -178,6 +178,13 @@ let written =
 
 let added = `Assoc [ ("anchoredText", str "added") ]
 
+(* A text that a message carries, and no job has room for beside all else it can
+   gain by its end. *)
+let no_room_for () =
+  String.make
+    (Protocol.limit Gateway "POST" "/bus/emit" "maxBodyBytes" - 2_000)
+    'x'
+
 (* What the record says was made of each. *)
 let annotations n = `Assoc [ ("annotations", `Int n) ]
 

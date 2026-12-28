@@ -168,6 +168,20 @@ let another_kinds_result job result w =
   log_is w r.held.job [ "job:assigned" ];
   is_job "the job, ended with no result" "complete" (D.complete r.held)
 
+(* The job is its holder's still, who ends it with another. *)
+let no_room_for_the_result w =
+  let r = D.running w in
+  let result =
+    `Assoc
+      [ ("found", `Int 1); ("byCategory", `Assoc [ (no_room_for (), `Int 1) ]) ]
+  in
+  refused "job:settle" "job-too-large"
+    (D.settle r.held "completed" [ ("result", result) ]);
+  unchanged w r.creator r.held.job;
+  log_is w r.held.job [ "job:assigned" ];
+  is_job "the job, ended with a result it has room for" "complete"
+    (D.complete ~result:counts r.held)
+
 (* ── It failed ────────────────────────────────────────────────────── *)
 
 let classed word = [ ("failureClass", str word) ]
@@ -484,7 +498,13 @@ let tests implementations =
             case
               (Printf.sprintf "is refused with %s, and ends nothing" what)
               (another_kinds_result job result))
-          of_another_kind)
+          of_another_kind
+      @ [
+          case
+            "is refused with a result that the job has no room for, and ends \
+             nothing"
+            no_room_for_the_result;
+        ])
   @ with_dispatcher implementations "an attempt that ends failed"
       ([
          ("a mark job", D.highlighting, None);
