@@ -2,9 +2,9 @@
    HTTP surface the Archivist serves (definitions/archivist/openapi.ml) —
    the recording upload, which answers a repeat by its Idempotency-Key, the
    addition of a representation to a resource, byte reads by resource, by
-   checksum, by media type and by range, the linked-data description, a
-   resource's annotations, a conversation's messages, texts, turns and runs,
-   and the sequence-ranged event read that backs replay.
+   checksum, by media type and by range, its linked-data description among
+   them, a resource's annotations, a conversation's messages, texts, turns and
+   runs, and the sequence-ranged event read that backs replay.
    It checks the caller's token as the real one does (an issuer token
    carrying the service role) and records every call, so a case can see what
    the gateway sent it.
@@ -283,6 +283,22 @@ let put_beside ~content ~beside id stored bytes =
 
 let hold_beside t = put_beside ~content:t.content ~beside:t.beside
 
+(* The description a read of the resource [id] is given, called [name], with
+   [representations]. *)
+let description ?(representations = []) id name =
+  `Assoc
+    [
+      ( "resource",
+        `Assoc
+          [
+            ("@context", `String "https://schema.org/");
+            ("@id", `String id);
+            ("name", `String name);
+            ("representations", `List representations);
+          ] );
+      ("annotations", `List []);
+    ]
+
 (* A resource of [t]'s that has what a case of
    definitions/tables/archivist/accept_cases.ml holds: its id. *)
 let holding t held =
@@ -305,6 +321,7 @@ let holding t held =
          else file_as ~rel (place one) one.media_type)
         (Accept.bytes_of one))
     others;
+  Hashtbl.replace t.descriptions id (description id "Held");
   id
 
 let request_problems (operation : Openapi.operation) (request : Serve.request) =
@@ -866,20 +883,6 @@ let start (issuer : Issuer.t) =
                                      ( "representation",
                                        representation stored file );
                                    ]))))
-              | "/resources/{id}/jsonld" -> (
-                  match Hashtbl.find_opt descriptions (id ()) with
-                  | None -> error 404 "Resource not found"
-                  | Some description ->
-                      answer
-                        {
-                          status = 200;
-                          headers =
-                            [
-                              ( "content-type",
-                                "application/ld+json; charset=utf-8" );
-                            ];
-                          body = Yojson.Safe.to_string description;
-                        })
               | "/resources/{id}/annotations" -> (
                   match
                     Option.bind
@@ -888,82 +891,97 @@ let start (issuer : Issuer.t) =
                   with
                   | None -> error 404 "Resource not found"
                   | Some answered -> json 200 answered)
+              | "/resources/{id}/content"
+                when not
+                       (Hashtbl.mem resources (id ())
+                       || Hashtbl.mem descriptions (id ())) ->
+                  error ~code:"resource" 404 ("Resource not found: " ^ id ())
               | "/resources/{id}/content" -> (
-                  match Hashtbl.find_opt resources (id ()) with
-                  | None ->
-                      error ~code:"resource" 404 ("Resource not found: " ^ id ())
-                  | Some display -> (
-                      let not_held () =
-                        error ~code:"representation" 404
-                          ("Resource representation not found: " ^ id ())
-                      and give ~varies ((stored, bytes) as file) =
-                        Option.iter (fun told -> told (id ())) mode.once_read;
-                        let length = String.length bytes in
-                        let served status headers body =
-                          let reply : Serve.reply =
-                            {
-                              status;
-                              headers =
-                                [
-                                  ("content-type", stored.media_type);
-                                  ( "content-location",
-                                    "?checksum=" ^ recorded_checksum file );
-                                  ("accept-ranges", "bytes");
-                                ]
-                                @ (if varies then [ ("vary", "Accept") ] else [])
-                                @ headers;
-                              body;
-                            }
-                          in
-                          if Hashtbl.mem mode.answered_in_part (id ()) then
-                            Serve.Partly (reply, String.length body / 2)
-                          else
-                            match
-                              Hashtbl.find_opt mode.answered_slowly (id ())
-                            with
-                            | Some pause -> Slowly (reply, pause)
-                            | None -> answer reply
-                        in
-                        match Byte_range.asked ~length request.headers with
-                        | Whole -> served 200 [] bytes
-                        | Part (first, last) ->
-                            served 206
-                              [
-                                ( "content-range",
-                                  Byte_range.of_part ~length first last );
-                              ]
-                              (String.sub bytes first (last - first + 1))
-                        | Not_satisfiable ->
-                            json 416
-                              ~headers:
-                                [
-                                  ("content-range", Byte_range.of_none ~length);
-                                ]
-                              (Byte_range.refusal ~length)
+                  let not_held () =
+                    error ~code:"representation" 404
+                      ("Resource representation not found: " ^ id ())
+                  and give ~varies ((stored, bytes) as file) =
+                    Option.iter (fun told -> told (id ())) mode.once_read;
+                    let length = String.length bytes in
+                    let served status headers body =
+                      let reply : Serve.reply =
+                        {
+                          status;
+                          headers =
+                            [
+                              ("content-type", stored.media_type);
+                              ( "content-location",
+                                "?checksum=" ^ recorded_checksum file );
+                              ("accept-ranges", "bytes");
+                            ]
+                            @ (if varies then [ ("vary", "Accept") ] else [])
+                            @ headers;
+                          body;
+                        }
                       in
+                      if Hashtbl.mem mode.answered_in_part (id ()) then
+                        Serve.Partly (reply, String.length body / 2)
+                      else
+                        match Hashtbl.find_opt mode.answered_slowly (id ()) with
+                        | Some pause -> Slowly (reply, pause)
+                        | None -> answer reply
+                    in
+                    match Byte_range.asked ~length request.headers with
+                    | Whole -> served 200 [] bytes
+                    | Part (first, last) ->
+                        served 206
+                          [
+                            ( "content-range",
+                              Byte_range.of_part ~length first last );
+                          ]
+                          (String.sub bytes first (last - first + 1))
+                    | Not_satisfiable ->
+                        json 416
+                          ~headers:
+                            [ ("content-range", Byte_range.of_none ~length) ]
+                          (Byte_range.refusal ~length)
+                  in
+                  let display =
+                    Option.bind (Hashtbl.find_opt resources (id ())) bytes_of
+                  in
+                  match List.assoc_opt "checksum" request.query with
+                  | Some values -> (
+                      match held (id ()) (String.concat "," values) with
+                      | Some file -> give ~varies:false file
+                      | None -> not_held ())
+                  | None -> (
                       match
-                        ( List.assoc_opt "checksum" request.query,
-                          bytes_of display )
+                        Accept.answer
+                          ~rel:(fun (stored, _) -> stored.rel)
+                          ~media_type:(fun (stored, _) -> stored.media_type)
+                          (Accept.lines_of request.headers)
+                          (if display = None then [] else shown (id ()))
                       with
-                      | Some values, _ -> (
-                          match held (id ()) (String.concat "," values) with
-                          | Some file -> give ~varies:false file
-                          | None -> not_held ())
-                      | None, None -> not_held ()
-                      | None, Some _ -> (
-                          match
-                            Accept.answer
-                              ~rel:(fun (stored, _) -> stored.rel)
-                              ~media_type:(fun (stored, _) -> stored.media_type)
-                              (Accept.lines_of request.headers)
-                              (shown (id ()))
-                          with
-                          | Ok file -> give ~varies:true file
-                          | Error code ->
-                              let name = Accept.refusal code in
-                              json (Protocol.archivist_error name).status
-                                (Protocol.archivist_error_body name
-                                   [ ("id", id ()) ]))))
+                      | File file -> give ~varies:true file
+                      | Description -> (
+                          match Hashtbl.find_opt descriptions (id ()) with
+                          | None ->
+                              failwith
+                                ("the case gives the stand-in no description \
+                                  of " ^ id ())
+                          | Some description ->
+                              answer
+                                {
+                                  status = 200;
+                                  headers =
+                                    [
+                                      ( "content-type",
+                                        "application/ld+json; charset=utf-8" );
+                                      ("vary", "Accept");
+                                    ];
+                                  body = Yojson.Safe.to_string description;
+                                })
+                      | Not_acceptable code ->
+                          let name = Accept.refusal code in
+                          json (Protocol.archivist_error name).status
+                            (Protocol.archivist_error_body name
+                               [ ("id", id ()) ])
+                      | No_content -> not_held ()))
               | "/events/resources/{resourceId}" -> (
                   match
                     Option.bind (List.assoc_opt "fromSequence" request.query)

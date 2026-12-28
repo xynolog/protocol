@@ -1,6 +1,11 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Corpus.Case
 
+(* What a read asks for in its `Accept` to be given the resource's description. *)
+let described =
+  Some
+    [ ("Accept", `String Definitions_schemas.Get_resource_response.media_type) ]
+
 let v =
   Author.case Places.Wire "content-read"
     {
@@ -12,7 +17,6 @@ let v =
       source =
         "contract/TRANSPORT-CONTRACT.md § Content and the gateway's own \
          operations; definitions/gateway/paths/get_resource_representation.ml, \
-         definitions/gateway/paths/get_resource_json_ld.ml, \
          definitions/gateway/paths/get_resource_annotations.ml";
       planes = None;
       tier = None;
@@ -219,14 +223,14 @@ let v =
             };
           Wire
             {
-              wire = "GET /resources/{id}/jsonld";
+              wire = "GET /resources/{id}";
               at = None;
               status = Some 200;
               params =
                 Some (`Assoc [ ("id", `Assoc [ ("$var", `String "r1") ]) ]);
               body = None;
               token = Some (`Assoc [ ("$var", `String "token") ]);
-              headers = None;
+              headers = described;
               answer = Some (`Assoc [ ("$var", `String "graph") ]);
               as_ = None;
               follows = None;
@@ -299,14 +303,14 @@ let v =
             };
           Wire
             {
-              wire = "GET /resources/{id}/jsonld";
+              wire = "GET /resources/{id}";
               at = None;
               status = Some 404;
               params =
                 Some (`Assoc [ ("id", `Assoc [ ("$var", `String "r2") ]) ]);
               body = None;
               token = None;
-              headers = None;
+              headers = described;
               answer = None;
               as_ = None;
               follows = None;

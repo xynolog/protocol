@@ -426,8 +426,7 @@ let not_held w =
       in
       answered "content-no-resource"
         [ ("id", id) ]
-        "/resources/{id}/content" "/content";
-      answered "jsonld-not-found" [] "/resources/{id}/jsonld" "/jsonld")
+        "/resources/{id}/content" "/content")
     unused_ids
 
 let described w =
@@ -438,13 +437,11 @@ let described w =
       "described\n"
   in
   let reply =
-    A.http w ~route:"/resources/{id}/jsonld" "GET"
-      (A.resource_path id "/jsonld")
+    A.content w id
+      ~headers:
+        (Accept.headers
+           [ Definitions_schemas.Get_resource_response.media_type ])
   in
-  Check.equal "its status" (`Int 200) (`Int reply.status);
-  Check.equal "its content type"
-    (str "application/ld+json; charset=utf-8")
-    (header reply "content-type");
   let browsed = A.ask reader "browse:resource-requested" (on id) in
   Check.like "the descriptor browse answers"
     (`Assoc
@@ -453,12 +450,12 @@ let described w =
          ("lastSequence", `Int 1);
        ])
     browsed;
-  Check.equal "the JSON-LD"
+  Accept.describes "the JSON-LD"
     (`Assoc
        [
          ("resource", Check.at browsed [ "resource" ]); ("annotations", `List []);
        ])
-    (json_of "the JSON-LD" reply)
+    reply
 
 let guarded w =
   let id =
@@ -507,7 +504,6 @@ let guarded w =
         ^ "?fromSequence=1",
         "/events/principals/{principalDid}" );
       ("GET", A.resource_path id "/content", "/resources/{id}/content");
-      ("GET", A.resource_path id "/jsonld", "/resources/{id}/jsonld");
       ("GET", A.resource_path id "/annotations", "/resources/{id}/annotations");
       ("POST", "/resources", "/resources");
       ( "POST",

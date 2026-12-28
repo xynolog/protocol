@@ -76,10 +76,10 @@ name, or, when they name none, its error stream
 No other transport is used for bus traffic. Regular HTTP is for
 credentials, health, conversations, and a resource's content: its uploads
 (`POST /resources`, and `POST /resources/{id}/representations` for a file added
-to one), and the reads of its bytes (`GET /resources/{id}`, whose `?checksum=`
-or `Accept` says [which representation's](#which-representation-is-answered),
-and with a `Range` for [one range of them](#a-range-of-a-resources-bytes)), of
-its description (`GET /resources/{id}/jsonld`) and of its annotations
+to one), and the reads of its bytes or its description (`GET /resources/{id}`,
+whose `?checksum=` or `Accept` says
+[which of them](#which-representation-is-answered), and with a `Range` for
+[one range of the bytes](#a-range-of-a-resources-bytes)) and of its annotations
 (`GET /resources/{id}/annotations`). A conversation's are the uploads of a
 message with its turn (`PUT /conversations/{conversationId}/turns/{turnId}`)
 and of a text a model is given (`POST /given-texts`), and the reads of
@@ -115,9 +115,10 @@ a conversation (`GET /conversations/{conversationId}`) and of a run of one
 ## Which representation is answered
 
 A resource has its display and may have other representations beside it: a
-smaller picture, the file it was made from, its anchored text. A read of its
-bytes, by `GET /resources/{id}` or by its alias `GET /api/resources/{id}`, says
-which it wants in one of two ways.
+smaller picture, the file it was made from, its anchored text. It also has a
+description, in JSON-LD: its descriptor, which lists its representations, and
+all its annotations. A read of `GET /resources/{id}`, or of its alias
+`GET /api/resources/{id}`, says which of these it wants in one of two ways.
 
 **By `checksum`.** `?checksum=` names one, by the checksum the resource's
 description gives it. The read's `Accept` then says nothing.
@@ -149,25 +150,34 @@ representations the resource's description lists:
   one whose `Accept` is empty, is not written as RFC 9110 has it, gives a range
   two weights, or asks for one subtype of every type, as `*/png` does. Several
   `Accept` lines are one list.
-- A resource with no display has no content: a 404, whatever the `Accept`.
+- **The description is given by name alone.** A read is given it whose `Accept`
+  names `application/ld+json`, unless a representation weighs more: `*/*` and
+  `application/*` say nothing of it, so nobody who asks for a file is given it
+  unawares. Where a representation weighs as much, it is the description that is
+  given, since a reader of JSON-LD asks for plain JSON as well, and the resource
+  may be JSON. A representation of that same type is read by its `checksum`.
+- A resource with no display has no content. A read of it is given the
+  description if its `Accept` names it, and else a 404.
 - An anchored text is answered as any other representation is. One that says
   its reader found no text is a 200.
 - Every 200 and 206 says which representation it is, in
   `Content-Location: ?checksum=<checksum>`: the same address with that
   `checksum`. Where the display has the same bytes as another file, that
-  address answers them as the display.
+  address answers them as the display. The description is no representation, and
+  says nothing there. It has no ranges: a `Range` is ignored, and the whole
+  answered.
 - What a `checksum` names does not change, so the reader's own cache may keep
   it (`Cache-Control: private, max-age=31536000, immutable`). What
-  an `Accept` chooses may be another representation by the next read, so its
-  200 and 206 say `private, no-cache`, and `Vary: Accept`.
+  an `Accept` chooses may be another representation by the next read, or another
+  description, so its 200 and 206 say `private, no-cache`, and `Vary: Accept`.
 - A browser sends an `Accept` of its own, and for a page it prefers HTML: of a
   PDF made from a web page, it would be given the web page. So an address made
   for a browser to follow names a `checksum`, as
-  [one that opens a file](#an-address-that-opens-one-file) does.
+  [one that opens a file](#an-address-that-opens-one-file) does. No such address
+  opens a description.
 - The Archivist chooses. The gateway hands it every `Accept` line of the read,
   and passes its 200, 206 or 406 on as it comes, with its `Content-Location`
-  and `Vary`. The gateway adds the `Cache-Control` to a 200 or a 206, and to
-  all three a `Link` to the description, which lists what there is.
+  and `Vary`. The gateway adds the `Cache-Control` to a 200 or a 206.
 
 [`definitions/tables/archivist/accept_cases.ml`](../definitions/tables/archivist/accept_cases.ml)
 is reads and their answers, what each browser sends among them.

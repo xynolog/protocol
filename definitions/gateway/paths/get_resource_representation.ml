@@ -32,16 +32,18 @@ let if_range =
 
 type headers = (string * Xynolog_protocol_schema.Openapi.header) list
 
-(* Which representation an answer is, and whether [Accept] said so. *)
-let chosen : headers =
+(* Which representation an answer is: not [required] where the answer may be the
+   resource's description. *)
+let content_location ~required : headers =
   [
     ( "Content-Location",
       {
         description =
-          "`?checksum=<checksum>`: which of the resource's representations \
-           this is. Read as an address, it is this route's own with that \
-           `checksum`, which answers these bytes whatever its `Accept`.";
-        required = true;
+          ("`?checksum=<checksum>`: which of the resource's representations \
+            this is. Read as an address, it is this route's own with that \
+            `checksum`, which answers these bytes whatever its `Accept`."
+          ^ if required then "" else " The description carries none.");
+        required;
         schema =
           Author.schema ~type_:[ String ]
             ~pattern:
@@ -49,27 +51,38 @@ let chosen : headers =
              ^ "$")
             ();
       } );
+  ]
+
+(* Whether [Accept] said which. *)
+let vary : headers =
+  [
     ( "Vary",
       {
         description =
-          "There when the read names no `checksum`: its `Accept` says which \
-           representation it is given, so a cache does not give the answer to \
-           a read with another.";
+          "There when the read names no `checksum`: its `Accept` says what it \
+           is given, so a cache does not give the answer to a read with \
+           another.";
         required = false;
         schema =
           Author.schema ~type_:[ String ] ~enum:[ String_literal "Accept" ] ();
       } );
   ]
 
-let length_and_ranges : headers =
+let accept_ranges ~required : headers =
   [
     ( "Accept-Ranges",
       {
-        description = "A range of these bytes may be asked for.";
-        required = true;
+        description =
+          ("A range of these bytes may be asked for."
+          ^ if required then "" else " The description carries none.");
+        required;
         schema =
           Author.schema ~type_:[ String ] ~enum:[ String_literal "bytes" ] ();
       } );
+  ]
+
+let content_length : headers =
+  [
     ( "Content-Length",
       {
         description = "How many bytes this answer carries.";
@@ -92,35 +105,51 @@ let content_range : headers =
       } );
   ]
 
-let bytes_response headers description :
+let bytes : string * Xynolog_protocol_schema.Openapi.media_type =
+  ("*/*", { schema = Author.schema ~type_:[ String ] ~format:Binary () })
+
+let response headers content description :
     Xynolog_protocol_schema.Openapi.(response or_ref) =
-  Inline
-    {
-      description;
-      headers = Some headers;
-      content =
-        Some
-          [
-            ( "*/*",
-              { schema = Author.schema ~type_:[ String ] ~format:Binary () } );
-          ];
-    }
+  Inline { description; headers = Some headers; content = Some content }
 
-(* The 200, the 206 and the 406 of a route that states [headers] of each. *)
+(* The 200, the 206 and the 406 of a route, which states [headers] of the first
+   two. *)
 
-let whole headers = bytes_response (headers @ chosen @ length_and_ranges)
+let whole headers =
+  response
+    (headers
+    @ content_location ~required:false
+    @ vary
+    @ accept_ranges ~required:false
+    @ content_length)
+    [
+      bytes;
+      ( Definitions_schemas.Get_resource_response.media_type,
+        {
+          schema =
+            Author.schema
+              ~ref_:(Author.ref Definitions_schemas.Get_resource_response.v)
+              ();
+        } );
+    ]
 
 let part headers =
-  bytes_response (headers @ chosen @ length_and_ranges @ content_range)
+  response
+    (headers
+    @ content_location ~required:true
+    @ vary
+    @ accept_ranges ~required:true
+    @ content_length @ content_range)
+    [ bytes ]
 
-let not_acceptable headers : Xynolog_protocol_schema.Openapi.(response or_ref) =
+let not_acceptable : Xynolog_protocol_schema.Openapi.(response or_ref) =
   Inline
     {
       description =
         "The read names no `checksum`, and the resource has no representation \
          of a media type its `Accept` allows. `code` says whether to come back \
          for one.";
-      headers;
+      headers = None;
       content =
         Some
           [
@@ -136,22 +165,8 @@ let not_acceptable headers : Xynolog_protocol_schema.Openapi.(response or_ref) =
           ];
     }
 
-(* The headers that the gateway's two routes to a resource's bytes send with
-   them, and the first of them with a 406 too. *)
-
-let link : headers =
-  [
-    ( "Link",
-      {
-        description =
-          "`</resources/{id}/jsonld>; rel=\"describedby\"; \
-           type=\"application/ld+json\"` — where the resource's JSON-LD \
-           description is, which lists every representation it has.";
-        required = true;
-        schema = Author.schema ~type_:[ String ] ();
-      } );
-  ]
-
+(* The header that the gateway's two routes to a resource's bytes send with
+   them. *)
 let cache_control : headers =
   [
     ( "Cache-Control",
@@ -161,10 +176,11 @@ let cache_control : headers =
            immutable`: the reader's own cache may keep the bytes for a year \
            and not ask for them again. Of one that names none, `private, \
            no-cache`: it asks each time, since the resource may be given new \
-           content, or a representation the read's `Accept` prefers. \
-           `private`: no shared cache may keep them, since it answers other \
-           people too, and would give them the bytes once the credential has \
-           expired, or with no credential at all.";
+           content, a representation the read's `Accept` prefers, or an \
+           annotation that its description tells of. `private`: no shared \
+           cache may keep them, since it answers other people too, and would \
+           give them the bytes once the credential has expired, or with no \
+           credential at all.";
         required = true;
         schema =
           Author.schema ~type_:[ String ]
@@ -179,11 +195,13 @@ let cache_control : headers =
 
 let whole_description =
   "The stored representation's bytes, verbatim, with the stored media type as \
-   Content-Type (`application/octet-stream` when none is recorded)."
+   Content-Type (`application/octet-stream` when none is recorded); or the \
+   resource's description. A representation may be in `application/ld+json` \
+   too: one has a `Content-Location`, and the description has none."
 
 let part_description =
-  "Of those bytes, the ones `Range` asks for: as many as there are, and no \
-   others."
+  "Of a stored representation's bytes, the ones `Range` asks for: as many as \
+   there are, and no others."
 
 let v =
   Author.path_item Gateway "get-resource-representation"
@@ -192,7 +210,9 @@ let v =
         Some
           {
             operation_id = "getResourceRepresentation";
-            summary = "Get a resource's stored representation (the pipe)";
+            summary =
+              "Get a resource's stored representation (the pipe), or its \
+               description";
             description =
               "Returns the bytes of one of the resource's representations, \
                verbatim, with the stored media type in Content-Type \
@@ -206,10 +226,11 @@ let v =
                file's, which hashes to the representation's registered \
                checksum unless somebody has changed it since. A `Range` asks \
                for one range of them (§ A range of a resource's bytes).\n\n\
-               The resource's JSON-LD description (descriptor + annotations) \
-               lives at GET /resources/{id}/jsonld; every content response \
-               advertises it via a `Link: rel=\"describedby\"` header, and so \
-               does the refusal of an `Accept` that nothing fits.\n\n\
+               A read whose `Accept` names `application/ld+json`, and prefers \
+               no other type to it, is given the resource's description in \
+               JSON-LD: its descriptor and all its annotations. A read that \
+               only allows that type among others, by `application/*` or \
+               `*/*`, never is.\n\n\
                A read that names no `checksum` is of the resource as it is \
                now, and no cache answers it unasked. A reader that must have \
                the same bytes again names their `checksum`.";
@@ -251,8 +272,8 @@ let v =
             request_body = None;
             responses =
               [
-                ("200", whole (link @ cache_control) whole_description);
-                ("206", part (link @ cache_control) part_description);
+                ("200", whole cache_control whole_description);
+                ("206", part cache_control part_description);
                 ("401", Ref (Author.file_ref Unauthorized.v));
                 ( "404",
                   Inline
@@ -262,8 +283,9 @@ let v =
                          such resource, or the path's `{id}` is not a \
                          `ResourceId` and so names none; `Resource \
                          representation not found` when it has the resource \
-                         but not its bytes, whatever the read's `Accept`, or \
-                         no representation with that `checksum`.";
+                         but not its bytes, and the read's `Accept` does not \
+                         name the description's type, or no representation \
+                         with that `checksum`.";
                       headers = None;
                       content =
                         Some
@@ -279,7 +301,7 @@ let v =
                               } );
                           ];
                     } );
-                ("406", not_acceptable (Some link));
+                ("406", not_acceptable);
                 ("416", Ref (Author.file_ref Range_not_satisfiable.v));
                 ("429", Ref (Author.file_ref Too_many_requests.v));
                 ("500", Ref (Author.file_ref Internal_error.v));

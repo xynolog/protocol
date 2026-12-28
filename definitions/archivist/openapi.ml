@@ -68,7 +68,6 @@ let v =
           ("/resources/{id}/content", Author.file_ref Get_resource_content.v);
           ( "/resources/{id}/representations",
             Author.file_ref Store_representation.v );
-          ("/resources/{id}/jsonld", Author.file_ref Get_resource_json_ld.v);
           ( "/resources/{id}/annotations",
             Author.file_ref Get_resource_annotations.v );
           ("/conversations/{conversationId}", Author.file_ref Get_conversation.v);

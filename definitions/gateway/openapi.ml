@@ -58,7 +58,6 @@ let v =
           ("/resources/{id}", Author.file_ref Get_resource_representation.v);
           ( "/resources/{id}/representations",
             Author.file_ref Upload_representation.v );
-          ("/resources/{id}/jsonld", Author.file_ref Get_resource_json_ld.v);
           ( "/resources/{id}/annotations",
             Author.file_ref Get_resource_annotations.v );
           ( "/api/resources/{id}",

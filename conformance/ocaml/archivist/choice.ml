@@ -42,9 +42,19 @@ let holding w held =
         others;
       id
 
+(* The description of the resource [id]: what `browse:resource-requested`
+   answers of it, and its annotations. *)
+let described w id () =
+  let browsed =
+    A.ask (A.person w "reader") "browse:resource-requested" (on id)
+  in
+  `Assoc
+    [ ("resource", Check.at browsed [ "resource" ]); ("annotations", `List []) ]
+
 let as_the_cases_say w =
   Accept.each_case ~holding:(holding w) (fun id case ->
-      Accept.holds case.why id case (asking w id case.accept))
+      Accept.holds case.why id case (asking w id case.accept)
+        ~described:(described w id))
 
 (* Fail unless [reply] is [bytes], of [media_type], chosen by its `Accept`. *)
 let is what media_type bytes (reply : Call.reply) =

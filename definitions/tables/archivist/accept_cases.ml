@@ -2,6 +2,7 @@ open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Archivist_accept_cases
 
 let anchored_text = Definitions_schemas.Page_anchored_text.media_type
+let description = Definitions_schemas.Get_resource_response.media_type
 
 (* What each case's resource holds. *)
 
@@ -43,10 +44,17 @@ let twice =
 let note = [ display "text/markdown" ]
 let spelled = [ display "Text/HTML; Charset=UTF-8" ]
 
+(* Files in what a client of descriptions asks for. *)
+let json = [ display "application/json" ]
+let linked = [ display description ]
+
 (* A read's [Accept], and what it is answered. *)
 
 let given why representations accept given : cases_item =
   { why; representations; accept; answer = Given { given } }
+
+let described why representations accept : cases_item =
+  { why; representations; accept; answer = Described }
 
 let refused why representations accept refused : cases_item =
   { why; representations; accept; answer = Refused { refused } }
@@ -129,6 +137,53 @@ let texts =
       No_such_type;
     refused "JSON, which no text is said to be" paper [ "application/json" ]
       No_such_type;
+  ]
+
+let descriptions =
+  let library = description ^ ", application/json" in
+  [
+    described "the description" paper [ description ];
+    described "the description, of what has no text" note [ description ];
+    described "the description, as jsonld.js asks for one" paper [ library ];
+    described
+      "the description, as jsonld.js asks for one, of what is JSON: it comes \
+       before a file as well liked"
+      json [ library ];
+    described "the description, as RDFLib asks for one" json
+      [ description ^ ", application/json;q=0.9, */*;q=0.1" ];
+    described "the description, as PyLD asks for one" paper
+      [
+        description
+        ^ ", application/json;q=0.8, text/html;q=0.5, \
+           application/xhtml+xml;q=0.5";
+      ];
+    given
+      "a context, as PyLD asks for one: it writes the profile without \
+       quotation marks, so a file that is one is given, not what describes it"
+      linked
+      [
+        description ^ ";profile=http://www.w3.org/ns/json-ld#context, "
+        ^ description
+        ^ ", application/json;q=0.8, text/html;q=0.5, \
+           application/xhtml+xml;q=0.5";
+      ]
+      "the display";
+    described "the description, in a profile: it is not compared" paper
+      [ description ^ {|;profile="http://www.w3.org/ns/anno.jsonld"|} ];
+    described "the description, where the text is not there yet" unread
+      [ anchored_text ^ ", " ^ description ^ ";q=0.1" ];
+    given "the paper, where the description is liked less" paper
+      [ "application/pdf, " ^ description ^ ";q=0.9" ]
+      "the display";
+    refused "whatever is of its kind: it is given only by name" note
+      [ "application/*" ] No_such_type;
+    refused "anything but the description, of what has none else" note
+      [ description ^ ";q=0" ]
+      No_such_type;
+    described "a type the display has too: a checksum names the display" linked
+      [ description ];
+    given "whatever there is, of what is in the description's type" linked
+      [ "*/*" ] "the display";
   ]
 
 let weights =
@@ -229,14 +284,16 @@ let v =
          that names none by its `checksum`: what contract/TRANSPORT-HTTP.md § \
          Which representation is answered says, read by read. A case is what \
          the resource holds, in the order its description lists it, the value \
-         of each `Accept` line the read carries, and the representation it is \
-         `given`, by the case's name for it, or the `code` of the 406 it is \
-         `refused` with. An anchored text here was read from the display's \
-         present bytes: no description lists another. Every case's resource \
-         has a display. The Archivist, which does this for every reader, runs \
-         every case, and so does the gateway, which passes the read and the \
-         answer on. Add a case here before changing the Archivist.";
+         of each `Accept` line the read carries, and its answer: the \
+         representation it is `given`, by the case's name for it; that it is \
+         `described`, which is to say given the resource's description; or the \
+         `code` of the 406 it is `refused` with. An anchored text here was \
+         read from the display's present bytes: no description lists another. \
+         Every case's resource has a display. The Archivist, which does this \
+         for every reader, runs every case, and so does the gateway, which \
+         passes the read and the answer on. Add a case here before changing \
+         the Archivist.";
       cases =
-        no_preference @ from_browsers @ texts @ weights @ parameters
-        @ as_written;
+        no_preference @ from_browsers @ texts @ descriptions @ weights
+        @ parameters @ as_written;
     }

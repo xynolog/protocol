@@ -210,23 +210,6 @@ let content_spans { world = w; otlp } =
   kind "content.put.server" server (traced_span "content.put.server" put);
   kind "archivist.resources.record" client
     (traced_span "archivist.resources.record" put);
-  Hashtbl.replace w.archivist.descriptions id
-    (`Assoc
-       [
-         ( "resource",
-           `Assoc
-             [
-               ("@context", `String "https://schema.org/");
-               ("@id", `String id);
-               ("name", `String "traced");
-               ("representations", `List []);
-             ] );
-         ("annotations", `List []);
-       ]);
-  let describe = traceparent () in
-  status "the description" 200 (get ~path:"/resources/{id}/jsonld" describe);
-  kind "archivist.resources.describe" client
-    (traced_span "archivist.resources.describe" describe);
   Hashtbl.replace w.archivist.annotations id (fun () ->
       Some (`Assoc [ ("annotations", `List []); ("total", `Int 0) ]));
   let listed = traceparent () in

@@ -30,8 +30,8 @@ let v =
           {
             name = "Access-Control-Expose-Headers";
             value =
-              "Accept-Ranges, Content-Location, Content-Range, Link, \
-               Retry-After, Vary, WWW-Authenticate, X-Request-ID";
+              "Accept-Ranges, Content-Location, Content-Range, Retry-After, \
+               Vary, WWW-Authenticate, X-Request-ID";
           };
           { name = "X-Frame-Options"; value = "DENY" };
           { name = "X-Content-Type-Options"; value = "nosniff" };

@@ -29,7 +29,8 @@ let by_accept () =
   with_standin @@ fun standin read ->
   Accept.each_case ~holding:(Standin.holding standin) (fun id case ->
       Accept.holds case.why id case
-        (read ~headers:(Accept.headers case.accept) id))
+        (read ~headers:(Accept.headers case.accept) id)
+        ~described:(fun () -> Hashtbl.find standin.descriptions id))
 
 (* A paper, a picture of it, and a read that asks for the picture. *)
 let paper = "a paper"
@@ -69,7 +70,15 @@ let with_no_display () =
   let reply = read ~headers:asking id in
   check
     (Printf.sprintf "it is answered 404, not %d" reply.status)
-    (reply.status = 404)
+    (reply.status = 404);
+  let described = Standin.description id "Described" in
+  Hashtbl.replace standin.descriptions id described;
+  Accept.describes "its description" described
+    (read
+       ~headers:
+         (Accept.headers
+            [ Definitions_schemas.Get_resource_response.media_type ])
+       id)
 
 let tests =
   List.map
@@ -79,5 +88,6 @@ let tests =
       ("is given what its Accept prefers, or a 406", by_accept);
       ("is given what its checksum names, whatever its Accept", by_checksum);
       ("is given a range of what its Accept prefers", by_range);
-      ("is given nothing in place of a display", with_no_display);
+      ( "is given nothing in place of a display, but the description",
+        with_no_display );
     ]

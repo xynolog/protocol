@@ -83,7 +83,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   facts are published in, to a resource's scope and to none.
 - **Which representation is answered** ([`choice.ml`](choice.ml)): each read of
   [`definitions/tables/archivist/accept_cases.ml`](../../../definitions/tables/archivist/accept_cases.ml),
-  of a resource that holds what the case does; an anchored text once there is
+  of a resource that holds what the case does, its description among the
+  answers; an anchored text once there is
   one of the resource's present content, and a 406 until then; the one a
   checksum names, whatever the `Accept`; and a range of the one its `Accept`
   prefers.

@@ -1,4 +1,4 @@
-(* Which of a resource's representations a read is given that names none by its
+(* What a read of a resource is given that names no representation by its
    checksum, as contract/TRANSPORT-HTTP.md § Which representation is answered
    says of its `Accept`. The stand-in Archivist answers by [answer], which
    definitions/tables/archivist/accept_cases.ml holds ([cases_checked]). Both
@@ -94,36 +94,50 @@ let ranges lines =
     let read = List.map range (Re.all element text) in
     if List.mem None read then None else Some (List.filter_map Fun.id read)
 
-(* How much a read with [ranges] wants what is of [media_type]: the most that
-   the ranges closest to it say, and 0 where none has it. *)
-let weight ranges media_type =
-  let named =
-    lower (String.trim (List.hd (String.split_on_char ';' media_type)))
-  in
-  let said type_ subtype =
-    List.filter_map
-      (fun range ->
-        if range.type_ = type_ && range.subtype = subtype then Some range.weight
-        else None)
-      ranges
-  in
-  let type_, subtype =
-    match String.index_opt named '/' with
-    | Some at ->
-        ( String.sub named 0 at,
-          String.sub named (at + 1) (String.length named - at - 1) )
-    | None -> failwith (media_type ^ " is no media type")
-  in
-  match
-    List.find_opt (( <> ) [])
-      [ said type_ subtype; said type_ "*"; said "*" "*" ]
-  with
-  | Some weights -> List.fold_left max 0 weights
-  | None -> 0
+(* The most that [ranges] say of [type_/subtype] as it is written there: None,
+   where none is it. *)
+let said ranges type_ subtype =
+  List.fold_left
+    (fun most range ->
+      if range.type_ = type_ && range.subtype = subtype then
+        max most (Some range.weight)
+      else most)
+    None ranges
 
-(* The one of [files] that a read is given whose `Accept` has these [lines], or
-   the code of its 406. They are what the resource's description lists, each
-   with its [rel] and its [media_type], and one is its display. *)
+let parts media_type =
+  match
+    String.split_on_char '/'
+      (lower (String.trim (List.hd (String.split_on_char ';' media_type))))
+  with
+  | [ type_; subtype ] -> (type_, subtype)
+  | _ -> failwith (media_type ^ " is no media type")
+
+(* How much a read with [ranges] wants what is of [media_type]: what the range
+   closest to it says, and 0 where none fits. *)
+let weight ranges media_type =
+  let type_, subtype = parts media_type in
+  Option.value ~default:0
+    (List.find_map
+       (fun (type_, subtype) -> said ranges type_ subtype)
+       [ (type_, subtype); (type_, "*"); ("*", "*") ])
+
+(* How much it wants the resource's description: only as much as it says of that
+   type by name. *)
+let weight_of_description ranges =
+  let type_, subtype =
+    parts Definitions_schemas.Get_resource_response.media_type
+  in
+  Option.value ~default:0 (said ranges type_ subtype)
+
+type 'file answer =
+  | File of 'file
+  | Description
+  | Not_acceptable of Cases.representation_not_acceptable_code
+  | No_content
+
+(* What a read whose `Accept` has these [lines] is answered of a resource with
+   [files], what its description lists, each with its [rel] and its
+   [media_type]. A resource with no display has none. *)
 let answer ~rel ~media_type lines files =
   let wanted =
     match ranges lines with
@@ -136,20 +150,24 @@ let answer ~rel ~media_type lines files =
          (String.equal (rel file))
          Definitions_schemas.Representation.roles)
   in
-  let rank file = (-weight wanted (media_type file), place file) in
-  match
+  let weight_of file = weight wanted (media_type file) in
+  let best =
     List.stable_sort
-      (fun one another -> compare (rank one) (rank another))
-      (List.filter (fun file -> weight wanted (media_type file) > 0) files)
-  with
-  | first :: _ -> Ok first
-  | [] ->
-      let display = List.find (fun file -> rel file = "display") files in
+      (fun one another ->
+        compare (-weight_of one, place one) (-weight_of another, place another))
+      (List.filter (fun file -> weight_of file > 0) files)
+  in
+  let described = weight_of_description wanted in
+  match (best, List.find_opt (fun file -> rel file = "display") files) with
+  | file :: _, _ when weight_of file > described -> File file
+  | _ when described > 0 -> Description
+  | _, None -> No_content
+  | _, Some display ->
       if
         weight wanted Page_anchored_text.media_type > 0
         && Page_anchored_text.is_derived (media_type display)
-      then Error Cases.Not_yet
-      else Error Cases.No_such_type
+      then Not_acceptable Not_yet
+      else Not_acceptable No_such_type
 
 (* What the Archivist refuses a read in with this code, by its name: the one 406
    of definitions/tables/archivist/messages.ml that has it. *)
@@ -187,8 +205,10 @@ let cases_checked =
                  held.media_type)
                case.accept case.representations
            with
-           | Ok held -> Given { given = held.name }
-           | Error refused -> Refused { refused }
+           | File held -> Given { given = held.name }
+           | Description -> Described
+           | Not_acceptable refused -> Refused { refused }
+           | No_content -> failwith (case.why ^ ": its resource has no display")
          in
          if read <> case.answer then
            let shown answer =
@@ -227,19 +247,21 @@ let each_case ~holding run =
       run id case)
     (cases ())
 
+let header reply name =
+  match Http.Header.get reply.Call.headers name with
+  | Some value -> `String value
+  | None -> `Null
+
 (* Fail unless [reply] says that it is the representation of this [checksum],
    and that its `Accept` chose it: not where the read [named] the checksum. *)
-let says_which what ~named checksum (reply : Call.reply) =
-  let says name expected =
-    Check.equal
-      (Printf.sprintf "%s: its %s" what name)
-      expected
-      (match Http.Header.get reply.headers name with
-      | Some value -> `String value
-      | None -> `Null)
-  in
-  says "Content-Location" (`String ("?checksum=" ^ checksum));
-  says "Vary" (if named then `Null else `String "Accept")
+let says_which what ~named checksum reply =
+  Check.equal
+    (what ^ ": its Content-Location")
+    (`String ("?checksum=" ^ checksum))
+    (header reply "content-location");
+  Check.equal (what ^ ": its Vary")
+    (if named then `Null else `String "Accept")
+    (header reply "vary")
 
 let status what expected (reply : Call.reply) =
   Check.equal (what ^ ": its status") (`Int expected) (`Int reply.status)
@@ -252,8 +274,24 @@ let refuses what id code (reply : Call.reply) =
     (Protocol.archivist_error_body name [ ("id", id) ])
     (Option.value ~default:`Null reply.json)
 
-(* Fail unless [reply] is what [case] is answered, of the resource [id]. *)
-let holds what id (case : Cases.cases_item) (reply : Call.reply) =
+(* Fail unless [reply] is [description], a resource's, chosen by its `Accept`. *)
+let describes what description (reply : Call.reply) =
+  status what 200 reply;
+  Check.equal
+    (what ^ ": its media type")
+    (`String "application/ld+json; charset=utf-8")
+    (header reply "content-type");
+  Check.equal
+    (what ^ ": its Content-Location")
+    `Null
+    (header reply "content-location");
+  Check.equal (what ^ ": its Vary") (`String "Accept") (header reply "vary");
+  Check.equal (what ^ ": it") description
+    (Option.value ~default:`Null reply.json)
+
+(* Fail unless [reply] is what [case] is answered, of the resource [id], whose
+   description is [described ()]. *)
+let holds what id ~described (case : Cases.cases_item) (reply : Call.reply) =
   match case.answer with
   | Given { given = name } ->
       let given =
@@ -267,8 +305,7 @@ let holds what id (case : Cases.cases_item) (reply : Call.reply) =
       Check.equal
         (what ^ ": its media type")
         (`String given.media_type)
-        (match Http.Header.get reply.headers "content-type" with
-        | Some media_type -> `String media_type
-        | None -> `Null);
+        (header reply "content-type");
       says_which what ~named:false (Record_standin.sha256 bytes) reply
+  | Described -> describes what (described ()) reply
   | Refused { refused } -> refuses what id refused reply

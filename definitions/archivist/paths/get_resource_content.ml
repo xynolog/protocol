@@ -4,7 +4,7 @@ let content_type : Definitions_gateway.Get_resource_representation.headers =
   [
     ( "Content-Type",
       {
-        description = "The media type the record stores.";
+        description = "The media type the record stores, or the description's.";
         required = true;
         schema = Author.schema ~type_:[ String ] ();
       } );
@@ -21,14 +21,16 @@ let v =
         Some
           {
             operation_id = "getResourceContent";
-            summary = "A resource's bytes";
+            summary = "A resource's bytes, or its description";
             description =
               "The bytes of the representation `checksum` names or, with none \
                named, of the one the read's `Accept` prefers \
                (contract/TRANSPORT-HTTP.md § Which representation is \
                answered), streamed, with the media type the record stores: the \
                whole, or the range a `Range` asks for (§ A range of a \
-               resource's bytes).";
+               resource's bytes). A read whose `Accept` names \
+               `application/ld+json`, and prefers no other type to it, is \
+               given the resource's description.";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters =
@@ -68,7 +70,8 @@ let v =
                 ( "200",
                   Definitions_gateway.Get_resource_representation.whole
                     content_type
-                    ("The bytes, verbatim. " ^ not_whole) );
+                    ("The bytes, verbatim, with a `Content-Location`; or the \
+                      description, with none. " ^ not_whole) );
                 ( "206",
                   Definitions_gateway.Get_resource_representation.(
                     part content_type (part_description ^ " " ^ not_whole)) );
@@ -78,9 +81,9 @@ let v =
                     {
                       description =
                         "The record holds no such resource, or holds it but \
-                         not its bytes, whatever the read's `Accept`, or no \
-                         representation with that `checksum`; `code` says \
-                         which.";
+                         not its bytes, and the read's `Accept` does not name \
+                         the description's type, or no representation with \
+                         that `checksum`; `code` says which.";
                       headers = None;
                       content =
                         Some
@@ -100,7 +103,7 @@ let v =
                     } );
                 ( "406",
                   Definitions_gateway.Get_resource_representation.not_acceptable
-                    None );
+                );
                 ( "416",
                   Ref
                     (Author.file_ref Definitions_gateway.Range_not_satisfiable.v)
