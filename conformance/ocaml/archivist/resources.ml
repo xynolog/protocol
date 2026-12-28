@@ -405,6 +405,8 @@ let refused_whole w =
   holds_http_error "a checksum no representation has" "content-no-checksum"
     [ ("id", id); ("checksum", other) ]
     (A.content w ~headers ~checksum:other id);
+  Accept.refuses "a type it has none of" id No_such_type
+    (A.content w ~headers:(headers @ Accept.headers [ "image/webp" ]) id);
   let anonymous =
     A.http w ~anonymous:true ~headers ~route:"/resources/{id}/content" "GET"
       (A.resource_path id "/content")

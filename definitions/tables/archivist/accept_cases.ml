@@ -59,6 +59,7 @@ let no_preference =
   [
     given "no Accept" paper [] "the display";
     given "an empty one" paper [ "" ] "the display";
+    given "a list of nothing" paper [ "," ] "the display";
     given "whatever there is" paper [ "*/*" ] "the display";
   ]
 
@@ -154,6 +155,9 @@ let weights =
     given "a type said twice weighs the more of the two" paper
       [ "image/png;q=0.2, application/pdf;q=0.5, image/png;q=0.9" ]
       "the picture";
+    given "the same, the more said first" paper
+      [ "image/png;q=0.9, application/pdf;q=0.5, image/png;q=0.2" ]
+      "the picture";
     given "whatever there is but the display: what each is for says it" paper
       [ "*/*, application/pdf;q=0" ]
       "the page";
@@ -194,11 +198,14 @@ let as_written =
     given "a weight of no decimals after its point" paper
       [ "image/png;q=1., application/pdf;q=0." ]
       "the picture";
+    given "a 1 and a 0 of three decimals" paper
+      [ "image/png;q=1.000, application/pdf;q=0.000" ]
+      "the picture";
     given "two lines, which are one list" paper
       [ "application/pdf;q=0.5"; "image/png" ]
       "the picture";
     unwritten "no slash" [ "image/png, *" ];
-    unwritten "any type of one kind" [ "image/png, */png" ];
+    unwritten "one subtype of every type" [ "image/png, */png" ];
     unwritten "a space before the slash" [ "image /png" ];
     unwritten "nothing after the slash" [ "image/png, image/" ];
     unwritten "no comma between two" [ "image/png image/webp" ];

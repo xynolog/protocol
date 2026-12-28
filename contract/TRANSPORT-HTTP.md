@@ -142,18 +142,20 @@ representations the resource's description lists:
 
 | `code` | When |
 |---|---|
-| `not-yet` | The `Accept` allows an anchored text, the display is of a type whose text is derived (`textSource` in [`registry.ml`](../definitions/tables/media_types/registry.ml)), and nobody has added one read from its present bytes |
+| `not-yet` | The `Accept` allows an anchored text, the display is of a type whose text is derived (`textSource` in [`registry.ml`](../definitions/tables/media_types/registry.ml)), and the resource has none read from its present bytes. [W3C-SELECTORS.md § The anchored text of a resource](./W3C-SELECTORS.md#the-anchored-text-of-a-resource) names the events that tell a reader when to read again |
 | `no-such-type` | Any other |
 
 - A read with no `Accept` asks for anything, and is given the display. So is
-  one whose `Accept` is empty, or is not written as RFC 9110 has it, and one
-  that gives a range two weights. Several `Accept` lines are one list.
+  one whose `Accept` is empty, is not written as RFC 9110 has it, gives a range
+  two weights, or asks for one subtype of every type, as `*/png` does. Several
+  `Accept` lines are one list.
 - A resource with no display has no content: a 404, whatever the `Accept`.
 - An anchored text is answered as any other representation is. One that says
   its reader found no text is a 200.
 - Every 200 and 206 says which representation it is, in
   `Content-Location: ?checksum=<checksum>`: the same address with that
-  `checksum`.
+  `checksum`. Where the display has the same bytes as another file, that
+  address answers them as the display.
 - What a `checksum` names does not change, so the reader's own cache may keep
   it (`Cache-Control: private, max-age=31536000, immutable`). What
   an `Accept` chooses may be another representation by the next read, so its
@@ -170,7 +172,7 @@ representations the resource's description lists:
 [`definitions/tables/archivist/accept_cases.ml`](../definitions/tables/archivist/accept_cases.ml)
 is reads and their answers, what each browser sends among them.
 
-*Held by `archivist/choice`, `gateway/content`.*
+*Held by `archivist/choice`, `archivist/representations`, `gateway/content`.*
 
 ## A range of a resource's bytes
 

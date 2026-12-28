@@ -151,11 +151,22 @@ let answer ~rel ~media_type lines files =
       then Error Cases.Not_yet
       else Error Cases.No_such_type
 
-(* What the Archivist refuses a read with this code in, by its name in
-   definitions/tables/archivist/messages.ml. *)
-let refusal : Cases.representation_not_acceptable_code -> string = function
-  | Not_yet -> "content-text-not-yet"
-  | No_such_type -> "content-no-such-type"
+(* What the Archivist refuses a read in with this code, by its name: the one 406
+   of definitions/tables/archivist/messages.ml that has it. *)
+let refusal code =
+  let code = Cases.representation_not_acceptable_code_value code in
+  match
+    List.filter
+      (fun (row : Xynolog_protocol.Tables.Archivist_messages.http_item) ->
+        row.status = 406 && row.code = Some code)
+      (Protocol.tables ()).archivist_messages.http
+  with
+  | [ row ] -> row.name
+  | rows ->
+      failwith
+        (Printf.sprintf
+           "definitions/tables/archivist/messages.ml: %d of its 406s are %s"
+           (List.length rows) code)
 
 (* The `Accept` of [headers]: each of its lines, in order. *)
 let lines_of headers = Http.Header.get_multi headers "accept"
@@ -230,11 +241,19 @@ let says_which what ~named checksum (reply : Call.reply) =
   says "Content-Location" (`String ("?checksum=" ^ checksum));
   says "Vary" (if named then `Null else `String "Accept")
 
+let status what expected (reply : Call.reply) =
+  Check.equal (what ^ ": its status") (`Int expected) (`Int reply.status)
+
+(* Fail unless [reply] is the 406 with this [code], of the resource [id]. *)
+let refuses what id code (reply : Call.reply) =
+  let name = refusal code in
+  status what (Protocol.archivist_error name).status reply;
+  Check.equal (what ^ ": its body")
+    (Protocol.archivist_error_body name [ ("id", id) ])
+    (Option.value ~default:`Null reply.json)
+
 (* Fail unless [reply] is what [case] is answered, of the resource [id]. *)
 let holds what id (case : Cases.cases_item) (reply : Call.reply) =
-  let status expected =
-    Check.equal (what ^ ": its status") (`Int expected) (`Int reply.status)
-  in
   match case.answer with
   | Given { given = name } ->
       let given =
@@ -243,7 +262,7 @@ let holds what id (case : Cases.cases_item) (reply : Call.reply) =
           case.representations
       in
       let bytes = bytes_of given in
-      status 200;
+      status what 200 reply;
       Check.equal (what ^ ": its bytes") (`String bytes) (`String reply.text);
       Check.equal
         (what ^ ": its media type")
@@ -252,9 +271,4 @@ let holds what id (case : Cases.cases_item) (reply : Call.reply) =
         | Some media_type -> `String media_type
         | None -> `Null);
       says_which what ~named:false (Record_standin.sha256 bytes) reply
-  | Refused { refused } ->
-      let name = refusal refused in
-      status (Protocol.archivist_error name).status;
-      Check.equal (what ^ ": its body")
-        (Protocol.archivist_error_body name [ ("id", id) ])
-        (Option.value ~default:`Null reply.json)
+  | Refused { refused } -> refuses what id refused reply

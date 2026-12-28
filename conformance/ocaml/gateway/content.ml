@@ -209,16 +209,22 @@ let addition_whole { world = w; _ } =
             && c.path = Printf.sprintf "/resources/%s/representations" id))
     = Some World.gateway_client)
 
-(* [reply] must say which representation it is, by its [checksum], and how long
-   it may be kept: for good, where the read [named] that checksum. *)
-let says_which what ~named checksum (reply : Call.reply) =
-  Accept.says_which what ~named checksum reply;
+(* [reply] must say this of how long it may be kept, or nothing. *)
+let kept what expected (reply : Call.reply) =
+  let json = function Some value -> `String value | None -> `Null in
   Check.equal
     (what ^ ": its cache-control")
-    (`String
-       (if named then "private, max-age=31536000, immutable"
-        else "private, no-cache"))
-    (`String (required_header "cache-control" reply))
+    (json expected)
+    (json (Http.Header.get reply.headers "cache-control"))
+
+let kept_unasked = "private, max-age=31536000, immutable"
+let asked_again = "private, no-cache"
+
+(* [reply] must say which representation it is, by its [checksum], and how long
+   it may be kept: for good, where the read [named] that checksum. *)
+let says_which what ~named checksum reply =
+  Accept.says_which what ~named checksum reply;
+  kept what (Some (if named then kept_unasked else asked_again)) reply
 
 let pipe_verbatim { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
@@ -628,6 +634,11 @@ let chosen_by_accept { world = w; _ } =
           let reply = read ~headers:(Accept.headers case.accept) [] in
           conforms "GET" template reply;
           Accept.holds what id case reply;
+          kept what
+            (match case.answer with
+            | Given _ -> Some asked_again
+            | Refused _ -> None)
+            reply;
           passed_on what w asked case.accept)
         (ways_by_bearer w id))
 
@@ -891,6 +902,15 @@ let refused_whole { world = w; _ } =
     (ways_to_read w id ~linked:other)
     [ ("checksum", other) ]
     "representation-not-found";
+  List.iter
+    (fun (template, read) ->
+      let what = template ^ ": a type it has none of" in
+      let reply =
+        read ~headers:(headers @ Accept.headers [ "image/webp" ]) []
+      in
+      conforms "GET" template reply;
+      Accept.refuses what id No_such_type reply)
+    (ways_by_bearer w id);
   let asked = Dynarray.length w.archivist.calls in
   List.iter
     (fun template ->
