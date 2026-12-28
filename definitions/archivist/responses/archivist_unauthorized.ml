@@ -16,6 +16,7 @@ let v =
                   "`Bearer` when no token was presented; `Bearer \
                    error=\"invalid_token\"` when one was presented and refused \
                    (RFC 6750 §3).";
+                required = true;
                 schema =
                   Author.schema ~type_:[ String ]
                     ~pattern:"^Bearer( error=\"invalid_token\")?$" ();

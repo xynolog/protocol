@@ -76,9 +76,9 @@ name, or, when they name none, its error stream
 No other transport is used for bus traffic. Regular HTTP is for
 credentials, health, conversations, and a resource's content: its uploads
 (`POST /resources`, and `POST /resources/{id}/representations` for a file added
-to one), and the reads of its bytes (`GET /resources/{id}`, with `?checksum=`
-for a representation other than its display, and with a `Range` for
-[one range of them](#a-range-of-a-resources-bytes)), of
+to one), and the reads of its bytes (`GET /resources/{id}`, whose `?checksum=`
+or `Accept` says [which representation's](#which-representation-is-answered),
+and with a `Range` for [one range of them](#a-range-of-a-resources-bytes)), of
 its description (`GET /resources/{id}/jsonld`) and of its annotations
 (`GET /resources/{id}/annotations`). A conversation's are the uploads of a
 message with its turn (`PUT /conversations/{conversationId}/turns/{turnId}`)
@@ -96,7 +96,9 @@ a conversation (`GET /conversations/{conversationId}`) and of a run of one
   states each, with its value, and how an `OPTIONS` preflight is answered:
   - CORS is open and credential-less. `Access-Control-Allow-Origin: *` and
     no `Access-Control-Allow-Credentials`, since the API is bearer-only and
-    no origin can ride a browser's ambient credentials.
+    no origin can ride a browser's ambient credentials. A page of another
+    origin can read each header an answer is declared to carry
+    (`Access-Control-Expose-Headers`), which a browser would else hide.
   - Security headers: a `Content-Security-Policy` that allows nothing, a
     `Permissions-Policy` that turns off the six features the table names,
     `nosniff`, `DENY`, `no-referrer`, and a `Strict-Transport-Security` that
@@ -109,6 +111,66 @@ a conversation (`GET /conversations/{conversationId}`) and of a run of one
   Archivist's words.
 
 *Held by `gateway/edge`, `gateway/spec_derived`.*
+
+## Which representation is answered
+
+A resource has its display and may have other representations beside it: a
+smaller picture, the file it was made from, its anchored text. A read of its
+bytes, by `GET /resources/{id}` or by its alias `GET /api/resources/{id}`, says
+which it wants in one of two ways.
+
+**By `checksum`.** `?checksum=` names one, by the checksum the resource's
+description gives it. The read's `Accept` then says nothing.
+
+**By `Accept`** (RFC 9110 § 12.5.1), where no `checksum` is named. So a reader
+that wants the text of a PDF asks for
+`application/vnd.xynolog.anchored-text+json`, in one read. Of the
+representations the resource's description lists:
+
+1. Each weighs what the `Accept` says of its media type: the `q` of the range
+   closest to it, or 1 where that has none. The type itself is closer than
+   `type/*`, and that than `*/*`. Of several ranges as close, the largest `q`
+   counts. Media types are compared in any case, and without their parameters.
+2. One that no range fits, or whose weight is 0, is not answered. The one that
+   weighs most is. Of several that weigh as much, it is the one whose `rel`
+   comes first in [`Representation`](../definitions/schemas/components/schemas/representation.ml)'s
+   list, which begins with `display`; and of several of one `rel`, the one the
+   description lists first.
+3. Where none is left, the answer is a 406, and its `code`
+   ([`RepresentationNotAcceptable`](../definitions/schemas/components/schemas/representation_not_acceptable.ml))
+   says whether to come back:
+
+| `code` | When |
+|---|---|
+| `not-yet` | The `Accept` allows an anchored text, the display is of a type whose text is derived (`textSource` in [`registry.ml`](../definitions/tables/media_types/registry.ml)), and nobody has added one read from its present bytes |
+| `no-such-type` | Any other |
+
+- A read with no `Accept` asks for anything, and is given the display. So is
+  one whose `Accept` is empty, or is not written as RFC 9110 has it, and one
+  that gives a range two weights. Several `Accept` lines are one list.
+- A resource with no display has no content: a 404, whatever the `Accept`.
+- An anchored text is answered as any other representation is. One that says
+  its reader found no text is a 200.
+- Every 200 and 206 says which representation it is, in
+  `Content-Location: ?checksum=<checksum>`: the same address with that
+  `checksum`.
+- What a `checksum` names does not change, so the reader's own cache may keep
+  it (`Cache-Control: private, max-age=31536000, immutable`). What
+  an `Accept` chooses may be another representation by the next read, so its
+  200 and 206 say `private, no-cache`, and `Vary: Accept`.
+- A browser sends an `Accept` of its own, and for a page it prefers HTML: of a
+  PDF made from a web page, it would be given the web page. So an address made
+  for a browser to follow names a `checksum`, as
+  [one that opens a file](#an-address-that-opens-one-file) does.
+- The Archivist chooses. The gateway hands it every `Accept` line of the read,
+  and passes its 200, 206 or 406 on as it comes, with its `Content-Location`
+  and `Vary`. The gateway adds the `Cache-Control` to a 200 or a 206, and to
+  all three a `Link` to the description, which lists what there is.
+
+[`definitions/tables/archivist/accept_cases.ml`](../definitions/tables/archivist/accept_cases.ml)
+is reads and their answers, what each browser sends among them.
+
+*Held by `archivist/choice`, `gateway/content`.*
 
 ## A range of a resource's bytes
 
@@ -138,7 +200,8 @@ says its answer:
   every header its 200 would.
 - No answer carries a validator (an `ETag` or a `Last-Modified`), so no
   `If-Range` can match.
-- A range does not say which content it is of. A reader that joins ranges
+- A read that names no `checksum` may be given a range of another
+  representation, or of new content, the next time. A reader that joins ranges
   names the representation by its `checksum`, so that once the resource is
   given new content, the next range is a 404. But the file is served as it
   is, whatever `checksum` was recorded for it, so if somebody changes it,
@@ -150,7 +213,8 @@ says its answer:
   of the new content.
 - A read that would be refused whole is refused whatever range it asks for:
   401 without a credential the route takes, 404 where there is no such
-  resource or representation, and so for each other refusal.
+  resource or representation, 406 where its `Accept` allows none, and so for
+  each other refusal.
 - The Archivist cuts the range, and reads only the range from the file
   ([ARCHIVIST.md](./ARCHIVIST.md)). The gateway hands it `Range` and
   `If-Range` as they came, and passes its 200, 206 or 416 on as it comes,

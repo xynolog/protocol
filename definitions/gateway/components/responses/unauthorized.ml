@@ -22,6 +22,7 @@ let v =
                 description =
                   "`Bearer [error=\"invalid_token\", \
                    ]resource_metadata=\"<origin>/.well-known/oauth-protected-resource\"`";
+                required = true;
                 schema =
                   Author.schema ~type_:[ String ]
                     ~pattern:

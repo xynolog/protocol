@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 452
+let classified_on_the_model = 454
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -5304,6 +5304,47 @@ let () =
     (response "components/responses/TooManyRequests.json" (fun r ->
          { r with headers = None }))
     "/post/responses/429: POST /bus/emit 429: carries no Retry-After header";
+  let exposed =
+    "Accept-Ranges, Content-Location, Content-Range, Link, Retry-After, Vary, \
+     WWW-Authenticate, X-Request-ID"
+  in
+  refuses ~why:"hides an answer's headers from a page on another origin"
+    "gateway/response-headers.json"
+    (tables (fun (t : Tables.t) ->
+         let headers = t.gateway_response_headers in
+         {
+           t with
+           gateway_response_headers =
+             {
+               headers with
+               every =
+                 List.filter
+                   (fun (row : Tables.Gateway_response_headers.every_item) ->
+                     row.name <> "Access-Control-Expose-Headers")
+                   headers.every;
+             };
+         }))
+    (Printf.sprintf
+       "/every: Access-Control-Expose-Headers is absent, and the answers of \
+        the gateway carry, of what a browser hides, %S"
+       exposed);
+  refuses ~why:"gives an answer a header no page on another origin could read"
+    "gateway/response-headers.json"
+    (response "components/responses/TooManyRequests.json" (fun r ->
+         {
+           r with
+           headers =
+             some "headers"
+               (fun headers ->
+                 ("Limit", List.assoc "Retry-After" headers) :: headers)
+               r.headers;
+         }))
+    (Printf.sprintf
+       "/every: Access-Control-Expose-Headers is %S, and the answers of the \
+        gateway carry, of what a browser hides, %S"
+       exposed
+       "Accept-Ranges, Content-Location, Content-Range, Limit, Link, \
+        Retry-After, Vary, WWW-Authenticate, X-Request-ID");
   refuses ~why:"gives an error no body" "paths/emit-on-bus.json"
     (emit_on_bus (fun o ->
          {
@@ -5863,5 +5904,6 @@ let () =
      parameter or an operationId twice, a response keyed by no status, an \
      operation without the 2xx or the 4xx it owes, a timing overridden where \
      nothing is or where another is, an integer with no maximum or one past \
-     2^53 - 1, or a protocol fact left to the code; and it reads each value as \
-     the type its schema states"
+     2^53 - 1, a header of an answer's that no page on another origin could \
+     read, or a protocol fact left to the code; and it reads each value as the \
+     type its schema states"

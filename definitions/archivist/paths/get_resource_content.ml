@@ -5,6 +5,7 @@ let content_type : Definitions_gateway.Get_resource_representation.headers =
     ( "Content-Type",
       {
         description = "The media type the record stores.";
+        required = true;
         schema = Author.schema ~type_:[ String ] ();
       } );
   ]
@@ -22,10 +23,12 @@ let v =
             operation_id = "getResourceContent";
             summary = "A resource's bytes";
             description =
-              "The bytes of the resource's display, or of the representation \
-               `checksum` names, streamed, with the media type the record \
-               stores: the whole, or the range a `Range` asks for \
-               (contract/TRANSPORT-HTTP.md § A range of a resource's bytes).";
+              "The bytes of the representation `checksum` names or, with none \
+               named, of the one the read's `Accept` prefers \
+               (contract/TRANSPORT-HTTP.md § Which representation is \
+               answered), streamed, with the media type the record stores: the \
+               whole, or the range a `Range` asks for (§ A range of a \
+               resource's bytes).";
             tags = None;
             security = [ [ ("serviceAccount", []) ] ];
             parameters =
@@ -50,9 +53,10 @@ let v =
                       description =
                         Some
                           "Which of the resource's representations to answer, \
-                           by the `checksum` its description gives it. Absent, \
-                           the display. One that is no representation's, or no \
-                           checksum, names none.";
+                           by the `checksum` its description gives it, \
+                           whatever the read's `Accept`. Absent, the one its \
+                           `Accept` prefers. One that is no representation's, \
+                           or no checksum, names none.";
                       schema = Author.schema ~type_:[ String ] ();
                     };
                   Definitions_gateway.Get_resource_representation.range;
@@ -74,8 +78,9 @@ let v =
                     {
                       description =
                         "The record holds no such resource, or holds it but \
-                         not its bytes, or no representation with that \
-                         `checksum`; `code` says which.";
+                         not its bytes, whatever the read's `Accept`, or no \
+                         representation with that `checksum`; `code` says \
+                         which.";
                       headers = None;
                       content =
                         Some
@@ -93,6 +98,9 @@ let v =
                               } );
                           ];
                     } );
+                ( "406",
+                  Definitions_gateway.Get_resource_representation.not_acceptable
+                    None );
                 ( "416",
                   Ref
                     (Author.file_ref Definitions_gateway.Range_not_satisfiable.v)

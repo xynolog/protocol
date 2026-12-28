@@ -123,6 +123,9 @@ let v =
                 Author.ref Definitions_schemas.Get_annotations_response.v );
               ( "GetResourceResponse",
                 Author.ref Definitions_schemas.Get_resource_response.v );
+              ( "RepresentationNotAcceptable",
+                Author.ref Definitions_schemas.Representation_not_acceptable.v
+              );
               ( "RepresentationNotFound",
                 Author.ref Definitions_schemas.Representation_not_found.v );
               ( "AddedRepresentationRole",

@@ -11,14 +11,16 @@ let v =
               "Get a resource's stored representation (browser-friendly alias)";
             description =
               "Identical pipe to GET /resources/{id} — verbatim bytes, of the \
-               display or of the representation `checksum` names, whole or a \
-               range of them, stored media type in Content-Type, Accept never \
-               read. Exists only as the auth affordance for `<img>`, media \
-               players, PDF.js and download links, which are given an address \
-               and nothing else: the `?token=` media token rides along \
-               automatically. A read with a media token names the token's own \
-               `checksum`, and is refused 401 when it names another or none, \
-               whatever bearer token comes beside it.";
+               representation `checksum` names or, with none named, of the one \
+               the read's `Accept` prefers, whole or a range of them, stored \
+               media type in Content-Type. Exists only as the auth affordance \
+               for `<img>`, media players, PDF.js and download links, which \
+               are given an address and nothing else: the `?token=` media \
+               token rides along automatically. A read with a media token \
+               names the token's own `checksum`, and is refused 401 when it \
+               names another or none, whatever bearer token comes beside it. \
+               So the `Accept` a browser sends for an `<img>` or a player \
+               never changes which file the address opens.";
             tags = Some [ "Resources" ];
             security = [ [ ("bearerAuth", []) ]; [ ("mediaToken", []) ] ];
             parameters =
@@ -43,9 +45,10 @@ let v =
                       description =
                         Some
                           "Which of the resource's representations to answer, \
-                           by the `checksum` its description gives it. Absent, \
-                           the display. One that is no representation's, or no \
-                           checksum, names none. With a media token, the \
+                           by the `checksum` its description gives it, \
+                           whatever the read's `Accept`. Absent, the one its \
+                           `Accept` prefers. One that is no representation's, \
+                           or no checksum, names none. With a media token, the \
                            `checksum` the token was asked for.";
                       schema = Author.schema ~type_:[ String ] ();
                     };
@@ -59,10 +62,10 @@ let v =
               [
                 ( "200",
                   Get_resource_representation.(
-                    whole link_and_cache_control whole_description) );
+                    whole (link @ cache_control) whole_description) );
                 ( "206",
                   Get_resource_representation.(
-                    part link_and_cache_control part_description) );
+                    part (link @ cache_control) part_description) );
                 ("401", Ref (Author.file_ref Unauthorized.v));
                 ( "404",
                   Inline
@@ -72,8 +75,8 @@ let v =
                          such resource, or the path's `{id}` is not a \
                          `ResourceId` and so names none; `Resource \
                          representation not found` when it has the resource \
-                         but not its bytes, or no representation with that \
-                         `checksum`.";
+                         but not its bytes, whatever the read's `Accept`, or \
+                         no representation with that `checksum`.";
                       headers = None;
                       content =
                         Some
@@ -89,6 +92,7 @@ let v =
                               } );
                           ];
                     } );
+                ("406", Get_resource_representation.(not_acceptable (Some link)));
                 ("416", Ref (Author.file_ref Range_not_satisfiable.v));
                 ("429", Ref (Author.file_ref Too_many_requests.v));
                 ("500", Ref (Author.file_ref Internal_error.v));

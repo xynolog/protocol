@@ -100,6 +100,12 @@ lean on a variable the spec does not state.
     first is in hand. A key is its principal's. One is refused 400 without a
     key or with one out of bounds;
   - content and uploads ([`content.ml`](content.ml)):
+    - which of a resource's representations a read is given: the one it names
+      by its checksum, or the one the Archivist chooses by its `Accept`,
+      handed on as it came, as
+      [`definitions/tables/archivist/accept_cases.ml`](../../../definitions/tables/archivist/accept_cases.ml)
+      has it; and what the answer says of which it is and how long it may be
+      kept;
     - a range of a resource's bytes, asked of the Archivist as it came and
       answered as it answers, by each route and by a media token; and a read
       its reader leaves part way, which the gateway leaves then;

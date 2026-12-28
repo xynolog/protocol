@@ -16,6 +16,7 @@ let suite : Xynolog_conformance.Suite.t =
             Annotations.tests;
             Boot.tests;
             Browse.tests;
+            Choice.tests;
             Clone.tests;
             Conversations.tests;
             Environment.tests;

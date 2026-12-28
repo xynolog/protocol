@@ -655,6 +655,9 @@ let v =
               ( "ProtectedResourceMetadata",
                 Author.ref Definitions_schemas.Protected_resource_metadata.v );
               ("Representation", Author.ref Definitions_schemas.Representation.v);
+              ( "RepresentationNotAcceptable",
+                Author.ref Definitions_schemas.Representation_not_acceptable.v
+              );
               ( "OneOrMoreStrings",
                 Author.ref Definitions_schemas.One_or_more_strings.v );
               ( "OneOrMoreUris",

@@ -2124,6 +2124,10 @@ let told_by_its_role w =
     "content-no-representation"
     [ ("id", id) ]
     (A.content w id);
+  holds_http_error "the same, asked for the type of what it has"
+    "content-no-representation"
+    [ ("id", id) ]
+    (A.content w ~headers:(Accept.headers [ drawing ]) id);
   reads w id "the source's checksum" ~checksum:(A.sha256 strokes) drawing
     strokes;
   Check.equal "the refusal of new content for no display"

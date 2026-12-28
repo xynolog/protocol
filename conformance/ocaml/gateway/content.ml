@@ -1,9 +1,9 @@
 (* Bytes in and out: POST /resources, POST /resources/{id}/representations,
    the pipe at GET /resources/{id} and its media-token alias, each with a
-   checksum and without, whole and by range, the JSON-LD description, and a
-   resource's annotations. The gateway stores nothing and records nothing: it
-   forwards an upload to the Archivist, which stores the bytes and records the
-   resource, and reads bytes, descriptions and annotations back from it (the
+   checksum and by its `Accept`, whole and by range, the JSON-LD description,
+   and a resource's annotations. The gateway stores nothing and records nothing:
+   it forwards an upload to the Archivist, which stores the bytes and records
+   the resource, and reads bytes, descriptions and annotations back from it (the
    stand-in Archivist in harness/archivist_standin.ml). *)
 
 open Xynolog_conformance
@@ -209,17 +209,27 @@ let addition_whole { world = w; _ } =
             && c.path = Printf.sprintf "/resources/%s/representations" id))
     = Some World.gateway_client)
 
+(* [reply] must say which representation it is, by its [checksum], and how long
+   it may be kept: for good, where the read [named] that checksum. *)
+let says_which what ~named checksum (reply : Call.reply) =
+  Accept.says_which what ~named checksum reply;
+  Check.equal
+    (what ^ ": its cache-control")
+    (`String
+       (if named then "private, max-age=31536000, immutable"
+        else "private, no-cache"))
+    (`String (required_header "cache-control" reply))
+
 let pipe_verbatim { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
   Hashtbl.replace w.archivist.resources id
     (Archivist_standin.display ("file://" ^ id) "text/plain; charset=iso-8859-1");
   Hashtbl.replace w.archivist.content ("file://" ^ id) every_byte;
   let token = World.person w "reader" in
-  let reply =
-    read_bytes ~headers:[ ("accept", "application/ld+json") ] w token id
-  in
+  let reply = read_bytes w token id in
   status "the pipe" 200 reply;
   conforms "GET" "/resources/{id}" reply;
+  says_which "the pipe" ~named:false (checksum every_byte) reply;
   Check.that "the pipe serves the bytes verbatim" (reply.text = every_byte);
   Check.equal "its content type" (`String "text/plain; charset=iso-8859-1")
     (`String (Option.get (Http.Header.get reply.headers "content-type")));
@@ -571,7 +581,8 @@ let pipe_by_checksum { world = w; _ } =
         Check.equal
           (what ^ ": its content type")
           (`String content_type)
-          (`String (required_header "content-type" reply)))
+          (`String (required_header "content-type" reply));
+        says_which what ~named:true (checksum bytes) reply)
       (ways_to_read w id ~linked:(checksum bytes))
   in
   serves "the display, by its checksum" every_byte "image/png";
@@ -588,6 +599,74 @@ let pipe_by_checksum { world = w; _ } =
         [ ("checksum", asked) ]
         "representation-not-found")
     [ ("what is no checksum", "strokes & more"); ("an empty checksum", "") ]
+
+(* The Archivist must have been asked once since [asked], with the `Accept` whose
+   lines are [accept], as one line or as they came. What a read with none asks
+   for may be said to it as all types. *)
+let passed_on what (w : World.t) asked accept =
+  match calls_since w asked with
+  | [ call ] -> (
+      let one lines = `String (String.concat ", " lines) in
+      match (accept, Accept.lines_of call.headers) with
+      | [], ([] | [ "*/*" ]) -> ()
+      | _, came ->
+          Check.equal
+            (what ^ ": the Archivist's Accept")
+            (one accept) (one came))
+  | calls ->
+      failwith
+        (Printf.sprintf "%s: the Archivist was asked %d times" what
+           (List.length calls))
+
+let chosen_by_accept { world = w; _ } =
+  Accept.each_case ~holding:(Archivist_standin.holding w.archivist)
+    (fun id case ->
+      List.iter
+        (fun (template, read) ->
+          let what = Printf.sprintf "%s: %s" template case.why in
+          let asked = Dynarray.length w.archivist.calls in
+          let reply = read ~headers:(Accept.headers case.accept) [] in
+          conforms "GET" template reply;
+          Accept.holds what id case reply;
+          passed_on what w asked case.accept)
+        (ways_by_bearer w id))
+
+(* A picture beside a paper, and a read that would have the picture. *)
+let paper_and_picture (w : World.t) =
+  let id = "res-" ^ Fresh.uuid () in
+  let paper = "a paper" and picture = "a picture of it" in
+  store ~bytes:paper w id "application/pdf";
+  Archivist_standin.hold_beside w.archivist id
+    (Archivist_standin.file_as ~rel:"thumbnail" ("file://beside-" ^ id)
+       "image/png")
+    picture;
+  (id, paper, picture, Accept.headers [ "image/png" ])
+
+let named_whatever_is_accepted { world = w; _ } =
+  let id, paper, _, headers = paper_and_picture w in
+  List.iter
+    (fun (template, read) ->
+      let reply = read ~headers [ ("checksum", checksum paper) ] in
+      status template 200 reply;
+      conforms "GET" template reply;
+      Check.equal template (`String paper) (`String reply.Call.text);
+      says_which template ~named:true (checksum paper) reply)
+    (ways_to_read w id ~linked:(checksum paper))
+
+let range_of_the_chosen { world = w; _ } =
+  let id, _, picture, headers = paper_and_picture w in
+  let asking range = ("range", range) :: headers in
+  let holds = Byte_range.holds ~media_type:"image/png" ~bytes:picture in
+  List.iter
+    (fun (template, read) ->
+      let part = read ~headers:(asking "bytes=2-8") [] in
+      conforms "GET" template part;
+      holds template (Part (2, 8)) part;
+      says_which template ~named:false (checksum picture) part;
+      let past = read ~headers:(asking "bytes=5000-") [] in
+      conforms "GET" template past;
+      holds (template ^ ", past its end") Not_satisfiable past)
+    (ways_by_bearer w id)
 
 let pipe_for_an_agent { world = w; _ } =
   let id = "res-" ^ Fresh.uuid () in
@@ -617,6 +696,10 @@ let pipe_not_found { world = w; _ } =
     [] "resource-not-found";
   not_found_each_way "a resource with no bytes"
     (ways_to_read w without_bytes ~linked)
+    [] "representation-not-found";
+  not_found_each_way "a resource with no bytes, asked for a type it has not"
+    ~headers:(Accept.headers [ "image/png" ])
+    (ways_by_bearer w without_bytes)
     [] "representation-not-found"
 
 let every_read =
@@ -1009,6 +1092,17 @@ let tests implementations =
         "a representation is read by its checksum, from the pipe and its media \
          alias, and a checksum the resource has none of is a 404"
         pipe_by_checksum;
+      case
+        "a read that names no checksum hands the Archivist its Accept, and is \
+         given what the Archivist chooses by it, or its 406 as it came \
+         (definitions/tables/archivist/accept_cases.ml)"
+        chosen_by_accept;
+      case
+        "a read that names a checksum is given that one, whatever its Accept, \
+         by a media token too"
+        named_whatever_is_accepted;
+      case "a range is one of the representation the Accept chose"
+        range_of_the_chosen;
       case
         "the pipe, and its media alias to a bearer or to the resource's media \
          token, ask the Archivist for the range they are asked for, as it \

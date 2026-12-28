@@ -14,6 +14,7 @@ let v =
               {
                 description =
                   "`bytes */<length>`: how many bytes the representation holds.";
+                required = true;
                 schema =
                   Author.schema ~type_:[ String ] ~pattern:"^bytes \\*/[0-9]+$"
                     ();

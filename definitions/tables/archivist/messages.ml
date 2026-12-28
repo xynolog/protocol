@@ -742,6 +742,34 @@ let v =
                  checksum {checksum}";
             };
             {
+              name = "content-text-not-yet";
+              method_ = Get;
+              route = "/resources/{id}/content";
+              status = 406;
+              code = Some "not-yet";
+              situation =
+                "A read with no `checksum` whose `Accept` allows an anchored \
+                 text and nothing the resource has, where the text of its \
+                 display's type is derived and none has been read from its \
+                 present bytes: `{id}` is the path's id.";
+              error =
+                "Not acceptable: no anchored text of {id} has been read from \
+                 its present content";
+            };
+            {
+              name = "content-no-such-type";
+              method_ = Get;
+              route = "/resources/{id}/content";
+              status = 406;
+              code = Some "no-such-type";
+              situation =
+                "Any other read with no `checksum` whose `Accept` allows \
+                 nothing the resource has: `{id}` is the path's id.";
+              error =
+                "Not acceptable: {id} holds no representation of a media type \
+                 that Accept allows";
+            };
+            {
               name = "content-range-not-satisfiable";
               method_ = Get;
               route = "/resources/{id}/content";

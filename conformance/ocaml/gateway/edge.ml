@@ -52,6 +52,7 @@ let security_headers (w : World.t) =
       ("content bytes", read []);
       ("a range of them", read [ ("range", "bytes=0-1") ]);
       ("a range past them", read [ ("range", "bytes=5-") ]);
+      ("a type it has not", read [ ("accept", "image/png") ]);
       ("a 400", World.emit w token (`Assoc []));
     ]
   in
