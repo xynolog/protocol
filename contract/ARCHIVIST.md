@@ -280,8 +280,8 @@ otherwise is refused. [`definitions/tables/archivist/event_rule_cases.ml`](../de
 gives streams of a few events, each with what it adds up to.
 
 **The notation is Lean's,** and Lean takes the four functions as they are printed:
-[`lean/`](../lean/README.md) gives it the types and the words, and proves some of what is so of every
-log. In a rule `e` is the event and `p` its payload, and the type `mark:archived` is written
+[`lean/`](../lean/README.md) gives it the words, and proves some of what is so of every log. The types
+are printed for it of the schemas and of the tables here. In a rule `e` is the event and `p` its payload, and the type `mark:archived` is written
 `.markArchived`. Where what a rule reads is absent, the member it sets is absent too. What a rule does
 not name stays as it was. A thing that a rule puts together says its type.
 

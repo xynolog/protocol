@@ -5,7 +5,7 @@ import Lean.Data.Json
 namespace Xynolog
 open Lean (Json ToJson FromJson toJson fromJson?)
 
-/-- What Protocol's schemas give no other type: its JSON, as text. -/
+/-- What the compiler prints no other type for: its JSON, as text. -/
 structure Raw where
   text : String
   deriving DecidableEq, Repr

@@ -80,6 +80,19 @@ let refused name ?others ?lists its message =
       Alcotest.check_raises name (Invalid_argument message) (fun () ->
           ignore (written ?others ?lists its)))
 
+(* An object of [members], each a Held, is refused where only a's has a list
+   of the rules'. *)
+let held name members =
+  refused name
+    ~others:[ ("Held", object_ [ ("texts", list text) ]) ]
+    ~lists:
+      [
+        ( [ "a"; "texts" ],
+          { list = "a.texts"; key = None; in_dictionary_order = None } );
+      ]
+    (object_ (List.map (fun member -> (member, ref_ "Held")) members))
+    "Held holds other lists of the rules' in one place than in another"
+
 let thing word = object_ ~required:[ "is" ] [ ("is", enum [ word ]) ]
 
 let shapes =
@@ -177,6 +190,8 @@ let shapes =
       ~others:[ ("ItsOf", object_ [ ("a", text) ]) ]
       (object_ [ ("a", ref_ "ItsOf"); ("of", object_ [ ("b", text) ]) ])
       "ItsOf is what two schemas are called";
+    held "a state's list, then the same type outside of one" [ "a"; "b" ];
+    held "a type, then the same with a state's list" [ "b"; "a" ];
   ]
 
 (* ── A state ─────────────────────────────────────────────────────────── *)

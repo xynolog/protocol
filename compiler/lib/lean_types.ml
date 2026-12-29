@@ -192,7 +192,7 @@ and declare w ~called ~lists schema text =
       write w (text ())
   | Some (its, _) when its <> schema ->
       bug "%s is what two schemas are called" called
-  | Some (_, its) when lists <> [] && lists <> its ->
+  | Some (_, its) when lists <> its ->
       bug "%s holds other lists of the rules' in one place than in another"
         called
   | Some _ -> ());
@@ -514,7 +514,8 @@ let texts ~ids ~schema_at (registry : R.t) (rules : T.t) =
         ~imports:[ "Xynolog.Json"; "Xynolog.Lists" ]
         ~says:
           "Protocol's schemas, of those the event rules reach, as `make \
-           generate` prints them."
+           generate` prints them. In what a state holds, each of the rules' \
+           lists is a list, and always there."
         (List.rev w.text) );
     ( streams,
       file ~imports:[ "Printed.Schemas" ]

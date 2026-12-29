@@ -51,7 +51,7 @@ lake exe check ../specs/src
 | What | Held by |
 | --- | --- |
 | Each function is the one the page shows | `xynolog-protocol check` |
-| Each type is its schema's | It is printed from the schema |
+| Each type is its schema's, but that a state has each of the rules' lists as a list, always there | The compiler prints it so |
 | Each event of the cases is the same once it is read as its type and written again | `lake exe check` |
 | The functions come to what `archivist/event-rule-cases` and `archivist/example-cases` say | `lake exe check` |
 | The proofs | `lake build --wfail` |
