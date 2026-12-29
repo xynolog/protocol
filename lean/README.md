@@ -14,7 +14,7 @@ whoever reads Protocol or prints it needs no Lean.
 | `Xynolog/Lists.lean`, `Xynolog/Words.lean` | What each list operation and each word of the rules does | By hand, from the page |
 | `Xynolog/Proofs/` | What is so of every log, and what is not. A theorem that is not only a step to another has a sentence that says it | |
 | `Check.lean` | What holds the types and the functions to the cases that `make generate` prints | |
-| `toolchain/` | Lean's image, which `make validate` runs in, and the checksums of the release it installs | |
+| `toolchain/` | Lean's image, which `make validate` runs in: the checksums of the release it installs, and the `NOTICE` it carries | |
 | `Xynolog/Json.lean` | What the types are made of, where Lean has no type of its own for it | By hand |
 
 A list's key and its order are its type's. So `v.texts.keepLast added` goes by the content a text is
@@ -57,7 +57,8 @@ lake exe check ../specs/src
 | The proofs | `lake build --wfail` |
 
 To move to another Lean, change `lean-toolchain`, and give `toolchain/lean.sha256` that release's
-checksums. The image's build refuses a release it has no checksum of.
+checksums. The image's build refuses a release it has no checksum of. Then see that
+`toolchain/NOTICE` still lists what the release bundles and its own `LICENSES` does not name.
 
 A change to a rule is made in
 [`event_rules.ml`](../definitions/tables/archivist/event_rules.ml). The compiler then refuses the
@@ -66,6 +67,7 @@ unless a rule or a proof no longer holds of it.
 
 **Nothing holds these:**
 
+- That `toolchain/NOTICE` lists every part of Lean's release that the release's own `LICENSES` leaves out.
 - What bounds a value: a pattern, a length, a format. Its type is its shape alone. And a member that
   its schema lets it have, and does not name, is dropped.
 - That an operation or a word does what the page's English says, beyond what the cases and the
