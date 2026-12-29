@@ -5,7 +5,7 @@ Protocol changes affect independently released consumers. Keep one authoritative
 ## Change process
 
 1. Describe the compatibility effect in the change.
-2. Change the normative prose in `contract/`, and everything machine-readable in `definitions/`: Protocol written as OCaml values. The JSON files of `specs/` and the case files of the conformance corpus are what `make generate` prints of `definitions/`; Protocol keeps none of them, and git ignores them.
+2. Change the normative prose in `contract/`, and everything machine-readable in `definitions/`: Protocol written as OCaml values. The files of `specs/` and the case files of the conformance corpus are what `make generate` prints of `definitions/`; Protocol keeps none of them, and git ignores them.
 3. Add or adjust case tables when behavior changes. A table states its cases; each consumer records which of its tests runs it.
 4. Run `make validate`, which holds Protocol to its rules, prints it, and refuses a file the printer writes that Protocol tracks or does not ignore. The conformance integration suites require implementation manifests and isolated external services; run those from the consumer repositories that provide them.
 

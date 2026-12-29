@@ -14,6 +14,14 @@ export Keyed (key)
 /-- A text is its own key. -/
 instance : Keyed String String := ⟨some⟩
 
+/-- An `α` of a list that is told apart by `k`, where `α` itself is told apart by another. -/
+def KeyedBy (α : Type) (_ : α → Option κ) : Type := α
+instance (k : α → Option κ) : Keyed (KeyedBy α k) κ := ⟨k⟩
+instance [DecidableEq α] (k : α → Option κ) : DecidableEq (KeyedBy α k) :=
+  inferInstanceAs (DecidableEq α)
+instance [Lean.ToJson α] (k : α → Option κ) : Lean.ToJson (KeyedBy α k) :=
+  inferInstanceAs (Lean.ToJson α)
+
 end Xynolog
 
 open Xynolog

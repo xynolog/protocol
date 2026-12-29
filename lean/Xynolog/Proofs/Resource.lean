@@ -9,8 +9,9 @@ namespace Xynolog.Resource
 /-! ### What is not so, each by a log that shows it -/
 
 def event (n : Nat) (p : Payload) : Event :=
-  { timestamp := s!"t{n}", userId := "did:web:kb:users:ada", metadata := ⟨n⟩, payload := p }
-def ada : Agent := { «@type» := "Person", «@id» := "ada" }
+  { id := s!"e{n}", timestamp := s!"t{n}", userId := "did:web:kb:users:ada", version := 1
+    metadata := ⟨n⟩, payload := p }
+def ada : Agent := .agentPerson { «@id» := "ada" }
 def made (sum : String) (types : Option (List String) := none) : Payload := .yieldCreated {
   name := "A drawing", format := "image/png", contentChecksum := sum, entityTypes := types
   storageUri := some "file://a.png", generator := ada, creator := ada, wasAttributedTo := .one ada }

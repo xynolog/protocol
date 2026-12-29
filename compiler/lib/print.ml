@@ -47,11 +47,11 @@ let census ~modules texts =
 
 (* Each file the printer writes, as a path from the repository's root, and its
    text: each JSON file of specs/src printed from [spec], each OpenAPI
-   document bundled of them, and each case of the corpus from its model. Or
-   each file two values are written to, each value [Repository.canonical]
-   cannot spell, and what the census refuses: [modules] is each file the
-   printer writes, from the root, and the module in definitions/ it is
-   written of (Definitions.modules). *)
+   document bundled of them, each case of the corpus from its model, and the
+   event rules' types for Lean (Lean_types). Or each file two values are
+   written to, each value [Repository.canonical] cannot spell, and what the
+   census refuses: [modules] is each file the printer writes, from the root,
+   and the module in definitions/ it is written of (Definitions.modules). *)
 let texts ~modules (spec : Spec.t) (cases : Corpus.case list) =
   let values =
     List.map
@@ -72,7 +72,14 @@ let texts ~modules (spec : Spec.t) (cases : Corpus.case list) =
   with
   | [] ->
       Result.bind (bundles spec) (fun bundles ->
-          Result.bind (Repository.spelled (values @ bundles)) (census ~modules))
+          Result.bind
+            (Repository.spelled (values @ bundles))
+            (fun texts ->
+              census ~modules
+                (texts
+                @ Lean_types.texts ~ids:spec.ids
+                    ~schema_at:(Spec.schema_at spec) spec.tables.bus_registry
+                    spec.tables.archivist_event_rules)))
   | files ->
       Error
         (List.map

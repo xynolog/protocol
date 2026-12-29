@@ -20,8 +20,8 @@ let cases =
 
 (* Each file the printer writes, from the repository's root, and the module
    in definitions/ it is written of, from there too: each value's file, by
-   the module the index lists it of, and each OpenAPI document's bundle, by
-   its document's. *)
+   the module the index lists it of, each OpenAPI document's bundle, by its
+   document's, and the event rules' types for Lean, by the rules'. *)
 let modules =
   let written =
     List.map
@@ -32,8 +32,13 @@ let modules =
         | _ -> (Filename.concat Repository.specs file, source))
       Index.sources
   in
+  let beside file =
+    List.assoc (Filename.concat Repository.specs file) written
+  in
   written
   @ List.map
-      (fun (document, bundled) ->
-        (bundled, List.assoc (Filename.concat Repository.specs document) written))
+      (fun (document, bundled) -> (bundled, beside document))
       Bundle.documents
+  @ List.map
+      (fun file -> (file, beside Event_rules.file))
+      [ Lean_types.schemas; Lean_types.streams ]

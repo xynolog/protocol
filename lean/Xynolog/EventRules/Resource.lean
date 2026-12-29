@@ -1,74 +1,9 @@
-import Xynolog.Lists
+import Printed.EventRules
 import Xynolog.Words
 
 /-! What each event of a resource's stream changes. -/
 
 namespace Xynolog.Resource
-open Lean (Json ToJson FromJson toJson fromJson?)
-
-instance : Keyed Representation String := ⟨(·.checksum)⟩
-instance : Keyed Annotation String := ⟨some ∘ (·.id)⟩
-
-/-- The text of a content the resource has had. The content tells it apart, where a representation
-is told apart by its own checksum. -/
-def AnchoredText := Representation
-instance : Keyed AnchoredText String := ⟨(·.contentChecksum)⟩
-instance : DecidableEq AnchoredText := inferInstanceAs (DecidableEq Representation)
-instance : ToJson AnchoredText := inferInstanceAs (ToJson Representation)
-
-/-- `ResourceView`, with `texts`. -/
-structure View where
-  resource : ResourceDescriptor
-  annotations : ResourceAnnotations
-  lastSequence : Option Nat := none
-  texts : List AnchoredText
-  deriving DecidableEq, ToJson
-
-/-- What an event of the stream carries, by its type. -/
-inductive Payload where
-  | yieldCreated (p : ResourceCreatedPayload)
-  | yieldCloned (p : ResourceClonedPayload)
-  | yieldUpdated (p : ResourceUpdatedPayload)
-  | yieldMoved (p : ResourceMovedPayload)
-  | yieldRepresentationAdded (p : RepresentationAddedPayload)
-  | yieldRepresentationRemoved (p : RepresentationRemovedPayload)
-  | markAdded (p : AnnotationAddedPayload)
-  | markRemoved (p : AnnotationRemovedPayload)
-  | markBodyUpdated (p : AnnotationBodyUpdatedPayload)
-  | markEntityTagAdded (p : EntityTagChangedPayload)
-  | markEntityTagRemoved (p : EntityTagChangedPayload)
-  | markArchived (p : Raw)
-  | markUnarchived (p : Raw)
-  | jobAssigned (p : Raw)
-  | jobCancelAccepted (p : Raw)
-  | jobReleased (p : Raw)
-  | jobCompleted (p : Raw)
-  | jobFailed (p : Raw)
-  | jobCancelled (p : Raw)
-
-def Payload.read : String → Json → Except String Payload
-  | "yield:created", j => .yieldCreated <$> fromJson? j
-  | "yield:cloned", j => .yieldCloned <$> fromJson? j
-  | "yield:updated", j => .yieldUpdated <$> fromJson? j
-  | "yield:moved", j => .yieldMoved <$> fromJson? j
-  | "yield:representation-added", j => .yieldRepresentationAdded <$> fromJson? j
-  | "yield:representation-removed", j => .yieldRepresentationRemoved <$> fromJson? j
-  | "mark:added", j => .markAdded <$> fromJson? j
-  | "mark:removed", j => .markRemoved <$> fromJson? j
-  | "mark:body-updated", j => .markBodyUpdated <$> fromJson? j
-  | "mark:entity-tag-added", j => .markEntityTagAdded <$> fromJson? j
-  | "mark:entity-tag-removed", j => .markEntityTagRemoved <$> fromJson? j
-  | "mark:archived", j => .markArchived <$> fromJson? j
-  | "mark:unarchived", j => .markUnarchived <$> fromJson? j
-  | "job:assigned", j => .jobAssigned <$> fromJson? j
-  | "job:cancel-accepted", j => .jobCancelAccepted <$> fromJson? j
-  | "job:released", j => .jobReleased <$> fromJson? j
-  | "job:completed", j => .jobCompleted <$> fromJson? j
-  | "job:failed", j => .jobFailed <$> fromJson? j
-  | "job:cancelled", j => .jobCancelled <$> fromJson? j
-  | type, _ => throw s!"no rule for {type}"
-
-abbrev Event := Stored Payload
 
 /-- `v`, whose representations hold one anchored text and no other: the one of the display's
 content. None, where there is no such text or no display. -/

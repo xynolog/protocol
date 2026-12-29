@@ -72,6 +72,14 @@
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
  (libraries definitions xynolog_protocol yojson))
 
+; The types of what the event rules are of, as they are printed for Lean.
+(test
+ (name lean_types)
+ (modules lean_types)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries definitions xynolog_protocol re alcotest))
+
 ; What each event changes, carried out on the example knowledge base and on each
 ; stream of archivist/event-rule-cases.json, comes to the state they say; and
 ; contract/ARCHIVIST.md shows the rules, and lean/ gives them to Lean, as they

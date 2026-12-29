@@ -5,6 +5,8 @@ set_option linter.unusedSectionVars false
 
 namespace Xynolog.Resource
 
+abbrev AnchoredText := KeyedBy Representation (·.contentChecksum)
+
 def isDisplay (r : Representation) : Bool := r.rel = some .display
 def displays (v : View) : Nat := v.resource.representations.countP isDisplay
 def TextsAreTexts (v : View) : Prop := ∀ t ∈ v.texts, t.rel = some .anchoredText

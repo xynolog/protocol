@@ -23,7 +23,7 @@ and application behavior fit together.
 | [`contract/`](contract/README.md) | Normative behavior and compatibility rules, in prose. |
 | [`definitions/`](definitions/) | Normative machine-readable definitions, written as OCaml values: the gateway's and Archivist's OpenAPI documents, the launcher's control API, schemas, registries, configuration formats, language-neutral case tables, and each case of the conformance corpus, a module for each file the compiler prints. |
 | [`compiler/`](compiler/README.md) | The compiler, in OCaml: it holds `definitions/` to Protocol's rules, types each table by the model its schema gives, and prints `specs/` and the conformance corpus from it. Consumers read Protocol through it. |
-| [`specs/`](specs/README.md) | Where `make generate` prints `specs/src/`, a JSON file for each schema, OpenAPI file and table of `definitions/`, and each OpenAPI document's bundle, `specs/openapi.json` and `specs/archivist.openapi.json`. Protocol keeps only its README. |
+| [`specs/`](specs/README.md) | Where `make generate` prints `specs/src/`, a JSON file for each schema, OpenAPI file and table of `definitions/`, each OpenAPI document's bundle, `specs/openapi.json` and `specs/archivist.openapi.json`, and in `specs/lean/` the types that `lean/` reads. Protocol keeps only its README. |
 | [`conformance/`](conformance/README.md) | Black-box suites that hold an implementation to Protocol, run by one OCaml program, `xynolog-conformance`, and the case files of the SDK and worker suites, which the compiler prints. |
 | [`lean/`](lean/README.md) | The event rules of `contract/ARCHIVIST.md`, given to Lean as the compiler prints them, with what is proved of them. |
 | `build-tools/` | A Git submodule, [xynolog/build-tools](https://github.com/xynolog/build-tools): the OCaml toolchain's image, the container runtime's detection, and the scripts CI shares with the other repositories. |
@@ -54,7 +54,7 @@ that responds, or the one `CONTAINER_RUNTIME` names.
 | Target | What it does |
 | --- | --- |
 | `make validate` | The default, and what CI runs: builds and tests the compiler, holds Protocol as `definitions/` writes it with it (`xynolog-protocol check`), builds the OCaml conformance harness and runs its cases that need no store, then prints Protocol and refuses a file the printer writes that Protocol tracks or does not ignore, or that is outside the directories `make generate` clears, and last builds `lean/` and holds it to the print. |
-| `make generate` | Removes what git ignores in `specs/`, `conformance/sdk` and `conformance/worker`, so no file an earlier print wrote outlives it, then writes each JSON file of `specs/src`, the bundles `specs/openapi.json` and `specs/archivist.openapi.json`, and each case of the conformance corpus as the compiler's printer writes it of `definitions/` (`xynolog-protocol generate`), for whoever reads them. Git ignores them. |
+| `make generate` | Removes what git ignores in `specs/`, `conformance/sdk` and `conformance/worker`, so no file an earlier print wrote outlives it, then writes each JSON file of `specs/src`, the bundles `specs/openapi.json` and `specs/archivist.openapi.json`, each case of the conformance corpus and the types in `specs/lean/` as the compiler's printer writes it of `definitions/` (`xynolog-protocol generate`), for whoever reads them. Git ignores them. |
 | `make help` | Lists the targets and variables. |
 
 To change Protocol, edit `definitions/` (and `contract/`, for prose);

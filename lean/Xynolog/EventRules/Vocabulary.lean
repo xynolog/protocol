@@ -1,30 +1,9 @@
-import Xynolog.Lists
+import Printed.EventRules
 import Xynolog.Words
 
 /-! What each event of the vocabulary's stream changes. -/
 
 namespace Xynolog.Vocabulary
-open Lean (Json ToJson FromJson toJson fromJson?)
-
-instance : Keyed TagSchema String := ⟨some ∘ (·.id)⟩
-
-/-- `EntityTypesProjection` and `TagSchemasProjection`. -/
-structure Vocabulary where
-  entityTypes : InOrder String
-  tagSchemas : InOrder TagSchema
-  deriving DecidableEq, ToJson
-
-/-- What an event of the stream carries, by its type. -/
-inductive Payload where
-  | frameEntityTypeAdded (p : EntityTypeAddedPayload)
-  | frameTagSchemaAdded (p : TagSchemaAddedPayload)
-
-def Payload.read : String → Json → Except String Payload
-  | "frame:entity-type-added", j => .frameEntityTypeAdded <$> fromJson? j
-  | "frame:tag-schema-added", j => .frameTagSchemaAdded <$> fromJson? j
-  | type, _ => throw s!"no rule for {type}"
-
-abbrev Event := Stored Payload
 
 /-! The compiler refuses this file where what follows is not as it prints it. -/
 

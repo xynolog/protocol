@@ -1,106 +1,39 @@
-import Xynolog.Members
 import Xynolog.EventRules.Resource
 import Xynolog.EventRules.Vocabulary
 import Xynolog.EventRules.Principal
 import Xynolog.EventRules.Conversation
 
-/-! `lake exe check ../specs/src`: what Lean is given by hand, held to what `make generate` prints.
+/-! `lake exe check ../specs/src`: what Lean is given, held to the cases `make generate` prints.
 
-- Each structure has the members its schema has, and each may be absent where the schema says so.
+- Each event is the same once it is read as its type and written again.
 - The functions come to what archivist/event-rule-cases.json says of each log, and to what
   archivist/example-cases.json says of each stream of the example knowledge base. -/
 
 open Lean (Json ToJson FromJson toJson fromJson?)
 open Xynolog
 
-/-! ### The types -/
-
-def structures : List (String × List (String × Bool)) := members_of% [
-  Agent, EventMetadata, Representation, Annotation, ResourceDescriptor, ResourceAnnotations,
-  GeneratedFrom,
-  ResourceCreatedPayload, ResourceClonedPayload, ResourceUpdatedPayload, ResourceMovedPayload,
-  RepresentationAddedPayload, RepresentationRemovedPayload, AnnotationAddedPayload,
-  AnnotationRemovedPayload, AnnotationBodyUpdatedPayload, EntityTagChangedPayload, TagSchema,
-  EntityTypeAddedPayload, TagSchemaAddedPayload, Profile, PrincipalProfiledPayload,
-  ConversationTurn, ToolCall, ToolCallResult, ToolCallMade, ToolCallsMade, TurnAddedPayload,
-  ConversationNamedPayload, RunStartedPayload, ToolsCalledPayload, ToolReturnedPayload,
-  RunEndedPayload, Resource.View, Vocabulary.Vocabulary, Principal.Profiles,
-  Conversation.ConversationSoFar, Conversation.Run]
-
-/-- Where a state says otherwise than its schema whether a member may be absent: a resource's list
-of entity types is always there, and before its first event a resource has no last one. -/
-def saidOtherwise : List (String × String) :=
-  [("ResourceDescriptor", "entityTypes"), ("View", "lastSequence")]
-
-abbrev Members := List (String × Bool)
-
-def Members.sorted (m : Members) : Members := m.mergeSort fun a b => a.1 ≤ b.1
-
-/-- A schema's members, those of what it is all of among them, and whether each may be absent. -/
-partial def membersOf (specs : System.FilePath) (schema : Json) : IO Members := do
-  let required := (schema.getObjValAs? (List String) "required").toOption.getD []
-  let own : List String := match schema.getObjVal? "properties" with
-    | .ok (.obj properties) => properties.keys
-    | _ => []
-  let mut all : Members := own.map fun member => (member, !required.contains member)
-  for part in ((schema.getObjValAs? (List Json) "allOf").toOption.getD []) do
-    let part ← match part.getObjValAs? String "$ref" with
-      | .ok ref => read specs ((ref.splitOn "/").getLast!)
-      | .error _ => pure part
-    all := all ++ (← membersOf specs part)
-  return all.map fun (member, absent) => (member, absent && !required.contains member)
-where
-  read (specs : System.FilePath) (file : String) : IO Json := do
-    IO.ofExcept (Json.parse (← IO.FS.readFile (specs / "components" / "schemas" / file)))
-
-/-- What `name` is by Protocol: a schema, or what archivist/event-rules.json makes of some. -/
-def said (specs : System.FilePath) (types : List Json) (name : String) : IO Members := do
-  let schemaOf (schema : String) := do membersOf specs (← membersOf.read specs s!"{schema}.json")
-  match types.find? fun type => (type.getObjValAs? String "name").toOption == some name with
-  | none => match name with
-    | "Agent" => schemaOf "AgentPerson"
-    | "GeneratedFrom" =>
-      let created ← membersOf.read specs "ResourceCreatedPayload.json"
-      let properties ← IO.ofExcept (created.getObjVal? "properties")
-      membersOf specs (← IO.ofExcept (properties.getObjVal? "generatedFrom"))
-    | _ => schemaOf name
-  | some type =>
-    let schemas ← IO.ofExcept (type.getObjValAs? (List String) "is")
-    let without := (type.getObjValAs? (List String) "without").toOption.getD []
-    let holds := ((type.getObjValAs? (List Json) "holds").toOption.getD []).filterMap
-      fun held => (held.getObjValAs? String "member").toOption
-    let own := (← schemas.mapM schemaOf).flatten.filter fun (member, _) =>
-      !(without ++ holds).contains member
-    return own ++ holds.map (·, false)
-
 /-- A printed table of the Archivist's. -/
 def table (specs : System.FilePath) (file : String) : IO Json := do
   IO.ofExcept (Json.parse (← IO.FS.readFile (specs / "archivist" / file)))
 
-def typesDiffer (specs : System.FilePath) : IO (List String) := do
-  let rules ← table specs "event-rules.json"
-  let types ← IO.ofExcept (rules.getObjValAs? (List Json) "types")
-  let differ ← structures.mapM fun (name, members) => do
-    let expected := (← said specs types name).map fun (member, absent) =>
-      (member, if saidOtherwise.contains (name, member) then !absent else absent)
-    let here := Members.sorted members
-    let there := Members.sorted expected
-    return if here = there then none
-      else some s!"{name} has other members than its schema:\n  here  {here}\n  there {there}"
-  return differ.filterMap id
+/-! ### What is compared -/
 
-/-! ### The cases -/
-
-/-- `j` as it is compared: without a member that is `null`, which is how Lean writes an absent one,
-and without what an agent is called, which no event says. -/
-partial def compared : Json → Json
-  | .arr items => .arr (items.map compared)
-  | .obj members =>
-    let agent := members["@type"]? == some "Person" || members["@type"]? == some "Software"
-    Json.mkObj ((members.toList.filter fun (member, value) =>
-      !value.isNull && !(agent && member == "name")).map fun (member, value) =>
-        (member, compared value))
+/-- `j` without the members that `isLeftOut` of what they are in, and without one that is `null`,
+which is how Lean writes one that is absent. -/
+partial def leaving (isLeftOut : Json → String → Bool) (j : Json) : Json :=
+  match j with
+  | .arr items => .arr (items.map (leaving isLeftOut))
+  | .obj members => Json.mkObj ((members.toList.filter fun (member, value) =>
+      !value.isNull && !isLeftOut j member).map fun (member, value) =>
+        (member, leaving isLeftOut value))
   | j => j
+
+/-- An event, all of it. -/
+def whole : Json → Json := leaving fun _ _ => false
+
+/-- What a log comes to, but for what an agent is called, which no event says. -/
+def compared : Json → Json := leaving fun j member =>
+  member == "name" && (fromJson? j : Except String Agent).isOk
 
 def at_ (member : String) (f : Json → Json) (j : Json) : Json :=
   match j.getObjVal? member with
@@ -119,13 +52,13 @@ def inAnyOrder : Json → Json
 def viewed (j : Json) : Json :=
   at_ "resource" (at_ "representations" inAnyOrder) (without "texts" j)
 
-def stored (read : String → Json → Except String P) (j : Json) : Except String (Stored P) := do
-  return {
-    timestamp := ← j.getObjValAs? _ "timestamp"
-    userId := ← j.getObjValAs? _ "userId"
-    instrument := (j.getObjValAs? _ "instrument").toOption
-    metadata := ← j.getObjValAs? _ "metadata"
-    payload := ← read (← j.getObjValAs? _ "type") (← j.getObjVal? "payload") }
+/-- An event, which is the same written again. -/
+def stored [Payloads P] (j : Json) : Except String (Stored P) := do
+  let event ← fromJson? j
+  let here := (whole (toJson event)).compress
+  let there := (whole j).compress
+  if here = there then return event
+  else throw s!"an event is not the same written again:\n  here  {here}\n  there {there}"
 
 /-- A stream's events, and what it should come to: `null` where its last event does not fit. -/
 structure Log where
@@ -147,14 +80,13 @@ def comesTo (log : Log) : Except String Json := do
   match log.kind with
   | "resource" =>
     return viewed (toJson (Resource.resourceState log.id
-      (← log.events.mapM (stored Resource.Payload.read))))
+      (← log.events.mapM stored)))
   | "vocabulary" =>
-    return toJson (Vocabulary.vocabularyState
-      (← log.events.mapM (stored Vocabulary.Payload.read)))
+    return toJson (Vocabulary.vocabularyState (← log.events.mapM stored))
   | "principal" =>
-    return toJson (Principal.profilesState (← log.events.mapM (stored Principal.Payload.read)))
+    return toJson (Principal.profilesState (← log.events.mapM stored))
   | "conversation" =>
-    let events ← log.events.mapM (stored Conversation.Payload.read)
+    let events ← log.events.mapM stored
     if log.to.isNull && (Conversation.conversationState log.id events.dropLast).isNone then
       throw "an event before the last does not fit"
     return ((Conversation.conversationState log.id events).map (answered log.id)).getD .null
@@ -246,11 +178,12 @@ def main (arguments : List String) : IO UInt32 := do
     | IO.eprintln "usage: check SPECS, where SPECS is specs/src as make generate prints it"
       return 2
   let logs ← logs specs
-  let differ := (← typesDiffer specs) ++ logs.filterMap logDiffers
+  let differ := logs.filterMap logDiffers
   differ.forM (IO.eprintln ·)
   if differ.isEmpty then
-    IO.println s!"{structures.length} types have their schemas' members, and {logs.length} logs \
-      come to what they should"
+    let events := (logs.map (·.events.length)).sum
+    IO.println s!"{events} events are the same written again, and {logs.length} logs come to what \
+      they should"
     return 0
   IO.eprintln s!"{differ.length} differ"
   return 1

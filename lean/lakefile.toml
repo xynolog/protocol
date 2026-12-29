@@ -10,6 +10,12 @@ relaxedAutoImplicit = false
 name = "Xynolog"
 globs = ["Xynolog.+"]
 
+# The types that `make generate` prints.
+[[lean_lib]]
+name = "Printed"
+srcDir = "../specs/lean"
+globs = ["Printed.+"]
+
 [[lean_exe]]
 name = "check"
 root = "Check"

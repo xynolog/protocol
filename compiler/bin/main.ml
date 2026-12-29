@@ -4,16 +4,17 @@
    the checkout states outside definitions/ is held to it; the conformance
    corpus is what its schema says and names what the spec has (Corpus); the
    printer writes each file a value the index lists is placed at, each
-   OpenAPI document's bundle, and no other (Print); and each Markdown link
+   OpenAPI document's bundle, the event rules' types for Lean, and no other
+   (Print); and each Markdown link
    names what the checkout has, and no file the printer writes, but the
    module in definitions/ it is written of (Links); and no file but the
    layout's module writes the name of a knowledge base's folder
    (Folder_rules). It reads no file the printer writes.
 
    xynolog-protocol generate ROOT: each JSON file of specs/src, each OpenAPI
-   document bundled of them into specs/, and each case of the corpus, written
-   at ROOT as the printer writes it of definitions/ (Print), its path
-   printed.
+   document bundled of them into specs/, each case of the corpus and the event
+   rules' types for Lean, written at ROOT as the printer writes it of
+   definitions/ (Print), its path printed.
 
    Each refusal is printed, and any fails the run. *)
 

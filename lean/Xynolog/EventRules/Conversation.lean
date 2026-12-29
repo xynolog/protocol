@@ -1,58 +1,9 @@
-import Xynolog.Lists
+import Printed.EventRules
 import Xynolog.Words
 
 /-! What each event of a conversation's stream changes, and which events fit. -/
 
 namespace Xynolog.Conversation
-open Lean (Json ToJson FromJson toJson fromJson?)
-
-/-- `ConversationRun`, with `steps`. -/
-structure Run where
-  runId : String
-  answersTurnId : String
-  given : Raw
-  shownFromTurnId : String
-  callsShownFromTurnId : Option String := none
-  «by» : Agent
-  instrument : Option Raw := none
-  started : String
-  state : ConversationRunState
-  ended : Option String := none
-  reason : Option String := none
-  steps : List ToolCallsMade
-  deriving DecidableEq, ToJson
-
-instance : Keyed ConversationTurn String := ⟨some ∘ (·.turnId)⟩
-instance : Keyed Run String := ⟨some ∘ (·.runId)⟩
-instance : Keyed ToolCallMade String := ⟨some ∘ (·.callId)⟩
-
-/-- `Conversation` without `title`, with `runs`. -/
-structure ConversationSoFar where
-  conversationId : String
-  name : Option String := none
-  turns : List ConversationTurn
-  runs : List Run
-  deriving DecidableEq, ToJson
-
-/-- What an event of the stream carries, by its type. -/
-inductive Payload where
-  | yieldTurnAdded (p : TurnAddedPayload)
-  | markConversationNamed (p : ConversationNamedPayload)
-  | conversationRunStarted (p : RunStartedPayload)
-  | conversationToolsCalled (p : ToolsCalledPayload)
-  | conversationToolReturned (p : ToolReturnedPayload)
-  | conversationRunEnded (p : RunEndedPayload)
-
-def Payload.read : String → Json → Except String Payload
-  | "yield:turn-added", j => .yieldTurnAdded <$> fromJson? j
-  | "mark:conversation-named", j => .markConversationNamed <$> fromJson? j
-  | "conversation:run-started", j => .conversationRunStarted <$> fromJson? j
-  | "conversation:tools-called", j => .conversationToolsCalled <$> fromJson? j
-  | "conversation:tool-returned", j => .conversationToolReturned <$> fromJson? j
-  | "conversation:run-ended", j => .conversationRunEnded <$> fromJson? j
-  | type, _ => throw s!"no rule for {type}"
-
-abbrev Event := Stored Payload
 
 /-- How a run ends is one of its states. -/
 instance : Coe RunEnd ConversationRunState := ⟨fun | .failed => .failed | .stopped => .stopped⟩
