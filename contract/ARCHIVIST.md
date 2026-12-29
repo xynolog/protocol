@@ -274,26 +274,25 @@ indented by two spaces, written as a view is.
 
 **What the record adds up to is worked out by four functions,** one for each kind of stream. Each takes a
 state and the next event of the stream, in the order of their sequence numbers, and is the state after it.
-[`definitions/tables/archivist/event_rules.ml`](../definitions/tables/archivist/event_rules.ml) states them
-as data. The rules and the four tables below are printed here from there, and a page that shows one
-otherwise is refused. [`definitions/tables/archivist/event_rule_cases.ml`](../definitions/tables/archivist/event_rule_cases.ml)
-gives streams of a few events, each with what it adds up to.
+[`lean/`](../lean/README.md) states them, in Lean, and proves some of what is so of every log. They are
+shown here as they are there, and so is what each type, key, operation and word of theirs is: a page that
+shows one otherwise is refused. To follow them takes no Lean.
+[`definitions/tables/archivist/event_rule_cases.ml`](../definitions/tables/archivist/event_rule_cases.ml)
+gives streams of a few events, each with what it adds up to, and Lean holds the functions to it.
 
-**The notation is Lean's,** and Lean takes the four functions as they are printed:
-[`lean/`](../lean/README.md) gives it the words, and proves some of what is so of every log. The types
-are printed for it of the schemas and of the tables here. In a rule `e` is the event and `p` its payload, and the type `mark:archived` is written
-`.markArchived`. Where what a rule reads is absent, the member it sets is absent too. What a rule does
-not name stays as it was. A thing that a rule puts together says its type.
+**The notation is Lean's.** In a rule `e` is the event and `p` its payload, and the type `mark:archived` is
+written `.markArchived`. Where what a rule reads is absent, the member it sets is absent too. What a rule
+does not name stays as it was. A thing that a rule puts together says its type.
 
 **A type is a schema's name, or one of these:**
 
 | Type | Is |
 |---|---|
-| `View` | `ResourceView`, with `texts`, a list of `Representation` |
-| `Vocabulary` | `EntityTypesProjection` and `TagSchemasProjection` |
-| `Profiles` | `ProfilesProjection` |
-| `ConversationSoFar` | `Conversation` without `title`, with `runs`, a list of `Run` |
-| `Run` | `ConversationRun`, with `steps`, a list of `ToolCallsMade` |
+| `View` | `ResourceView`, with `texts`, a list of `Representation`. The key of each there is its `contentChecksum`. |
+| `Vocabulary` | `EntityTypesProjection` and `TagSchemasProjection`. Each has its list in dictionary order of the keys. |
+| `Profiles` | `ProfilesProjection`. |
+| `Run` | `ConversationRun`, with `steps`, a list of `ToolCallsMade`. |
+| `ConversationSoFar` | `Conversation` without `title`, with `runs`, a list of `Run`. |
 
 **A resource's state** has, as its `texts`, the [anchored text](#the-http-surface) of each content the
 resource has had. No file holds those.
@@ -536,17 +535,15 @@ def conversationState (id : String) (log : List Event) : Option ConversationSoFa
 
 **A thing in a list is told apart by its key:**
 
-| List | Its key | Its order |
-|---|---|---|
-| `v.resource.representations` | `checksum` | as added |
-| `v.texts` | `contentChecksum` | as added |
-| `v.annotations.annotations` | `id` | as added |
-| `v.resource.entityTypes` | the text itself | as added |
-| `k.entityTypes` | the text itself | dictionary order of the keys |
-| `k.tagSchemas` | `id` | dictionary order of the keys |
-| `c.turns` | `turnId` | as added |
-| `c.runs` | `runId` | as added |
-| `c.runs.steps.calls` | `callId` | as added |
+| Of a list of | The key is |
+|---|---|
+| `String` | the text itself |
+| `Representation` | `checksum` |
+| `Annotation` | `id` |
+| `TagSchema` | `id` |
+| `ConversationTurn` | `turnId` |
+| `Run` | `runId` |
+| `ToolCallMade` | `callId` |
 
 **What a rule does with a list, or asks of one:**
 
@@ -554,32 +551,37 @@ def conversationState (id : String) (log : List Event) : Option ConversationSoFa
 |---|---|
 | `l.keepFirst a` | `l` with `a` at its end. `l` as it is, where a thing in it has `a`'s key, or where `a` has no key. |
 | `l.keepLast a` | `l` with `a` in place of the thing that has `a`'s key, or at its end where none has. `l` as it is, where `a` has no key. |
-| `l ++ [a]` | `l` with `a` at its end. |
 | `l.remove k` | `l` without what has the key `k`. `l` as it is, where `k` is absent. |
-| `l.removeWhere (·.m = x)` | `l` without what has `x` as its `m`. `l` as it is, where `x` is absent. |
 | `l.change k fun a => b` | `l` with `b` in place of `a`, the thing that has the key `k`. `l` as it is, where none has or `k` is absent. |
-| `l.changeWhere (·.m = x) fun a => b` | The same of each thing that has `x` as its `m`. `l` as it is, where none has or `x` is absent. |
-| `l.map fun a => b` | The same of each thing in `l`. |
-| `l.insert k a` | `l`, which is by key and in the order of the keys' bytes, with `a` under `k`, in place of what was there. |
 | `l.has k` | A thing in `l` has the key `k`. This is so, too, where `k` is absent. |
 | `l.has k fun a => b` | The thing in `l` that has the key `k` is there, and `b` is so of it. This is so, too, where `k` is absent. |
 | `l.hasNone k` | No thing in `l` has the key `k`. |
-| `l.any fun a => b` | `b` is so of a thing in `l`. |
-| `l.flatMap (·.m)` | What the `m` of each thing in `l` holds, all in one list. |
+| `l.removeWhere (·.m = x)` | `l` without what has `x` as its `m`. |
+| `l.changeWhere (·.m = x) fun a => b` | `l` with `b` in place of each `a` that has `x` as its `m`. |
+| `l.insert k a` | `l`, which is by key and in the order of the keys' bytes, with `a` under `k`, in place of what was there. |
 | `l.takes m` | No two things have one key, of those in `l` and those in `m` together. |
 
 **What a rule says in a word:**
 
 | Word | Is |
 |---|---|
-| `guard b` | Where `b` is not so, the event does not fit what came before it. There is no state after it, and none after any that comes later. |
-| `some s` | `s`, the state after an event that fits. |
 | `agent d` | The agent the DID `d` stands for: software or a person, as definitions/tables/principals/kind_cases.ml reads it, with `d` as its `@id` and nothing else. |
 | `samePlace u v` | The storage URIs `u` and `v` are of one place in the working tree, however each spells it: their paths are alike, with no empty or `.` part. Not so where either is absent, or is no `file://` URI. |
 | `orEmpty x` | `x`, or an empty list where it is absent. |
 | `orNone x` | `x`, or nothing where it is an empty list. |
 | `edit b ops` | The body `b` after each of `ops`, in order. An absent body is read as an empty list, and one that is no list as a list of it. `add` does nothing where an item is the same as its own. Otherwise it puts its item in the place of the `SpecificResource` the body holds, where its own is one too, and at the end where not. `remove` takes out the first item that is the same as its own. `replace` puts `newItem` in the place of the first that is the same as `oldItem`. An item is the same as another when it has that one's `type`; its `source`, of a `SpecificResource`, or its `value`, of any other; and its `purpose`, where that one names one. |
 | `showText v` | `v`, whose representations hold one anchored text and no other: the one of `v.texts` whose `contentChecksum` is the `checksum` of the display. None, where there is no such text or no display. |
+
+**And these are Lean's own:**
+
+| Written | Is |
+|---|---|
+| `l ++ [a]` | `l` with `a` at its end. |
+| `l.map fun a => b` | `l` with `b` in place of each `a`. |
+| `l.any fun a => b` | `b` is so of a thing in `l`. |
+| `l.flatMap (·.m)` | What the `m` of each thing in `l` holds, all in one list. |
+| `guard b` | Where `b` is not so, the event does not fit what came before it. There is no state after it, and none after any that comes later. |
+| `some s` | `s`, the state after an event that fits. |
 
 **Three things are worked out from the state,** and are no event's:
 

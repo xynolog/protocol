@@ -29,39 +29,44 @@ open Xynolog
 namespace List
 variable [Keyed α κ] [DecidableEq κ]
 
-/-- `l` with `a` at its end. `l` as it is, where a thing in it has `a`'s key, or `a` has none. -/
+/-- `l.keepFirst a`: `l` with `a` at its end. `l` as it is, where a thing in it has `a`'s key, or
+where `a` has no key. -/
 def keepFirst (l : List α) (a : α) : List α :=
   if key a = none ∨ l.any (key · = key a) then l else l ++ [a]
 
-/-- `l` with `a` in place of the thing that has `a`'s key, or at its end where none has. `l` as it
-is, where `a` has no key. -/
+/-- `l.keepLast a`: `l` with `a` in place of the thing that has `a`'s key, or at its end where none
+has. `l` as it is, where `a` has no key. -/
 def keepLast (l : List α) (a : α) : List α :=
   if key a = none then l
   else if l.any (key · = key a) then l.map fun b => if key b = key a then a else b
   else l ++ [a]
 
-/-- `l` without what has the key `k`. `l` as it is, where `k` is absent. -/
+/-- `l.remove k`: `l` without what has the key `k`. `l` as it is, where `k` is absent. -/
 def remove (l : List α) (k : Option κ) : List α :=
   if k = none then l else l.filter (key · ≠ k)
 
-/-- `l` with `f a` in place of `a`, the thing that has the key `k`. `l` as it is, where none has or
-`k` is absent. -/
+/-- `l.change k fun a => b`: `l` with `b` in place of `a`, the thing that has the key `k`. `l` as it
+is, where none has or `k` is absent. -/
 def change (l : List α) (k : Option κ) (f : α → α) : List α :=
   if k = none then l else l.map fun a => if key a = k then f a else a
 
-/-- A thing in `l` has the key `k`, and `p` is so of it. This is so, too, where `k` is absent. -/
+/-- `l.has k`: A thing in `l` has the key `k`. This is so, too, where `k` is absent.
+
+`l.has k fun a => b`: The thing in `l` that has the key `k` is there, and `b` is so of it. This is so,
+too, where `k` is absent. -/
 def has (l : List α) (k : Option κ) (p : α → Bool := fun _ => true) : Bool :=
   k = none ∨ l.any fun a => key a = k ∧ p a
 
-/-- No thing in `l` has the key `k`. -/
+/-- `l.hasNone k`: No thing in `l` has the key `k`. -/
 def hasNone (l : List α) (k : Option κ) : Bool := k = none ∨ ¬ l.any (key · = k)
 
 omit [Keyed α κ] [DecidableEq κ] in
-/-- `l` without what `p` is so of. -/
+/-- `l.removeWhere (·.m = x)`: `l` without what has `x` as its `m`. -/
 def removeWhere (l : List α) (p : α → Bool) : List α := l.filter (!p ·)
 
 omit [Keyed α κ] [DecidableEq κ] in
-/-- `l` with `f a` in place of each `a` that `p` is so of. -/
+/-- `l.changeWhere (·.m = x) fun a => b`: `l` with `b` in place of each `a` that has `x` as its
+`m`. -/
 def changeWhere (l : List α) (p : α → Bool) (f : α → α) : List α :=
   l.map fun a => if p a then f a else a
 
@@ -93,11 +98,15 @@ structure ByKey (α : Type) where
   entries : List (String × α) := []
   deriving DecidableEq
 
-/-- `l` with `a` under `k`, in place of what was there. -/
+/-- `l.insert k a`: `l`, which is by key and in the order of the keys' bytes, with `a` under `k`, in
+place of what was there. -/
 def ByKey.insert (l : ByKey α) (k : String) (a : α) : ByKey α :=
   { entries := l.entries.filter (·.1 < k) ++ (k, a) :: l.entries.filter (k < ·.1) }
 
 instance [Lean.ToJson α] : Lean.ToJson (ByKey α) :=
   ⟨fun l => .mkObj (l.entries.map fun (k, a) => (k, Lean.toJson a))⟩
+instance [Lean.FromJson α] : Lean.FromJson (ByKey α) := ⟨fun j => do
+  let entries ← (← j.getObj?).toList.mapM fun (k, a) => return (k, ← Lean.fromJson? a)
+  return { entries }⟩
 
 end Xynolog

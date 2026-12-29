@@ -1,11 +1,16 @@
-import Printed.EventRules
+import Printed.Events
 import Xynolog.Words
 
 /-! What each event of a principal's stream changes. Every principal's adds to one state. -/
 
 namespace Xynolog.Principal
 
-/-! The compiler refuses this file where what follows is not as it prints it. -/
+/-- `ProfilesProjection`. -/
+structure Profiles where
+  profiles : ByKey Profile
+  deriving DecidableEq, Lean.ToJson
+
+/-! ARCHIVIST.md shows what follows, as it is here. -/
 
 def changeProfiles (k : Profiles) (e : Event) : Profiles :=
   match e.payload with

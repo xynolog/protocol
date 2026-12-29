@@ -1,5 +1,5 @@
-(* Each case of archivist/event-rule-cases.json is a stream that the rules of
-   archivist/event-rules.json are held to, and what it adds up to.
+(* Each case of archivist/event-rule-cases.json is a stream, and what it adds up
+   to. Lean holds what each event changes to them (lean/).
 
    - Each of `events` is a recorded event, with the payload its channel's has,
      numbered by its place, and all of them are of one stream. No two events

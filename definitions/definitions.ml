@@ -21,7 +21,7 @@ let cases =
 (* Each file the printer writes, from the repository's root, and the module
    in definitions/ it is written of, from there too: each value's file, by
    the module the index lists it of, each OpenAPI document's bundle, by its
-   document's, and the event rules' types for Lean, by the rules'. *)
+   document's, and the types for Lean, by the registry's of the events. *)
 let modules =
   let written =
     List.map
@@ -40,5 +40,5 @@ let modules =
       (fun (document, bundled) -> (bundled, beside document))
       Bundle.documents
   @ List.map
-      (fun file -> (file, beside Event_rules.file))
-      [ Lean_types.schemas; Lean_types.streams ]
+      (fun file -> (file, beside Registry_rules.file))
+      [ Lean_types.schemas; Lean_types.events ]

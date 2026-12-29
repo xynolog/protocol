@@ -1047,10 +1047,6 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
       tables.archivist_layout tables.archivist_derived
   in
   let example_rules = Example_rules.refusals ~ids ~codes ~schema_at tables in
-  let event_rules =
-    Event_rules.refusals ~ids ~read_json tables.bus_registry
-      tables.archivist_event_rules
-  in
   let event_case_rules =
     Event_case_rules.refusals ~ids ~codes ~schema_at tables.bus_registry
       tables.archivist_event_rule_cases
@@ -1223,7 +1219,7 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
    @ directory_names @ listed_names @ shared_responses @ empty_services
    @ validation @ public_api @ client_surface @ mcp_rules @ reply_bounds
    @ offset_units @ registry_rules @ followed_rules @ stream_rules
-   @ layout_rules @ example_rules @ event_rules @ event_case_rules @ jobs_rules
+   @ layout_rules @ example_rules @ event_case_rules @ jobs_rules
    @ steward_rules @ archivist_rules @ smelter_rules @ identifiers_rules
    @ client_types_rules @ protocol_rules @ control_rules @ retry_rules
    @ binary_rules @ worker_rules @ librarian_rules @ graph_rules @ shape_rules

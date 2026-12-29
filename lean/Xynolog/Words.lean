@@ -13,8 +13,8 @@ where
     | name :: rest => (kind rest).orElse fun _ =>
         if name = "users" ∨ name = "agents" then some name else none
 
-/-- The agent the DID stands for: software or a person, with the DID as its `@id` and nothing
-else. -/
+/-- `agent d`: The agent the DID `d` stands for: software or a person, as
+definitions/tables/principals/kind_cases.ml reads it, with `d` as its `@id` and nothing else. -/
 def agent (did : String) : Agent :=
   if isSoftware did then .agentSoftware { «@id» := did } else .agentPerson { «@id» := did }
 
@@ -26,13 +26,15 @@ def place (uri : Option String) : Option String := do
   let parts := ((uri.drop 7).toString.splitOn "/").filter fun part => part ≠ "" ∧ part ≠ "."
   some ("file://" ++ "/".intercalate parts)
 
-/-- The two storage URIs are of one place. Not so where either is of none. -/
+/-- `samePlace u v`: The storage URIs `u` and `v` are of one place in the working tree, however each
+spells it: their paths are alike, with no empty or `.` part. Not so where either is absent, or is no
+`file://` URI. -/
 def samePlace (u v : Option String) : Bool := (place u).isSome && place u = place v
 
-/-- The list, or an empty one where it is absent. -/
+/-- `orEmpty x`: `x`, or an empty list where it is absent. -/
 def orEmpty (l : Option (List α)) : List α := l.getD []
 
-/-- `x`, or nothing where it is an empty list. -/
+/-- `orNone x`: `x`, or nothing where it is an empty list. -/
 def orNone : Option (OneOrMore α) → Option (OneOrMore α)
   | some (.more []) => none
   | x => x
@@ -70,8 +72,13 @@ def editOne (l : List AnnotationBody) : BodyOperation → List AnnotationBody
   | .bodyOperationRemove { item, .. } => putFirst item.same [] l
   | .bodyOperationReplace { oldItem, newItem, .. } => putFirst oldItem.same [newItem] l
 
-/-- The body after each of `operations`, in order. An absent one is read as an empty list, and one
-that is no list as a list of it. -/
+/-- `edit b ops`: The body `b` after each of `ops`, in order. An absent body is read as an empty
+list, and one that is no list as a list of it. `add` does nothing where an item is the same as its
+own. Otherwise it puts its item in the place of the `SpecificResource` the body holds, where its own
+is one too, and at the end where not. `remove` takes out the first item that is the same as its own.
+`replace` puts `newItem` in the place of the first that is the same as `oldItem`. An item is the same
+as another when it has that one's `type`; its `source`, of a `SpecificResource`, or its `value`, of
+any other; and its `purpose`, where that one names one. -/
 def edit (body : Option (OneOrMore AnnotationBody)) (operations : List BodyOperation) :
     OneOrMore AnnotationBody :=
   .more (operations.foldl editOne (match body with

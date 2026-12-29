@@ -784,20 +784,20 @@ let v =
   Author.table "archivist" "event-rule-cases" ~stamp
     {
       comment =
-        "What the rules of definitions/tables/archivist/event_rules.ml come \
-         to, in cases that definitions/tables/archivist/example_cases.ml has \
-         none of. `events` is a whole stream, invented and as short as can be, \
-         and `comesTo` is what an Archivist shows of it: a resource's `view`; \
-         the vocabulary's `entityTypes` and `tagSchemas`; or a `conversation`, \
-         with each of its `runs`. Where the last of a conversation's events \
-         does not fit those before it, `doesNotFit` says so: the events come \
-         to nothing, and the conversation cannot be read. The streams are in \
-         one knowledge base, that of the example, but for the vocabulary's, of \
-         which a knowledge base has one: each of those is in one of its own. A \
-         conversation's messages are resources of other cases. No case has the \
-         files its events name, and each checksum is one letter over and over. \
-         Where a representation is in a view's list says nothing, so any order \
-         will do.";
+        "What each event of the record changes (ARCHIVIST.md § What each event \
+         changes), in cases that definitions/tables/archivist/example_cases.ml \
+         has none of. `events` is a whole stream, invented and as short as can \
+         be, and `comesTo` is what an Archivist shows of it: a resource's \
+         `view`; the vocabulary's `entityTypes` and `tagSchemas`; or a \
+         `conversation`, with each of its `runs`. Where the last of a \
+         conversation's events does not fit those before it, `doesNotFit` says \
+         so: the events come to nothing, and the conversation cannot be read. \
+         The streams are in one knowledge base, that of the example, but for \
+         the vocabulary's, of which a knowledge base has one: each of those is \
+         in one of its own. A conversation's messages are resources of other \
+         cases. No case has the files its events name, and each checksum is \
+         one letter over and over. Where a representation is in a view's list \
+         says nothing, so any order will do.";
       cases =
         List.mapi
           (fun i case -> case (i + 1))

@@ -11,6 +11,7 @@
    - Each line of an event file is a recorded event, with the payload its
      channel's has, numbered by its line; and each recorded event of
      bus/registry.json is here.
+   - The profiles are in the order of the DIDs' bytes.
    - None of `content` is in the knowledge base's folder.
    - Each of `conversations` is a Conversation, and each of its runs a
      ConversationRunDetail.
@@ -153,6 +154,14 @@ let refusals_of ~ids ~codes ~schema_at (tables : Tables.t) case
            | None -> []
            | Some (kind, (listed : Tables.Archivist_derived.derived_file)) ->
                holds (pointer / "value") kind listed.schema given.value;
+               (match Decode.at_pointer "/profiles" given.value with
+               | Some (`Assoc profiles)
+                 when List.sort compare (List.map fst profiles)
+                      <> List.map fst profiles ->
+                   refuse
+                     (pointer / "value" / "profiles")
+                     "are not in the order of the DIDs' bytes"
+               | _ -> ());
                [ kind ])
          example.derived)
   in

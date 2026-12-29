@@ -4,7 +4,7 @@
    the checkout states outside definitions/ is held to it; the conformance
    corpus is what its schema says and names what the spec has (Corpus); the
    printer writes each file a value the index lists is placed at, each
-   OpenAPI document's bundle, the event rules' types for Lean, and no other
+   OpenAPI document's bundle, the types for Lean, and no other
    (Print); and each Markdown link
    names what the checkout has, and no file the printer writes, but the
    module in definitions/ it is written of (Links); and no file but the
@@ -12,8 +12,8 @@
    (Folder_rules). It reads no file the printer writes.
 
    xynolog-protocol generate ROOT: each JSON file of specs/src, each OpenAPI
-   document bundled of them into specs/, each case of the corpus and the event
-   rules' types for Lean, written at ROOT as the printer writes it of
+   document bundled of them into specs/, each case of the corpus and the
+   types for Lean, written at ROOT as the printer writes it of
    definitions/ (Print), its path printed.
 
    Each refusal is printed, and any fails the run. *)
@@ -38,8 +38,7 @@ let () =
               ~table_files:spec.table_files ~modules:Definitions.modules
               spec.tables.bus_registry
             @ Steward_rules.contract ~root spec.tables.steward_rules
-            @ Event_rules.contract ~root spec.tables.archivist_event_rules
-            @ Event_rules.lean ~root spec.tables.archivist_event_rules
+            @ Event_rules.contract ~root spec.tables.bus_registry
             @ Corpus.refusals spec cases
             @ Links.refusals ~root Definitions.modules
             @ Folder_rules.refusals ~root ~modules:Definitions.modules
