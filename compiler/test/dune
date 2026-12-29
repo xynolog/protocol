@@ -64,14 +64,6 @@
  (action
   (run %{test} %{project_root})))
 
-; The rules, carried out, lack what the cases of them say.
-(test
- (name steward_rule_cases)
- (modules steward_rule_cases)
- (flags
-  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries definitions xynolog_protocol yojson))
-
 ; The types that Lean is given, as they are printed.
 (test
  (name lean_types)
@@ -102,7 +94,9 @@
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
  (libraries definitions xynolog_protocol re)
- (deps %{project_root}/contract/STEWARD.md)
+ (deps
+  %{project_root}/contract/STEWARD.md
+  %{project_root}/lean/Xynolog/Steward/Words.lean)
  (action
   (run %{test} %{project_root})))
 

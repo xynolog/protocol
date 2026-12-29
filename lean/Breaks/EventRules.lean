@@ -6,4 +6,4 @@ variable [Xynolog.Broken]
 
 copied "Xynolog/Lists.lean" "Xynolog/Words.lean" "Xynolog/EventRules/Resource.lean"
   "Xynolog/EventRules/Vocabulary.lean" "Xynolog/EventRules/Principal.lean"
-  "Xynolog/EventRules/Conversation.lean" then "Xynolog/Cases.lean"
+  "Xynolog/EventRules/Conversation.lean" then "Xynolog/Cases.lean" as Xynolog.ways

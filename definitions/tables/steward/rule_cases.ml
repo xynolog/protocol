@@ -133,6 +133,15 @@ let v =
             lacks = [ lacks "archived-text" "res-1" first ];
           };
           {
+            why = "an archived file that has no text";
+            record =
+              [
+                resource "res-1" ~display:(file "image/png" first)
+                  ~archived:true;
+              ];
+            lacks = [];
+          };
+          {
             why = "an archived PDF with its text";
             record =
               [

@@ -1,6 +1,7 @@
 (* steward_contract.exe ROOT: contract/STEWARD.md, under Protocol's ROOT, shows
-   each rule as it is printed from definitions/, and a copy of it that shows
-   one otherwise, or one there is not, however it is written, is refused. *)
+   each rule as it is printed from definitions/, and each word as Lean says it.
+   A copy of it that shows one otherwise, or a rule there is not, however it is
+   written, is refused, and so are words that Lean says otherwise. *)
 
 let root = Sys.argv.(1)
 
@@ -18,22 +19,36 @@ let prose =
     (Filename.concat root Steward_rules.protocol)
     In_channel.input_all
 
-let messages ~root =
-  List.map Decode.error_to_string (Steward_rules.contract ~root rules)
+let lean =
+  In_channel.with_open_bin
+    (Filename.concat root Steward_rules.lean)
+    In_channel.input_all
 
-(* A root whose STEWARD.md is [text], and that holds nothing else. *)
-let rooted text =
+let messages ?(words = tables.steward_words) root =
+  List.map Decode.error_to_string (Steward_rules.contract ~root words rules)
+
+(* A root whose STEWARD.md is [text], and that holds beside it Lean's words, as
+   [lean] has them. *)
+let rooted ~lean text =
   let copied = Filename.temp_dir "steward" "" in
-  Sys.mkdir (Filename.concat copied "contract") 0o755;
-  Option.iter
-    (fun text ->
-      Out_channel.with_open_bin (Filename.concat copied Steward_rules.protocol)
-        (fun out -> Out_channel.output_string out text))
-    text;
+  let rec directory path =
+    if not (Sys.file_exists path) then (
+      directory (Filename.dirname path);
+      Sys.mkdir path 0o755)
+  in
+  let write file =
+    Option.iter (fun text ->
+        let path = Filename.concat copied file in
+        directory (Filename.dirname path);
+        Out_channel.with_open_bin path (fun out ->
+            Out_channel.output_string out text))
+  in
+  write Steward_rules.protocol text;
+  write Steward_rules.lean (Some lean);
   copied
 
 let refused ~why text expected =
-  let found = messages ~root:(rooted text) in
+  let found = messages (rooted ~lean text) in
   if not (List.mem ("contract/STEWARD.md: /: " ^ expected) found) then (
     Printf.eprintf
       "A STEWARD.md that %s was not refused with:\n  %s\nbut with:\n" why
@@ -82,7 +97,7 @@ let () =
       prerr_endline "The rules are printed as:";
       List.iter prerr_endline found;
       exit 1);
-  (match messages ~root with
+  (match messages root with
   | [] -> ()
   | found ->
       prerr_endline "Protocol's STEWARD.md is refused:";
@@ -120,6 +135,37 @@ let () =
     "So `archived r → text r c` holds." "So `archived r → text r c` holds.";
   planted ~why:"says beside a rule what it does not say"
     "```\nresource-text\n  retry  4 per 1d\n```" "  retry  4 per 1d";
+  let words_refused ~why ?words ?(lean = lean) ?(page = prose) expected =
+    let found = messages ?words (rooted ~lean (Some page)) in
+    if not (List.exists (String.starts_with ~prefix:expected) found) then (
+      Printf.eprintf "%s, and that was not refused with:\n  %s\nbut with:\n" why
+        expected;
+      List.iter (Printf.eprintf "  %s\n") found;
+      exit 1)
+  in
+  words_refused ~why:"The page says of a word what Lean does not"
+    ~page:(Option.get (changed "`r` is archived" "`r` is gone"))
+    "contract/STEWARD.md: /: does not show the words as printed:";
+  words_refused ~why:"The page says of a person what Lean does not"
+    ~page:(Option.get (changed "whoever is behind `r`" "whoever has `r`"))
+    "contract/STEWARD.md: /: does not show a person as printed:";
+  let without term =
+    Re.replace_string (Re.compile (Re.str term)) ~by:"/-- " lean
+  in
+  words_refused ~why:"Lean does not say a word"
+    ~lean:(without "/-- `archived r`: ")
+    "lean/Xynolog/Steward/Words.lean: /: does not say archived";
+  words_refused ~why:"The table says of a word what Lean does not"
+    ~words:
+      {
+        tables.steward_words with
+        predicates =
+          List.map
+            (fun (row : Tables.Steward_words.predicates_item) ->
+              { row with means = "It is so." })
+            tables.steward_words.predicates;
+      }
+    "steward/words.json: /: says of resource \"It is so.\", and Lean says";
   print_endline
-    "STEWARD.md shows every rule as it is printed, and a copy that shows one \
-     otherwise is refused"
+    "STEWARD.md shows every rule as it is printed and every word as Lean says \
+     it, and a copy that shows one otherwise is refused"

@@ -1,5 +1,5 @@
 name = "xynolog"
-defaultTargets = ["Xynolog", "check", "cases"]
+defaultTargets = ["Xynolog", "check", "cases", "rules"]
 
 # Only a single letter may stand for something unsaid, so a mistyped name is refused.
 [leanOptions]
@@ -20,14 +20,18 @@ globs = ["Printed.+"]
 name = "check"
 root = "Check"
 
+[[lean_exe]]
+name = "rules"
+root = "WriteRules"
+
 # The rules once more, broken a place at a time. It reads the text of Xynolog/, and imports none.
 [[lean_lib]]
 name = "Breaks"
 globs = ["Breaks.+"]
-needs = ["rules"]
+needs = ["source"]
 
 [[input_dir]]
-name = "rules"
+name = "source"
 path = "Xynolog"
 text = true
 

@@ -23,6 +23,11 @@ structure Way where
   /-- How it is broken, and where in it. -/
   says : String
 
+/-- What is wrong, and where. -/
+def Way.text (way : Way) : String :=
+  let of_ := if way.of_.startsWith "Xynolog." then (way.of_.drop 8).toString else way.of_
+  of_ ++ (if way.says.startsWith "at " then ", " else " ") ++ way.says
+
 /-- Another than `a`, or none where there may be none. -/
 class Other (α : Type) where
   other : α → α
@@ -208,13 +213,13 @@ partial def eachCommand (file : String) (change : Syntax → Breaking Syntax) : 
     go state messages
   go state messages
 
-/-- `copied "A.lean" then "B.lean"`: what A and B say, as if it were written here, with a switch at
-each place of A. `ways` has them: the first is place 1. -/
-elab "copied " broken:str* " then " whole:str* : command => do
+/-- `copied "A.lean" then "B.lean" as ways`: what A and B say, as if it were written here, with a
+switch at each place of A. `ways` has them: the first is place 1. -/
+elab "copied " broken:str* " then " whole:str* " as " all:ident : command => do
   let ((), ways) ← (do
     for file in broken do eachCommand file.getString breakCommand
     for file in whole do eachCommand file.getString pure).run #[]
   let ways ← ways.mapM fun { of_, says } => `({ of_ := $(quote of_), says := $(quote says) })
-  elabCommand (← `(def $(mkIdent `Xynolog.ways) : List Way := [$ways,*]))
+  elabCommand (← `(def $(mkIdent (`_root_ ++ all.getId)) : List Way := [$ways,*]))
 
 end Xynolog

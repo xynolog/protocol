@@ -1,3 +1,5 @@
+(* Lean writes this (lean/WriteRules.lean), and nobody else does. *)
+
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Steward_rules
 

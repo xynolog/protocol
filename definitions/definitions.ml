@@ -41,4 +41,4 @@ let modules =
       Bundle.documents
   @ List.map
       (fun file -> (file, beside Registry_rules.file))
-      [ Lean_types.schemas; Lean_types.events ]
+      [ Lean_types.schemas; Lean_types.events; Lean_types.steward ]

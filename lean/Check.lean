@@ -1,4 +1,6 @@
 import Xynolog.Cases
+import Xynolog.Steward.Cases
+import Xynolog.Steward.Rules
 
 /-! `lake exe check ../specs/src`: what Lean is given, held to the cases `make generate` prints.
 
@@ -7,10 +9,34 @@ import Xynolog.Cases
   archivist/example-cases.json says of each stream of the example knowledge base.
 - What is worked out from the states is too: a conversation's title and what its agents are called,
   and the example's storage-uri entries.
-- Each DID of principals/kind-cases.json stands for an agent of the kind it says. -/
+- Each DID of principals/kind-cases.json stands for an agent of the kind it says.
+- The Steward's rules are steward/rules.json's, and by them and the cases' own, what is lacking in
+  each record of steward/rule-cases.json is what it says. Where the text of each media type of
+  media-types/cases.json comes from is what is said there. -/
 
 open Lean (Json ToJson FromJson toJson fromJson?)
 open Xynolog
+
+/-- What of the Steward's tables is otherwise than here, and how many cases there are. -/
+def steward (specs : System.FilePath) : IO (List String × Nat) := do
+  let read (file : String) : IO Json := do IO.ofExcept (Json.parse (← IO.FS.readFile (specs / file)))
+  let table ← read "steward/rules.json"
+  let cases ← read "steward/rule-cases.json"
+  let registry ← read "media-types/registry.json"
+  let types ← read "media-types/cases.json"
+  IO.ofExcept do
+    let here := Steward.rules.map (·.rule)
+    let own ← cases.getObjValAs? (List StewardRule) "rules"
+    let sources ← Steward.sourcesOf registry
+    let cases ← cases.getObjValAs? (List StewardRuleCase) "cases"
+    let same := (← table.getObjValAs? (List StewardRule) "rules") = here ∧
+      (← table.getObjValAs? Nat "pauseAfterCount") = Steward.pauseAfterCount
+    return ((if same then [] else ["steward/rules.json is not what Lean writes: see lean/README.md"]) ++
+      ((here ++ own).filter (!Steward.isOfOne ·)).map
+        (s!"the rule {·.name} is about more than one resource and what it holds") ++
+      (← (← types.getObjValAs? (List Json) "textSource").mapM (Steward.sourceDiffers sources)).filterMap
+        id ++
+      cases.filterMap (Steward.differs sources (here ++ own)), cases.length)
 
 def main (arguments : List String) : IO UInt32 := do
   let [specs] := arguments
@@ -22,13 +48,15 @@ def main (arguments : List String) : IO UInt32 := do
   let examples ← each "archivist/example-cases.json" exampleCase
   let kinds ← each "principals/kind-cases.json" kindCase
   let come ← (ruled :: examples.map (·.1)).mapM fun logs => IO.ofExcept (comeTo logs)
-  let differ := (come.flatten ++ examples.flatMap (·.2) ++ kinds).filterMap differs
+  let (lacking, records) ← steward specs
+  let differ := (come.flatten ++ examples.flatMap (·.2) ++ kinds).filterMap differs ++ lacking
   differ.forM (IO.eprintln ·)
   if differ.isEmpty then
     let logs := ruled ++ examples.flatMap (·.1)
     let events := (logs.map (·.events.length)).sum
     IO.println s!"{events} events are the same written again, {logs.length} logs come to what they \
-      should, and so do the example's storage-uri entries and the agents of {kinds.length} DIDs"
+      should, and so do the example's storage-uri entries and the agents of {kinds.length} DIDs, and \
+      the Steward's rules lack in {records} records what they should"
     return 0
   IO.eprintln s!"{differ.length} differ"
   return 1

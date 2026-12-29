@@ -6,6 +6,7 @@
      is called by that one's name and its member's.
    - [events]: an event as it is stored, and for each kind of stream what its
      events carry.
+   - [steward]: what the Steward's rules and the cases of them are made of.
 
    A type is a value's shape:
    - an object is a structure of its properties, those it does not require
@@ -27,6 +28,7 @@ module R = Tables.Bus_registry
 let directory = "specs/lean/Printed/"
 let schemas = directory ^ "Schemas.lean"
 let events = directory ^ "Events.lean"
+let steward = directory ^ "Steward.lean"
 
 (* The members that are lists, and always there, though their schema lets each
    be absent, or be one thing: a resource's state begins with them as lists. *)
@@ -52,12 +54,17 @@ let namespace kind = String.capitalize_ascii (R.kind_value kind)
 type writer = {
   ids : Decode.ids;
   schema_at : Validate.place -> Schema.t option;
+  mutable named : (string * Schema.t) list;
+      (** What a schema is called wherever it is written, though it is no file
+          of its own. *)
   mutable declared : (string * Schema.t) list;
       (** Each schema's type, by what it is called. *)
   mutable text : string list;  (** Each declaration, the last first. *)
 }
 
-let writer ~ids ~schema_at = { ids; schema_at; declared = []; text = [] }
+let writer ~ids ~schema_at =
+  { ids; schema_at; named = []; declared = []; text = [] }
+
 let bug fmt = Printf.ksprintf invalid_arg fmt
 let write w text = w.text <- text :: w.text
 
@@ -143,6 +150,11 @@ let constructor name = Lean_notation.identifier (String.uncapitalize_ascii name)
    name of its own. *)
 let rec type_of w ~called schema =
   let called, schema = followed w ~called schema in
+  let called =
+    match List.find_opt (fun (_, its) -> its = schema) w.named with
+    | Some (name, _) -> name
+    | None -> called
+  in
   let raw = "Raw" in
   match (object_of schema, schema) with
   | Some members, _ -> declare w ~called schema (structure w ~called members)
@@ -365,6 +377,32 @@ let stream w (registry : R.t) kind =
         Printf.sprintf "    | .%s p => (%S, toJson p)" constructor event)
     @ [ ""; "abbrev Event := Stored Payload"; ""; "end " ^ name ])
 
+(* ── The Steward's rules ─────────────────────────────────────────────── *)
+
+(* What a part of a table of the Steward's is called, and where it is. *)
+let steward_parts =
+  [
+    ( "StewardWord",
+      "steward/StewardWords.json",
+      "/properties/predicates/items/properties/word" );
+    ("StewardRule", "steward/StewardRules.json", "/properties/rules/items");
+    ( "StewardRuleCase",
+      "steward/StewardRuleCases.json",
+      "/properties/cases/items" );
+  ]
+
+let write_steward w =
+  let parts =
+    List.map
+      (fun (name, file, pointer) ->
+        match w.schema_at { file; pointer } with
+        | Some schema -> (name, schema)
+        | None -> bug "%s#%s, which no schema is at" file pointer)
+      steward_parts
+  in
+  w.named <- parts;
+  List.iter (fun (name, schema) -> ignore (type_of w ~called:name schema)) parts
+
 (* ── The files ───────────────────────────────────────────────────────── *)
 
 let file ~imports ~says declarations =
@@ -380,6 +418,9 @@ let texts ~ids ~schema_at (registry : R.t) =
   let w = writer ~ids ~schema_at in
   let streams = List.map (stream w registry) (kinds registry) in
   let stored = stored w in
+  let of_events = w.text in
+  w.text <- [];
+  write_steward w;
   [
     ( schemas,
       file ~imports:[ "Xynolog.Json" ]
@@ -387,10 +428,16 @@ let texts ~ids ~schema_at (registry : R.t) =
           "Protocol's schemas, of those that an event, or what a stream adds \
            up to, reaches, as `make generate` prints them. What each is, \
            compiler/lib/lean_types.ml says."
-        (List.rev w.text) );
+        (List.rev of_events) );
     ( events,
       file ~imports:[ "Printed.Schemas" ]
         ~says:
           "The events of each kind of stream, as `make generate` prints them."
         (stored :: streams) );
+    ( steward,
+      file ~imports:[ "Printed.Schemas" ]
+        ~says:
+          "What the Steward's rules and the cases of them are made of, as \
+           `make generate` prints it."
+        (List.rev w.text) );
   ]
