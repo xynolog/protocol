@@ -133,7 +133,7 @@ is `'found' in result`.
 Commands that mutate state need to know who is making them. The convention: clients **never** set `_userId` themselves. The `/bus/emit` gateway verifies the bearer token, builds the principal from its claims, and stamps it onto the payload before forwarding it onto the bus — over whatever a caller wrote there:
 
 ```rust
-// gateway/src/routes/bus.rs
+// images/packages/rust/gateway-routes/src/routes/bus.rs
 payload.insert("_userId".to_owned(), json!(principal.did));
 ```
 
@@ -296,7 +296,7 @@ Six operations, all logged at transport-contract choke points (not in the SDK's 
 |---|---|
 | `EMIT` | `HttpTransport.emit()`, gateway `/bus/emit` route |
 | `RECV` | HttpTransport SSE-side fan-in |
-| `SSE` | Gateway `Connection::deliver` in `gateway/src/routes/stream.rs` |
+| `SSE` | Gateway `Connection::deliver` in `images/packages/rust/gateway-routes/src/routes/stream.rs` |
 | `PUT` | `HttpContentTransport.putBinary()`, whose line has the new resource's `name`, `putRepresentation()` and `putAnchoredText()`, whose lines have the `resourceId` they add to and the file's `rel`, `putMessage()`, whose line has the `conversationId`, the `turnId` and the message's `name`, and `putGivenText()`, whose line has its `madeAs`. Each has `sizeBytes` only when each of the upload's ByteSources states its length: all of them together. The gateway writes none for an upload |
 | `GET` | `HttpContentTransport.getBinary()`, `getBinaryStream()`, `getAnchoredText()`, `getResourceGraph()`, `getConversation()` and `getConversationRun()`; and, for a read of `GET /resources/{id}`, the gateway's route. A read of bytes, and any read the gateway writes of, has `checksum` when it names one, and `range`, its `Range` as it came, when it carries one. On the gateway's line, and on `getAnchoredText()`'s, one that names no `checksum` and carries an `Accept` has `accept` too: its `Accept` lines as they came, joined by `, ` |
 | `LINGER` | HttpTransport SSE-side fan-in, after a frame's `RECV`, when the connection it came on is one a handoff retired and is still read for `lingerMs` ([TRANSPORT-HTTP.md § Abort discipline](./TRANSPORT-HTTP.md#abort-discipline)): the channel, and `delivered on superseded connection` in place of the parts and the payload |

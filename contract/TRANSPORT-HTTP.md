@@ -797,8 +797,8 @@ with more than one tenant.
 
 ## Where the code lives
 
-- `gateway/src/routes/bus.rs`, `gateway/src/routes/stream.rs` —
-  the `/bus/emit` and `/bus/subscribe` routes.
+- `images/packages/rust/gateway-routes/src/routes/bus.rs`,
+  `images/packages/rust/gateway-routes/src/routes/stream.rs` — the `/bus/emit` and `/bus/subscribe` routes.
 - `definitions/tables/bus/registry.ml` — the authority: channels, payloads,
   operations.
 - `sdk/typescript/http-transport/src/transport/http-transport.ts` — the

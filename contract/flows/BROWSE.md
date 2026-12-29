@@ -90,7 +90,7 @@ From the launcher: `xynolog browse` to list resources, and `xynolog browse <reso
 ## Where it is implemented
 
 - The SDK namespace: [sdk/typescript/sdk/src/namespaces/browse.ts](https://github.com/xynolog/sdk/tree/main/typescript/sdk/src/namespaces/browse.ts)
-- What answers the reads: [the Archivist](../ARCHIVIST.md), in [archivist/src/browse.rs](https://github.com/xynolog/images/tree/main/archivist/src/browse.rs)
+- What answers the reads: [the Archivist](../ARCHIVIST.md), in [images/packages/rust/archivist-answers/src/browse.rs](https://github.com/xynolog/images/tree/main/packages/rust/archivist-answers/src/browse.rs)
 - What a live query refreshes on: [definitions/tables/client/refresh.ml](../../definitions/tables/client/refresh.ml)
 - The launcher verb: [cli/internal/launcher/verbs/browse.go](https://github.com/xynolog/cli/tree/main/internal/launcher/verbs/browse.go)
 - The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)

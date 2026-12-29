@@ -47,6 +47,6 @@ From the launcher: `xynolog beckon <resourceId> --annotation <annotationId>`, or
 ## Where it is implemented
 
 - The SDK namespace: [sdk/typescript/sdk/src/namespaces/beckon.ts](https://github.com/xynolog/sdk/tree/main/typescript/sdk/src/namespaces/beckon.ts)
-- The gateway's relay: [gateway/src/routes/bus.rs](https://github.com/xynolog/images/tree/main/gateway/src/routes/bus.rs) and [stream.rs](https://github.com/xynolog/images/tree/main/gateway/src/routes/stream.rs)
+- The gateway's relay: [images/packages/rust/gateway-routes/src/routes/bus.rs](https://github.com/xynolog/images/tree/main/packages/rust/gateway-routes/src/routes/bus.rs) and [stream.rs](https://github.com/xynolog/images/tree/main/packages/rust/gateway-routes/src/routes/stream.rs)
 - The launcher verb: [cli/internal/launcher/verbs/beckon.go](https://github.com/xynolog/cli/tree/main/internal/launcher/verbs/beckon.go)
 - The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)
