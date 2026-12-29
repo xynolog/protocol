@@ -18,3 +18,4 @@ RUN set -eu; \
     tar --zstd -xf "$archive" -C /opt/lean --strip-components=1; \
     rm "$archive" archive.sha256
 ENV PATH="/opt/lean/bin:${PATH}"
+COPY lean/toolchain/NOTICE /

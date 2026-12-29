@@ -6,7 +6,7 @@
   "builds": {
     "lean": {
       "dockerfile": "lean/toolchain/Dockerfile",
-      "inputs": ["lean/lean-toolchain", "lean/toolchain/lean.sha256"],
+      "inputs": ["lean/lean-toolchain", "lean/toolchain/lean.sha256", "lean/toolchain/NOTICE"],
       "images": {"BASE_IMAGE": "debian"}
     }
   },
