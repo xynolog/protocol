@@ -1049,7 +1049,7 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let example_rules = Example_rules.refusals ~ids ~codes ~schema_at tables in
   let event_case_rules =
     Event_case_rules.refusals ~ids ~codes ~schema_at tables.bus_registry
-      tables.archivist_event_rule_cases
+      tables.archivist_event_rule_cases tables.archivist_lean_event_rule_cases
   in
   let jobs_rules = Jobs_rules.refusals ~ids ~read_json in
   let steward_rules =

@@ -279,6 +279,9 @@ shown here as they are there, and so is what each type, key, operation and word 
 shows one otherwise is refused. To follow them takes no Lean.
 [`definitions/tables/archivist/event_rule_cases.ml`](../definitions/tables/archivist/event_rule_cases.ml)
 gives streams of a few events, each with what it adds up to, and Lean holds the functions to it.
+[`definitions/tables/archivist/lean_event_rule_cases.ml`](../definitions/tables/archivist/lean_event_rule_cases.ml)
+has more, which Lean writes: a stream for each way that a function could be wrong in one place and that no
+case there would show.
 
 **The notation is Lean's.** In a rule `e` is the event and `p` its payload, and the type `mark:archived` is
 written `.markArchived`. Where what a rule reads is absent, the member it sets is absent too. What a rule

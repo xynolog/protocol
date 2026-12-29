@@ -10,7 +10,9 @@ structure Raw where
   text : String
   deriving DecidableEq, Repr
 instance : ToJson Raw := ⟨fun r => (Json.parse r.text).toOption.getD .null⟩
-instance : FromJson Raw := ⟨fun j => .ok ⟨j.compress⟩⟩
+instance : FromJson Raw := ⟨fun
+  | .null => .error "is absent"
+  | j => .ok ⟨j.compress⟩⟩
 
 instance : Coe String Raw := ⟨fun text => ⟨(toJson text).compress⟩⟩
 
@@ -48,5 +50,15 @@ instance (priority := low) [Words α] [DecidableEq α] : ToJson α :=
 class Payloads (Payload : Type) where
   read : String → Json → Except String Payload
   write : Payload → String × Json
+
+/-- What is by key, in the order of the keys' bytes. -/
+structure ByKey (α : Type) where
+  entries : List (String × α) := []
+  deriving DecidableEq
+instance [ToJson α] : ToJson (ByKey α) :=
+  ⟨fun l => .mkObj (l.entries.map fun (k, a) => (k, toJson a))⟩
+instance [FromJson α] : FromJson (ByKey α) := ⟨fun j => do
+  let entries ← (← j.getObj?).toList.mapM fun (k, a) => return (k, ← fromJson? a)
+  return { entries }⟩
 
 end Xynolog

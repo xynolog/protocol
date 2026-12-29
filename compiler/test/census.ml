@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 490
+let classified_on_the_model = 491
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3784,6 +3784,24 @@ let () =
   refused_stream ~why:"has a view that is none" a_view
     (fun case -> { case with comes_to = View { view = `Assoc [] } })
     "comesTo/view: is not as ResourceView has it: lacks resource";
+  refuses ~why:"has a stream of a case by hand in one that Lean writes"
+    "archivist/lean-event-rule-cases.json"
+    (tables (fun (t : Tables.t) ->
+         let lean = t.archivist_lean_event_rule_cases in
+         {
+           t with
+           archivist_lean_event_rule_cases =
+             {
+               lean with
+               cases =
+                 nth 0
+                   (fun (case :
+                          Tables.Archivist_lean_event_rule_cases.cases_item) ->
+                     { case with events = events_of a_view })
+                   lean.cases;
+             };
+         }))
+    "/cases/0/events: are of a stream that is another case's too";
   let looking change =
     tables (fun (t : Tables.t) ->
         {
