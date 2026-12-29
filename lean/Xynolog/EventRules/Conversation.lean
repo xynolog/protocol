@@ -1,9 +1,26 @@
-import Printed.EventRules
+import Printed.Events
 import Xynolog.Words
 
 /-! What each event of a conversation's stream changes, and which events fit. -/
 
 namespace Xynolog.Conversation
+
+/-- `ConversationRun`, with `steps`, a list of `ToolCallsMade`. -/
+structure Run extends ConversationRun where
+  steps : List ToolCallsMade
+  deriving DecidableEq, Lean.ToJson
+
+/-- `Conversation` without `title`, with `runs`, a list of `Run`. -/
+structure ConversationSoFar where
+  conversationId : String
+  name : Option String := none
+  turns : List ConversationTurn
+  runs : List Run
+  deriving DecidableEq, Lean.ToJson
+
+instance : Keyed ConversationTurn String := ⟨(some ·.turnId)⟩
+instance : Keyed Run String := ⟨(some ·.runId)⟩
+instance : Keyed ToolCallMade String := ⟨(some ·.callId)⟩
 
 /-- How a run ends is one of its states. -/
 instance : Coe RunEnd ConversationRunState := ⟨fun | .failed => .failed | .stopped => .stopped⟩
@@ -13,10 +30,10 @@ instance : Coe (List ToolCall) (List ToolCallMade) :=
   ⟨fun calls => calls.map fun call =>
     { callId := call.callId, tool := call.tool, arguments := call.arguments }⟩
 
-/-- No two calls have one key, of those in `l` and those in `m` together. -/
+/-- `l.takes m`: No two things have one key, of those in `l` and those in `m` together. -/
 def _root_.List.takes (l m : List ToolCallMade) : Bool := ((l ++ m).map key).Nodup
 
-/-! The compiler refuses this file where what follows is not as it prints it. -/
+/-! ARCHIVIST.md shows what follows, as it is here. -/
 
 def changeConversation (c : ConversationSoFar) (e : Event) : Option ConversationSoFar :=
   match e.payload with

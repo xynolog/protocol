@@ -1,9 +1,6 @@
 (* lean_types.exe: the type Lean_types gives a value of each shape, and what it
-   writes of it; what it refuses; and what a state's type takes from the rules'
-   lists and from what the state begins with. That Lean takes what is written,
-   and that every event of the cases is of its type, lean/ shows. *)
-
-module T = Tables.Archivist_event_rules
+   writes of it; and what it refuses. That Lean takes what is written, and that
+   every event of the cases is of its type, lean/ shows. *)
 
 let layer = Schema.empty
 let schema l = Schema.Schema l
@@ -45,9 +42,9 @@ let ref_ name =
         Some { target = Decode.base ^ name ^ ".json"; file = "x"; pointer = "" };
     }
 
-(* The type of a value of [its], called Its, among [others], schemas by their
+(* The type of a value of [its], called [called], among [others], schemas by their
    names, and what is written of it. *)
-let written ?(others = []) ?lists its =
+let written ?(others = []) ?(called = "Its") its =
   let file name = Places.components ^ name ^ ".json" in
   let ids =
     match
@@ -65,33 +62,20 @@ let written ?(others = []) ?lists its =
           (fun (name, schema) -> if file name = f then Some schema else None)
           others)
   in
-  let type_ = Lean_types.type_of w ?lists ~called:"Its" its in
+  let type_ = Lean_types.type_of w ~called its in
   (type_, String.concat "\n" (List.rev w.text))
 
-let is name ?others ?lists its type_ lines =
+let is name ?others ?called its type_ lines =
   Alcotest.test_case name `Quick (fun () ->
       Alcotest.(check (pair string string))
         name
         (type_, String.concat "\n" lines)
-        (written ?others ?lists its))
+        (written ?others ?called its))
 
-let refused name ?others ?lists its message =
+let refused name ?others ?called its message =
   Alcotest.test_case name `Quick (fun () ->
       Alcotest.check_raises name (Invalid_argument message) (fun () ->
-          ignore (written ?others ?lists its)))
-
-(* An object of [members], each a Held, is refused where only a's has a list
-   of the rules'. *)
-let held name members =
-  refused name
-    ~others:[ ("Held", object_ [ ("texts", list text) ]) ]
-    ~lists:
-      [
-        ( [ "a"; "texts" ],
-          { list = "a.texts"; key = None; in_dictionary_order = None } );
-      ]
-    (object_ (List.map (fun member -> (member, ref_ "Held")) members))
-    "Held holds other lists of the rules' in one place than in another"
+          ignore (written ?others ?called its)))
 
 let thing word = object_ ~required:[ "is" ] [ ("is", enum [ word ]) ]
 
@@ -190,91 +174,26 @@ let shapes =
       ~others:[ ("ItsOf", object_ [ ("a", text) ]) ]
       (object_ [ ("a", ref_ "ItsOf"); ("of", object_ [ ("b", text) ]) ])
       "ItsOf is what two schemas are called";
-    held "a state's list, then the same type outside of one" [ "a"; "b" ];
-    held "a type, then the same with a state's list" [ "b"; "a" ];
+    is "an object with two members that are always lists"
+      ~called:"ResourceDescriptor"
+      (object_
+         [
+           ("representations", one_of [ text; list text ]);
+           ("entityTypes", list text);
+           ("sameAs", list text);
+         ])
+      "ResourceDescriptor"
+      [
+        "structure ResourceDescriptor where";
+        "  representations : List String";
+        "  entityTypes : List String";
+        "  sameAs : Option (List String) := none";
+        "  deriving DecidableEq, ToJson, FromJson";
+      ];
+    refused "an object with one that is no list" ~called:"ResourceDescriptor"
+      (object_ [ ("entityTypes", text) ])
+      "ResourceDescriptorEntityTypes is always a list, and by its schema never \
+       one";
   ]
 
-(* ── A state ─────────────────────────────────────────────────────────── *)
-
-let spec =
-  match Definitions.spec with
-  | Ok spec -> spec
-  | Error errors ->
-      List.iter (fun e -> prerr_endline (Decode.error_to_string e)) errors;
-      exit 1
-
-let rules = spec.tables.archivist_event_rules
-
-let printed rules =
-  String.concat "\n"
-    (List.map snd
-       (Lean_types.texts ~ids:spec.ids ~schema_at:(Spec.schema_at spec)
-          spec.tables.bus_registry rules))
-
-(* The rules, their functions changed by [change], have [now] and not [was] in
-   what is printed, where they had [was] and not [now], each of whole lines. *)
-let takes name change ~was now =
-  Alcotest.test_case name `Quick (fun () ->
-      let has rules =
-        let text = printed rules in
-        let within lines =
-          Re.execp (Re.compile (Re.str ("\n" ^ lines ^ "\n"))) text
-        in
-        (within was, within now)
-      in
-      Alcotest.(check (pair bool bool)) "as they are" (true, false) (has rules);
-      Alcotest.(check (pair bool bool))
-        "changed" (false, true)
-        (has { rules with functions = List.map change rules.functions }))
-
-let list path change (f : T.functions_item) =
-  {
-    f with
-    lists =
-      List.map
-        (fun (l : T.lists_item) -> if l.list = path then change l else l)
-        f.lists;
-  }
-
-let states =
-  [
-    takes "a list's order"
-      (list "tagSchemas" (fun l -> { l with in_dictionary_order = None }))
-      ~was:"  tagSchemas : InOrder TagSchema" "  tagSchemas : List TagSchema";
-    takes "the key of a list, of a type that has another"
-      (list "texts" (fun l -> { l with key = Some "checksum" }))
-      ~was:
-        "  texts : List (KeyedBy Representation (fun a => a.contentChecksum))"
-      "  texts : List Representation";
-    takes "a type's own key"
-      (list "turns" (fun l -> { l with key = Some "priorTurnId" }))
-      ~was:
-        "instance : Keyed ConversationTurn String := ⟨fun a => some a.turnId⟩"
-      "instance : Keyed ConversationTurn String := ⟨fun a => a.priorTurnId⟩";
-    takes "that a member is a list, and always there"
-      (fun f ->
-        {
-          f with
-          lists =
-            List.filter
-              (fun (l : T.lists_item) -> l.list <> "resource.entityTypes")
-              f.lists;
-        })
-      ~was:"  archived : Option Bool := none\n  entityTypes : List String"
-      "  archived : Option Bool := none\n\
-      \  entityTypes : Option (List String) := none";
-    takes "that a state does not begin with a member"
-      (fun f ->
-        {
-          f with
-          begins =
-            List.filter
-              (fun (m : T.rule_member) -> m.member <> "conversationId")
-              f.begins;
-        })
-      ~was:"structure ConversationSoFar where\n  conversationId : String"
-      "structure ConversationSoFar where\n\
-      \  conversationId : Option String := none";
-  ]
-
-let () = Alcotest.run "lean_types" [ ("shapes", shapes); ("states", states) ]
+let () = Alcotest.run "lean_types" [ ("shapes", shapes) ]

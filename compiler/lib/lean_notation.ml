@@ -1,5 +1,5 @@
 (* What Lean's notation asks of a name: its rules as its reference states them.
-   Lean itself is given the event rules alone (lean/). *)
+   Lean_types writes by them. *)
 
 (* The words Lean keeps for itself, of those a name of Protocol's could be. *)
 let reserved =
@@ -83,7 +83,3 @@ let camel name =
       identifier
         (String.concat "" (first :: List.map String.capitalize_ascii rest))
   | [] -> identifier name
-
-(* A member within a member, each an identifier. *)
-let path member =
-  String.concat "." (List.map identifier (String.split_on_char '.' member))

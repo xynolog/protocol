@@ -13,7 +13,7 @@ help:
 	@awk -f build-tools/make-help.awk Makefile Makefile
 
 ##@ Validate
-## validate: Build and test the compiler, and hold Protocol as definitions/ writes it with it, each table through the model its schema gives, the contract documents that name what they state and the printer to the files the index lists, then build the OCaml conformance harness and run its cases that need no store, and refuse a file the printer writes that Protocol tracks or does not ignore, or that is outside the directories generate clears, then build lean/, every proof with it, and hold its types and functions to the print
+## validate: Build and test the compiler, and hold Protocol as definitions/ writes it with it, each table through the model its schema gives, the contract documents that name what they state and the printer to the files the index lists, then build the OCaml conformance harness and run its cases that need no store, and refuse a file the printer writes that Protocol tracks or does not ignore, or that is outside the directories generate clears, then build lean/, every proof with it, and hold what each event changes to the printed cases
 validate:
 	bash scripts/make-target.sh validate
 

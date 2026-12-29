@@ -14,7 +14,7 @@ The compiler's printer writes the bundles with every other file. `specs/openapi.
 
 ## The types for Lean
 
-`lean/Printed/` is the schemas that the event rules reach, and each kind of stream's state and events, as Lean types. [`../lean/`](../lean/README.md) reads them, and nothing else does.
+`lean/Printed/` is the recorded events of each kind of stream, and each schema that they or what they add up to reach, as Lean types. [`../lean/`](../lean/README.md) reads them, and nothing else does.
 
 ## Layout
 

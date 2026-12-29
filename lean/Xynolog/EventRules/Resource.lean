@@ -1,12 +1,25 @@
-import Printed.EventRules
+import Printed.Events
 import Xynolog.Words
 
 /-! What each event of a resource's stream changes. -/
 
 namespace Xynolog.Resource
 
-/-- `v`, whose representations hold one anchored text and no other: the one of the display's
-content. None, where there is no such text or no display. -/
+instance : Keyed Representation String := ⟨(·.checksum)⟩
+instance : Keyed Annotation String := ⟨(some ·.id)⟩
+
+/-- `ResourceView`, with `texts`, a list of `Representation`. The key of each there is its
+`contentChecksum`. -/
+structure View where
+  resource : ResourceDescriptor
+  annotations : ResourceAnnotations
+  lastSequence : Option Nat := none
+  texts : List (KeyedBy Representation (·.contentChecksum))
+  deriving DecidableEq, Lean.ToJson
+
+/-- `showText v`: `v`, whose representations hold one anchored text and no other: the one of
+`v.texts` whose `contentChecksum` is the `checksum` of the display. None, where there is no such
+text or no display. -/
 def showText (v : View) : View :=
   let kept := v.resource.representations.filter (·.rel ≠ some .anchoredText)
   let shown : List Representation := match kept.find? (·.rel = some .display) with
@@ -14,7 +27,7 @@ def showText (v : View) : View :=
     | some display => v.texts.filter (·.contentChecksum = display.checksum)
   { v with resource.representations := kept ++ shown }
 
-/-! The compiler refuses this file where what follows is not as it prints it. -/
+/-! ARCHIVIST.md shows what follows, as it is here. -/
 
 def changeResource (v : View) (e : Event) : View :=
   let v := { v with

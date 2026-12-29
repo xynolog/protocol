@@ -1,11 +1,11 @@
-(* The types of the event rules' functions, printed for Lean (lean/), of the
-   schemas and of what archivist/event-rules.json makes of them.
+(* Protocol's schemas and its recorded events, printed as types for Lean
+   (lean/), which says what each event changes.
 
-   - [schemas]: each schema that a state, an event or a thing a rule adds
-     reaches, under its own name. An object, or an enum, that is written within
-     a schema is called by that one's name and its member's.
-   - [streams]: an event as it is stored, and for each kind of stream its state,
-     what else of `types` the state holds, and what its events carry.
+   - [schemas]: each schema that an event, or what a stream adds up to, reaches,
+     under its own name. An object, or an enum, that is written within a schema
+     is called by that one's name and its member's.
+   - [events]: an event as it is stored, and for each kind of stream what its
+     events carry.
 
    A type is a value's shape:
    - an object is a structure of its properties, those it does not require
@@ -20,49 +20,49 @@
    - any other is [Raw], its JSON.
    What bounds a value is not said (a pattern, a length, a format), but that an
    integer is never less than nothing. Nor is it that an object may have members
-   its schema does not state.
+   its schema does not state. *)
 
-   A state differs from its schemas in what the rules say of it:
-   - each of `lists` is a list, and always there, whether its schema lets it be
-     absent or be one thing. Its type says its order, and what it is of says its
-     key;
-   - a member that is always there, and that the state does not begin with, is an
-     [Option]. *)
-
-module T = Tables.Archivist_event_rules
 module R = Tables.Bus_registry
 
 let directory = "specs/lean/Printed/"
 let schemas = directory ^ "Schemas.lean"
-let streams = directory ^ "EventRules.lean"
+let events = directory ^ "Events.lean"
+
+(* The members that are lists, and always there, though their schema lets each
+   be absent, or be one thing: a resource's state begins with them as lists. *)
+let always_lists =
+  [ ("ResourceDescriptor", [ "representations"; "entityTypes" ]) ]
+
+(* What the stream of each kind adds up to, as Protocol's schemas have it. *)
+let adds_up_to : R.kind -> string list = function
+  | Resource -> [ "ResourceView" ]
+  | Vocabulary -> [ "EntityTypesProjection"; "TagSchemasProjection" ]
+  | Principal -> [ "ProfilesProjection" ]
+  | Conversation -> [ "Conversation"; "ConversationRunDetail" ]
+
+(* Each kind of stream that an event is recorded in. *)
+let kinds (registry : R.t) =
+  List.sort_uniq compare
+    (List.filter_map
+       (function R.Stored_event { stream; _ } -> Some stream.kind | _ -> None)
+       registry.channels)
+
+let namespace kind = String.capitalize_ascii (R.kind_value kind)
 
 type writer = {
   ids : Decode.ids;
   schema_at : Validate.place -> Schema.t option;
-  mutable declared : (string * (Schema.t * lists)) list;
+  mutable declared : (string * Schema.t) list;
       (** Each schema's type, by what it is called. *)
-  mutable keys : (string * string) list;
-      (** What tells the things of a type apart. *)
   mutable text : string list;  (** Each declaration, the last first. *)
 }
 
-(* Those of the rules' lists that a thing holds, each by its path from there. *)
-and lists = (string list * T.lists_item) list
-
-let writer ~ids ~schema_at =
-  { ids; schema_at; declared = []; keys = []; text = [] }
-
+let writer ~ids ~schema_at = { ids; schema_at; declared = []; text = [] }
 let bug fmt = Printf.ksprintf invalid_arg fmt
 let write w text = w.text <- text :: w.text
 
 let applied f a =
   if String.contains a ' ' then f ^ " (" ^ a ^ ")" else f ^ " " ^ a
-
-(* The lists within the member [name] of what holds [lists]. *)
-let within name : lists -> lists =
-  List.filter_map (function
-    | first :: (_ :: _ as rest), list when first = name -> Some (rest, list)
-    | _ -> None)
 
 (* What a type written within the member [name] of [called] is called. *)
 let called_within called name =
@@ -141,20 +141,18 @@ let constructor name = Lean_notation.identifier (String.uncapitalize_ascii name)
 
 (* The type of a value of [schema], which is called [called] where it has no
    name of its own. *)
-let rec type_of w ?(lists = []) ~called schema =
+let rec type_of w ~called schema =
   let called, schema = followed w ~called schema in
   let raw = "Raw" in
   match (object_of schema, schema) with
-  | Some members, _ ->
-      declare w ~called ~lists schema (structure w ~called ~lists members)
+  | Some members, _ -> declare w ~called schema (structure w ~called members)
   | None, Boolean_schema _ -> raw
   | None, Schema layer -> (
       match layer with
       | { type_ = Some [ String ]; enum = Some literals; _ } -> (
           match words literals with
           | Some [ word ] -> Printf.sprintf "Just %S" word
-          | Some words ->
-              declare w ~called ~lists schema (fun () -> enum called words)
+          | Some words -> declare w ~called schema (fun () -> enum called words)
           | None -> bug "%s, a string, is an enum of what is none" called)
       | { type_ = Some [ String ]; _ } -> "String"
       | { type_ = Some [ Boolean ]; _ } -> "Bool"
@@ -173,8 +171,7 @@ let rec type_of w ?(lists = []) ~called schema =
       | { one_of = Some ways; type_ = None; _ } -> (
           match (ways, tag w ways) with
           | _, Some (member, words) ->
-              declare w ~called ~lists schema
-                (union w ~called ~member words ways)
+              declare w ~called schema (union w ~called ~member words ways)
           | [ one; Schema { type_ = Some [ Array ]; items = Some each; _ } ], _
             ->
               let one = type_of w ~called one in
@@ -185,91 +182,52 @@ let rec type_of w ?(lists = []) ~called schema =
       | _ -> raw)
 
 (* Writes what [called] is, once, after each type it is made of. *)
-and declare w ~called ~lists schema text =
+and declare w ~called schema text =
   (match List.assoc_opt called w.declared with
   | None ->
-      w.declared <- (called, (schema, lists)) :: w.declared;
+      w.declared <- (called, schema) :: w.declared;
       write w (text ())
-  | Some (its, _) when its <> schema ->
+  | Some its when its <> schema ->
       bug "%s is what two schemas are called" called
-  | Some (_, its) when lists <> its ->
-      bug "%s holds other lists of the rules' in one place than in another"
-        called
   | Some _ -> ());
   called
 
-and structure w ~called ~lists (properties, required) () =
+and structure w ~called (properties, required) () =
   let members =
     List.map
       (fun (name, schema) ->
-        member w ~called ~lists ~required:(List.mem name required) name schema)
+        member w ~called ~required:(List.mem name required) name schema)
       properties
   in
   String.concat "\n"
     ((("structure " ^ called ^ " where") :: members)
     @ [ "  deriving DecidableEq, ToJson, FromJson" ])
 
-(* The member [name] of [called]. Where it is one of [lists], a list. *)
-and member w ~called ~lists ~required name schema =
-  let inner = within name lists and called = called_within called name in
+and member w ~called ~required name schema =
+  let always_list =
+    List.mem name
+      (Option.value ~default:[] (List.assoc_opt called always_lists))
+  in
+  let called = called_within called name in
   let is type_ =
     Printf.sprintf "  %s : %s" (Lean_notation.identifier name) type_
   in
-  match List.assoc_opt [ name ] lists with
-  | Some list ->
-      let called, each = each_of w ~called schema in
-      let type_ = type_of w ~lists:inner ~called each in
-      let key = key_of w each in
-      is (listed w ~write:(write w) list ~key type_)
-  | None -> (
-      match type_of w ~lists:inner ~called schema with
-      | type_ when not required -> is (applied "Option" type_) ^ " := none"
-      | type_ when String.starts_with ~prefix:"Just " type_ ->
-          is type_ ^ " := .just"
-      | type_ -> is type_)
+  if always_list then is (applied "List" (type_of_each w ~called schema))
+  else
+    match type_of w ~called schema with
+    | type_ when not required -> is (applied "Option" type_) ^ " := none"
+    | type_ when String.starts_with ~prefix:"Just " type_ ->
+        is type_ ^ " := .just"
+    | type_ -> is type_
 
-(* What each thing is of a list, or of what may be one. *)
-and each_of w ~called schema =
+(* The type of each thing of a list, or of what may be one. *)
+and type_of_each w ~called schema =
   match followed w ~called schema with
   | called, Schema { items = Some each; _ }
   | called, Schema { one_of = Some [ _; Schema { items = Some each; _ } ]; _ }
     ->
-      followed w ~called each
-  | called, _ -> bug "%s is a list by the rules, and by no schema" called
-
-(* What the member [name] is of a thing of [schema], and whether it is always
-   there. *)
-and key_of w schema name =
-  match object_of schema with
-  | Some (properties, required) when List.mem_assoc name properties ->
-      ( type_of w ~called:name (List.assoc name properties),
-        List.mem name required )
-  | _ -> bug "%s is the key of a list, and no member of what it is of" name
-
-(* The type of the list [list], of things that are each a [type_]. A type is
-   told apart by the key of the first list that is of it, and is [KeyedBy] the
-   key in one that has another. *)
-and listed w ~write (list : T.lists_item) ~key type_ =
-  let each =
-    match list.key with
-    | None -> type_
-    | Some name -> (
-        let its, always = key name in
-        let read =
-          Printf.sprintf "fun a => %sa.%s"
-            (if always then "some " else "")
-            (Lean_notation.path name)
-        in
-        match List.assoc_opt type_ w.keys with
-        | None ->
-            w.keys <- (type_, name) :: w.keys;
-            write
-              (Printf.sprintf "instance : Keyed %s %s := ⟨%s⟩" type_ its read);
-            type_
-        | Some own when own = name -> type_
-        | Some _ -> Printf.sprintf "KeyedBy %s (%s)" type_ read)
-  in
-  applied (if list.in_dictionary_order = None then "List" else "InOrder") each
+      type_of w ~called each
+  | called, _ -> bug "%s is always a list, and by its schema never one" called
 
 and enum called words =
   String.concat "\n"
@@ -325,7 +283,7 @@ let component name : Schema.t =
         Some
           {
             Decode.target = Decode.base ^ name ^ ".json";
-            file = Event_rules.file;
+            file = Registry_rules.file;
             pointer = "";
           };
     }
@@ -333,74 +291,7 @@ let component name : Schema.t =
 let object_called w name =
   match object_of (snd (followed w ~called:name (component name))) with
   | Some members -> members
-  | None -> bug "%s is a state's, and no object" name
-
-(* Writes [type_] of `types`, after each of them it holds, to [write]. Where it
-   is a state, it begins with [begun]. *)
-let rec named w ~write (rules : T.t) ?begun ~lists (type_ : T.types_item) =
-  let holds = Option.value ~default:[] type_.holds in
-  let own =
-    List.concat_map
-      (fun schema ->
-        let properties, required = object_called w schema in
-        List.filter_map
-          (fun (name, its) ->
-            if
-              List.mem name (Option.value ~default:[] type_.without)
-              || List.exists (fun (h : T.holds_item) -> h.member = name) holds
-            then None
-            else
-              let begun = Option.fold ~none:true ~some:(List.mem name) begun in
-              Some
-                (member w ~called:schema ~lists
-                   ~required:(begun && List.mem name required)
-                   name its))
-          properties)
-      type_.is
-  in
-  let held =
-    List.map
-      (fun (h : T.holds_item) ->
-        let inner = within h.member lists in
-        let each, key =
-          match
-            List.find_opt
-              (fun (t : T.types_item) -> t.name = h.list_of)
-              rules.types
-          with
-          | Some t ->
-              named w ~write rules ~lists:inner t;
-              ( t.name,
-                fun name ->
-                  List.find_map
-                    (fun schema ->
-                      if List.mem_assoc name (fst (object_called w schema)) then
-                        Some
-                          (key_of w
-                             (snd
-                                (followed w ~called:schema (component schema)))
-                             name)
-                      else None)
-                    t.is
-                  |> Option.get )
-          | None ->
-              let called, schema =
-                followed w ~called:h.list_of (component h.list_of)
-              in
-              (type_of w ~lists:inner ~called schema, key_of w schema)
-        in
-        Printf.sprintf "  %s : %s"
-          (Lean_notation.identifier h.member)
-          (match List.assoc_opt [ h.member ] lists with
-          | Some list -> listed w ~write list ~key each
-          | None -> applied "List" each))
-      holds
-  in
-  write
-    (String.concat "\n"
-       ((("structure " ^ type_.name ^ " where") :: own)
-       @ held
-       @ [ "  deriving DecidableEq, ToJson" ]))
+  | None -> bug "%s is no object" name
 
 (* What an event is but for its `type`, which what it carries says. *)
 let stored w =
@@ -416,8 +307,7 @@ let stored w =
     ([ "structure Stored (Payload : Type) where" ]
     @ List.map
         (fun (name', schema) ->
-          member w ~called:name ~lists:[] ~required:(List.mem name' required)
-            name' schema)
+          member w ~called:name ~required:(List.mem name' required) name' schema)
         own
     @ [
         "  payload : Payload";
@@ -439,30 +329,16 @@ let stored w =
           (Lean_notation.identifier member))
     @ [ "    (\"type\", type), (\"payload\", payload)]⟩" ])
 
-(* The namespace of a kind of stream, and what is in it. *)
-let stream w (registry : R.t) (rules : T.t) (f : T.functions_item) =
-  let text = ref [] in
-  let write declared = text := declared :: !text in
-  let state =
-    List.find (fun (t : T.types_item) -> t.name = f.state) rules.types
-  in
-  named w ~write rules
-    ~begun:
-      (List.map
-         (fun (m : T.rule_member) ->
-           List.hd (String.split_on_char '.' m.member))
-         f.begins)
-    ~lists:
-      (List.map
-         (fun (l : T.lists_item) -> (String.split_on_char '.' l.list, l))
-         f.lists)
-    state;
-  let kind = T.bus_registry_kind_value f.stream in
+(* The namespace of a kind of stream: what its events carry. *)
+let stream w (registry : R.t) kind =
+  List.iter
+    (fun name -> ignore (type_of w ~called:name (component name)))
+    (adds_up_to kind);
   let events =
     List.filter_map
       (function
-        | R.Stored_event { event; payload; stream; _ }
-          when R.kind_value stream.kind = kind ->
+        | R.Stored_event { event; payload; stream; _ } when stream.kind = kind
+          ->
             Some
               ( event,
                 Lean_notation.camel event,
@@ -471,27 +347,23 @@ let stream w (registry : R.t) (rules : T.t) (f : T.functions_item) =
       registry.channels
   in
   let each f = List.map f events in
-  write
-    (String.concat "\n"
-       ([ "inductive Payload where" ]
-       @ each (fun (_, constructor, type_) ->
-           Printf.sprintf "  | %s (p : %s)" constructor type_)
-       @ [ "instance : Payloads Payload where"; "  read" ]
-       @ each (fun (event, constructor, _) ->
-           Printf.sprintf "    | %S, j => .%s <$> fromJson? j" event constructor)
-       @ [
-           Printf.sprintf
-             "    | type, _ => throw s!\"no event of a %s's stream is {type}\""
-             kind;
-           "  write";
-         ]
-       @ each (fun (event, constructor, _) ->
-           Printf.sprintf "    | .%s p => (%S, toJson p)" constructor event)));
-  write "abbrev Event := Stored Payload";
-  let name = String.capitalize_ascii kind in
-  Printf.sprintf "namespace %s\n\n%s\n\nend %s" name
-    (String.concat "\n\n" (List.rev !text))
-    name
+  let name = namespace kind in
+  String.concat "\n"
+    ([ "namespace " ^ name; ""; "inductive Payload where" ]
+    @ each (fun (_, constructor, type_) ->
+        Printf.sprintf "  | %s (p : %s)" constructor type_)
+    @ [ "instance : Payloads Payload where"; "  read" ]
+    @ each (fun (event, constructor, _) ->
+        Printf.sprintf "    | %S, j => .%s <$> fromJson? j" event constructor)
+    @ [
+        Printf.sprintf
+          "    | type, _ => throw s!\"no event of a %s's stream is {type}\""
+          (R.kind_value kind);
+        "  write";
+      ]
+    @ each (fun (event, constructor, _) ->
+        Printf.sprintf "    | .%s p => (%S, toJson p)" constructor event)
+    @ [ ""; "abbrev Event := Stored Payload"; ""; "end " ^ name ])
 
 (* ── The files ───────────────────────────────────────────────────────── *)
 
@@ -504,23 +376,22 @@ let file ~imports ~says declarations =
   ^ "\n\nend Xynolog\n"
 
 (* Each file, as a path from the repository's root, and its text. *)
-let texts ~ids ~schema_at (registry : R.t) (rules : T.t) =
+let texts ~ids ~schema_at (registry : R.t) =
   let w = writer ~ids ~schema_at in
-  let streams_ = List.map (stream w registry rules) rules.functions in
+  let streams = List.map (stream w registry) (kinds registry) in
   let stored = stored w in
   [
     ( schemas,
       file
         ~imports:[ "Xynolog.Json"; "Xynolog.Lists" ]
         ~says:
-          "Protocol's schemas, of those the event rules reach, as `make \
-           generate` prints them. In what a state holds, each of the rules' \
-           lists is a list, and always there."
+          "Protocol's schemas, of those that an event, or what a stream adds \
+           up to, reaches, as `make generate` prints them. What each is, \
+           compiler/lib/lean_types.ml says."
         (List.rev w.text) );
-    ( streams,
+    ( events,
       file ~imports:[ "Printed.Schemas" ]
         ~says:
-          "Each kind of stream's state and events, as `make generate` prints \
-           them."
-        (stored :: streams_) );
+          "The events of each kind of stream, as `make generate` prints them."
+        (stored :: streams) );
   ]
