@@ -3,7 +3,7 @@
 The event rules of [`ARCHIVIST.md`](../contract/ARCHIVIST.md#what-each-event-changes), given to
 [Lean](https://lean-lang.org), and what is proved of them. The page and
 [`definitions/`](../definitions/) are what an implementation follows. Nothing here is normative, and
-whoever reads or builds Protocol needs no Lean.
+whoever reads Protocol or prints it needs no Lean.
 
 ## What is where
 
@@ -14,6 +14,7 @@ whoever reads or builds Protocol needs no Lean.
 | `Xynolog/Lists.lean`, `Xynolog/Words.lean` | What each list operation and each word of the rules does | By hand, from the page |
 | `Xynolog/Proofs/` | What is so of every log, and what is not. A theorem that is not only a step to another has a sentence that says it | |
 | `Check.lean` | What holds the types and the functions to what `make generate` prints | |
+| `toolchain/` | Lean's image, which `make validate` runs in, and the checksums of the release it installs | |
 | `Xynolog/Json.lean`, `Xynolog/Members.lean` | JSON where Lean has no type for it, and a structure's members as a value | |
 
 A list's key and its order are its type's. So `v.texts.keepLast added` goes by the content a text is
@@ -28,7 +29,8 @@ These definitions say what the printed text leaves to its reader, so that Lean t
 
 ## Run it
 
-With Lean as `lean-toolchain` names it, from the repository's root:
+`make validate` runs all of it, last, in an image with the Lean that `lean-toolchain` names. With that
+Lean on your own machine, from the repository's root:
 
 ```sh
 make generate
@@ -41,14 +43,17 @@ lake exe check ../specs/src
 
 ## What holds it
 
-| What | Held by | In CI |
-| --- | --- | --- |
-| Each function is the one the page shows | `xynolog-protocol check`, which `make validate` runs | Yes |
-| Each structure has its schema's members, and each may be absent where the schema says so | `lake exe check` | No |
-| The functions come to what `archivist/event-rule-cases` and `archivist/example-cases` say | `lake exe check` | No |
-| The proofs | `lake build --wfail` | No |
+`make validate` holds each of these, and CI runs it:
 
-So a change to a rule can pass CI and leave Lean refusing it. Run Lean with such a change.
+| What | Held by |
+| --- | --- |
+| Each function is the one the page shows | `xynolog-protocol check` |
+| Each structure has its schema's members, and each may be absent where the schema says so | `lake exe check` |
+| The functions come to what `archivist/event-rule-cases` and `archivist/example-cases` say | `lake exe check` |
+| The proofs | `lake build --wfail` |
+
+To move to another Lean, change `lean-toolchain`, and give `toolchain/lean.sha256` that release's
+checksums. The image's build refuses a release it has no checksum of.
 
 A change to a rule is made in
 [`event_rules.ml`](../definitions/tables/archivist/event_rules.ml). The compiler then refuses the

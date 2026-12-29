@@ -47,13 +47,13 @@ Clone it with its submodule, since every `make` target needs `build-tools/`:
 git clone --recurse-submodules https://github.com/xynolog/protocol.git
 ```
 
-Every target runs in the OCaml toolchain's container, so the host needs only
-a container runtime: `container`, `docker` or `podman`, the first that
-responds, or the one `CONTAINER_RUNTIME` names.
+Every target runs in a container, the OCaml toolchain's or Lean's, so the host
+needs only a container runtime: `container`, `docker` or `podman`, the first
+that responds, or the one `CONTAINER_RUNTIME` names.
 
 | Target | What it does |
 | --- | --- |
-| `make validate` | The default, and what CI runs: builds and tests the compiler, holds Protocol as `definitions/` writes it with it (`xynolog-protocol check`), builds the OCaml conformance harness and runs its cases that need no store, then prints Protocol and refuses a file the printer writes that Protocol tracks or does not ignore, or that is outside the directories `make generate` clears. |
+| `make validate` | The default, and what CI runs: builds and tests the compiler, holds Protocol as `definitions/` writes it with it (`xynolog-protocol check`), builds the OCaml conformance harness and runs its cases that need no store, then prints Protocol and refuses a file the printer writes that Protocol tracks or does not ignore, or that is outside the directories `make generate` clears, and last builds `lean/` and holds it to the print. |
 | `make generate` | Removes what git ignores in `specs/`, `conformance/sdk` and `conformance/worker`, so no file an earlier print wrote outlives it, then writes each JSON file of `specs/src`, the bundles `specs/openapi.json` and `specs/archivist.openapi.json`, and each case of the conformance corpus as the compiler's printer writes it of `definitions/` (`xynolog-protocol generate`), for whoever reads them. Git ignores them. |
 | `make help` | Lists the targets and variables. |
 
@@ -99,12 +99,14 @@ suite's requirements.
 
 ## CI and provenance
 
-CI runs `make validate` in the OCaml toolchain's image from
-`ghcr.io/xynolog/ci-build-tools`, refuses a file that names a container image
-`ci-images.json` does not declare (`build-tools/ci-images.py`), and scans every
-lockfile for advisories nobody has judged (`build-tools/advisories.py`). Coverage reporting is not enabled: the
-executable conformance suites exercise consumer processes and external stores
-supplied by each implementation, so a protocol-only coverage percentage would
-not represent implementation coverage.
+CI runs `make validate`, in the OCaml toolchain's image from
+`ghcr.io/xynolog/ci-build-tools` and Lean's from `ghcr.io/xynolog/ci-protocol`,
+which a push to `main` publishes (`.github/workflows/ci-images.yml`). It
+refuses a file that names a container image `ci-images.json` does not declare
+(`build-tools/ci-images.py`), and scans every lockfile for advisories nobody
+has judged (`build-tools/advisories.py`). Coverage reporting is not enabled:
+the executable conformance suites exercise consumer processes and external
+stores supplied by each implementation, so a protocol-only coverage percentage
+would not represent implementation coverage.
 
 See [`NOTICE`](NOTICE) for source provenance and authorship.

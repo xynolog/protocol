@@ -30,7 +30,7 @@ outlives it. `make validate` then prints Protocol into a directory of its
 own and, on the host, refuses each file the printer writes that git tracks
 or ignores by no pattern of Protocol's `.gitignore`, or that is outside
 those directories, so a printed tree laid over a checkout leaves it as
-committed.
+committed. Last it gives that print to Lean ([`../lean/`](../lean/README.md)).
 
 ## What is where
 
