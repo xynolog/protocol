@@ -18,7 +18,9 @@
      much it asks for, and the cases have each rule ask for each amount.
 
    And contract/STEWARD.md, outside the model, shows each rule as [print] has
-   it, and nothing else that could be taken for one. *)
+   it, and nothing else that could be taken for one. It says of each word what
+   Lean does (lean/Xynolog/Steward/Words.lean), and so does steward/words.json,
+   without the backticks that are for a page. *)
 
 module Rules = Tables.Steward_rules
 module Words = Tables.Steward_words
@@ -32,6 +34,8 @@ let cases_file = "steward/rule-cases.json"
 let looks_file = "steward/look-cases.json"
 let pauses_file = "steward/pause-cases.json"
 let protocol = "contract/STEWARD.md"
+let lean = "lean/Xynolog/Steward/Words.lean"
+let applied name of_ = Printf.sprintf "%s(%s)" name (String.concat ", " of_)
 
 (* A rule as it is printed: the implication, in Lean's notation; and beside it,
    under the rule's name, what makes its conclusion so, which is no logic.
@@ -53,9 +57,6 @@ let print (rule : Rules.rules_item) =
         if List.mem variable found then found else found @ [ variable ])
       []
       (List.concat_map (fun (part : Rules.where_item) -> part.of_) rule.where)
-  in
-  let applied name of_ =
-    Printf.sprintf "%s(%s)" name (String.concat ", " of_)
   in
   let kind (make : Rules.make) =
     applied
@@ -362,49 +363,138 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) (words : Words.t)
     all;
   List.rev !found @ of_rules
 
-(* contract/STEWARD.md, under the repository's [root], shows each of [rules] as
-   it is printed, and nothing else that could be taken for a rule: no other
-   fenced block, in whatever notation, and no implication in its text. *)
-let contract ~root (rules : Rules.t) =
-  let refuse message = { Decode.file = protocol; pointer = ""; message } in
-  let path = Filename.concat root protocol in
-  if not (Sys.file_exists path) then [ refuse "is missing" ]
-  else
-    let page = In_channel.with_open_bin path In_channel.input_all in
-    let printed =
-      List.map
-        (fun (rule : Rules.rules_item) ->
-          let text = print rule in
-          (rule.name, text, Re.compile (Re.str ("\n" ^ text ^ "\n"))))
-        rules.rules
-    in
-    let rest =
-      List.fold_left
-        (fun page (_, _, shown) -> Re.replace_string shown ~by:"\n" page)
-        page printed
-    in
-    let fence =
-      Re.compile Re.(seq [ start; rep space; alt [ str "```"; str "~~~" ] ])
-    and implication = Re.compile Re.(alt [ str " → "; str ": Prop" ]) in
-    let _, others =
-      List.fold_left
-        (fun (fenced, others) line ->
-          if Re.execp fence line then (not fenced, others)
-          else if fenced || Re.execp implication line then
-            (fenced, line :: others)
-          else (fenced, others))
-        (false, [])
-        (String.split_on_char '\n' rest)
-    in
-    List.filter_map
-      (fun (name, text, shown) ->
-        if Re.execp shown page then None
+(* What [page] shows of the rules is each of [rules] as it is printed, and
+   nothing else that could be taken for one: no other fenced block, in whatever
+   notation, and no implication in its text. *)
+let shows_rules (rules : Rules.t) page =
+  let refuse = Lean_text.refusal protocol in
+  let printed =
+    List.map
+      (fun (rule : Rules.rules_item) ->
+        let text = print rule in
+        (rule.name, text, Re.compile (Re.str ("\n" ^ text ^ "\n"))))
+      rules.rules
+  in
+  let rest =
+    List.fold_left
+      (fun page (_, _, shown) -> Re.replace_string shown ~by:"\n" page)
+      page printed
+  in
+  let fence =
+    Re.compile Re.(seq [ start; rep space; alt [ str "```"; str "~~~" ] ])
+  and implication = Re.compile Re.(alt [ str " → "; str ": Prop" ]) in
+  let _, others =
+    List.fold_left
+      (fun (fenced, others) line ->
+        if Re.execp fence line then (not fenced, others)
+        else if fenced || Re.execp implication line then (fenced, line :: others)
+        else (fenced, others))
+      (false, [])
+      (String.split_on_char '\n' rest)
+  in
+  List.filter_map
+    (fun (name, text, shown) ->
+      if Re.execp shown page then None
+      else
+        Some
+          (refuse
+             (Printf.sprintf "does not show %s as it is printed:\n%s" name text)))
+    printed
+  @ List.rev_map
+      (fun line -> refuse (Printf.sprintf "shows what no rule says: %s" line))
+      others
+
+(* The words, as [page] and steward/words.json say them, are as Lean says them in
+   [text]. *)
+let shows_words (words : Words.t) text page =
+  let said =
+    List.map
+      (fun (written, is) -> (String.split_on_char ' ' written, is))
+      (Lean_text.said text)
+  in
+  let bare text =
+    let text = Re.replace_string (Re.compile (Re.char '`')) ~by:"" text in
+    String.uncapitalize_ascii
+      (if String.ends_with ~suffix:"." text then
+         String.sub text 0 (String.length text - 1)
+       else text)
+  in
+  let word name of_ means =
+    match List.find_opt (fun (written, _) -> List.hd written = name) said with
+    | None ->
+        Error (Lean_text.refusal lean (Printf.sprintf "does not say %s" name))
+    | Some (_ :: variables, is) when List.compare_lengths variables of_ = 0 ->
+        if bare is = bare means then Ok (variables, is)
         else
-          Some
-            (refuse
-               (Printf.sprintf "does not show %s as it is printed:\n%s" name
-                  text)))
-      printed
-    @ List.rev_map
-        (fun line -> refuse (Printf.sprintf "shows what no rule says: %s" line))
-        others
+          Error
+            (Lean_text.refusal words_file
+               (Printf.sprintf "says of %s %S, and Lean says %S" name means is))
+    | Some (written, _) ->
+        Error
+          (Lean_text.refusal lean
+             (Printf.sprintf "says %s of %d, and it takes %d" name
+                (List.length written - 1)
+                (List.length of_)))
+  in
+  let row (row : Words.predicates_item) =
+    let name = Words.word_value row.word in
+    Result.map
+      (fun (variables, is) ->
+        let made_by (by : Words.made_by) =
+          Lean_text.code
+            (applied
+               (Words.job_type_value by.job_type)
+               (Option.to_list (Option.map Words.job_yield_value by.yields)
+               @ variables))
+        in
+        [
+          Lean_text.code (String.concat " " (name :: variables));
+          is;
+          Option.fold ~none:"" ~some:made_by row.made_by;
+        ])
+      (word name row.of_ row.means)
+  and person (row : Words.people_item) =
+    Result.map
+      (fun (variables, is) ->
+        Printf.sprintf "%s is %s."
+          (Lean_text.code (applied "creator" variables))
+          is)
+      (word "creator" row.of_ row.means)
+  in
+  let refused results =
+    List.filter_map
+      (function Ok _ -> None | Error refusal -> Some refusal)
+      results
+  in
+  let rows = List.map row words.predicates
+  and people = List.map person words.people in
+  match refused rows @ refused people with
+  | _ :: _ as refusals -> refusals
+  | [] ->
+      let on_one_line = Re.replace_string (Re.compile (Re.char '\n')) ~by:" " in
+      let shown what text page =
+        if Re.execp (Re.compile (Re.str text)) page then []
+        else
+          [
+            Lean_text.refusal protocol
+              (Printf.sprintf "does not show %s as printed:\n%s" what text);
+          ]
+      in
+      shown "the words"
+        (Lean_text.table
+           [ "Word"; "Is so when"; "Made so by" ]
+           (List.map Result.get_ok rows))
+        page
+      @ List.concat_map
+          (fun person ->
+            shown "a person" (Result.get_ok person) (on_one_line page))
+          people
+
+(* contract/STEWARD.md, under the repository's [root], shows each of the rules
+   and what each of the words is. *)
+let contract ~root (words : Words.t) (rules : Rules.t) =
+  match (Lean_text.read ~root protocol, Lean_text.read ~root lean) with
+  | Ok page, Ok text -> shows_rules rules page @ shows_words words text page
+  | page, text ->
+      let refusals = function Ok _ -> [] | Error refusals -> refusals in
+      refusals page @ refusals text

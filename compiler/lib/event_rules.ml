@@ -14,6 +14,7 @@
    The page has each block and each table as it is printed here, and no other
    block in Lean's notation. *)
 
+open Lean_text
 module R = Tables.Bus_registry
 
 let protocol = "contract/ARCHIVIST.md"
@@ -25,18 +26,9 @@ let module_ kind =
   Printf.sprintf "lean/Xynolog/EventRules/%s.lean" (Lean_types.namespace kind)
 
 let mark = "/-! ARCHIVIST.md shows what follows, as it is here. -/"
-let refusal file message = { Decode.file; pointer = ""; message }
-
-let read ~root file =
-  let path = Filename.concat root file in
-  if Sys.file_exists path then
-    Ok (In_channel.with_open_bin path In_channel.input_all)
-  else Error [ refusal file "is missing" ]
-
 (* ── What a module says ──────────────────────────────────────────────── *)
 
 let name = Re.(rep1 (alt [ alnum; char '_' ]))
-let code text = "`" ^ text ^ "`"
 
 let block (file, text) =
   let before = mark ^ "\n\n" in
@@ -46,22 +38,6 @@ let block (file, text) =
   match Re.exec_opt shown text with
   | Some found -> Ok (file, "```lean\n" ^ Re.Group.get found 1 ^ "\n```")
   | None -> Error [ refusal file (Printf.sprintf "has nothing after %S" mark) ]
-
-(* Each doc comment of [text]: its paragraphs, each on one line, and what comes
-   after it. *)
-let comments text =
-  let comment =
-    Re.(compile (seq [ str "/-- "; group (non_greedy (rep any)); str " -/\n" ]))
-  in
-  List.map
-    (fun found ->
-      let stop = Re.Group.stop found 0 in
-      ( List.map
-          (fun paragraph ->
-            String.concat " " (String.split_on_char '\n' paragraph))
-          (Re.split (Re.compile (Re.str "\n\n")) (Re.Group.get found 1)),
-        String.sub text stop (String.length text - stop) ))
-    (Re.all comment text)
 
 (* [rows], when there is one for each line of [text] that begins with [line]. *)
 let of_each line (file, text) rows =
@@ -114,38 +90,7 @@ let keys (file, text) =
                  ]))
            text))
 
-let said (_, text) =
-  let row =
-    Re.(
-      compile
-        (seq
-           [
-             bos;
-             char '`';
-             group (rep1 (compl [ char '`' ]));
-             str "`: ";
-             group (rep1 any);
-             eos;
-           ]))
-  in
-  List.concat_map
-    (fun (paragraphs, _) ->
-      List.filter_map
-        (fun paragraph ->
-          Option.map
-            (fun found -> (Re.Group.get found 1, Re.Group.get found 2))
-            (Re.exec_opt row paragraph))
-        paragraphs)
-    (comments text)
-
 (* ── The page ────────────────────────────────────────────────────────── *)
-
-let table headings rows =
-  let row cells = "| " ^ String.concat " | " cells ^ " |" in
-  String.concat "\n"
-    (row headings
-    :: ("|" ^ String.concat "|" (List.map (fun _ -> "---") headings) ^ "|")
-    :: List.map row rows)
 
 (* Each part of the page that shows what lean/ says, under the repository's
    [root], by what it is. *)
@@ -165,7 +110,7 @@ let printed ~root (registry : R.t) =
   let operations, words =
     List.partition
       (fun (written, _) -> String.starts_with ~prefix:"l." written)
-      (List.concat_map said (lists :: words :: streams))
+      (List.concat_map (fun (_, text) -> said text) (lists :: words :: streams))
   in
   let rows = List.map (fun (written, is) -> [ code written; is ]) in
   Ok

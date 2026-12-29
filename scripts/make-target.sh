@@ -64,8 +64,8 @@ compiler() {
 
 # Lean, in an image of its own (ci-images.json), on a copy of lean/ and what the
 # printer wrote, the tar stream "$1": every module builds, so every proof holds
-# with no gap in it, Check.lean holds the types and the functions to the printed
-# cases, and WriteCases.lean holds the cases that Lean writes to what it writes
+# with no gap in it, Check.lean holds the types, the functions and the Steward's
+# rules to what is printed of them, and WriteCases.lean holds the cases that Lean writes to what it writes
 # now. The two lie as in a checkout, for Lean reads its types from specs/lean.
 lean() {
   local image

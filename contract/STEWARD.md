@@ -40,7 +40,7 @@ how often it looks at everything.
 ## The rules
 
 **A rule is an implication, and the job that makes its conclusion so.** The rules are built in, and
-[`definitions/tables/steward/rules.ml`](../definitions/tables/steward/rules.ml) states them. There is one:
+[`lean/Xynolog/Steward/Rules.lean`](../lean/Xynolog/Steward/Rules.lean) states them. There is one:
 
 ```lean
 def resourceText : Prop :=
@@ -54,9 +54,10 @@ resource-text
   retry  3 per 1d
 ```
 
-The implication is in Lean's notation. That is a way to write it down and no more: nothing gives it to Lean
-to check. Beside it, under the rule's name, is what is no logic. Both are printed here from that table, and
-a page that shows a rule otherwise, or one there is not, is refused.
+The implication is as Lean has it, where each of its words is defined. Beside it, under the rule's name, is
+what is no logic. Lean writes both as [`definitions/tables/steward/rules.ml`](../definitions/tables/steward/rules.ml),
+which is what a Steward carries out. They are printed here from that table, and a page that shows a rule
+otherwise, or one there is not, is refused.
 
 | Part | What it says |
 |---|---|
@@ -71,7 +72,9 @@ a page that shows a rule otherwise, or one there is not, is refused.
 **A case is lacking where the left side is so and the right side isn't.** Every variable is in a part of the
 left side that isn't denied, so a rule is always about something the record has, and what it asks for is
 always known. The compiler refuses a rule of which that isn't so, one whose job doesn't make its conclusion
-so, and one that gives a word what it doesn't take.
+so, and one that gives a word what it doesn't take. Lean works out what a record lacks by a rule, and has a
+proof that it lacks nothing exactly when the rule holds of it
+([`Proofs/Steward.lean`](../lean/Xynolog/Proofs/Steward.lean)).
 
 **A rule is whole, and knows of no other.** The Steward carries out what a rule says and knows none by its
 name. Each has its own jobs, its own count of what failed, and its own [pause](#when-a-rule-pauses). Two
@@ -83,23 +86,27 @@ and is nobody's.
 
 ### The words
 
-**A rule is made of these words, and of no other.** Each is stated once, in
-[`definitions/tables/steward/words.ml`](../definitions/tables/steward/words.ml). A new rule of these words is
-no code. A new word is a change of this protocol, with its cases.
+**A rule is made of these words, and of no other.** What each says is stated once, in
+[`lean/Xynolog/Steward/Words.lean`](../lean/Xynolog/Steward/Words.lean), and
+[`definitions/tables/steward/words.ml`](../definitions/tables/steward/words.ml) has what it takes and what
+makes it so. A new rule of these words is no code. A new word is a change of this protocol, with its cases.
 
 | Word | Is so when | Made so by |
 |---|---|---|
 | `resource r` | the record has the resource `r` | |
 | `archived r` | `r` is archived | |
-| `content r c` | `c` is what `r`'s display holds now: its bytes, by their checksum, and its media type. A resource with no display has none | |
-| `textual c` | a file of `c`'s media type has a text: its `textSource` in [`definitions/tables/media_types/registry.ml`](../definitions/tables/media_types/registry.ml) is `decode` or `derived`. A `text/` type that has no row there is decoded, and any other that has none has no text | |
-| `text r c` | `r` has the text of `c`. Where the `textSource` is `decode`, `c` is its own text. Where it is `derived`, `r` has an [anchored text](ARCHIVIST.md#the-http-surface) whose `contentChecksum` is `c`'s, whoever added it and with whatever it was read. A decline is one: it says why there are no words | `yield(anchored-text, r, c)` |
+| `content r c` | `c` is what `r`'s display holds now. A resource with no display has none | |
+| `textual c` | a file of `c`'s media type has a text: its `textSource` in `definitions/tables/media_types/registry.ml` is `decode` or `derived`. A `text/` type that has no row there is decoded, and any other that has none has no text | |
+| `text r c` | `r` has the text of `c`. Where the `textSource` of `c`'s media type is `decode`, `c` is its own text. Where it is `derived`, `r` has an anchored text whose `contentChecksum` is `c`'s, whoever added it and with whatever it was read. A decline is one: it says why there are no words | `yield(anchored-text, r, c)` |
 
 `creator(r)` is whoever is behind `r`: the `creator` of the first event of its log, its `yield:created` or
 its `yield:cloned`.
 
-**A media type is taken without its parameters and in lower case,** since the record has it as it was given:
-`application/pdf; version=1.7` is a PDF's.
+**A content is what a file holds:** its bytes, by their checksum, and the media type they are read as. That is
+taken without its parameters and in lower case, since the record has it as it was given:
+`application/pdf; version=1.7` is a PDF's. What says where a type's text comes from is
+[the registry of media types](../definitions/tables/media_types/registry.ml), and what an anchored text is,
+[ARCHIVIST.md](ARCHIVIST.md#the-http-surface).
 
 ### The job it asks for
 

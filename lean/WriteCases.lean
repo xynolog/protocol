@@ -1,4 +1,5 @@
 import Breaks.EventRules
+import Breaks.Steward
 
 /-! `lake exe cases ../specs/src`: whether archivist/lean-event-rule-cases.json is what Lean writes.
 With `write` after it, that table is written, as OCaml.
@@ -6,7 +7,10 @@ With `write` after it, that table is written, as OCaml.
 What is written by hand, the cases and the example, leaves some ways to be wrong unnoticed. Each case
 here is a log that shows one or more of those: it comes to something else where the rules are wrong
 so. A log is found near one that is written: with an event more, less, or otherwise. It is then made
-as short as it can be. -/
+as short as it can be.
+
+The cases of the Steward's rules are held to the ways those could be wrong too. They are few, and
+each is written by hand. -/
 
 open Lean (Json toJson)
 open Xynolog
@@ -44,11 +48,6 @@ def unseen : List (String × String) :=
     ("Vocabulary.changeVocabulary, at `.frameEntityTypeAdded p`, with `keepLast` for `keepFirst` in \
       `k.entityTypes.keepFirst p.entityType`", ownKey),
     ("List.takes with `l ++ m` the other way round", "whether two keys are alike has no order")]
-
-/-- What is wrong, and where. -/
-def Xynolog.Way.text (way : Way) : String :=
-  let of_ := if way.of_.startsWith "Xynolog." then (way.of_.drop 8).toString else way.of_
-  of_ ++ (if way.says.startsWith "at " then ", " else " ") ++ way.says
 
 def said : Except String Json → String
   | .ok j => (whole j).compress
@@ -337,8 +336,25 @@ def main (arguments : List String) : IO UInt32 := do
       rows.map Json.compress then
     refused := true
     IO.eprintln "archivist/lean-event-rule-cases.json is not what Lean writes: see lean/README.md"
+  let read (file : String) : IO Json := do
+    IO.ofExcept (Json.parse (← IO.FS.readFile (System.FilePath.mk specs / file)))
+  let (stewards, missed) ← IO.ofExcept (Steward.unnoticed (← read "steward/rules.json")
+    (← read "steward/rule-cases.json") (← read "media-types/registry.json")
+    (← read "media-types/cases.json"))
+  for text in missed do
+    if !Steward.unseen.any (·.1 = text) then
+      refused := true
+      IO.eprintln s!"{text}: no case of steward/rule-cases.json notices. Write one that does, or \
+        say in `unseen` of lean/Breaks/Steward.lean why no record can"
+  for (text, _) in Steward.unseen do
+    if !missed.contains text then
+      refused := true
+      IO.eprintln s!"{text}: lean/Breaks/Steward.lean says that no record shows it, and a case \
+        does, or there is no such way"
   if refused then return 1
   IO.println s!"Of {ways.length} ways to be wrong in one place, {unseen.length} are such that no log \
     shows them; the cases by hand notice {ways.length - unnoticed.length}, and the {rows.length} that \
     Lean writes the other {open_.length}"
+  IO.println s!"Of {stewards} ways for the Steward's rules and their words to be wrong, {missed.length} are such that no \
+    record shows them; the cases notice the others"
   return 0
