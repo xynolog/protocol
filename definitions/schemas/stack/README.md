@@ -44,7 +44,7 @@ the file is what runs.
 
 ## The project file
 
-A knowledge base's project file, at `projectFile` in
+A knowledge base's project file, `projectFile` in
 [`layout.ml`](../../tables/archivist/layout.ml), is held to
 [`definitions/schemas/kb_identity/project_config.ml`](../kb_identity/project_config.ml): its
 name, whether its changes are staged in git, and its identity. No stack

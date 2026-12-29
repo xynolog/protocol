@@ -4,11 +4,11 @@ let v =
   Author.component "ProfilesProjection"
     (Author.schema
        ~description:
-         "What the principals of a knowledge base are called: the file \
-          `projections/profiles.json` under the state directory, the sum of \
-          the `principal:profiled` events. The Archivist writes it, and reads \
-          it to name the principals a reply mentions. Written as JSON indented \
-          by two spaces."
+         "What the principals of a knowledge base are called: `profiles` of \
+          definitions/tables/archivist/derived.ml, the sum of the \
+          `principal:profiled` events. The Archivist writes it, and reads it \
+          to name the principals a reply mentions. Written as JSON indented by \
+          two spaces."
        ~type_:[ Object ]
        ~properties:
          [

@@ -21,12 +21,12 @@ esac
 # to the files the index lists; the OCaml conformance harness, a dune
 # project of its own in conformance/ocaml, builds, its layout is
 # ocamlformat's, and its cases that need no store pass, the census among
-# them; and the printer writes Protocol into a directory of its own, each
-# file's path on standard output. "generate": it builds, and writes each
-# JSON file of specs/src, each bundle and each case of the corpus as the
-# printer writes it of definitions/, which leave the container as a tar
-# stream on standard output, so they are the checkout's user's. Progress is
-# on standard error.
+# them; and the printer writes Protocol into a directory of its own.
+# "generate": it builds, and writes each JSON file of specs/src, each bundle,
+# each case of the corpus and the types for Lean as the printer writes it of
+# definitions/. Either way what the printer writes leaves the container as a
+# tar stream on standard output, so it is the checkout's user's. Progress is on
+# standard error.
 compiler() {
   bash "$ROOT/build-tools/ocaml/toolchain-image.sh" "$ROOT" "$ROOT/conformance/ocaml" >&2
   "$RUNTIME" run --rm \
@@ -37,7 +37,7 @@ compiler() {
     xynolog-ocaml-toolchain bash -euc '
       exec 3>&1 1>&2
       mkdir /tmp/protocol
-      tar -C /source --exclude=./_build --exclude=./conformance/ocaml/_build -cf - . | tar -C /tmp/protocol -xf -
+      tar -C /source --exclude=./_build --exclude=./conformance/ocaml/_build --exclude=./lean/.lake -cf - . | tar -C /tmp/protocol -xf -
       cd /tmp/protocol
       printf "==> Building the compiler\n"
       dune build @all
@@ -58,7 +58,31 @@ compiler() {
       printf "==> Testing the conformance harness\n"
       dune test --root conformance/ocaml
       printf "==> Printing Protocol\n"
-      dune exec -- xynolog-protocol generate /tmp/printed >&3' "$1"
+      dune exec -- xynolog-protocol generate /tmp/printed > /tmp/written
+      tar -C /tmp/printed -cf - -T /tmp/written >&3' "$1"
+}
+
+# Lean, in an image of its own (ci-images.json), on a copy of lean/ and what the
+# printer wrote, the tar stream "$1": every module builds, so every proof holds
+# with no gap in it, and Check.lean holds the types and the functions to the
+# printed cases. The two lie as in a checkout, for Lean reads its types from
+# specs/lean.
+lean() {
+  local image
+  image="$(python3 "$ROOT/build-tools/ci-images.py" --root "$ROOT" built lean)"
+  "$RUNTIME" run --rm --interactive \
+    --volume "$ROOT/lean:/source:ro" \
+    --workdir /tmp \
+    --memory 4g \
+    "$image" bash -euc '
+      mkdir -p /tmp/protocol/lean
+      tar -C /tmp/protocol -xf -
+      tar -C /source --exclude=./.lake -cf - . | tar -C /tmp/protocol/lean -xf -
+      cd /tmp/protocol/lean
+      printf "==> Building Lean, and every proof\n"
+      lake build --wfail
+      printf "==> Holding Lean to what the printer wrote\n"
+      lake exe check ../specs/src' < "$1"
 }
 
 # The directories the printer writes into. "generate" removes what git ignores
@@ -99,12 +123,17 @@ census() {
 }
 
 output="$(mktemp)"
-trap 'rm -f "$output"' EXIT
+written="$(mktemp)"
+trap 'rm -f "$output" "$written"' EXIT
 compiler "$TARGET" > "$output"
 case "$TARGET" in
   generate)
     git -C "$ROOT" clean -f -d -X -q -- "${printed_directories[@]}"
     tar -C "$ROOT" -xf "$output"
     ;;
-  validate) census "$output" ;;
+  validate)
+    tar -tf "$output" > "$written"
+    census "$written"
+    lean "$output"
+    ;;
 esac

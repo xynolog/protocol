@@ -14,12 +14,12 @@ let ended w body =
 
 (* [cases] against one Archivist world, under [title]. The world's options
    are [A.create]'s. *)
-let with_archivist (implementations : Implementations.t) ?git_sync ?engines
+let with_archivist (implementations : Implementations.t) ?kb ?git_sync ?engines
     ?staging ?before ?env ?git_tripwire title cases =
   let made =
     Suite.world ("archivist/" ^ title)
       ~make:(fun () ->
-        A.create ?git_sync ?engines ?staging ?before ?env ?git_tripwire
+        A.create ?kb ?git_sync ?engines ?staging ?before ?env ?git_tripwire
           ~gateway:implementations.gateway ~command:implementations.archivist ())
       ~close:A.close
   in
@@ -334,7 +334,7 @@ let unnameable () =
       ("storage-uri-outside", "file://");
       ("storage-uri-outside", "file://../outside.md");
       ("storage-uri-outside", "file://" ^ (A.layout ()).folder ^ "/../inside.md");
-      ("storage-uri-hidden", "file://" ^ (A.layout ()).project_file);
+      ("storage-uri-hidden", "file://" ^ (A.layout ()).files.project_file.path);
       ("storage-uri-hidden", "file://.git/config");
     ]
 

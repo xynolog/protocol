@@ -25,13 +25,13 @@ let read_from ?replaces ?language ?instrument content =
     ?language ?instrument (A.sha256 content)
 
 (* The place of the text of [content] that the resource [id] has. *)
-let text_place w id content =
-  A.anchored_text_place w id ~read_from:(A.sha256 content)
+let text_place id content =
+  A.anchored_text_place id ~read_from:(A.sha256 content)
 
 (* The representation of the resource [id] that is [text], read from [content]:
    as the event that adds it says it, and with [instrument] as the resource
    shows it. *)
-let held ?language ?instrument w id content text =
+let held ?language ?instrument id content text =
   let given name = Option.fold ~none:[] ~some:(fun v -> [ (name, v) ]) in
   `Assoc
     ([
@@ -40,7 +40,7 @@ let held ?language ?instrument w id content text =
        ("byteSize", `Int (String.length text));
        ("rel", str "anchored-text");
        ("contentChecksum", str (A.sha256 content));
-       ("storageUri", str (text_place w id content));
+       ("storageUri", str (text_place id content));
        ("conformsTo", Page_anchored_text.shape ());
      ]
     @ given "language" (Option.map str language)
@@ -52,7 +52,7 @@ let answered what expected (reply : Call.reply) =
     (as_added (Check.at (json_of what reply) [ "representation" ]))
 
 let at_its_place w id content =
-  A.read_file (A.content_path w (text_place w id content))
+  A.read_file (A.content_path w (text_place id content))
 
 (* The files kept of the resource [id]: its events, and every text it was
    given. *)
@@ -104,7 +104,7 @@ let added w =
   let id = shown w "added" content in
   let engine = made_with "A reader" in
   let stated = read_from ~language:"en" ~instrument:engine content in
-  let whole = held ~language:"en" ~instrument:engine w id content text in
+  let whole = held ~language:"en" ~instrument:engine id content text in
   answered "the anchored text added" whole (A.add w (bea w) id stated text);
   Check.equal "the resource's anchored text" (`List [ whole ]) (texts w id);
   Check.equal "its file" (str text) (str (at_its_place w id content));
@@ -116,11 +116,10 @@ let added w =
          ("userId", str (bea w));
          ("instrument", engine);
          ( "payload",
-           `Assoc [ ("representation", held ~language:"en" w id content text) ]
-         );
+           `Assoc [ ("representation", held ~language:"en" id content text) ] );
        ])
     event;
-  let uri = text_place w id content in
+  let uri = text_place id content in
   Check.equal "its storage-uri entry" (uri_entry uri id)
     (present uri (A.storage_uri_entry w uri));
   let read = A.content w ~checksum:(A.sha256 text) id in
@@ -134,7 +133,7 @@ let beside_its_events w =
   let content = "%PDF-1.7 beside its events" in
   let id = shown w "beside" content in
   let text = saying "Beside" in
-  answered "the anchored text added" (held w id content text)
+  answered "the anchored text added" (held id content text)
     (A.add w (ada w) id (read_from content) text);
   let stands what types =
     let stored = A.stored w (Resource id) in
@@ -174,7 +173,7 @@ let unpacked w =
             | [] -> []
             | one :: _ -> [ ("replaces", A.string_member "checksum" one) ]
           in
-          answered why (held w id content packed)
+          answered why (held id content packed)
             (A.add w (ada w) id (replaces @ read_from content) packed)
       | Refused { why; packed } ->
           let before = Conversations.record w in
@@ -191,18 +190,18 @@ let written_over w =
   let content = "%PDF-1.7 read twice" in
   let id = shown w "written-over" content in
   let first = saying "Helo" and second = saying "Hello" in
-  answered "the first" (held w id content first)
+  answered "the first" (held id content first)
     (A.add w (ada w) id (read_from content) first);
-  answered "the second" (held w id content second)
+  answered "the second" (held id content second)
     (A.add w (bea w) id (read_from ~replaces:first content) second);
   let as_left what =
-    shows w id what [ held w id content second ] [ first ];
+    shows w id what [ held id content second ] [ first ];
     Check.equal (what ^ ": its file") (str second)
       (str (at_its_place w id content))
   in
   as_left "written over";
   Check.equal "both are in the log"
-    (`List [ held w id content first; held w id content second ])
+    (`List [ held id content first; held id content second ])
     (recorded w id);
   from_the_log w;
   as_left "built again from the log"
@@ -217,12 +216,12 @@ let sent_again w =
     let stated = read_from ~replaces:first ~instrument:engine content in
     fun () -> A.add w (bea w) id stated second
   in
-  let whole = held ~instrument:engine w id content second in
+  let whole = held ~instrument:engine id content second in
   answered "the second" whole (again ());
   answered "the second sent again" whole
     (Conversations.unrecorded w "sent again" again);
   (* Changed by hand, or left by a crash: the upload puts it right. *)
-  A.write w (text_place w id content) "changed by hand";
+  A.write w (text_place id content) "changed by hand";
   answered "the second sent again, its file changed" whole
     (Conversations.unrecorded w "its file changed" again);
   Check.equal "its file put right" (str second)
@@ -236,11 +235,11 @@ let the_same_bytes w =
   let engine = made_with "A reader" and newer = made_with "A newer reader" in
   let add ?(replaces = Some text) ?language ?instrument by content =
     answered "the same bytes"
-      (held ?language ?instrument w id content text)
+      (held ?language ?instrument id content text)
       (A.add w by id (read_from ?replaces ?language ?instrument content) text)
   in
   answered "the first"
-    (held ~instrument:engine w id content text)
+    (held ~instrument:engine id content text)
     (A.add w (ada w) id (read_from ~instrument:engine content) text);
   add ~instrument:engine (bea w) content;
   add ~instrument:newer (bea w) content;
@@ -286,7 +285,7 @@ let another_is_there w =
   holds_http_error lost "representation-text-replaced"
     [ ("checksum", A.sha256 kept) ]
     late;
-  Check.equal "the one kept" (`List [ held w id content kept ]) (texts w id);
+  Check.equal "the one kept" (`List [ held id content kept ]) (texts w id);
   Check.equal "its file" (str kept) (str (at_its_place w id content))
 
 (* A text of a content the display had before is that content's: the resource
@@ -299,8 +298,8 @@ let of_an_earlier_content w =
   let turned_to = renewed w (A.person w "editor") id (place "earlier") in
   turned_to second;
   let late = saying "Late" and present = saying "Present" in
-  let of_first = held ~instrument:(made_with "A slow reader") w id first late
-  and of_second = held w id second present in
+  let of_first = held ~instrument:(made_with "A slow reader") id first late
+  and of_second = held id second present in
   answered "the present content's" of_second
     (A.add w (ada w) id (read_from second) present);
   let again =
@@ -323,7 +322,7 @@ let of_an_earlier_content w =
   let both what =
     List.iter
       (fun content ->
-        let uri = text_place w id content in
+        let uri = text_place id content in
         Check.equal
           (what ^ ": the storage-uri entry of each")
           (uri_entry uri id)
@@ -357,7 +356,7 @@ let of_an_earlier_content w =
   turned_to second;
   as_now "the later one come back";
   Check.equal "what was added, and nothing for the content that came back"
-    (`List [ held w id second present; held w id first late ])
+    (`List [ held id second present; held id first late ])
     (recorded w id)
 
 (* No command takes a representation out or puts a display in, but a log may
@@ -385,7 +384,7 @@ let by_hand w =
       ] )
   in
   let displaying = put_in "display" "application/pdf" uri in
-  answered "the text" (held w id first text)
+  answered "the text" (held id first text)
     (A.add w (ada w) id (read_from first) text);
   Representations.recorded_by_hand w id [ removed first ];
   shows w id "with no display" [] [ text ];
@@ -393,22 +392,22 @@ let by_hand w =
     [
       displaying first;
       put_in "anchored-text" anchored
-        (text_place w id "nothing said")
+        (text_place id "nothing said")
         (saying "Read from nothing said");
     ];
   shows w id "with its display again, and a text that says no content"
-    [ held w id first text ]
+    [ held id first text ]
     [ saying "Read from nothing said" ];
   turned_to second;
   Representations.recorded_by_hand w id [ removed text ];
   turned_to first;
   shows w id "its text taken out while it had other content" [] [ text ];
-  answered "one added where none is left" (held w id first text)
+  answered "one added where none is left" (held id first text)
     (A.add w (ada w) id (read_from first) text);
   let drawn = first ^ ", by another hand" and late = saying "Late" in
   Representations.recorded_by_hand w id [ removed first; displaying drawn ];
   turned_to second;
-  answered "one of a display that was put in by hand" (held w id drawn late)
+  answered "one of a display that was put in by hand" (held id drawn late)
     (A.add w (ada w) id (read_from drawn) late);
   shows w id "once that display has other content" [] [ late ]
 

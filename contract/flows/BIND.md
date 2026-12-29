@@ -18,6 +18,10 @@ Finding what a reference could refer to is reading, and belongs to [Gather](GATH
 | `remove` | Removes the first item equal to the one given |
 | `replace` | Replaces `oldItem` with `newItem` |
 
+What each does to a body, and when two items are the same, is `edit`'s to say
+([ARCHIVIST.md § What each event changes](../ARCHIVIST.md#what-each-event-changes)). What follows here
+comes of it.
+
 ## What it records
 
 Bind has no event of its own. A body change is recorded as [`mark:body-updated`](MARK.md#what-it-records), and delivered to the clients viewing that resource with the annotation as it stands afterwards. A client holding the annotation updates it in place, with no second request.
@@ -82,5 +86,5 @@ From the launcher: `xynolog bind <resourceId> <annotationId> <targetResourceId>`
 ## Where it is implemented
 
 - The SDK namespace: [sdk/typescript/sdk/src/namespaces/bind.ts](https://github.com/xynolog/sdk/tree/main/typescript/sdk/src/namespaces/bind.ts)
-- How body operations are applied: [the Archivist's specification](../ARCHIVIST.md), and [images/packages/rust/archivist-record/src/view.rs](https://github.com/xynolog/images/tree/main/packages/rust/archivist-record/src/view.rs)
+- How body operations are applied: [the Archivist's specification](../ARCHIVIST.md#what-each-event-changes), and [images/packages/rust/archivist-record/src/view.rs](https://github.com/xynolog/images/tree/main/packages/rust/archivist-record/src/view.rs)
 - The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)

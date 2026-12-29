@@ -46,7 +46,7 @@ The document carries no secret. The Archivist's own account at the issuer is the
 `XYNOLOG_OIDC_CLIENT_ID` and `XYNOLOG_OIDC_CLIENT_SECRET`; without both it does not start.
 
 **What the knowledge base says of itself is read from the tree,** not from the document: the
-committed project file, at `projectFile` in
+committed project file, `projectFile` in
 [`layout.ml`](../definitions/tables/archivist/layout.ml), held to
 [`ProjectConfig`](../definitions/schemas/kb_identity/project_config.ml). The Archivist reads three of its
 keys:
@@ -79,7 +79,11 @@ Two trees:
 | The working tree | `root` | The content, and in the knowledge base's folder the event log. Committed by people |
 | The state directory | `stateHome` | The views and projections, at its top: an Archivist serves one knowledge base, so the volume is that knowledge base's alone. Rebuilt from the log; never committed |
 
-[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what **the knowledge base's folder** is called and where everything in it is: the project file, the stack's documents, which the launcher reads and the Archivist does not, and the record. It states what each stream of the event log is called, and where the views, the projections and the storage-uri index are. This section says what each is, and leaves the path of what is in the folder to that table.
+[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml) states what **the knowledge base's folder** is called, and every kind of file in it: the project file, the stack's documents, which the launcher reads and the Archivist does not, and the record. Of each kind it says where it is, what it holds, who writes it, whether it may change once it is written, and whether a knowledge base must have it. A file in the folder that is of no kind there is no part of the knowledge base. It states what each stream of the event log is called, too.
+
+[`definitions/tables/archivist/derived.ml`](../definitions/tables/archivist/derived.ml) lists what is in the state directory: the views, the projections and the storage-uri index, which are made from the record and are no part of a knowledge base. This section says what each is, and leaves its path to those tables.
+
+[`definitions/tables/archivist/example_cases.ml`](../definitions/tables/archivist/example_cases.ml) is a whole knowledge base, small and invented, with every kind of file and every recorded event, and what they add up to. An Archivist started on it comes to that.
 
 ### Identifiers and shards
 
@@ -116,8 +120,8 @@ every implementation runs.
 ### The event log
 
 The event log is a set of **streams**, each the events of one thing, in the order they were
-appended. A stream has a name, by what it is of, and a directory in the knowledge base's folder, at its
-`path` in [`layout.ml`](../definitions/tables/archivist/layout.ml):
+appended. A stream has a name, by what it is of, and a `directory` in the knowledge base's folder, both in
+`streams` of [`layout.ml`](../definitions/tables/archivist/layout.ml):
 
 | The stream of | Its name | Its events |
 |---|---|---|
@@ -220,7 +224,10 @@ and not by any other read that skips it.
 
 ### The views
 
-**A resource's view** is the file `resources/<ab>/<cd>/<resourceId>.json` in the state directory, a
+Where each file of this section is, is in
+[`definitions/tables/archivist/derived.ml`](../definitions/tables/archivist/derived.ml).
+
+**A resource's view** is a file of its own, a
 [`ResourceView`](../definitions/schemas/components/schemas/resource_view.ml): the resource's descriptor,
 its annotations (a [`ResourceAnnotations`](../definitions/schemas/components/schemas/resource_annotations.ml)),
 and `lastSequence`, the sequence number of the last event applied. It is written as JSON indented by
@@ -234,14 +241,14 @@ left in place for the next write to replace. When the log cannot be read either,
 cannot be listed when they have to be read, the read fails and why is logged: it is never answered as
 if there were nothing.
 
-**Three projections hold what the vocabulary's stream and the principals' add up to,** in
-`projections/` in the state directory, each JSON indented by two spaces:
+**Three projections hold what the vocabulary's stream and the principals' add up to,** each JSON
+indented by two spaces:
 
-| File | Schema | Holds |
+| In `files` | Schema | Holds |
 |---|---|---|
-| `entitytypes.json` | [`EntityTypesProjection`](../definitions/schemas/components/schemas/entity_types_projection.ml) | Every entity type added, each once, in dictionary order |
-| `tagschemas.json` | [`TagSchemasProjection`](../definitions/schemas/components/schemas/tag_schemas_projection.ml) | Every tag schema added, in dictionary order of `id` |
-| `profiles.json` | [`ProfilesProjection`](../definitions/schemas/components/schemas/profiles_projection.ml) | Each principal's current name and since when, by DID, in the order of the DIDs' bytes |
+| `entityTypes` | [`EntityTypesProjection`](../definitions/schemas/components/schemas/entity_types_projection.ml) | Every entity type added, each once, in dictionary order |
+| `tagSchemas` | [`TagSchemasProjection`](../definitions/schemas/components/schemas/tag_schemas_projection.ml) | Every tag schema added, in dictionary order of `id` |
+| `profiles` | [`ProfilesProjection`](../definitions/schemas/components/schemas/profiles_projection.ml) | Each principal's current name and since when, by DID, in the order of the DIDs' bytes |
 
 A projection file that is absent reads as empty. Each is written as a view is: to a temporary file,
 renamed onto the path.
@@ -258,13 +265,330 @@ file a resource holds has an entry, its display's and each other representation'
 entry, however the record spells its URI: the entry's `uri` is `file://` and the path from the root of
 the working tree, with no `/` before it and no empty or `.` part, so `file://a/b.png` for
 `file:///a//b.png`. Where a place has [more than one name](#the-working-tree), the path of each name
-the record uses has an entry of its own. An entry is the file
-`projections/storage-uri/<ab>/<cd>/<h>.json` in the state directory, where `<h>` is the SHA-256 of
-that `uri`'s UTF-8 bytes in lowercase hex. It is a
+the record uses has an entry of its own. An entry is a file named by the SHA-256 of that `uri`'s UTF-8
+bytes. It is a
 [`StorageUriEntry`](../definitions/schemas/components/schemas/storage_uri_entry.ml), `uri` first, JSON
 indented by two spaces, written as a view is.
 
-### How each event changes the views
+### What each event changes
+
+**What the record adds up to is worked out by four functions,** one for each kind of stream. Each takes a
+state and the next event of the stream, in the order of their sequence numbers, and is the state after it.
+[`definitions/tables/archivist/event_rules.ml`](../definitions/tables/archivist/event_rules.ml) states them
+as data. The rules and the four tables below are printed here from there, and a page that shows one
+otherwise is refused. [`definitions/tables/archivist/event_rule_cases.ml`](../definitions/tables/archivist/event_rule_cases.ml)
+gives streams of a few events, each with what it adds up to.
+
+**The notation is Lean's,** and Lean takes the four functions as they are printed:
+[`lean/`](../lean/README.md) gives it the words, and proves some of what is so of every log. The types
+are printed for it of the schemas and of the tables here. In a rule `e` is the event and `p` its payload, and the type `mark:archived` is written
+`.markArchived`. Where what a rule reads is absent, the member it sets is absent too. What a rule does
+not name stays as it was. A thing that a rule puts together says its type.
+
+**A type is a schema's name, or one of these:**
+
+| Type | Is |
+|---|---|
+| `View` | `ResourceView`, with `texts`, a list of `Representation` |
+| `Vocabulary` | `EntityTypesProjection` and `TagSchemasProjection` |
+| `Profiles` | `ProfilesProjection` |
+| `ConversationSoFar` | `Conversation` without `title`, with `runs`, a list of `Run` |
+| `Run` | `ConversationRun`, with `steps`, a list of `ToolCallsMade` |
+
+**A resource's state** has, as its `texts`, the [anchored text](#the-http-surface) of each content the
+resource has had. No file holds those.
+
+```lean
+def changeResource (v : View) (e : Event) : View :=
+  let v := { v with
+    annotations.version := v.annotations.version + 1
+    annotations.updatedAt := e.timestamp
+    lastSequence := e.metadata.sequenceNumber }
+  showText <| match e.payload with
+  | .yieldCreated p =>
+    let added : Representation := {
+      mediaType := p.format
+      checksum := p.contentChecksum
+      byteSize := p.contentByteSize
+      rel := .display
+      language := p.language
+      storageUri := p.storageUri
+      instrument := e.instrument }
+    { v with
+      resource.name := p.name
+      resource.entityTypes := orEmpty p.entityTypes
+      resource.dateCreated := e.timestamp
+      resource.wasAttributedTo := p.wasAttributedTo
+      resource.generator := p.generator
+      resource.instrument := e.instrument
+      resource.isDraft := p.isDraft
+      resource.wasDerivedFrom := p.generatedFrom.map (·.resourceId)
+      resource.originatedFrom := p.originatedFrom
+      resource.madeAs := p.madeAs
+      resource.representations := v.resource.representations ++ [added] }
+  | .yieldCloned p =>
+    let added : Representation := {
+      mediaType := p.format
+      checksum := p.contentChecksum
+      byteSize := p.contentByteSize
+      rel := .display
+      language := p.language
+      storageUri := p.storageUri
+      instrument := e.instrument }
+    { v with
+      resource.name := p.name
+      resource.entityTypes := orEmpty p.entityTypes
+      resource.dateCreated := e.timestamp
+      resource.wasAttributedTo := p.wasAttributedTo
+      resource.generator := p.generator
+      resource.instrument := e.instrument
+      resource.sourceResourceId := p.parentResourceId
+      resource.representations := v.resource.representations ++ [added] }
+  | .yieldUpdated p =>
+    { v with
+      resource.representations :=
+        v.resource.representations.changeWhere (·.rel = .display) fun file =>
+          { file with
+            checksum := p.contentChecksum
+            byteSize := p.contentByteSize
+            instrument := e.instrument }
+      resource.dateModified := e.timestamp }
+  | .yieldMoved p =>
+    { v with
+      resource.representations :=
+        v.resource.representations.changeWhere (samePlace ·.storageUri p.fromUri) fun file =>
+          { file with storageUri := p.toUri }
+      texts := v.texts.changeWhere (samePlace ·.storageUri p.fromUri) fun text =>
+        { text with storageUri := p.toUri }
+      resource.dateModified := e.timestamp }
+  | .yieldRepresentationAdded p =>
+    let added := { p.representation with
+      instrument := e.instrument
+      created := e.timestamp
+      generator := agent e.userId }
+    if added.rel = .anchoredText
+    then { v with texts := v.texts.keepLast added }
+    else { v with resource.representations := v.resource.representations.keepFirst added }
+  | .yieldRepresentationRemoved p =>
+    { v with
+      resource.representations := v.resource.representations.remove p.checksum
+      texts := v.texts.removeWhere (·.checksum = p.checksum) }
+  | .markAdded p =>
+    let added := { p.annotation with
+      instrument := e.instrument
+      body := orNone p.annotation.body }
+    { v with annotations.annotations := v.annotations.annotations.keepFirst added }
+  | .markRemoved p =>
+    { v with annotations.annotations := v.annotations.annotations.remove p.annotationId }
+  | .markBodyUpdated p =>
+    { v with
+      annotations.annotations :=
+        v.annotations.annotations.change p.annotationId fun annotation =>
+          { annotation with
+            body := orNone (edit annotation.body p.operations)
+            modified := e.timestamp } }
+  | .markEntityTagAdded p =>
+    { v with resource.entityTypes := v.resource.entityTypes.keepFirst p.entityType }
+  | .markEntityTagRemoved p =>
+    { v with resource.entityTypes := v.resource.entityTypes.remove p.entityType }
+  | .markArchived _ => { v with resource.archived := true }
+  | .markUnarchived _ => { v with resource.archived := false }
+  | .jobAssigned _
+  | .jobCancelAccepted _
+  | .jobReleased _
+  | .jobCompleted _
+  | .jobFailed _
+  | .jobCancelled _ =>
+    v
+
+def resourceState (id : String) (log : List Event) : View :=
+  log.foldl changeResource {
+    resource.«@context» := "https://schema.org/"
+    resource.«@id» := id
+    resource.name := ""
+    resource.representations := []
+    resource.archived := false
+    resource.entityTypes := []
+    annotations.resourceId := id
+    annotations.annotations := []
+    annotations.version := 0
+    annotations.updatedAt := ""
+    texts := [] }
+```
+
+**The vocabulary's state** is its two projections in one.
+
+```lean
+def changeVocabulary (k : Vocabulary) (e : Event) : Vocabulary :=
+  match e.payload with
+  | .frameEntityTypeAdded p =>
+    { k with entityTypes := k.entityTypes.keepFirst p.entityType }
+  | .frameTagSchemaAdded p => { k with tagSchemas := k.tagSchemas.keepLast p.schema }
+
+def vocabularyState (log : List Event) : Vocabulary :=
+  log.foldl changeVocabulary {
+    entityTypes := []
+    tagSchemas := [] }
+```
+
+**What principals are called** is one state, which every principal's stream adds to. It has them in the
+order of the DIDs' bytes, whichever was added first.
+
+```lean
+def changeProfiles (k : Profiles) (e : Event) : Profiles :=
+  match e.payload with
+  | .principalProfiled p =>
+    let added : Profile := {
+      name := p.name
+      since := e.timestamp }
+    { k with profiles := k.profiles.insert e.userId added }
+
+def profilesState (log : List Event) : Profiles :=
+  log.foldl changeProfiles { profiles := {} }
+```
+
+**A conversation's state** has its runs' steps in the runs, which a
+[`ConversationRunDetail`](../definitions/schemas/components/schemas/conversation_run_detail.ml) has beside
+its run. No event of a conversation changes a file.
+
+**An event of a conversation may not fit what came before it.** What a rule needs is in its `guard`s. Where
+one of them is not so, there is no state, whatever comes after: the conversation cannot be read.
+
+```lean
+def changeConversation (c : ConversationSoFar) (e : Event) : Option ConversationSoFar :=
+  match e.payload with
+  | .yieldTurnAdded p => do
+    guard (c.turns.hasNone p.turnId)
+    guard (c.turns.has p.priorTurnId)
+    guard (c.runs.has p.runId fun run => run.state = .«open»)
+    let added : ConversationTurn := {
+      turnId := p.turnId
+      priorTurnId := p.priorTurnId
+      message := p.message
+      runId := p.runId
+      «by» := agent e.userId
+      instrument := e.instrument
+      added := e.timestamp }
+    some { c with
+      turns := c.turns ++ [added]
+      runs := c.runs.change p.runId fun run =>
+        { run with
+          state := .answered
+          ended := e.timestamp } }
+  | .markConversationNamed p => some { c with name := p.name }
+  | .conversationRunStarted p => do
+    guard (c.runs.hasNone p.runId)
+    guard (c.turns.has p.answersTurnId)
+    let added : Run := {
+      runId := p.runId
+      answersTurnId := p.answersTurnId
+      given := p.given
+      shownFromTurnId := p.shownFromTurnId
+      callsShownFromTurnId := p.callsShownFromTurnId
+      «by» := agent e.userId
+      instrument := e.instrument
+      started := e.timestamp
+      state := .«open»
+      steps := [] }
+    some { c with runs := c.runs ++ [added] }
+  | .conversationToolsCalled p => do
+    guard (c.runs.has p.runId fun run => run.state = .«open»)
+    guard (c.runs.has p.runId fun run => (run.steps.flatMap (·.calls)).takes p.calls)
+    let added : ToolCallsMade := {
+      said := p.said
+      calls := p.calls
+      «by» := agent e.userId
+      instrument := e.instrument
+      called := e.timestamp }
+    some { c with
+      runs := c.runs.change p.runId fun run => { run with steps := run.steps ++ [added] } }
+  | .conversationToolReturned p => do
+    guard (c.runs.has p.runId fun run => run.state = .«open»)
+    guard (c.runs.has p.runId fun run => run.steps.any fun step =>
+      step.calls.has p.callId fun call => call.result = none)
+    let added : ToolCallResult := {
+      outcome := p.outcome
+      told := p.told
+      «by» := agent e.userId
+      instrument := e.instrument
+      returned := e.timestamp }
+    some { c with
+      runs := c.runs.change p.runId fun run =>
+        { run with
+          steps := run.steps.map fun step =>
+            { step with
+              calls := step.calls.change p.callId fun call => { call with result := added } } } }
+  | .conversationRunEnded p => do
+    guard (c.runs.has p.runId fun run => run.state = .«open»)
+    some { c with
+      runs := c.runs.change p.runId fun run =>
+        { run with
+          state := p.outcome
+          ended := e.timestamp
+          reason := p.reason } }
+
+def conversationState (id : String) (log : List Event) : Option ConversationSoFar :=
+  log.foldlM changeConversation {
+    conversationId := id
+    turns := []
+    runs := [] }
+```
+
+**A thing in a list is told apart by its key:**
+
+| List | Its key | Its order |
+|---|---|---|
+| `v.resource.representations` | `checksum` | as added |
+| `v.texts` | `contentChecksum` | as added |
+| `v.annotations.annotations` | `id` | as added |
+| `v.resource.entityTypes` | the text itself | as added |
+| `k.entityTypes` | the text itself | dictionary order of the keys |
+| `k.tagSchemas` | `id` | dictionary order of the keys |
+| `c.turns` | `turnId` | as added |
+| `c.runs` | `runId` | as added |
+| `c.runs.steps.calls` | `callId` | as added |
+
+**What a rule does with a list, or asks of one:**
+
+| Written | Is |
+|---|---|
+| `l.keepFirst a` | `l` with `a` at its end. `l` as it is, where a thing in it has `a`'s key, or where `a` has no key. |
+| `l.keepLast a` | `l` with `a` in place of the thing that has `a`'s key, or at its end where none has. `l` as it is, where `a` has no key. |
+| `l ++ [a]` | `l` with `a` at its end. |
+| `l.remove k` | `l` without what has the key `k`. `l` as it is, where `k` is absent. |
+| `l.removeWhere (·.m = x)` | `l` without what has `x` as its `m`. `l` as it is, where `x` is absent. |
+| `l.change k fun a => b` | `l` with `b` in place of `a`, the thing that has the key `k`. `l` as it is, where none has or `k` is absent. |
+| `l.changeWhere (·.m = x) fun a => b` | The same of each thing that has `x` as its `m`. `l` as it is, where none has or `x` is absent. |
+| `l.map fun a => b` | The same of each thing in `l`. |
+| `l.insert k a` | `l`, which is by key and in the order of the keys' bytes, with `a` under `k`, in place of what was there. |
+| `l.has k` | A thing in `l` has the key `k`. This is so, too, where `k` is absent. |
+| `l.has k fun a => b` | The thing in `l` that has the key `k` is there, and `b` is so of it. This is so, too, where `k` is absent. |
+| `l.hasNone k` | No thing in `l` has the key `k`. |
+| `l.any fun a => b` | `b` is so of a thing in `l`. |
+| `l.flatMap (·.m)` | What the `m` of each thing in `l` holds, all in one list. |
+| `l.takes m` | No two things have one key, of those in `l` and those in `m` together. |
+
+**What a rule says in a word:**
+
+| Word | Is |
+|---|---|
+| `guard b` | Where `b` is not so, the event does not fit what came before it. There is no state after it, and none after any that comes later. |
+| `some s` | `s`, the state after an event that fits. |
+| `agent d` | The agent the DID `d` stands for: software or a person, as definitions/tables/principals/kind_cases.ml reads it, with `d` as its `@id` and nothing else. |
+| `samePlace u v` | The storage URIs `u` and `v` are of one place in the working tree, however each spells it: their paths are alike, with no empty or `.` part. Not so where either is absent, or is no `file://` URI. |
+| `orEmpty x` | `x`, or an empty list where it is absent. |
+| `orNone x` | `x`, or nothing where it is an empty list. |
+| `edit b ops` | The body `b` after each of `ops`, in order. An absent body is read as an empty list, and one that is no list as a list of it. `add` does nothing where an item is the same as its own. Otherwise it puts its item in the place of the `SpecificResource` the body holds, where its own is one too, and at the end where not. `remove` takes out the first item that is the same as its own. `replace` puts `newItem` in the place of the first that is the same as `oldItem`. An item is the same as another when it has that one's `type`; its `source`, of a `SpecificResource`, or its `value`, of any other; and its `purpose`, where that one names one. |
+| `showText v` | `v`, whose representations hold one anchored text and no other: the one of `v.texts` whose `contentChecksum` is the `checksum` of the display. None, where there is no such text or no display. |
+
+**Three things are worked out from the state,** and are no event's:
+
+- **The storage-uri entries.** A resource has one for the place of each of its representations, and of each
+  of its `texts`. One is written when a place comes to be the resource's. It is removed when the place is
+  the resource's no longer, if the entry still names it. An archived resource keeps its own.
+- **A conversation's title:** its `name` or, where it has none, the name of the resource that its first
+  turn's message is.
+- **What an agent is called,** which is read from the profiles when somebody asks.
 
 **A resource's display is its content:** the representation whose `rel` is `display`, which is the file
 it was created with. A resource has one, and may hold other representations beside it, each with a
@@ -290,36 +614,11 @@ again from the stream says the same. The view says nothing of the contents there
 their texts. Where those are asked for, as by an event that brings a content back or an upload of a text
 read from one, they are read from the stream.
 
-Every event of a resource's stream adds 1 to the view's `annotations.version`, sets
-`annotations.updatedAt` to the event's timestamp, and raises `lastSequence` to the event's sequence
-number. An event type not in this table changes nothing else.
-
 **A thing shows what it was made with.** An annotation, a resource and a representation each carry the
 `instrument` of the event that made them, and none when that event has none. A later event's stays on
 that event: an annotation whose body is changed goes on showing what it was made with, and so does a
 resource whose display is given new bytes. The new bytes are a new representation, so the display shows
 theirs.
-
-| Event | Change |
-|---|---|
-| `yield:created` | The descriptor gains `name`, `entityTypes`, `dateCreated` (the event's timestamp), `wasAttributedTo`, `isDraft`, and one representation: `mediaType` (the payload's `format`), `checksum`, `byteSize`, `rel` `display`, `language`, `storageUri`. `wasDerivedFrom` is the source resource when the payload names one; `generator` is the payload's, and `originatedFrom` and `madeAs` when it has them. The descriptor and the representation each gain the event's `instrument`. A storage-uri entry is written for `storageUri` |
-| `yield:cloned` | As `yield:created` for `name`, `entityTypes`, `dateCreated`, `wasAttributedTo`, `generator`, `instrument` and the representation; `sourceResourceId` is the payload's `parentResourceId`. A storage-uri entry is written |
-| `yield:updated` | The display's `checksum` and `byteSize` become the payload's, and its `instrument` the event's, or none; `dateModified` becomes the event's timestamp. The anchored text becomes that of the new content, or none |
-| `yield:moved` | The `storageUri` of the representation that is at `fromUri`, the display or another, becomes `toUri`; `dateModified` becomes the event's timestamp. The storage-uri entry for `fromUri` is removed when it names this resource, and one for `toUri` written |
-| `yield:representation-added` | The payload's representation is added, with the event's `instrument`, its timestamp as `created` and its sender, as an [agent](#attribution), as `generator`, and a storage-uri entry written for its `storageUri`, unless one with its `checksum` is held: then neither is done. One whose `rel` is `anchored-text` is its content's text from then on, whatever is held, in place of the one that content had. Its storage-uri entry is written, and the descriptor shows it where the content is the display's |
-| `yield:representation-removed` | Every representation with the payload's `checksum` is removed, an anchored text of a content the resource had before among them, and with each the storage-uri entry for its `storageUri` when that entry names this resource |
-| `mark:added` | The payload's annotation is added to the annotations, with the event's `instrument`, unless one with its `id` is held: the first recorded stands |
-| `mark:removed` | The annotation with the payload's `annotationId` is removed |
-| `mark:body-updated` | The named annotation's `body` is taken as a list, empty where it has none, and each operation is applied in order: `add` changes nothing when an item matches the one added; otherwise it puts a `SpecificResource` in place of the `SpecificResource` the body holds, and appends it when the body holds none, so the link last added is the body's link, and it appends any other item; `remove` takes out the first item that matches; `replace` puts `newItem` in place of the first item matching `oldItem`. `modified` becomes the event's timestamp. Two items match when they have the same `type` and the same `source` (a `SpecificResource`) or `value` (a `TextualBody`), and the same `purpose` when the item asked for names one. The `body` is then that list, and an annotation whose list is empty has no `body`, as one has none that an older log adds with an empty list. An annotation the view does not hold is left alone |
-| `mark:entity-tag-added` | The payload's `entityType` is added to the descriptor's `entityTypes`, once |
-| `mark:entity-tag-removed` | It is removed |
-| `mark:archived` | `archived` becomes `true`. The storage-uri entry stays |
-| `mark:unarchived` | `archived` becomes `false` |
-| `job:assigned`, `job:cancel-accepted`, `job:released`, `job:completed`, `job:failed`, `job:cancelled` | Nothing but the three counters above |
-| `frame:entity-type-added` | `entitytypes.json` gains the payload's `entityType`, once, and is sorted |
-| `frame:tag-schema-added` | `tagschemas.json` gains the payload's `schema`, in place of one with the same `id` if it holds one, and is sorted by `id` |
-| `principal:profiled` | `profiles.json` records the principal's DID, the event's `userId`, as `{name, since}`: the payload's `name` and the event's timestamp |
-| `yield:turn-added`, `mark:conversation-named`, `conversation:run-started`, `conversation:tools-called`, `conversation:tool-returned`, `conversation:run-ended` | Nothing in any file |
 
 **An append is four steps in order:** write the line; change the views; attach the annotation to the
 event if its type calls for it ([Enrichment](#enrichment)); queue its fact for publishing
@@ -346,20 +645,16 @@ systems pass over them in a name. The rule is for what is sent: a file the recor
 hidden place is still served, and its resource can be cloned.
 
 **The Archivist chooses the place of an anchored text, and of a file it makes a resource of for a
-conversation.** The place of each kind is in the knowledge base's folder, at its `path` in `chosenFiles` in
-[`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml):
-
-| The file | Named by | May a new event write over it |
-|---|---|---|
-| A message | Its resource, in its conversation's directory | No |
-| A text given to a model | Its checksum | No |
-| An anchored text | The checksum of the content it was read from, in its resource's directory | Yes: a content has one, and earlier ones are its versions |
+conversation.** The place of each kind is in the knowledge base's folder: `message`, `givenText` and
+`anchoredText` in [`definitions/tables/archivist/layout.ml`](../definitions/tables/archivist/layout.ml).
+A new event writes over an anchored text, and over neither of the others: a content has one anchored
+text, and earlier ones are its versions.
 
 - The Archivist fills the place in and records it as the file's `storageUri`. No sender names one.
 - The bytes are stored before they are recorded. So a file at the place whose bytes are not the ones
   recorded for it was left by a crash or changed by hand, and the next upload that is accepted for that
   place puts it right, even one that records nothing new. No other file is stored over what is there,
-  but where the table says that a new event's is.
+  but an anchored text, as above.
 - Where such a file is, is read from the record, and never taken from a command.
 - Nothing takes one away. The anchored text of a content the resource had before stays where it is.
 
@@ -836,7 +1131,7 @@ concurrently, in no particular order. A resource's annotations are no bus read: 
 follows the document's, and they are read over HTTP (§ The HTTP surface). Nor is a conversation, which
 grows without a bound, or a run of one, whose tools may answer at any length.
 
-**Names.** A reply that mentions principals names them from `profiles.json`: every object of type
+**Names.** A reply that mentions principals names them from the projection `profiles`: every object of type
 `Person` or `Software`, a person or an agent, whose DID has a profile carries that profile's name, as
 [`definitions/tables/principals/naming_cases.ml`](../definitions/tables/principals/naming_cases.ml) states. If the projection cannot
 be read, the reply names no one. A history (`browse:events-requested`,
@@ -851,8 +1146,8 @@ log holds it.
 | `browse:annotation-requested` `{annotationId, resourceId}` | `{annotation, resource, resolvedResource}`: the annotation, its resource's descriptor, and the descriptor of the resource its body links to, if any. An annotation not in the view fails with `code` `not-found` and message `Annotation not found`, and one asked for on a resource with no view with `code` `not-found` and message `Resource <id> not found in view storage` |
 | `browse:annotation-history-requested` `{annotationId, resourceId}` | `{events, total, annotationId, resourceId}`: the resource's events about that annotation, in sequence order. It fails as `browse:annotation-requested` does, for an annotation not in the view and for a resource with no view |
 | `browse:events-requested` `{resourceId, type?, userId?, limit?}` | `{events, total, resourceId}`: the resource's events in log order, filtered, then the first `limit`. Each event carries `agent`, its sender as an agent. A resource with no events fails with `code` `not-found` and message `Resource not found`; one whose events the filters leave out is answered with none |
-| `browse:entity-types-requested` | `{entityTypes}` from `entitytypes.json` |
-| `browse:tag-schemas-requested` | `{tagSchemas}` from `tagschemas.json` |
+| `browse:entity-types-requested` | `{entityTypes}` from the projection of that name |
+| `browse:tag-schemas-requested` | `{tagSchemas}` from the projection of that name |
 | `browse:engines-requested` | `{engines}`: the knowledge base's engines; see below |
 | `browse:profiles-requested` `{dids?}` | `{profiles}`: each principal asked after, as the `Agent` it is with the `name` that the profiles projection has for it, in the order of the DIDs' bytes. A DID with no profile is left out. At most 500 DIDs are asked at once. Without `dids`, everybody who has a profile |
 | `browse:kb-requested` | `{name, domain, gitBranch?}`, the domain and the branch read when asked |
@@ -1056,7 +1351,7 @@ bytes at once record one representation.
 [`AnchoredTextFields`](../definitions/schemas/components/schemas/anchored_text_fields.ml). It is the
 text of a content of the resource's display, with the place of each word, or a decline saying why there is
 none. Each content the display has had has at most one, and the resource shows
-[its present content's](#how-each-event-changes-the-views). There is one only where the display's text is
+[its present content's](#what-each-event-changes). There is one only where the display's text is
 derived. A display whose bytes are its text, as Markdown's are, has none. Whoever may add a file may add
 one, for a job or not. After steps 1 to 3 above, whose schema refuses a `storageUri`:
 

@@ -20,8 +20,10 @@ let suite : Xynolog_conformance.Suite.t =
             Clone.tests;
             Conversations.tests;
             Environment.tests;
+            Event_rules.tests;
             Events.tests;
             Fixture.tests;
+            Folder.tests;
             Idempotency.tests;
             Instrument.tests;
             Jobs.tests;

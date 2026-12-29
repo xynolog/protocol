@@ -4,10 +4,10 @@ let v =
   Author.component "EntityTypesProjection"
     (Author.schema
        ~description:
-         "The knowledge base's entity-type vocabulary: the file \
-          `projections/entitytypes.json` under the state directory, the sum of \
-          the `frame:entity-type-added` events. Written as JSON indented by \
-          two spaces."
+         "The knowledge base's entity-type vocabulary: `entityTypes` of \
+          definitions/tables/archivist/derived.ml, the sum of the \
+          `frame:entity-type-added` events. Written as JSON indented by two \
+          spaces."
        ~type_:[ Object ]
        ~properties:
          [

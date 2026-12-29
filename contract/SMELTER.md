@@ -155,7 +155,7 @@ A Smelter takes from an event which resource or annotation changed. What a
 resource's points are made of it reads afresh: the resource's description, as
 the Archivist answers it then, and its text. A resource's bytes and its media
 type are its display's
-([ARCHIVIST.md](./ARCHIVIST.md#how-each-event-changes-the-views)). What is
+([ARCHIVIST.md](./ARCHIVIST.md#what-each-event-changes)). What is
 indexed is the display's text, which is its bytes decoded or the resource's
 anchored text, whatever other representations the resource holds.
 
@@ -365,7 +365,7 @@ Smelter decides one of two things and says so.
 Where the text of a resource's display is derived, the resource shows at most
 one anchored text, that of its present bytes: a representation of it, which
 says what content it was read from, by whom and with what
-([ARCHIVIST.md](./ARCHIVIST.md#how-each-event-changes-the-views)).
+([ARCHIVIST.md](./ARCHIVIST.md#what-each-event-changes)).
 
 - **What is indexed is the anchored text readers take,** whoever added it and
   whatever it was read with: the one read from the bytes the display has now,

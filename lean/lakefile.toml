@@ -1,0 +1,21 @@
+name = "xynolog"
+defaultTargets = ["Xynolog", "check"]
+
+# Only a single letter may stand for something unsaid, so a mistyped name is refused.
+[leanOptions]
+relaxedAutoImplicit = false
+
+# Every module under Xynolog/, whether or not another imports it.
+[[lean_lib]]
+name = "Xynolog"
+globs = ["Xynolog.+"]
+
+# The types that `make generate` prints.
+[[lean_lib]]
+name = "Printed"
+srcDir = "../specs/lean"
+globs = ["Printed.+"]
+
+[[lean_exe]]
+name = "check"
+root = "Check"

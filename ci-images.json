@@ -1,5 +1,15 @@
 {
   "package": "ci-protocol",
+  "pulls": {
+    "debian": "debian:trixie-slim"
+  },
+  "builds": {
+    "lean": {
+      "dockerfile": "lean/toolchain/Dockerfile",
+      "inputs": ["lean/lean-toolchain", "lean/toolchain/lean.sha256"],
+      "images": {"BASE_IMAGE": "debian"}
+    }
+  },
   "elsewhere": {
     "definitions/tables/stack/cases.ml": "The cases name the image of a stack's store as data. Nothing here runs it."
   }

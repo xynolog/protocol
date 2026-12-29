@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 454
+let classified_on_the_model = 533
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3725,6 +3725,306 @@ let () =
          }))
     "/cases: the cases ask by [resource-text], and the rules are \
      [archived-text,resource-text]";
+  let module Events = Tables.Archivist_event_rules in
+  (* The rules of the record's events, the function at [index] changed. *)
+  let changing index change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          archivist_event_rules =
+            {
+              t.archivist_event_rules with
+              functions = nth index change t.archivist_event_rules.functions;
+            };
+        })
+  in
+  (* The rule at [index] of a resource's, changed. *)
+  let refused_event ~why index change expected =
+    refuses ~why "archivist/event-rules.json"
+      (changing 0 (fun f -> { f with rules = nth index change f.rules }))
+      expected
+  in
+  (* The first line of that rule's first step, changed. *)
+  let refused_line ~why index change expected =
+    refused_event ~why index
+      (fun rule ->
+        {
+          rule with
+          steps =
+            nth 0
+              (fun (step : Events.rule_step) ->
+                { step with set = nth 0 change step.set })
+              rule.steps;
+        })
+      (Printf.sprintf "/functions/0/rules/%d/steps/0/%s" index expected)
+  in
+  let read ?member ?its ?value reads : Events.rule_term =
+    { reads; member; its; value; as_ = None }
+  in
+  let of_member member = Some (read Events.Payload ~member) in
+  refused_line ~why:"reads of an event what its payload has not" 7
+    (fun line -> { line with value = of_member "annotation" })
+    "set/0/value: reads annotation, which the payload of mark:removed has not";
+  refused_line ~why:"reads of an event what no event has" 7
+    (fun line -> { line with value = Some (read Events.Event ~member:"told") })
+    "set/0/value: reads told, which an event has not";
+  refused_line ~why:"reads what is within a member that may be absent" 0
+    (fun line -> { line with value = of_member "generatedFrom.resourceId" })
+    "set/0/value: reads generatedFrom.resourceId, and generatedFrom may be \
+     absent from the payload of yield:created: what is within it is its `its`";
+  refused_line ~why:"reads as if it may be absent what is always there" 6
+    (fun line ->
+      {
+        line with
+        value = Some (read Events.Payload ~member:"annotation" ~its:"id");
+      })
+    "set/0/value: annotation is always there: what is within it is no `its`";
+  refused_line ~why:"adds a thing it does not put together" 7
+    (fun line -> { line with value = Some (read Events.Added) })
+    "set/0/value: reads what is added, and nothing is";
+  refused_line ~why:"makes a member a value it does not state" 11
+    (fun line -> { line with value = Some (read Events.Value) })
+    "set/0/value: is a value, and states none";
+  refused_line ~why:"states a value and reads another" 11
+    (fun line ->
+      { line with value = Some (read Events.Id ~value:(`Bool true)) })
+    "set/0/value: states a value, and is read from elsewhere";
+  refused_line ~why:"says what a counted member is counted to" 11
+    (fun line -> { line with how = Counted })
+    "set/0: says a value, which counted does not take";
+  refused_line ~why:"adds nothing to a list" 9
+    (fun line -> { line with value = None })
+    "set/0: does not say a value, which keep-first takes";
+  refused_line ~why:"says by which member a thing is added" 9
+    (fun line -> { line with by = Some "id" })
+    "set/0: says by what, which keep-first does not take";
+  refused_line ~why:"keeps one of a key where things have none" 9
+    (fun line -> { line with member = "resource.wasAttributedTo" })
+    "set/0: keeps one of a key in resource.wasAttributedTo, a list with none";
+  refused_line ~why:"removes by a key where things have none" 10
+    (fun line -> { line with member = "resource.wasAttributedTo" })
+    "set/0: removes by the key of resource.wasAttributedTo, a list with none";
+  let refused_within ~why index change expected =
+    refused_event ~why index
+      (fun rule ->
+        {
+          rule with
+          steps =
+            nth 0
+              (fun (step : Events.rule_step) ->
+                { step with within = Option.map (nth 0 change) step.within })
+              rule.steps;
+        })
+      (Printf.sprintf "/functions/0/rules/%d/steps/0/within: %s" index expected)
+  in
+  refused_within ~why:"chooses a thing in two ways" 2
+    (fun within -> { within with key = of_member "contentChecksum" })
+    "chooses in resource.representations by a key and by a member";
+  refused_within ~why:"chooses by a key where things have none" 8
+    (fun within -> { within with list = "resource.wasAttributedTo" })
+    "chooses by the key of resource.wasAttributedTo, a list with none";
+  refused_event ~why:"has a rule for another stream's event" 11
+    (fun rule -> { rule with events = [ "principal:profiled" ] })
+    "/functions/0/rules/11/events: principal:profiled is an event of a \
+     principal's stream, and changeResource is of a resource's";
+  refused_event ~why:"has a rule for what is not recorded" 11
+    (fun rule -> { rule with events = [ "mark:shelved" ] })
+    "/functions/0/rules/11/events: mark:shelved is no recorded event";
+  refused_event ~why:"tells apart what it does not put together" 4
+    (fun rule -> { rule with added = None })
+    "/functions/0/rules/4/when: is of a thing added, and nothing is";
+  refused_event ~why:"does not say what else it does" 4
+    (fun rule -> { rule with otherwise = None })
+    "/functions/0/rules/4: says `when` or `otherwise` without the other";
+  refused_event ~why:"has no rule for a recorded event" 11
+    (fun rule -> { rule with events = [ "mark:unarchived" ] })
+    "/functions: mark:archived is recorded, and has no rule";
+  refused_event ~why:"has two rules for an event" 11
+    (fun rule -> { rule with events = [ "mark:unarchived" ] })
+    "/functions: mark:unarchived has 2 rules";
+  refused_line ~why:"sets a member its state has not" 11
+    (fun line -> { line with member = "resource.shelf" })
+    "set/0: sets resource.shelf, which a View has not";
+  refused_within ~why:"changes things in a list its state has not" 2
+    (fun within -> { within with list = "resource.shelves" })
+    "changes things in resource.shelves, which a View has not";
+  refused_within ~why:"changes things in what is no list" 2
+    (fun within -> { within with list = "resource.name" })
+    "changes things in resource.name of a View, which is no list";
+  refused_within ~why:"chooses by a member no thing has" 2
+    (fun within ->
+      {
+        within with
+        where =
+          Option.map
+            (fun (where : Events.rule_within_where) ->
+              { where with member = "shelf" })
+            within.where;
+      })
+    "chooses by shelf, which a thing of resource.representations has not";
+  let refused_added ~why change expected =
+    refused_event ~why 0
+      (fun rule -> { rule with added = Option.map change rule.added })
+      ("/functions/0/rules/0/added" ^ expected)
+  in
+  refused_added ~why:"adds a thing of no type there is"
+    (fun added -> { added with type_ = Some "Shelf" })
+    "/type: Shelf is no schema, and none of `types`";
+  refused_added ~why:"adds a thing and does not say what it is"
+    (fun added -> { added with type_ = None })
+    ": says what it is by one of `from` and `type`, and by no more";
+  refused_added ~why:"adds a thing with a member that its type has not"
+    (fun added ->
+      { added with with_ = [ { member = "shelf"; value = read Events.Id } ] })
+    "/shelf: sets shelf, which a Representation has not";
+  let first_list change (f : Events.functions_item) =
+    { f with lists = nth 0 change f.lists }
+  in
+  refuses ~why:"has a list of what is none" "archivist/event-rules.json"
+    (changing 0 (first_list (fun l -> { l with list = "resource.name" })))
+    "/functions/0/lists/0: resource.name is no list of a View";
+  refuses ~why:"tells things apart by a member they have not"
+    "archivist/event-rules.json"
+    (changing 0 (first_list (fun l -> { l with key = Some "shelf" })))
+    "/functions/0/lists/0: tells apart by shelf, which a thing of \
+     resource.representations has not";
+  refuses ~why:"begins with a member its state has not"
+    "archivist/event-rules.json"
+    (changing 0 (fun f ->
+         { f with begins = [ { member = "shelf"; value = read Events.Id } ] }))
+    "/functions/0/begins: sets shelf, which a View has not";
+  refuses ~why:"has a state of no type there is" "archivist/event-rules.json"
+    (changing 0 (fun f -> { f with state = "Shelf" }))
+    "/functions/0/state: Shelf is none of `types`";
+  (* The need at [need] of the rule at [index] of a conversation's, changed. *)
+  let refused_need ~why index need change expected =
+    refuses ~why "archivist/event-rules.json"
+      (changing 3 (fun f ->
+           {
+             f with
+             rules =
+               nth index
+                 (fun (rule : Events.rules_item) ->
+                   { rule with needs = Option.map (nth need change) rule.needs })
+                 f.rules;
+           }))
+      (Printf.sprintf "/functions/3/rules/%d/needs/%d%s" index need expected)
+  in
+  refused_need ~why:"looks at a member its state has not" 0 0
+    (fun need -> { need with member = "shelf" })
+    ": looks at shelf, which a ConversationSoFar has not";
+  refused_need ~why:"looks for a key in what has none" 0 0
+    (fun need -> { need with member = "name" })
+    ": looks for a key in name, a list with none";
+  refused_need ~why:"says of what a member is absent" 0 0
+    (fun need -> { need with how = Is_absent })
+    ": says a value, which is-absent does not take";
+  refused_need ~why:"does not say which key a list has not" 0 0
+    (fun need -> { need with value = None })
+    ": does not say a value, which has-none takes";
+  refused_need ~why:"looks for one key in the lists of each thing" 0 0
+    (fun need -> { need with its = Some "calls" })
+    ": says `its`, which has-none does not take";
+  refused_need ~why:"looks for a key its payload has not" 0 0
+    (fun need -> { need with value = of_member "shelf" })
+    "/value: reads shelf, which the payload of yield:turn-added has not";
+  let its_place index change (need : Events.rule_need) =
+    { need with within = Option.map (nth index change) need.within }
+  in
+  refused_need ~why:"looks in a list its state has not" 0 2
+    (its_place 0 (fun place -> { place with list = "shelves" }))
+    ": looks in shelves, which a ConversationSoFar has not";
+  refused_need ~why:"looks by a key where things have none" 4 1
+    (its_place 1 (fun place -> { place with key = of_member "callId" }))
+    ": looks by the key of runs.steps, a list with none";
+  refused_need ~why:"looks at a list that no thing has" 3 1
+    (fun need -> { need with its = Some "shelf" })
+    ": looks at shelf, which a thing of runs.steps has not";
+  let refused_type ~why index change expected =
+    refuses ~why "archivist/event-rules.json"
+      (tables (fun (t : Tables.t) ->
+           {
+             t with
+             archivist_event_rules =
+               {
+                 t.archivist_event_rules with
+                 types = nth index change t.archivist_event_rules.types;
+               };
+           }))
+      (Printf.sprintf "/types/%d/%s" index expected)
+  in
+  refused_type ~why:"calls a state what a schema is called" 3
+    (fun type_ -> { type_ with name = "Conversation" })
+    "name: Conversation is what a schema is called";
+  refused_type ~why:"has a state of a schema there is not" 0
+    (fun type_ -> { type_ with is = [ "Shelf" ] })
+    "is: Shelf is no schema";
+  refused_type ~why:"leaves out of a state what its schemas have not" 3
+    (fun type_ -> { type_ with without = Some [ "shelf" ] })
+    "without: none of its schemas has shelf";
+  refused_type ~why:"has a state that holds things of no type there is" 0
+    (fun type_ ->
+      { type_ with holds = Some [ { member = "texts"; list_of = "Shelf" } ] })
+    "holds: Shelf is no schema, and none of `types`";
+  (* The streams the rules are held to. *)
+  let module Cases = Tables.Archivist_event_rule_cases in
+  let streams = spec.tables.archivist_event_rule_cases.cases in
+  let first_that_comes_to chosen =
+    match
+      List.find_index
+        (fun (case : Cases.cases_item) -> chosen case.comes_to)
+        streams
+    with
+    | Some i -> i
+    | None -> failwith "no stream comes to it"
+  in
+  let a_view =
+    first_that_comes_to (function Cases.View _ -> true | _ -> false)
+  and a_vocabulary =
+    first_that_comes_to (function Cases.Vocabulary _ -> true | _ -> false)
+  in
+  let refused_stream ~why index change expected =
+    refuses ~why "archivist/event-rule-cases.json"
+      (tables (fun (t : Tables.t) ->
+           {
+             t with
+             archivist_event_rule_cases =
+               {
+                 t.archivist_event_rule_cases with
+                 cases = nth index change t.archivist_event_rule_cases.cases;
+               };
+           }))
+      (Printf.sprintf "/cases/%d/%s" index expected)
+  in
+  let events_of i = (List.nth streams i).events in
+  let set place value = nth 0 (update place (fun _ -> value)) in
+  refused_stream ~why:"has a stream with an event no channel records" a_view
+    (fun case ->
+      { case with events = set [ "type" ] (`String "mark:shelved") case.events })
+    "events/0/type: names no recorded event";
+  refused_stream ~why:"has a stream whose event is numbered otherwise" a_view
+    (fun case ->
+      {
+        case with
+        events = set [ "metadata"; "sequenceNumber" ] (`Int 7) case.events;
+      })
+    "events/0: is not numbered 1";
+  refused_stream ~why:"has events of two streams in a case" a_view
+    (fun case -> { case with events = case.events @ events_of a_vocabulary })
+    "events: are not of one stream";
+  refused_stream ~why:"has a stream in two cases" (a_view + 1)
+    (fun case -> { case with events = events_of a_view })
+    "events: are of a stream that is another case's too";
+  refused_stream ~why:"has two events of one id" (a_view + 1)
+    (fun case -> { case with events = events_of a_view })
+    "events/0/id: is another event's too";
+  refused_stream ~why:"has a resource's stream come to a vocabulary" a_view
+    (fun case ->
+      { case with comes_to = (List.nth streams a_vocabulary).comes_to })
+    "comesTo: is not what a resource's stream comes to";
+  refused_stream ~why:"has a view that is none" a_view
+    (fun case -> { case with comes_to = View { view = `Assoc [] } })
+    "comesTo/view: is not as ResourceView has it: lacks resource";
   let looking change =
     tables (fun (t : Tables.t) ->
         {
@@ -5744,6 +6044,318 @@ let () =
          }))
     "/streams/principal/name: has a {principalName} in it, and PrincipalName \
      is no kind of id of identifiers/kinds.json";
+  (* The list of every kind of file in a knowledge base's folder, and that of
+     the files the Archivist makes of the record. *)
+  let layout change =
+    tables (fun (t : Tables.t) ->
+        { t with archivist_layout = change t.archivist_layout })
+  in
+  let kinds_of_file change =
+    layout (fun layout -> { layout with files = change layout.files })
+  in
+  let derived change =
+    tables (fun (t : Tables.t) ->
+        { t with archivist_derived = change t.archivist_derived })
+  in
+  refuses ~why:"has a file named by a part it says nothing of"
+    "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           given_text =
+             {
+               files.given_text with
+               path = files.given_text.path ^ ".{language}";
+             };
+         }))
+    "/files/givenText/path: has a {language} in it, which /holes does not name";
+  refuses ~why:"says what fills a part of no path" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         { files with inference = { files.inference with path = "x.yaml" } }))
+    (Printf.sprintf
+       "/holes/%d/name: is {inferenceName}, which no path has in it"
+       (Option.get
+          (List.find_index
+             (fun (hole : Tables.Archivist_layout.path_hole) ->
+               hole.name = "inferenceName")
+             spec.tables.archivist_layout.holes)));
+  refuses ~why:"shards a file by a key it does not name" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         { files with message = { files.message with sharded_by = None } }))
+    "/files/message: has a shard in its path, and no shardedBy";
+  refuses ~why:"names the key of a shard a path has not" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           given_text =
+             { files.given_text with sharded_by = Some Conversation_id };
+         }))
+    "/files/givenText/shardedBy: is the key of a shard, and the path has none";
+  refuses ~why:"keeps two kinds of file at one path" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           knowledge_index =
+             { files.knowledge_index with path = files.knowledge_base.path };
+         }))
+    "/files/knowledgeIndex/path: is the path of knowledgeBase too";
+  refuses ~why:"keeps a file outside the knowledge base's folder"
+    "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           project_file = { files.project_file with path = "x.yaml" };
+         }))
+    (Printf.sprintf
+       "/files/projectFile/path: is not in the knowledge base's folder, %s"
+       spec.tables.archivist_layout.folder);
+  refuses ~why:"does not say what a file's value is" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           anchored_text = { files.anchored_text with schema = None };
+         }))
+    "/files/anchoredText: holds a value, and has no schema";
+  refuses ~why:"says what the value is of a file that holds none"
+    "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           message = { files.message with schema = files.project_file.schema };
+         }))
+    "/files/message/schema: is a value's, and the file holds none";
+  refuses ~why:"keeps a stream where no kind of file is" "archivist/layout.json"
+    (layout (fun layout ->
+         {
+           layout with
+           streams =
+             {
+               layout.streams with
+               vocabulary =
+                 {
+                   layout.streams.vocabulary with
+                   directory = layout.folder ^ "/words";
+                 };
+             };
+         }))
+    (Printf.sprintf
+       "/streams/vocabulary/directory: holds no kind of file: none of /files \
+        is at %s/words/{eventFile}"
+       spec.tables.archivist_layout.folder);
+  refuses ~why:"keeps an event file where no stream is" "archivist/layout.json"
+    (kinds_of_file (fun files ->
+         {
+           files with
+           vocabulary_events =
+             {
+               files.vocabulary_events with
+               path = spec.tables.archivist_layout.folder ^ "/words/{eventFile}";
+             };
+         }))
+    "/files/vocabularyEvents/path: is an event file's, and in no stream's \
+     directory";
+  refuses ~why:"numbers an event file as no path takes it"
+    "archivist/layout.json"
+    (layout (fun layout ->
+         { layout with event_file = { layout.event_file with digits = 7 } }))
+    (Printf.sprintf
+       "/holes/%d/schema: does not take events-0000001.jsonl, the first event \
+        file's name"
+       (Option.get
+          (List.find_index
+             (fun (hole : Tables.Archivist_layout.path_hole) ->
+               hole.name = "eventFile")
+             spec.tables.archivist_layout.holes)));
+  refuses ~why:"has a derived file named by a part it says nothing of"
+    "archivist/derived.json"
+    (derived (fun derived ->
+         {
+           derived with
+           files =
+             {
+               derived.files with
+               profiles =
+                 {
+                   derived.files.profiles with
+                   path = "projections/{didHash}.json";
+                 };
+             };
+         }))
+    "/files/profiles/path: has a {didHash} in it, which /holes does not name";
+  (* The example of a whole knowledge base, held to both lists. *)
+  let example change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          archivist_example_cases =
+            {
+              t.archivist_example_cases with
+              cases = List.map change t.archivist_example_cases.cases;
+            };
+        })
+  in
+  let example_file = "archivist/example-cases.json" in
+  let the_example = List.hd spec.tables.archivist_example_cases.cases in
+  let files = the_example.files in
+  let listed = spec.tables.archivist_layout in
+  let folder = listed.folder in
+  let numbered path =
+    match
+      List.find_index
+        (fun (file : Tables.Archivist_example_cases.files_item) ->
+          file.path = path)
+        files
+    with
+    | Some i -> i
+    | None -> failwith ("the example has no file at " ^ path)
+  in
+  let files_changed change =
+    example (fun example -> { example with files = change example.files })
+  in
+  let file_changed i change =
+    files_changed
+      (List.mapi (fun j file -> if i = j then change file else file))
+  in
+  let project = numbered listed.files.project_file.path in
+  let vocabulary =
+    numbered
+      (listed.streams.vocabulary.directory ^ "/"
+      ^ Layout_rules.event_file_name listed.event_file listed.event_file.first)
+  in
+  let text_of i = (List.nth files i).text in
+  let text_changed i change =
+    file_changed i (fun file -> { file with text = change file.text })
+  in
+  let replaced what by text =
+    match Re.exec_opt (Re.compile (Re.str what)) text with
+    | Some found ->
+        String.sub text 0 (Re.Group.start found 0)
+        ^ by
+        ^ String.sub text (Re.Group.stop found 0)
+            (String.length text - Re.Group.stop found 0)
+    | None -> failwith (what ^ " is not in the text")
+  in
+  refuses ~why:"has an example without one of the kinds of file" example_file
+    (files_changed
+       (List.filteri (fun i _ ->
+            i <> numbered listed.files.knowledge_index.path)))
+    "/cases/0/files: has no knowledgeIndex, a kind archivist/layout.json lists";
+  refuses ~why:"has an example with a file of no kind" example_file
+    (file_changed project (fun file ->
+         { file with path = folder ^ "/notes.txt" }))
+    (Printf.sprintf
+       "/cases/0/files/%d/path: is of no kind archivist/layout.json lists"
+       project);
+  refuses ~why:"lists two kinds of file that one file may be of" example_file
+    (kinds_of_file (fun files ->
+         {
+           files with
+           knowledge_index =
+             {
+               files.knowledge_index with
+               path = folder ^ "/stack/{inferenceName}.yaml";
+             };
+         }))
+    (Printf.sprintf
+       "/cases/0/files/%d/path: is of more than one kind archivist/layout.json \
+        lists: knowledgeBase, knowledgeIndex"
+       (numbered listed.files.knowledge_base.path));
+  refuses ~why:"has an example with two files at one path" example_file
+    (files_changed (fun files -> files @ [ List.nth files project ]))
+    (Printf.sprintf "/cases/0/files/%d/path: is another's too"
+       (List.length files));
+  refuses ~why:"has an example whose YAML is not the value beside it"
+    example_file
+    (text_changed project (replaced "sync: false" "sync: true"))
+    (Printf.sprintf "/cases/0/files/%d/text: is not its value, as YAML" project);
+  refuses ~why:"has an example whose YAML is beside no value" example_file
+    (file_changed project (fun file -> { file with value = None }))
+    (Printf.sprintf
+       "/cases/0/files/%d: is YAML, and does not say what it reads as" project);
+  refuses ~why:"has an example whose document its schema refuses" example_file
+    (file_changed project (fun file ->
+         { file with value = Some (`Assoc [ ("git", `Assoc []) ]) }))
+    (Printf.sprintf
+       "/cases/0/files/%d/value: is not as projectFile has it: lacks project"
+       project);
+  refuses ~why:"has an example whose event is numbered otherwise" example_file
+    (text_changed vocabulary
+       (replaced "\"sequenceNumber\":3}" "\"sequenceNumber\":4}"))
+    (Printf.sprintf "/cases/0/files/%d/text: line 3 is not numbered 3"
+       vocabulary);
+  refuses ~why:"has an example whose event is not compact" example_file
+    (text_changed vocabulary (replaced "\"version\":1" "\"version\": 1"))
+    (Printf.sprintf "/cases/0/files/%d/text: line 1 is not compact JSON"
+       vocabulary);
+  refuses ~why:"has an example whose last event ends no line" example_file
+    (text_changed vocabulary (fun text ->
+         String.sub text 0 (String.length text - 1)))
+    (Printf.sprintf "/cases/0/files/%d/text: does not end with a newline"
+       vocabulary);
+  refuses ~why:"has an example with an event no channel records" example_file
+    (text_changed vocabulary
+       (replaced "frame:entity-type-added" "frame:entity-type-lost"))
+    (Printf.sprintf
+       "/cases/0/files/%d/text/line 1/type: names no recorded event" vocabulary);
+  refuses ~why:"has an example without one of the recorded events" example_file
+    (files_changed
+       (List.filter (fun (file : Tables.Archivist_example_cases.files_item) ->
+            Re.execp (Re.compile (Re.str "yield:cloned")) file.text = false)))
+    "/cases/0/files: has no yield:cloned, which bus/registry.json records";
+  refuses ~why:"has an example without one of the kinds of derived file"
+    example_file
+    (example (fun example ->
+         {
+           example with
+           derived =
+             List.filter
+               (fun (file : Tables.Archivist_example_cases.derived_item) ->
+                 file.path <> spec.tables.archivist_derived.files.profiles.path)
+               example.derived;
+         }))
+    "/cases/0/derived: has no profiles, a kind archivist/derived.json lists";
+  refuses ~why:"has an example with a derived file of another shape"
+    example_file
+    (example (fun example ->
+         {
+           example with
+           derived =
+             List.map
+               (fun (file : Tables.Archivist_example_cases.derived_item) ->
+                 if
+                   file.path = spec.tables.archivist_derived.files.profiles.path
+                 then { file with value = `Assoc [] }
+                 else file)
+               example.derived;
+         }))
+    (Printf.sprintf
+       "/cases/0/derived/%d/value: is not as profiles has it: lacks profiles"
+       (Option.get
+          (List.find_index
+             (fun (file : Tables.Archivist_example_cases.derived_item) ->
+               file.path = spec.tables.archivist_derived.files.profiles.path)
+             the_example.derived)));
+  refuses ~why:"has an example whose content is in the folder" example_file
+    (example (fun example ->
+         {
+           example with
+           content =
+             [ { path = folder ^ "/config.yaml"; text = text_of project } ];
+         }))
+    "/cases/0/content/0/path: is in the knowledge base's folder, and not in \
+     /files";
+  refuses ~why:"has an example whose conversation is none" example_file
+    (example (fun example ->
+         {
+           example with
+           conversations =
+             List.map
+               (fun (c : Tables.Archivist_example_cases.conversations_item) ->
+                 { c with conversation = `Assoc [] })
+               example.conversations;
+         }))
+    "/cases/0/conversations/0/conversation: is not as Conversation has it: \
+     lacks conversationId";
   let stream_name = "archivist/ArchivistStreamName.json" in
   let pattern =
     match List.assoc stream_name spec.schemas with
@@ -5906,5 +6518,10 @@ let () =
      operation without the 2xx or the 4xx it owes, a timing overridden where \
      nothing is or where another is, an integer with no maximum or one past \
      2^53 - 1, a header of an answer's that no page on another origin could \
-     read, or a protocol fact left to the code; and it reads each value as the \
-     type its schema states"
+     read, a kind of file in a knowledge base's folder whose path, shard, \
+     encoding or stream the rest of the layout disagrees with, an example of a \
+     knowledge base that has a file of no kind or of two, lacks a kind or a \
+     recorded event, or holds what a kind's schema refuses, a rule of what an \
+     event changes that reads, needs or sets what is not there, a stream those \
+     rules are held to that is none the record can hold, or a protocol fact \
+     left to the code; and it reads each value as the type its schema states"

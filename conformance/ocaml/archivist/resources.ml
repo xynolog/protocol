@@ -947,7 +947,7 @@ let archived_naming_a_file w =
       "file://" ^ log;
       own;
       beside;
-      "file://" ^ (A.layout ()).project_file;
+      "file://" ^ (A.layout ()).files.project_file.path;
       "file://docs/nothing.md";
       "file://../outside.md";
     ]

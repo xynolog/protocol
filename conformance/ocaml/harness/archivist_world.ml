@@ -108,28 +108,19 @@ let shard_of key =
 
 let sha256 bytes = Digestif.SHA256.(to_hex (digest_string bytes))
 
-(* Where the Archivist keeps the record on disk
-   (definitions/tables/archivist/layout.ml). *)
+(* Every kind of file in a knowledge base's folder
+   (definitions/tables/archivist/layout.ml), and every kind the Archivist makes
+   of the record (definitions/tables/archivist/derived.ml). *)
 let layout () = (Protocol.tables ()).archivist_layout
+let derived () = (Protocol.tables ()).archivist_derived
 
-module Layout = Xynolog_protocol.Tables.Archivist_layout
-
-(* [text] with [hole] filled by [value]. *)
-let filled text (hole, value) =
-  Re.replace_string (Re.compile (Re.str hole)) ~by:value text
-
-(* The file or directory at [path], a template of
-   definitions/tables/archivist/layout.ml's, in [tree], each of [fill]'s holes
-   filled, and [{shard}] with the shard of [key]. *)
-let placed t (tree : Layout.tree) path ?key fill =
-  let fill =
-    match key with
-    | Some key -> ("{shard}", shard_of key) :: fill
-    | None -> fill
-  in
-  List.fold_left ( // )
-    (match tree with Root -> t.dirs.root | State_home -> t.dirs.state_home)
-    (String.split_on_char '/' (List.fold_left filled path fill))
+(* The path of [template], one of those tables', each of [fill]'s holes filled,
+   and [{shard}] with the shard of [key]. *)
+let placed ?key template fill =
+  Xynolog_protocol.Path_template.filled template
+    (match key with
+    | Some key -> ("shard", shard_of key) :: fill
+    | None -> fill)
 
 (* A stream of the event log, by what it is of: a resource by its id, the
    vocabulary, a principal by their DID, or a conversation by its id. *)
@@ -197,47 +188,51 @@ let stream_of event =
   | Some ({ kind = Conversation; _ } as stream) -> Conversation (id stream)
   | None -> failwith (type_ ^ " is no event the log holds")
 
-(* A stream's directory. *)
-let stream_dir t stream =
+(* A stream's directory, from the root of the working tree. *)
+let directory_of stream =
   let streams = (layout ()).streams in
   match stream with
   | Resource id ->
-      placed t streams.resource.tree streams.resource.path ~key:id
-        [ ("{resourceId}", id) ]
-  | Vocabulary -> placed t streams.vocabulary.tree streams.vocabulary.path []
+      placed streams.resource.directory ~key:id [ ("resourceId", id) ]
+  | Vocabulary -> streams.vocabulary.directory
   | Principal did ->
-      placed t streams.principal.tree streams.principal.path ~key:did
-        [ ("{didHash}", sha256 did) ]
+      placed streams.principal.directory ~key:did [ ("didHash", sha256 did) ]
   | Conversation id ->
-      placed t streams.conversation.tree streams.conversation.path ~key:id
-        [ ("{conversationId}", id) ]
+      placed streams.conversation.directory ~key:id [ ("conversationId", id) ]
+
+let stream_dir t stream = t.dirs.root // directory_of stream
 
 (* The name of a stream's event file [number]. *)
 let event_file_name number =
-  let file = (layout ()).event_file in
-  filled file.name ("{number}", Printf.sprintf "%0*d" file.digits number)
+  Xynolog_protocol.Layout_rules.event_file_name (layout ()).event_file number
 
 (* The name of a stream's first event file. *)
 let first_event_file () = event_file_name (layout ()).event_file.first
 
-(* Whether [name] is that of a file which is in a stream's directory and is
-   none of its event files: a message's, in its conversation's, or an anchored
-   text's, in its resource's. *)
-let is_beside_events stream name =
-  let files = (layout ()).chosen_files in
-  let is_named path hole = Filename.basename (filled path hole) = name in
+(* The kind of file that the event files of [stream] are. *)
+let kind_of_stream stream =
+  let files = (layout ()).files in
   match stream with
-  | Conversation _ ->
-      is_named files.message.path ("{resourceId}", name)
-      && Protocol.refusals
-           (Protocol.component Archivist "ResourceId")
-           (`String name)
-         = []
-  | Resource _ ->
-      let checksum = Filename.remove_extension name in
-      is_named files.anchored_text.path ("{contentChecksum}", checksum)
-      && Check.matches_re "^[0-9a-f]{64}$" checksum
-  | Vocabulary | Principal _ -> false
+  | Resource _ -> files.resource_events
+  | Vocabulary -> files.vocabulary_events
+  | Principal _ -> files.principal_events
+  | Conversation _ -> files.conversation_events
+
+(* Whether [value] is what [schema] says. *)
+let valid schema value = Protocol.refusals schema value = []
+
+(* Each kind the layout lists that the file at [path], from the root of the
+   working tree, is of, with what fills its holes. *)
+let kinds_of path =
+  Xynolog_protocol.Layout_rules.kinds_of ~valid (layout ()) path
+
+(* Whether the file [name] in a stream's directory is of a kind the layout
+   lists there and is none of the stream's event files: a message, in its
+   conversation's, or an anchored text, in its resource's. *)
+let is_beside_events stream name =
+  match kinds_of (directory_of stream // name) with
+  | [ (_, kind, _) ] -> kind.path <> (kind_of_stream stream).path
+  | _ -> false
 
 (* A stream's files, in order: the layout's, numbered from the first with
    none missing. Any other name in its directory, but for the files that may be
@@ -293,11 +288,19 @@ let stream_lines t stream =
       lines)
     (stream_files t stream)
 
-(* The event a [line] of [stream] is, held to the stored event the layout
-   names, and to being one of that stream's. *)
+(* The schema a kind of file states, each line of an event file's among
+   them. *)
+let schema_of_kind
+    (file : Xynolog_protocol.Tables.Archivist_layout.knowledge_base_file) =
+  match file.schema with
+  | Some schema -> schema
+  | None -> failwith (file.path ^ " holds no value")
+
+(* The event a [line] of [stream] is, held to the schema of the stream's files,
+   and to being one of that stream's. *)
 let stored_event stream line =
   let event = Yojson.Safe.from_string line in
-  (match Protocol.refusals (layout ()).stored_event event with
+  (match Protocol.refusals (schema_of_kind (kind_of_stream stream)) event with
   | [] -> ()
   | refusals ->
       failwith
@@ -317,58 +320,46 @@ let stored_event stream line =
 (* A stream's events, oldest first. *)
 let stored t stream = List.map (stored_event stream) (stream_lines t stream)
 
-(* The JSON file at [path], held to [schema]: None while it is absent. *)
-let document_at path schema what =
+module Derived = Xynolog_protocol.Tables.Archivist_derived
+
+(* The JSON file at [path], held to the schema of the kind of derived file it
+   is: None while it is absent. *)
+let document_at path (file : Derived.derived_file) =
   if not (Sys.file_exists path) then None
   else
     let json = Yojson.Safe.from_file path in
-    match Protocol.refusals schema json with
+    match Protocol.refusals file.schema json with
     | [] -> Some json
     | refusals ->
         failwith
           (Printf.sprintf
-             "%s is not what definitions/tables/archivist/layout.ml says %s is \
-              (%s)"
-             path what
+             "%s is not what definitions/tables/archivist/derived.ml says is \
+              at %s (%s)"
+             path file.path
              (String.concat "; " refusals))
 
 let view_path t resource_id =
-  let view = (layout ()).view in
-  placed t view.tree view.path ~key:resource_id
-    [ ("{resourceId}", resource_id) ]
+  t.dirs.state_home
+  // placed (derived ()).files.view.path ~key:resource_id
+       [ ("resourceId", resource_id) ]
 
-(* A resource's view file, held to the schema the layout names. *)
+(* A resource's view file, held to its schema. *)
 let view t resource_id =
-  document_at (view_path t resource_id) (layout ()).view.schema "a view"
+  document_at (view_path t resource_id) (derived ()).files.view
 
-(* A projection of what the vocabulary's stream and the principals' add up
-   to, by its file's name, held to the schema the layout names: None while it
-   is absent. *)
-let projection t name =
-  let projections = (layout ()).projections in
-  let file =
-    match
-      List.find_opt
-        (fun (file : Layout.files_item) -> file.name = name)
-        projections.files
-    with
-    | Some file -> file
-    | None ->
-        failwith
-          ("definitions/tables/archivist/layout.ml names no projection " ^ name)
-  in
-  document_at
-    (placed t projections.tree projections.path [] // name)
-    file.schema ("the projection " ^ name)
+(* A projection of what the vocabulary's stream and the principals' add up to:
+   None while its file is absent. *)
+let projection t (file : Derived.derived_file) =
+  document_at (t.dirs.state_home // file.path) file
 
 let storage_uri_path t uri =
-  let index = (layout ()).storage_uri_index in
-  placed t index.tree index.path ~key:uri [ ("{uriHash}", sha256 uri) ]
+  t.dirs.state_home
+  // placed (derived ()).files.storage_uri.path ~key:uri
+       [ ("uriHash", sha256 uri) ]
 
 (* The storage-uri index's entry for [uri], held to its schema. *)
 let storage_uri_entry t uri =
-  document_at (storage_uri_path t uri) (layout ()).storage_uri_index.schema
-    "a storage-uri entry"
+  document_at (storage_uri_path t uri) (derived ()).files.storage_uri
 
 (* Every file under [dir], by its path from there, with its bytes: none
    while [dir] is absent. *)
@@ -849,24 +840,19 @@ let run t id run =
 (* The places the Archivist chooses, as storage URIs: a message's, a text's given
    to a model, and that of the anchored text of a resource that was read from
    the content of [read_from]. *)
-let message_place t ~conversation resource_id =
-  let file = (layout ()).chosen_files.message in
+let message_place ~conversation resource_id =
   "file://"
-  ^ in_tree t
-      (placed t file.tree file.path ~key:conversation
-         [ ("{conversationId}", conversation); ("{resourceId}", resource_id) ])
+  ^ placed (layout ()).files.message.path ~key:conversation
+      [ ("conversationId", conversation); ("resourceId", resource_id) ]
 
-let given_place t checksum =
-  let file = (layout ()).chosen_files.given_text in
+let given_place checksum =
   "file://"
-  ^ in_tree t (placed t file.tree file.path [ ("{contentChecksum}", checksum) ])
+  ^ placed (layout ()).files.given_text.path [ ("contentChecksum", checksum) ]
 
-let anchored_text_place t id ~read_from =
-  let file = (layout ()).chosen_files.anchored_text in
+let anchored_text_place id ~read_from =
   "file://"
-  ^ in_tree t
-      (placed t file.tree file.path ~key:id
-         [ ("{resourceId}", id); ("{contentChecksum}", read_from) ])
+  ^ placed (layout ()).files.anchored_text.path ~key:id
+      [ ("resourceId", id); ("contentChecksum", read_from) ]
 
 (* A resource's bytes: its display's, or those of the representation
    [checksum] names, asked for with [headers]. *)
@@ -1057,7 +1043,8 @@ let project_file (kb : Protocol.kb) ~git_sync =
 
 let no_engines = `Assoc [ ("jobs", `Assoc []); ("actors", `Assoc []) ]
 
-(* [git_sync], true unless said, makes the tree a checkout whose project
+(* [kb] is the knowledge base the world is, the suite's own unless given.
+   [git_sync], true unless said, makes the tree a checkout whose project
    file syncs git. [engines] are the engines of each job and actor, none
    unless given. [staging] changes the staging bounds, a quarter of a
    second and two seconds unless given. [before] prepares the trees before
@@ -1066,7 +1053,7 @@ let no_engines = `Assoc [ ("jobs", `Assoc []); ("actors", `Assoc []) ]
    run ahead of the real one: for a knowledge base that must run none.
    [accounts] are service accounts the issuer grants beside the
    Archivist's: another service the world runs. *)
-let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
+let create ?kb ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
     ?(before = fun _ -> ()) ?(env = []) ?(git_tripwire = false) ?(accounts = [])
     ~gateway ~command () =
   let secret = Fresh.hex 24 in
@@ -1074,7 +1061,7 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
      wrote to a stream, says where one was lost when a service fails to
      start. *)
   let world =
-    World.create ~command:gateway
+    World.create ~command:gateway ?kb
       ~accounts:((archivist_client, Issuer.service_account secret) :: accounts)
       ~env:[ ("XYNOLOG_BUS_LOG", Some "1") ]
       In_process
@@ -1085,7 +1072,7 @@ let create ?(git_sync = true) ?(engines = no_engines) ?(staging = [])
     (fun dir -> Sys.mkdir dir 0o755)
     [ dirs.root; dirs.root // (layout ()).folder; dirs.state_home ];
   write_file
-    (dirs.root // (layout ()).project_file)
+    (dirs.root // (layout ()).files.project_file.path)
     (project_file world.kb ~git_sync);
   if git_sync then
     Result.iter_error

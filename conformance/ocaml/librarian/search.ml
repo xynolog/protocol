@@ -1113,8 +1113,9 @@ let named_persons (w : W.t) =
   let profile =
     Run.eventually (Printf.sprintf "the profiles projection to hold %s" did)
       10.0 (fun () ->
-        Option.bind (Archivist_world.projection w.kb "profiles.json") (fun p ->
-            Protocol.at p [ "profiles"; did ]))
+        Option.bind
+          Archivist_world.(projection w.kb (derived ()).files.profiles)
+          (fun p -> Protocol.at p [ "profiles"; did ]))
   in
   W.ready w [ resource ];
   Check.equal "its one chunk is the text"

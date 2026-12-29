@@ -324,7 +324,7 @@ let tagged t ?by resource_id entity_type =
   (* An entity type joins the vocabulary before a resource is given it: the
      Archivist refuses one that has not. *)
   let vocabulary =
-    match Archivist_world.projection t.kb "entitytypes.json" with
+    match Archivist_world.(projection t.kb (derived ()).files.entity_types) with
     | Some projection -> (
         match Protocol.at projection [ "entityTypes" ] with
         | Some (`List types) -> types
@@ -497,7 +497,7 @@ let read_late_by_hand t resource_id ~read_from text =
 (* The file of the working tree that holds the text of a resource's bytes. *)
 let anchored_text_file t resource_id =
   Archivist_world.content_path t.kb
-    (Archivist_world.anchored_text_place t.kb resource_id
+    (Archivist_world.anchored_text_place resource_id
        ~read_from:(Archivist_world.content_checksum t.kb resource_id))
 
 (* Do [f] while the file at [path] is gone, and put it back whatever comes of

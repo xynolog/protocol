@@ -26,7 +26,7 @@
  (modules census)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
- (libraries definitions xynolog_protocol yojson))
+ (libraries definitions xynolog_protocol yojson re))
 
 ; An anchored text is a representation of its resource, and Protocol prints no
 ; route, channel, store or setting of its own for it.
@@ -71,6 +71,30 @@
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
  (libraries definitions xynolog_protocol yojson))
+
+; The types of what the event rules are of, as they are printed for Lean.
+(test
+ (name lean_types)
+ (modules lean_types)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries definitions xynolog_protocol re alcotest))
+
+; What each event changes, carried out on the example knowledge base and on each
+; stream of archivist/event-rule-cases.json, comes to the state they say; and
+; contract/ARCHIVIST.md shows the rules, and lean/ gives them to Lean, as they
+; are printed.
+(test
+ (name event_rules)
+ (modules event_rules)
+ (flags
+  (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
+ (libraries definitions xynolog_protocol yojson re)
+ (deps
+  %{project_root}/contract/ARCHIVIST.md
+  (source_tree %{project_root}/lean/Xynolog/EventRules))
+ (action
+  (run %{test} %{project_root})))
 
 ; contract/STEWARD.md shows the Steward's rules as they are printed.
 (test

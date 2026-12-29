@@ -1,6 +1,19 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Archivist_default_entity_types
 
+let seeded =
+  [
+    "Person";
+    "Organization";
+    "Location";
+    "Event";
+    "Concept";
+    "Product";
+    "Technology";
+    "Date";
+    "Author";
+  ]
+
 let v =
   Author.table "archivist" "default-entity-types" ~stamp
     {
@@ -11,16 +24,5 @@ let v =
          `frame:entity-type-added` sent by the knowledge base itself \
          (`did:web:<domain>`), before the Archivist subscribes to its \
          channels; its facts are the first it publishes.";
-      entity_types =
-        [
-          "Person";
-          "Organization";
-          "Location";
-          "Event";
-          "Concept";
-          "Product";
-          "Technology";
-          "Date";
-          "Author";
-        ];
+      entity_types = seeded;
     }

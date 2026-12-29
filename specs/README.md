@@ -6,11 +6,15 @@ Protocol keeps no file here but this README. The compiler prints the rest from [
 make generate
 ```
 
-`src/` is Protocol in machine-readable form, a JSON file for each schema, OpenAPI file and table of `definitions/`: the gateway and Archivist OpenAPI documents, shared schemas and registries, configuration and identity formats, and language-neutral behavior case tables. `make generate` removes what git ignores here and in the conformance corpus, so no file an earlier print wrote outlives it, then writes `src/`, the two bundles and the corpus, all of which git ignores. To change a file here, change its module in `../definitions`. `make validate` holds Protocol to its rules, prints it, and refuses a file the printer writes that Protocol tracks or does not ignore, or that is outside the directories `make generate` clears.
+`src/` is Protocol in machine-readable form, a JSON file for each schema, OpenAPI file and table of `definitions/`: the gateway and Archivist OpenAPI documents, shared schemas and registries, configuration and identity formats, and language-neutral behavior case tables. `make generate` removes what git ignores here and in the conformance corpus, so no file an earlier print wrote outlives it, then writes `src/`, the two bundles, `lean/` and the corpus, all of which git ignores. To change a file here, change its module in `../definitions`. `make validate` holds Protocol to its rules, prints it, and refuses a file the printer writes that Protocol tracks or does not ignore, or that is outside the directories `make generate` clears.
 
 ## The bundles
 
 The compiler's printer writes the bundles with every other file. `specs/openapi.json` and `specs/archivist.openapi.json` are each OpenAPI document as one file, the outputs for type generation and conformance runs. A bundle names nothing outside itself: a path item is written in its place, and every other file a `$ref` names is a component, by the name its document lists it under, or, unlisted, by its stem, as a schema when a schema names it and otherwise as the kind of its directory (`schemas/` or `responses/`). `make validate` runs the compiler, which holds Protocol to its own rules, OpenAPI's among them (`compiler/lib/protocol_rules.ml`), and each table to its schema. Every JSON file under `src/`, each bundle and each case of the conformance corpus is what the compiler's printer writes of the model: a schema's keywords and a table's members in the model's order, spelled as `JSON.stringify(value, null, 2)` and a newline spell it. So a change to `definitions/` changes the text of only what it means to change.
+
+## The types for Lean
+
+`lean/Printed/` is the schemas that the event rules reach, and each kind of stream's state and events, as Lean types. [`../lean/`](../lean/README.md) reads them, and nothing else does.
 
 ## Layout
 

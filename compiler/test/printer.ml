@@ -1,6 +1,6 @@
 (* printer.exe: the printer writes each file a value definitions/' index lists
-   is placed at, and each OpenAPI document's bundle, and no other file
-   (Definitions.modules). A print that lacks one of them is refused at it,
+   is placed at, each OpenAPI document's bundle, the types for Lean, and no
+   other file (Definitions.modules). A print that lacks one of them is refused at it,
    naming its module, and so is one that holds a file no module is written
    of, and one that writes two values to one file. Written into an empty
    directory, the print is each of those files. *)

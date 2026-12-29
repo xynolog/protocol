@@ -4,9 +4,9 @@ let v =
   Author.component "TagSchemasProjection"
     (Author.schema
        ~description:
-         "The knowledge base's tag schemas: the file \
-          `projections/tagschemas.json` under the state directory, the sum of \
-          the `frame:tag-schema-added` events. Written as JSON indented by two \
+         "The knowledge base's tag schemas: `tagSchemas` of \
+          definitions/tables/archivist/derived.ml, the sum of the \
+          `frame:tag-schema-added` events. Written as JSON indented by two \
           spaces."
        ~type_:[ Object ]
        ~properties:

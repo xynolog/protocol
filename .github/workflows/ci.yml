@@ -29,8 +29,9 @@ jobs:
     permissions:
       issues: write
 
-  # The OCaml toolchain's image, which `make validate` runs in, is pulled from
-  # build-tools' package, ghcr.io/xynolog/ci-build-tools.
+  # `make validate` runs in two images: the OCaml toolchain's, pulled from
+  # build-tools' package, ghcr.io/xynolog/ci-build-tools, and Lean's, from
+  # Protocol's own, ghcr.io/xynolog/ci-protocol (ci-images.yml).
   protocol:
     runs-on: ubuntu-latest
     permissions:

@@ -69,9 +69,11 @@ let () =
   match
     Result.map
       (List.concat_map (fun (file, text) ->
-           List.map
-             (fun name -> (name, file))
-             (names file @ all (Yojson.Safe.from_string text))))
+           if Filename.check_suffix file ".json" then
+             List.map
+               (fun name -> (name, file))
+               (names file @ all (Yojson.Safe.from_string text))
+           else []))
       (Result.bind Definitions.spec (fun spec ->
            Print.texts ~modules:Definitions.modules spec Definitions.cases))
   with

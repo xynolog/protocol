@@ -330,7 +330,7 @@ let tagged t ?(by = person_sub) resource_id entity_type =
   (* An entity type joins the vocabulary before a resource is given it: the
      Archivist refuses one that has not. *)
   let vocabulary =
-    match Archivist_world.projection t.kb "entitytypes.json" with
+    match Archivist_world.(projection t.kb (derived ()).files.entity_types) with
     | Some projection -> (
         match Protocol.at projection [ "entityTypes" ] with
         | Some (`List types) -> types

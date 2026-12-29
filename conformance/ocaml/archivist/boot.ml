@@ -41,7 +41,7 @@ let tree ?config ~git run =
   Sys.mkdir root 0o755;
   Sys.mkdir (Filename.concat root (A.layout ()).folder) 0o755;
   Option.iter
-    (A.write_file (Filename.concat root (A.layout ()).project_file))
+    (A.write_file (Filename.concat root (A.layout ()).files.project_file.path))
     config;
   if git then
     Result.iter_error
@@ -337,7 +337,7 @@ let gateway_elsewhere (w : A.t) =
               (fun f -> `String f)
               (Array.to_list (Sys.readdir state_home))));
       Check.equal "the files in the tree's folder"
-        (`List [ str (Filename.basename (A.layout ()).project_file) ])
+        (`List [ str (Filename.basename (A.layout ()).files.project_file.path) ])
         (`List
            (List.map
               (fun f -> `String f)

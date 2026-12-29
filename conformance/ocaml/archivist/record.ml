@@ -92,11 +92,12 @@ let numbered w =
     (present "an added entity type"
        (entity_type_of (last "the entity types added" added)))
 
-let projections w =
+let projections (w : A.t) =
+  let files = (A.derived ()).files in
   List.map
-    (fun (file : A.Layout.files_item) ->
-      (file.name, present file.name (A.projection w file.name)))
-    (A.layout ()).projections.files
+    (fun (file : A.Derived.derived_file) ->
+      (file.path, present file.path (A.projection w file)))
+    [ files.entity_types; files.tag_schemas; files.profiles ]
 
 let rebuilt (w : A.t) =
   let id, annotation_id = annotated w "rebuilt" in
