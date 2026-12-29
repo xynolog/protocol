@@ -70,7 +70,3 @@ unless a rule or a proof no longer holds of it.
   its schema lets it have, and does not name, is dropped.
 - That an operation or a word does what the page's English says, beyond what the cases and the
   proofs show. A proof is of the definitions here.
-
-**One thing is not as the page says.** Two storage URIs that are of no place are alike to `place`.
-So a move from one moves a file that has no place, where the page has nothing moved. No case shows
-it.

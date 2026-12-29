@@ -146,7 +146,7 @@ and step variable (s : T.rule_step) =
             if where.as_place = None then
               Printf.sprintf "changeWhere (%s = %s)" member (term where.is)
             else
-              Printf.sprintf "changeWhere (place %s = place %s)" member
+              Printf.sprintf "changeWhere (samePlace %s %s)" member
                 (argument where.is)
         | None, None -> "map"
       in

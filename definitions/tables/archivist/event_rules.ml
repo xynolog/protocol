@@ -507,10 +507,11 @@ let v =
               "The agent the DID `d` stands for: software or a person, as \
                definitions/tables/principals/kind_cases.ml reads it, with `d` \
                as its `@id` and nothing else." );
-            ( "place u",
-              "The one place in the working tree that the storage URI `u` is \
-               of, however it spells it: its path, with no empty or `.` part."
-            );
+            ( "samePlace u v",
+              "The storage URIs `u` and `v` are of one place in the working \
+               tree, however each spells it: their paths are alike, with no \
+               empty or `.` part. Not so where either is absent, or is no \
+               `file://` URI." );
             ("orEmpty x", "`x`, or an empty list where it is absent.");
             ("orNone x", "`x`, or nothing where it is an empty list.");
             ( "edit b ops",

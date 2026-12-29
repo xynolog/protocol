@@ -73,9 +73,9 @@ def changeResource (v : View) (e : Event) : View :=
   | .yieldMoved p =>
     { v with
       resource.representations :=
-        v.resource.representations.changeWhere (place ·.storageUri = place p.fromUri) fun file =>
+        v.resource.representations.changeWhere (samePlace ·.storageUri p.fromUri) fun file =>
           { file with storageUri := p.toUri }
-      texts := v.texts.changeWhere (place ·.storageUri = place p.fromUri) fun text =>
+      texts := v.texts.changeWhere (samePlace ·.storageUri p.fromUri) fun text =>
         { text with storageUri := p.toUri }
       resource.dateModified := e.timestamp }
   | .yieldRepresentationAdded p =>

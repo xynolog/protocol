@@ -26,6 +26,9 @@ def place (uri : Option String) : Option String := do
   let parts := ((uri.drop 7).toString.splitOn "/").filter fun part => part ≠ "" ∧ part ≠ "."
   some ("file://" ++ "/".intercalate parts)
 
+/-- The two storage URIs are of one place. Not so where either is of none. -/
+def samePlace (u v : Option String) : Bool := (place u).isSome && place u = place v
+
 /-- The list, or an empty one where it is absent. -/
 def orEmpty (l : Option (List α)) : List α := l.getD []
 

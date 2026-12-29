@@ -356,9 +356,9 @@ def changeResource (v : View) (e : Event) : View :=
   | .yieldMoved p =>
     { v with
       resource.representations :=
-        v.resource.representations.changeWhere (place ·.storageUri = place p.fromUri) fun file =>
+        v.resource.representations.changeWhere (samePlace ·.storageUri p.fromUri) fun file =>
           { file with storageUri := p.toUri }
-      texts := v.texts.changeWhere (place ·.storageUri = place p.fromUri) fun text =>
+      texts := v.texts.changeWhere (samePlace ·.storageUri p.fromUri) fun text =>
         { text with storageUri := p.toUri }
       resource.dateModified := e.timestamp }
   | .yieldRepresentationAdded p =>
@@ -575,7 +575,7 @@ def conversationState (id : String) (log : List Event) : Option ConversationSoFa
 | `guard b` | Where `b` is not so, the event does not fit what came before it. There is no state after it, and none after any that comes later. |
 | `some s` | `s`, the state after an event that fits. |
 | `agent d` | The agent the DID `d` stands for: software or a person, as definitions/tables/principals/kind_cases.ml reads it, with `d` as its `@id` and nothing else. |
-| `place u` | The one place in the working tree that the storage URI `u` is of, however it spells it: its path, with no empty or `.` part. |
+| `samePlace u v` | The storage URIs `u` and `v` are of one place in the working tree, however each spells it: their paths are alike, with no empty or `.` part. Not so where either is absent, or is no `file://` URI. |
 | `orEmpty x` | `x`, or an empty list where it is absent. |
 | `orNone x` | `x`, or nothing where it is an empty list. |
 | `edit b ops` | The body `b` after each of `ops`, in order. An absent body is read as an empty list, and one that is no list as a list of it. `add` does nothing where an item is the same as its own. Otherwise it puts its item in the place of the `SpecificResource` the body holds, where its own is one too, and at the end where not. `remove` takes out the first item that is the same as its own. `replace` puts `newItem` in the place of the first that is the same as `oldItem`. An item is the same as another when it has that one's `type`; its `source`, of a `SpecificResource`, or its `value`, of any other; and its `purpose`, where that one names one. |

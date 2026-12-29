@@ -114,6 +114,9 @@ let text ~of_ letter path =
     ("storageUri", place path);
   ]
 
+(* [file], which has no bytes stored. *)
+let nowhere = List.remove_assoc "storageUri"
+
 let added ?by ?made_with file =
   act ?by ?made_with "yield:representation-added"
     [ ("representation", `Assoc file) ]
@@ -289,6 +292,22 @@ let of_its_files =
          [
            display 'a' "winds/winds-moved.md";
            shown 2 (source 'b' "winds/winds.txt");
+         ]
+         []);
+    resource "moved-from-no-place"
+      "a move from what is no place in the working tree is of no file, and not \
+       of one that has none"
+      [
+        created "Fogs" 'a' "fogs/fogs.md";
+        added (nowhere (source 'b' "fogs/fogs.txt"));
+        added (nowhere (text ~of_:'a' 'c' "fogs/fogs.json"));
+        moved "https://example.org/fogs.txt" "fogs/fogs-moved.txt";
+      ]
+      (made_by_ada "Fogs" ~modified:4
+         [
+           display 'a' "fogs/fogs.md";
+           shown 2 (nowhere (source 'b' "fogs/fogs.txt"));
+           shown 3 (nowhere (text ~of_:'a' 'c' "fogs/fogs.json"));
          ]
          []);
     resource "text-of-before"
