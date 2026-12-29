@@ -620,7 +620,7 @@ let resource_document kind name spec : Yojson.Safe.t =
 
 let running ?(more = []) image =
   [
-    ("image", str ("registry.example/" ^ image));
+    ("image", str image);
     holding "resources" [ holding "limits" [ ("memory", str "2G") ] ];
   ]
   @ more
@@ -639,13 +639,13 @@ let knowledge_base =
     [
       ("logLevel", str "info");
       holding "gateway"
-        (running "gateway:1"
+        (running "registry.example/gateway:1"
            ~more:
              [ ("port", `Int 4000); ("publicURL", str "http://localhost:4000") ]);
-      holding "dispatcher" (running "dispatcher:1");
-      holding "archivist" (running "archivist:1");
+      holding "dispatcher" (running "registry.example/dispatcher:1");
+      holding "archivist" (running "registry.example/archivist:1");
       holding "messaging"
-        (running "nats:1"
+        (running "registry.example/nats:1"
            ~more:
              [
                holding "jobs" [ ("type", str "jetstream") ];
@@ -664,7 +664,7 @@ let knowledge_index =
       ("knowledgeBase", str "harbour");
       ("logLevel", str "info");
       holding "graph"
-        (running "neo4j:1"
+        (running "registry.example/neo4j:1"
            ~more:[ ("type", str "neo4j"); ("username", str "neo4j") ]);
       holding "vectors" [ ("type", str "qdrant"); ("shared", `Assoc []) ];
       holding "embedding"
@@ -674,14 +674,14 @@ let knowledge_index =
           holding "chunking" [ ("chunkSize", `Int 512); ("overlap", `Int 64) ];
         ];
       holding "librarian"
-        (running "librarian:1"
+        (running "registry.example/librarian:1"
            ~more:
              [
                holding "gather" [ ("settleTimeoutMs", `Int 15000) ];
                holding "search" [ ("semanticFloor", `Float 0.6) ];
              ]);
-      holding "smelter" (running "smelter:1");
-      holding "weaver" (running "weaver:1");
+      holding "smelter" (running "registry.example/smelter:1");
+      holding "weaver" (running "registry.example/weaver:1");
     ]
 
 let inference =
