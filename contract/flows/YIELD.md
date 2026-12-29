@@ -200,7 +200,7 @@ From the launcher: `xynolog yield --upload <file>`, and `xynolog yield --help` f
 ## Where it is implemented
 
 - The SDK namespace: [sdk/typescript/sdk/src/namespaces/yield.ts](https://github.com/xynolog/sdk/tree/main/typescript/sdk/src/namespaces/yield.ts)
-- What records the events: [the Archivist](../ARCHIVIST.md), in [archivist/src/commands.rs](https://github.com/xynolog/images/tree/main/archivist/src/commands.rs)
+- What records the events: [the Archivist](../ARCHIVIST.md), in [images/packages/rust/archivist-answers/src/commands.rs](https://github.com/xynolog/images/tree/main/packages/rust/archivist-answers/src/commands.rs)
 - The Worker service, which runs the generation: [worker](https://github.com/xynolog/images/tree/main/worker/README.md), held to [WORKER-SERVICE.md](../WORKER-SERVICE.md#generation)
 - The launcher verb: [cli/internal/launcher/verbs/yield.go](https://github.com/xynolog/cli/tree/main/internal/launcher/verbs/yield.go)
 - The channels and their payloads: [definitions/tables/bus/registry.ml](../../definitions/tables/bus/registry.ml)

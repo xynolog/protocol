@@ -283,7 +283,7 @@ again), `working` (confirmed, its engines claiming), or `refused`.
   1, for whatever supervises it to start it again with a document or a grant
   that has changed. When none was confirmed first, it ends as B6 says: one
   line on stderr, `none-admits`, after each refusal's own line in its log.
-  *Held by `worker-service/boot`, for a service none of whose knowledge bases was confirmed, and by `worker/src/tests/knowledge_base.rs`, for one that a knowledge base confirmed and then refused.*
+  *Held by `worker-service/boot`, for a service none of whose knowledge bases was confirmed, and by `images/packages/rust/worker-agent/src/tests/knowledge_base.rs`, for one that a knowledge base confirmed and then refused.*
 
 ## Health
 
@@ -339,7 +339,7 @@ each of its models can take.
   limits and when the stream opens again, and at no other time. A job that
   needed the answer fails ([F14](#failures)); one that needs it while the
   provider is being asked waits for that answer, and asks nothing itself.
-  *Held by `worker-service/limits`, and by `worker/src/tests/engine.rs`, for what is logged.*
+  *Held by `worker-service/limits`, and by `images/packages/rust/worker-agent/src/tests/engine.rs`, for what is logged.*
 - **M4.** What a job learns of its model's limits is kept as well, and the
   engine is listed with it from then on.
   *Held by `worker-service/limits`.*
@@ -906,7 +906,7 @@ deterministic, so that no attempt is spent on them again.
   class. The service logs each failure, `job-failed`, one that stopped only
   the ending of a job among them. An end the dispatcher refuses, or that nobody
   answered before the stream closed, is logged too, `failure-unsent`.
-  *Held by `worker-service/failures`, and by `worker/src/tests/held_job.rs`, for what is logged.*
+  *Held by `worker-service/failures`, and by `images/packages/rust/worker-agent/src/tests/held_job.rs`, for what is logged.*
 - **F2.** A failure carries the checkpoint the job last stated
   ([D13 and D14](#committing-and-where-a-job-stands)): the cursor of each
   unit the job has begun, in `unitCursors`, a finished type's among them, and
@@ -1154,7 +1154,7 @@ done by the time it hears of it is `completed`.
   answers or the bound of [F9](#failures) ends the request. A stop can take
   that long to take effect, and so the service logs it as it hears of it,
   `cancel-requested`.
-  *Held by `worker-service/cancel`, `worker-service/on_anthropic`, and by `worker/src/tests/held_job.rs`, for what is logged.*
+  *Held by `worker-service/cancel`, `worker-service/on_anthropic`, and by `images/packages/rust/worker-agent/src/tests/held_job.rs`, for what is logged.*
 - **Q5.** A job that stopped reports no completion: no `complete-created` and no
   `complete-generated`. Once it has stopped it makes no progress report at
   all: a `mark` job, none after the checkpoint of the piece it stopped on; a
@@ -1752,8 +1752,8 @@ anything of its environment ([S2](#a-process-for-each-document)).
   a list of its workers, that is refused refuses nothing at a knowledge base: the service
   logs it, `claim-declined`, and goes on as
   [WORKER-CONTRACT](./WORKER-CONTRACT.md#claiming) has a worker do.
-  *Held by `worker-service/stop`, for how long it takes, and by `worker/src/tests/engine.rs`, for what is logged.*
+  *Held by `worker-service/stop`, for how long it takes, and by `images/packages/rust/worker-agent/src/tests/engine.rs`, for what is logged.*
 - **P4.** A held job that stalls
   ([WORKER-CONTRACT V2](./WORKER-CONTRACT.md#liveness)) ends its knowledge
   base's work, which the service starts again ([R3](#knowledge-bases)).
-  *Held by `worker/src/tests/engine.rs`, `worker/src/tests/agent.rs` and `worker/src/tests/knowledge_base.rs`, on a clock they move.*
+  *Held by `images/packages/rust/worker-agent/src/tests/engine.rs`, `images/packages/rust/worker-agent/src/tests/agent.rs` and `images/packages/rust/worker-agent/src/tests/knowledge_base.rs`, on a clock they move.*

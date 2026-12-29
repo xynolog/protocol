@@ -58,5 +58,5 @@ What is written for a job is recorded as made for whoever asked: they are the `c
 
 - The role names and the claims: [roles.ml](../definitions/tables/principals/roles.ml)
 - How a claim is read: the Rust SDK's [roles.rs](https://github.com/xynolog/sdk/tree/main/rust/sdk/src/roles.rs)
-- The gateway's principal: [gateway/src/principal.rs](https://github.com/xynolog/images/tree/main/gateway/src/principal.rs)
-- The Archivist's HTTP surface: [archivist/src/surface.rs](https://github.com/xynolog/images/tree/main/archivist/src/surface.rs)
+- The gateway's principal: [images/packages/rust/gateway-routes/src/principal.rs](https://github.com/xynolog/images/tree/main/packages/rust/gateway-routes/src/principal.rs)
+- The Archivist's HTTP surface: [images/packages/rust/archivist-answers/src/surface.rs](https://github.com/xynolog/images/tree/main/packages/rust/archivist-answers/src/surface.rs)
