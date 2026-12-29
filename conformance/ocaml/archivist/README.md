@@ -256,6 +256,8 @@ and the vocabulary a knowledge base is seeded with, in its order, from
 - **What each event changes** ([`event_rules.ml`](event_rules.ml)): one started on
   the streams of
   [`definitions/tables/archivist/event_rule_cases.ml`](../../../definitions/tables/archivist/event_rule_cases.ml)
+  and of
+  [`definitions/tables/archivist/lean_event_rule_cases.ml`](../../../definitions/tables/archivist/lean_event_rule_cases.ml)
   shows each resource, each vocabulary and each conversation as its case says,
   and answers no conversation whose last event does not fit those before it.
 - **A tree written before** ([`fixture.ml`](fixture.ml)): the knowledge base

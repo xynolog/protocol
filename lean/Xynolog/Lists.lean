@@ -1,4 +1,4 @@
-import Lean.Data.Json
+import Xynolog.Json
 
 /-! The lists of a state, and what a rule does to one: ARCHIVIST.md, "What each event changes".
 
@@ -93,20 +93,9 @@ end InOrder
 instance [DecidableEq α] : DecidableEq (InOrder α) := inferInstanceAs (DecidableEq (List α))
 instance [Lean.ToJson α] : Lean.ToJson (InOrder α) := inferInstanceAs (Lean.ToJson (List α))
 
-/-- What is by key, in the order of the keys' bytes. -/
-structure ByKey (α : Type) where
-  entries : List (String × α) := []
-  deriving DecidableEq
-
 /-- `l.insert k a`: `l`, which is by key and in the order of the keys' bytes, with `a` under `k`, in
 place of what was there. -/
 def ByKey.insert (l : ByKey α) (k : String) (a : α) : ByKey α :=
   { entries := l.entries.filter (·.1 < k) ++ (k, a) :: l.entries.filter (k < ·.1) }
-
-instance [Lean.ToJson α] : Lean.ToJson (ByKey α) :=
-  ⟨fun l => .mkObj (l.entries.map fun (k, a) => (k, Lean.toJson a))⟩
-instance [Lean.FromJson α] : Lean.FromJson (ByKey α) := ⟨fun j => do
-  let entries ← (← j.getObj?).toList.mapM fun (k, a) => return (k, ← Lean.fromJson? a)
-  return { entries }⟩
 
 end Xynolog

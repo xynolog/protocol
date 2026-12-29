@@ -382,8 +382,7 @@ let texts ~ids ~schema_at (registry : R.t) =
   let stored = stored w in
   [
     ( schemas,
-      file
-        ~imports:[ "Xynolog.Json"; "Xynolog.Lists" ]
+      file ~imports:[ "Xynolog.Json" ]
         ~says:
           "Protocol's schemas, of those that an event, or what a stream adds \
            up to, reaches, as `make generate` prints them. What each is, \

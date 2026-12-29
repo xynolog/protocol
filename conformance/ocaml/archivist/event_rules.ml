@@ -1,7 +1,8 @@
 (* What each event of the record changes (ARCHIVIST.md § What each event
    changes): an Archivist started on the streams of
-   definitions/tables/archivist/event_rule_cases.ml shows of each what its case
-   says it comes to, and answers no conversation whose last event does not
+   definitions/tables/archivist/event_rule_cases.ml, and of those that Lean
+   writes (lean_event_rule_cases.ml), shows of each what its case says it comes
+   to, and answers no conversation whose last event does not
    fit. *)
 
 open Xynolog_conformance
@@ -54,10 +55,13 @@ let comes_to (given : Cases.cases_item) (w : A.t) =
 (* A knowledge base has one vocabulary, so each case of it has a world of its
    own; every other stream is in one. *)
 let tests implementations =
+  let tables = Protocol.tables () in
   let of_the_vocabulary, others =
     List.partition
       (fun given -> stream_of given = A.Vocabulary)
-      (Protocol.tables ()).archivist_event_rule_cases.cases
+      (tables.archivist_event_rule_cases.cases
+      @ Xynolog_protocol.Event_case_rules.of_lean
+          tables.archivist_lean_event_rule_cases)
   in
   let on title cases =
     with_archivist implementations ~kb:Folder.kb ~git_sync:false
