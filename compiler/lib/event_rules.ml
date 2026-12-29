@@ -65,9 +65,7 @@ let types (file, text) =
 let keys (file, text) =
   let instance = "instance : Keyed " in
   let its_own = Re.str "some"
-  and a_member =
-    Re.(seq [ char '('; opt (str "some "); str "·."; group name; char ')' ])
-  in
+  and a_member = Re.(seq [ str "(some ·."; group name; char ')' ]) in
   of_each instance (file, text)
     (List.map
        (fun found ->

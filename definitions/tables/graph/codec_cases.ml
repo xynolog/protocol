@@ -2877,6 +2877,7 @@ let v =
                                  `Assoc
                                    [
                                      ("mediaType", `String "text/markdown");
+                                     ("checksum", `String "");
                                      ("rel", `String "display");
                                      ( "storageUri",
                                        `String "file:///kb/cedar.md" );

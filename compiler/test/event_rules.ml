@@ -91,7 +91,7 @@ let () =
     (with_ "/-- `ResourceView`, with" "/-- `ResourceView`, without")
     (otherwise "the types");
   refused ~why:"tells the things of a list apart by another key" resource
-    (with_ "(·.checksum)" "(·.storageUri)")
+    (with_ "(some ·.checksum)" "(some ·.filename)")
     (otherwise "the keys");
   refused ~why:"has a rule of its own" Rules.protocol
     (more "\n```lean\ndef mine : Prop := True\n```\n")
