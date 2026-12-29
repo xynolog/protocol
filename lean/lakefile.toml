@@ -1,0 +1,15 @@
+name = "xynolog"
+defaultTargets = ["Xynolog", "check"]
+
+# Only a single letter may stand for something unsaid, so a mistyped name is refused.
+[leanOptions]
+relaxedAutoImplicit = false
+
+# Every module under Xynolog/, whether or not another imports it.
+[[lean_lib]]
+name = "Xynolog"
+globs = ["Xynolog.+"]
+
+[[lean_exe]]
+name = "check"
+root = "Check"

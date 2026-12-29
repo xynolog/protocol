@@ -25,6 +25,7 @@ and application behavior fit together.
 | [`compiler/`](compiler/README.md) | The compiler, in OCaml: it holds `definitions/` to Protocol's rules, types each table by the model its schema gives, and prints `specs/` and the conformance corpus from it. Consumers read Protocol through it. |
 | [`specs/`](specs/README.md) | Where `make generate` prints `specs/src/`, a JSON file for each schema, OpenAPI file and table of `definitions/`, and each OpenAPI document's bundle, `specs/openapi.json` and `specs/archivist.openapi.json`. Protocol keeps only its README. |
 | [`conformance/`](conformance/README.md) | Black-box suites that hold an implementation to Protocol, run by one OCaml program, `xynolog-conformance`, and the case files of the SDK and worker suites, which the compiler prints. |
+| [`lean/`](lean/README.md) | The event rules of `contract/ARCHIVIST.md`, given to Lean as the compiler prints them, with what is proved of them. |
 | `build-tools/` | A Git submodule, [xynolog/build-tools](https://github.com/xynolog/build-tools): the OCaml toolchain's image, the container runtime's detection, and the scripts CI shares with the other repositories. |
 | `scripts/` | `make-target.sh`, which runs each `make` target in the OCaml toolchain's container. |
 | [`NOTICE`](NOTICE), [`HISTORY-MAP.md`](HISTORY-MAP.md) | Provenance and authorship, and how the history was extracted from its source. |

@@ -3,7 +3,8 @@
    of archivist/event-rule-cases.json, come to every view, projection,
    storage-uri entry and conversation those say; the rules, wrong in one place,
    do not, but where [unnoticed] says why; and contract/ARCHIVIST.md, under
-   Protocol's ROOT, shows the rules as they are printed. *)
+   Protocol's ROOT, shows the rules as they are printed, and lean/ gives them
+   to Lean so. *)
 
 module T = Tables.Archivist_event_rules
 module R = Tables.Bus_registry
@@ -513,6 +514,31 @@ let of_the_page root =
       page ^ "\n" ^ List.assoc "changeProfiles" (Rules.printed rules) ^ "\n")
     another
 
+(* A rule of each function changed, and Lean is given the function as it was. *)
+let of_lean root =
+  let messages rules =
+    List.map Decode.error_to_string (Rules.lean ~root rules)
+  in
+  (match messages rules with
+  | [] -> ()
+  | found -> fail "%s" (String.concat "\n" found));
+  List.iteri
+    (fun i (f : T.functions_item) ->
+      let changed = { f with log = f.log ^ "Changed" } in
+      let expected =
+        Printf.sprintf "%s: /: does not give Lean %s as printed:"
+          (Rules.lean_module f) f.name
+      in
+      match
+        messages { rules with functions = nth i changed rules.functions }
+      with
+      | [ found ] when String.starts_with ~prefix:expected found -> ()
+      | found ->
+          fail "%s, changed, was not refused with:\n  %s\nbut with:\n  %s"
+            f.name expected
+            (String.concat "\n  " found))
+    rules.functions
+
 (* Each of principals/kind-cases.json is the agent `agent` makes of it. *)
 let of_agents () =
   List.iter
@@ -558,8 +584,9 @@ let () =
   | found ->
       fail "%s" (String.concat "\n" (List.map Decode.error_to_string found)));
   of_the_page Sys.argv.(1);
+  of_lean Sys.argv.(1);
   Printf.printf
     "The rules come to what the example and the cases say; of %d ways they \
      could be wrong all but %d, which no log can show, are noticed; and \
-     ARCHIVIST.md shows them as they are printed\n"
+     ARCHIVIST.md shows them, and lean/ has them, as they are printed\n"
     (List.length wrong) (List.length unnoticed)

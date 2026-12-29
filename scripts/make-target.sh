@@ -37,7 +37,7 @@ compiler() {
     xynolog-ocaml-toolchain bash -euc '
       exec 3>&1 1>&2
       mkdir /tmp/protocol
-      tar -C /source --exclude=./_build --exclude=./conformance/ocaml/_build -cf - . | tar -C /tmp/protocol -xf -
+      tar -C /source --exclude=./_build --exclude=./conformance/ocaml/_build --exclude=./lean/.lake -cf - . | tar -C /tmp/protocol -xf -
       cd /tmp/protocol
       printf "==> Building the compiler\n"
       dune build @all

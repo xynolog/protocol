@@ -1,0 +1,66 @@
+# Lean
+
+The event rules of [`ARCHIVIST.md`](../contract/ARCHIVIST.md#what-each-event-changes), given to
+[Lean](https://lean-lang.org), and what is proved of them. The page and
+[`definitions/`](../definitions/) are what an implementation follows. Nothing here is normative, and
+whoever reads or builds Protocol needs no Lean.
+
+## What is where
+
+| Path | What it holds | Where it comes from |
+| --- | --- | --- |
+| `Xynolog/EventRules/` | A module for each kind of stream: its state, what its events carry, the key of each of its lists, and its function | The function is the compiler's text. The rest is by hand |
+| `Xynolog/Schemas.lean` | Protocol's schemas, of those the rules read, each under its own name | Written once from the schemas, and kept by hand |
+| `Xynolog/Lists.lean`, `Xynolog/Words.lean` | What each list operation and each word of the rules does | By hand, from the page |
+| `Xynolog/Proofs/` | What is so of every log, and what is not. A theorem that is not only a step to another has a sentence that says it | |
+| `Check.lean` | What holds the types and the functions to what `make generate` prints | |
+| `Xynolog/Json.lean`, `Xynolog/Members.lean` | JSON where Lean has no type for it, and a structure's members as a value | |
+
+A list's key and its order are its type's. So `v.texts.keepLast added` goes by the content a text is
+of, and `k.entityTypes.keepFirst p.entityType` keeps dictionary order, as the page's table of lists
+says.
+
+These definitions say what the printed text leaves to its reader, so that Lean takes it unchanged:
+
+- `Option.display` and `Option.anchoredText`: `.display`, where `rel` may be absent.
+- How a run ends (`RunEnd`) is one of its states (`ConversationRunState`).
+- A call as it is sent (`ToolCall`) is a call with no result yet (`ToolCallMade`).
+
+## Run it
+
+With Lean as `lean-toolchain` names it, from the repository's root:
+
+```sh
+make generate
+cd lean
+lake build --wfail
+lake exe check ../specs/src
+```
+
+`lake build` checks every proof, and `--wfail` refuses one with a gap in it.
+
+## What holds it
+
+| What | Held by | In CI |
+| --- | --- | --- |
+| Each function is the one the page shows | `xynolog-protocol check`, which `make validate` runs | Yes |
+| Each structure has its schema's members, and each may be absent where the schema says so | `lake exe check` | No |
+| The functions come to what `archivist/event-rule-cases` and `archivist/example-cases` say | `lake exe check` | No |
+| The proofs | `lake build --wfail` | No |
+
+So a change to a rule can pass CI and leave Lean refusing it. Run Lean with such a change.
+
+A change to a rule is made in
+[`event_rules.ml`](../definitions/tables/archivist/event_rules.ml). The compiler then refuses the
+page and the module here, and prints the text each must have.
+
+**Nothing holds these:**
+
+- What kind of value a member is, where no case has one; an enum's words; and the members of the two
+  unions, `AnnotationBody` and `BodyOperation`.
+- That an operation or a word does what the page's English says, beyond what the cases and the
+  proofs show. A proof is of the definitions here.
+
+**One thing is not as the page says.** Two storage URIs that are of no place are alike to `place`.
+So a move from one moves a file that has no place, where the page has nothing moved. No case shows
+it.

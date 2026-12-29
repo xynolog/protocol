@@ -74,14 +74,17 @@
 
 ; What each event changes, carried out on the example knowledge base and on each
 ; stream of archivist/event-rule-cases.json, comes to the state they say; and
-; contract/ARCHIVIST.md shows the rules as they are printed.
+; contract/ARCHIVIST.md shows the rules, and lean/ gives them to Lean, as they
+; are printed.
 (test
  (name event_rules)
  (modules event_rules)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
  (libraries definitions xynolog_protocol yojson re)
- (deps %{project_root}/contract/ARCHIVIST.md)
+ (deps
+  %{project_root}/contract/ARCHIVIST.md
+  (source_tree %{project_root}/lean/Xynolog/EventRules))
  (action
   (run %{test} %{project_root})))
 

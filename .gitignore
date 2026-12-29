@@ -8,3 +8,6 @@
 !/conformance/sdk/README.md
 /conformance/worker/*
 !/conformance/worker/README.md
+
+# What Lean builds.
+/lean/.lake/

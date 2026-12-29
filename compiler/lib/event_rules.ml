@@ -13,7 +13,8 @@
      thing added names.
 
    And contract/ARCHIVIST.md, outside the model, shows them as [print] has
-   them, and no other. *)
+   them, and no other; and Lean is given each function so, in a module of
+   lean/ named by its kind of stream. *)
 
 module T = Tables.Archivist_event_rules
 module R = Tables.Bus_registry
@@ -257,7 +258,7 @@ let rule_lines ~may_refuse variable (rule : T.rules_item) =
 let fenced lines = String.concat "\n" (("```lean" :: lines) @ [ "```" ])
 
 (* A function, and beside it what a whole log adds up to by it. *)
-let print (f : T.functions_item) =
+let lines (f : T.functions_item) =
   let v = f.variable in
   let every =
     match f.every with
@@ -274,23 +275,24 @@ let print (f : T.functions_item) =
   let takes_id =
     List.exists (fun (m : T.rule_member) -> m.value.reads = T.Id) f.begins
   in
-  fenced
-    ([
-       Printf.sprintf "def %s (%s : %s) (e : Event) : %s :=" f.name v f.state
-         comes_to;
-     ]
-    @ indented
-        (every
-        @ (after ^ "match e.payload with")
-          :: List.concat_map (rule_lines ~may_refuse v) f.rules)
-    @ [
-        "";
-        Printf.sprintf "def %s %s(log : List Event) : %s :=" f.log
-          (if takes_id then "(id : String) " else "")
-          comes_to;
-      ]
-    @ indented
-        (braces (Printf.sprintf "log.%s %s {" fold f.name) (members f.begins)))
+  [
+    Printf.sprintf "def %s (%s : %s) (e : Event) : %s :=" f.name v f.state
+      comes_to;
+  ]
+  @ indented
+      (every
+      @ (after ^ "match e.payload with")
+        :: List.concat_map (rule_lines ~may_refuse v) f.rules)
+  @ [
+      "";
+      Printf.sprintf "def %s %s(log : List Event) : %s :=" f.log
+        (if takes_id then "(id : String) " else "")
+        comes_to;
+    ]
+  @ indented
+      (braces (Printf.sprintf "log.%s %s {" fold f.name) (members f.begins))
+
+let print f = fenced (lines f)
 
 let table headings rows =
   let row cells = "| " ^ String.concat " | " cells ^ " |" in
@@ -397,6 +399,30 @@ let contract ~root (rules : T.t) =
            archivist/event-rules.json, or shows one twice";
       ]
     else []
+
+(* The module that gives Lean [f], by the kind of stream it is of. *)
+let lean_module (f : T.functions_item) =
+  Printf.sprintf "lean/Xynolog/EventRules/%s.lean"
+    (String.capitalize_ascii (T.bus_registry_kind_value f.stream))
+
+(* Lean is given each function of [rules] as it is printed. *)
+let lean ~root (rules : T.t) =
+  List.filter_map
+    (fun (f : T.functions_item) ->
+      let file = lean_module f in
+      let refuse message = Some { Decode.file; pointer = ""; message } in
+      let path = Filename.concat root file in
+      let text = String.concat "\n" (lines f) in
+      if not (Sys.file_exists path) then refuse "is missing"
+      else if
+        Re.execp
+          (Re.compile (Re.str ("\n" ^ text ^ "\n")))
+          (In_channel.with_open_bin path In_channel.input_all)
+      then None
+      else
+        refuse
+          (Printf.sprintf "does not give Lean %s as printed:\n%s" f.name text))
+    rules.functions
 
 (* ── Carried out ─────────────────────────────────────────────────────── *)
 

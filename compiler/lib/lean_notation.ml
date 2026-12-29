@@ -1,5 +1,5 @@
-(* What Lean's notation asks of a name. Protocol has no Lean: these are its
-   rules as its reference states them, and nothing checks them against it. *)
+(* What Lean's notation asks of a name: its rules as its reference states them.
+   Lean itself is given the event rules alone (lean/). *)
 
 (* The words Lean keeps for itself, of those a name of Protocol's could be. *)
 let reserved =
