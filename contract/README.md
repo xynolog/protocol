@@ -130,7 +130,7 @@ Three surfaces speak these verbs:
 - **[Agent skills](https://github.com/xynolog/docs/tree/main/builder/skills)** are ready-made skill definitions that agentic coding assistants use to work in a knowledge base without writing integration code.
 - **[The launcher](https://github.com/xynolog/cli/tree/main/README.md)**, the `xynolog` binary, exposes the verbs as terminal commands against a running stack; `xynolog <verb> --help` for each.
 
-For product framing and getting a knowledge base running, see the **[docs README](https://github.com/xynolog/docs/blob/main/README.md)**.
+For product framing, and where to start as a builder, an implementer or a contributor, see the **[docs README](https://github.com/xynolog/docs/blob/main/README.md)**.
 
 ## The specifications
 
