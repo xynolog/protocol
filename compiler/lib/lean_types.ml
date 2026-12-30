@@ -382,9 +382,12 @@ let stream w (registry : R.t) kind =
 (* What a part of a table of the Steward's is called, and where it is. *)
 let steward_parts =
   [
-    ( "StewardWord",
+    ( "StewardFact",
       "steward/StewardWords.json",
-      "/properties/predicates/items/properties/word" );
+      "/properties/facts/items/properties/word" );
+    ( "StewardDefinition",
+      "steward/StewardRules.json",
+      "/properties/definitions/items" );
     ("StewardRule", "steward/StewardRules.json", "/properties/rules/items");
     ( "StewardRuleCase",
       "steward/StewardRuleCases.json",

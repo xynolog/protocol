@@ -1,7 +1,8 @@
 import Printed.Steward
 
-/-! The words that a rule of the Steward's is made of, and what each says of a record. STEWARD.md
-shows what is said of each here. -/
+/-! The words that a rule of the Steward's is made of, and what each says of a record. A fact is read of
+the record, or of the registry of media types. Any other word is defined, by the ways for it to be so,
+and is a rule's as data: STEWARD.md shows what is said of each here. -/
 
 namespace Xynolog.Steward
 
@@ -53,18 +54,29 @@ def archived (r : String) : Prop := ∃ a ∈ record, a.resourceId = r ∧ a.arc
 /-- `content r c`: `c` is what `r`'s display holds now. A resource with no display has none -/
 def content (r : String) (c : Content) : Prop := ∃ a ∈ record, a.resourceId = r ∧ held a = some c
 
-/-- `textual c`: a file of `c`'s media type has a text: its `textSource` in
-`definitions/tables/media_types/registry.ml` is `decode` or `derived`. A `text/` type that has no row
-there is decoded, and any other that has none has no text -/
-def textual (c : Content) : Prop :=
-  textSource c.mediaType = .decode ∨ textSource c.mediaType = .derived
+/-- `decoded c`: a file of `c`'s media type is its own text: its `textSource` in
+`definitions/tables/media_types/registry.ml` is `decode`, or it is a `text/` type that has no row
+there -/
+def decoded (c : Content) : Prop := textSource c.mediaType = .decode
 
-/-- `text r c`: `r` has the text of `c`. Where the `textSource` of `c`'s media type is `decode`, `c`
-is its own text. Where it is `derived`, `r` has an anchored text whose `contentChecksum` is `c`'s,
-whoever added it and with whatever it was read. A decline is one: it says why there are no words -/
-def text (r : String) (c : Content) : Prop :=
-  textSource c.mediaType = .decode ∨
-    textSource c.mediaType = .derived ∧ ∃ a ∈ record, a.resourceId = r ∧ c.checksum ∈ a.texts
+/-- `derived c`: the text of a file of `c`'s media type has to be read out of it: its `textSource`
+there is `derived` -/
+def derived (c : Content) : Prop := textSource c.mediaType = .derived
+
+/-- `anchored r c`: `r` has an anchored text whose `contentChecksum` is `c`'s, whoever added it and
+with whatever it was read. A decline is one: it says why there are no words -/
+def anchored (r : String) (c : Content) : Prop :=
+  ∃ a ∈ record, a.resourceId = r ∧ c.checksum ∈ a.texts
+
+/-- `textual c`: a file of `c`'s media type has a text -/
+inductive textual : Content → Prop
+  | own : ∀ c, decoded c → textual c
+  | read : ∀ c, derived c → textual c
+
+/-- `text r c`: `r` has the text of `c`: `c` is what it holds and is its own text, or has been read -/
+inductive text : String → Content → Prop
+  | own : ∀ r c, content r c ∧ decoded c → text r c
+  | read : ∀ r c, derived c ∧ anchored r c → text r c
 
 /-- `creator r`: whoever is behind `r`: the `creator` of the first event of its log, its
 `yield:created` or its `yield:cloned` -/
@@ -73,7 +85,8 @@ def creator (r : String) : Option String := (record.find? (·.resourceId = r)).m
 instance : Decidable (resource r) := by unfold resource; infer_instance
 instance : Decidable (archived r) := by unfold archived; infer_instance
 instance : Decidable (content r c) := by unfold content; infer_instance
-instance : Decidable (textual c) := by unfold textual; infer_instance
-instance : Decidable (text r c) := by unfold text; infer_instance
+instance : Decidable (decoded c) := by unfold decoded; infer_instance
+instance : Decidable (derived c) := by unfold derived; infer_instance
+instance : Decidable (anchored r c) := by unfold anchored; infer_instance
 
 end Xynolog.Steward

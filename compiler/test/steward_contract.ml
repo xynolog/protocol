@@ -1,7 +1,8 @@
 (* steward_contract.exe ROOT: contract/STEWARD.md, under Protocol's ROOT, shows
-   each rule as it is printed from definitions/, and each word as Lean says it.
-   A copy of it that shows one otherwise, or a rule there is not, however it is
-   written, is refused, and so are words that Lean says otherwise. *)
+   each rule and each definition as it is printed from definitions/, and each
+   word as Lean says it. A copy of it that shows one otherwise, or one there is
+   not, however it is written, is refused, and so are words that Lean says
+   otherwise. *)
 
 let root = Sys.argv.(1)
 
@@ -78,7 +79,7 @@ let printed =
 let printed_of_the_cases =
   "```lean\n\
    def archivedText : Prop :=\n\
-  \  ∀ b x, textual b ∧ content x b ∧ archived x ∧ resource x → text x b\n\
+  \  ∀ b x, ¬ silent b x ∧ content x b ∧ archived x ∧ resource x → read x b\n\
    ```\n\n\
    ```\n\
    archived-text\n\
@@ -87,7 +88,43 @@ let printed_of_the_cases =
   \  retry  2 per 1h\n\
    ```"
 
+let defined =
+  [
+    "```lean\n\
+     inductive textual : Content → Prop\n\
+    \  | own : ∀ c, decoded c → textual c\n\
+    \  | read : ∀ c, derived c → textual c\n\
+     ```";
+    "```lean\n\
+     inductive text : String → Content → Prop\n\
+    \  | own : ∀ r c, content r c ∧ decoded c → text r c\n\
+    \  | read : ∀ r c, derived c ∧ anchored r c → text r c\n\
+     ```";
+    (* The cases' own. *)
+    "```lean\n\
+     inductive silent : Content → String → Prop\n\
+    \  | neither : ∀ c r, ¬ textual c ∧ content r c → silent c r\n\
+     ```";
+    "```lean\n\
+     inductive read : String → Content → Prop\n\
+    \  | asItIs : ∀ b x, decoded x ∧ content b x → read b x\n\
+    \  | bySomebody : ∀ b x, anchored b x → read b x\n\
+     ```";
+  ]
+
 let () =
+  (let definitions =
+     rules.definitions @ Steward_rules.own_definitions tables.steward_rule_cases
+   in
+   let vocabulary =
+     Steward_rules.(with_defined (facts tables.steward_words) definitions)
+   in
+   match List.map (Steward_rules.define vocabulary) definitions with
+   | found when found = defined -> ()
+   | found ->
+       prerr_endline "The definitions are printed as:";
+       List.iter prerr_endline found;
+       exit 1);
   (match
      List.map Steward_rules.print
        (rules.rules @ Steward_rules.own tables.steward_rule_cases)
@@ -122,6 +159,15 @@ let () =
   planted ~why:"shows a rule there is not, by the name of one there is"
     "```lean\ndef resourceText : Prop :=\n  ∀ r c, archived r → text r c\n```"
     "def resourceText : Prop :=";
+  refused ~why:"shows a definition without one of its ways"
+    (changed "\n  | read : ∀ c, derived c → textual c" "")
+    ("does not show textual as it is printed:\n" ^ List.hd defined);
+  planted ~why:"shows a definition there is not"
+    "```lean\n\
+     inductive textual : Content → Prop\n\
+    \  | read : ∀ c, derived c → textual c\n\
+     ```"
+    "inductive textual : Content → Prop";
   planted ~why:"shows a rule there is not, broken over lines"
     "```lean\n\
      def archivedText : Prop :=\n\
@@ -145,7 +191,14 @@ let () =
   in
   words_refused ~why:"The page says of a word what Lean does not"
     ~page:(Option.get (changed "`r` is archived" "`r` is gone"))
-    "contract/STEWARD.md: /: does not show the words as printed:";
+    "contract/STEWARD.md: /: does not show the facts as printed:";
+  words_refused
+    ~why:"The page says of a word that is defined what Lean does not"
+    ~page:
+      (Option.get
+         (changed "a file of `c`'s media type has a text" "`c` has a text"))
+    "contract/STEWARD.md: /: does not show the words that are defined as \
+     printed:";
   words_refused ~why:"The page says of a person what Lean does not"
     ~page:(Option.get (changed "whoever is behind `r`" "whoever has `r`"))
     "contract/STEWARD.md: /: does not show a person as printed:";
@@ -155,15 +208,18 @@ let () =
   words_refused ~why:"Lean does not say a word"
     ~lean:(without "/-- `archived r`: ")
     "lean/Xynolog/Steward/Words.lean: /: does not say archived";
-  words_refused ~why:"The table says of a word what Lean does not"
+  words_refused ~why:"Lean does not say a word that is defined"
+    ~lean:(without "/-- `textual c`: ")
+    "lean/Xynolog/Steward/Words.lean: /: does not say textual";
+  words_refused ~why:"The table says of a fact what Lean does not"
     ~words:
       {
         tables.steward_words with
-        predicates =
+        facts =
           List.map
-            (fun (row : Tables.Steward_words.predicates_item) ->
+            (fun (row : Tables.Steward_words.facts_item) ->
               { row with means = "It is so." })
-            tables.steward_words.predicates;
+            tables.steward_words.facts;
       }
     "steward/words.json: /: says of resource \"It is so.\", and Lean says";
   print_endline

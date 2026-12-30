@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 491
+let classified_on_the_model = 503
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3608,18 +3608,18 @@ let () =
     tables (fun (t : Tables.t) ->
         { t with steward_words = change t.steward_words })
   in
-  refuses ~why:"has no row for a word a rule may use" "steward/words.json"
+  refuses ~why:"has no row for a fact" "steward/words.json"
     (worded (fun words ->
          {
            words with
-           predicates =
+           facts =
              List.filter
-               (fun (row : Tables.Steward_words.predicates_item) ->
-                 row.word <> Textual)
-               words.predicates;
+               (fun (row : Tables.Steward_words.facts_item) ->
+                 row.word <> Derived)
+               words.facts;
          }))
-    "/predicates: the predicates are [resource,archived,content,text], and the \
-     words are [resource,archived,content,textual,text]";
+    "/facts: the rows are of [resource,archived,content,decoded,anchored], and \
+     the facts are [resource,archived,content,decoded,derived,anchored]";
   refuses ~why:"has two rows for whom a job is for" "steward/words.json"
     (worded (fun words -> { words with people = words.people @ words.people }))
     "/people: creator does not have one row";
@@ -3647,7 +3647,8 @@ let () =
     (fun rule ->
       {
         rule with
-        where = rule.where @ [ { not = None; word = Archived; of_ = [ "c" ] } ];
+        where =
+          rule.where @ [ { not = None; word = "archived"; of_ = [ "c" ] } ];
       })
     "/rules/0/where/4/of/0: c is a resource here, and a content elsewhere";
   refused_rule ~why:"concludes something of what no part of it finds"
@@ -3656,8 +3657,8 @@ let () =
         rule with
         where =
           List.filter
-            (fun (part : Tables.Steward_rules.where_item) ->
-              part.word <> Content && part.word <> Textual)
+            (fun (part : Tables.Steward_rules.steward_rule_part) ->
+              part.word <> "content" && part.word <> "textual")
             rule.where;
       })
     "/rules/0/holds/of/1: c is in no part of where that says what it is";
@@ -3666,11 +3667,11 @@ let () =
       {
         rule with
         where =
-          rule.where @ [ { not = Some (); word = Text; of_ = [ "r"; "d" ] } ];
+          rule.where @ [ { not = Some (); word = "text"; of_ = [ "r"; "d" ] } ];
       })
     "/rules/0/where/4/of/1: d is in no part of where that says what it is";
   refused_rule ~why:"concludes what no job makes so"
-    (fun rule -> { rule with holds = { word = Archived; of_ = [ "r" ] } })
+    (fun rule -> { rule with holds = { word = "archived"; of_ = [ "r" ] } })
     "/rules/0/holds/word: no job makes archived so";
   refused_rule ~why:"asks for a job that does not make its conclusion so"
     (fun rule ->
@@ -3680,6 +3681,108 @@ let () =
   refused_rule ~why:"asks for a job of another thing"
     (fun rule -> { rule with make = { rule.make with of_ = [ "r"; "r" ] } })
     "/rules/0/make/of: is of other variables than holds is";
+  refused_rule ~why:"is about a word there is not"
+    (fun rule ->
+      {
+        rule with
+        where = rule.where @ [ { not = None; word = "silent"; of_ = [ "c" ] } ];
+      })
+    "/rules/0/where/4/word: silent is no fact, and nothing before this defines \
+     it";
+  refused_rule ~why:"concludes a word there is not"
+    (fun rule -> { rule with holds = { rule.holds with word = "read" } })
+    "/rules/0/holds/word: read is no fact, and nothing defines it";
+  let defining change =
+    tables (fun (t : Tables.t) ->
+        {
+          t with
+          steward_rules =
+            {
+              t.steward_rules with
+              definitions = change t.steward_rules.definitions;
+            };
+        })
+  in
+  let refused_definition ~why change =
+    refuses ~why "steward/rules.json" (defining change)
+  in
+  refused_definition ~why:"defines a word before one that it is made of"
+    (List.map (fun (d : Tables.Steward_rules.definitions_item) ->
+         if d.word <> "textual" then d
+         else
+           {
+             d with
+             ways =
+               List.map
+                 (fun (way : Tables.Steward_rules.ways_item) ->
+                   {
+                     way with
+                     where =
+                       way.where
+                       @ [ { not = None; word = "text"; of_ = [ "c"; "c" ] } ];
+                   })
+                 d.ways;
+           }))
+    "/definitions/0/ways/0/where/1/word: text is no fact, and nothing before \
+     this defines it";
+  refused_definition ~why:"makes a word of itself"
+    (List.map (fun (d : Tables.Steward_rules.definitions_item) ->
+         {
+           d with
+           ways =
+             d.ways
+             @ [
+                 {
+                   name = "again";
+                   where = [ { not = None; word = d.word; of_ = d.of_ } ];
+                 };
+               ];
+         }))
+    "/definitions/0/ways/2/where/0/word: textual is no fact, and nothing \
+     before this defines it";
+  refused_definition ~why:"defines a word twice"
+    (fun definitions -> definitions @ definitions)
+    "/definitions/2/word: textual is a fact, or is defined before this";
+  refused_definition ~why:"defines a fact"
+    (List.map (fun (d : Tables.Steward_rules.definitions_item) ->
+         { d with word = "content" }))
+    "/definitions/0/word: content is a fact, or is defined before this";
+  (* The definition of `text`, whose first way is changed. *)
+  let refused_way ~why change =
+    refused_definition ~why
+      (List.map (fun (d : Tables.Steward_rules.definitions_item) ->
+           if d.word <> "text" then d
+           else { d with ways = change (List.hd d.ways) :: List.tl d.ways }))
+  in
+  refused_way ~why:"has a word be so of what nothing says"
+    (fun way -> { way with where = List.tl way.where })
+    "/definitions/1/ways/0/of/0: r is in no part of where that says what it is";
+  refused_way ~why:"has a way that is of something the word is not of"
+    (fun way ->
+      {
+        way with
+        where = way.where @ [ { not = None; word = "archived"; of_ = [ "s" ] } ];
+      })
+    "/definitions/1/ways/0/where/2/of/0: text is of no s";
+  refused_way ~why:"gives a word of a way a variable too many"
+    (fun way ->
+      {
+        way with
+        where =
+          way.where @ [ { not = None; word = "textual"; of_ = [ "c"; "r" ] } ];
+      })
+    "/definitions/1/ways/0/where/2/of: textual is of 2, and takes 1";
+  refused_way ~why:"has a way that takes a variable for another sort of thing"
+    (fun way ->
+      {
+        way with
+        where = way.where @ [ { not = None; word = "archived"; of_ = [ "c" ] } ];
+      })
+    "/definitions/1/ways/0/where/2/of/0: c is a resource here, and a content \
+     elsewhere";
+  refused_way ~why:"has two ways of one name"
+    (fun way -> { way with name = "read" })
+    "/definitions/1/ways: has two ways of one name";
   refuses ~why:"has a rule in the cases that no Steward could carry out"
     "steward/rule-cases.json"
     (tables (fun (t : Tables.t) ->
@@ -3702,6 +3805,24 @@ let () =
              };
          }))
     "/rules/0/holds/of/1: b is in no part of where that says what it is";
+  refuses ~why:"has a definition in the cases of a word that a rule's has"
+    "steward/rule-cases.json"
+    (tables (fun (t : Tables.t) ->
+         {
+           t with
+           steward_rule_cases =
+             {
+               t.steward_rule_cases with
+               definitions =
+                 List.map
+                   (fun (d :
+                          Tables.Steward_rule_cases
+                          .steward_rules_definitions_item) ->
+                     { d with word = "text" })
+                   t.steward_rule_cases.definitions;
+             };
+         }))
+    "/definitions/0/word: text is a fact, or is defined before this";
   refuses ~why:"has a rule that no case asks by" "steward/rule-cases.json"
     (tables (fun (t : Tables.t) ->
          {

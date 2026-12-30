@@ -1,15 +1,16 @@
 open Xynolog_protocol_schema
 
-(* The words a rule may use. A word that is not here is no word of a rule's,
-   and one that is has its row in definitions/tables/steward/words.ml. *)
+(* The facts, each with its row in definitions/tables/steward/words.ml. Any
+   other word that a rule uses is defined (Steward_rules). *)
 
 let of_values values =
   Author.schema ~type_:[ String ]
     ~enum:(List.map (fun value -> Schema.String_literal value) values)
     ()
 
-let predicate =
-  of_values [ "resource"; "archived"; "content"; "textual"; "text" ]
+let fact =
+  of_values
+    [ "resource"; "archived"; "content"; "decoded"; "derived"; "anchored" ]
 
 let person = of_values [ "creator" ]
 let sort = of_values [ "resource"; "content" ]
@@ -38,8 +39,8 @@ let v =
   Author.table_schema "steward" "words"
     (Author.schema
        ~description:
-         "definitions/tables/steward/words.ml: the words a rule of the \
-          Steward's may use, and what each says."
+         "definitions/tables/steward/words.ml: the words that the Steward's \
+          rules are made of in the end, and what each says."
        ~type_:[ Object ]
        ~properties:
          [
@@ -47,20 +48,21 @@ let v =
              Author.schema
                ~ref_:(Author.ref_at Case_table.v "/properties/$comment")
                () );
-           ( "predicates",
+           ( "facts",
              Author.schema
-               ~description:"What may be said of a resource, and be so or not."
+               ~description:
+                 "What a Steward reads, of the record or of the registry of \
+                  media types, and is so or not."
                ~type_:[ Array ]
                ~items:
-                 (row predicate
+                 (row fact
                     ~beside:
                       [
                         ( "madeBy",
                           Author.schema
                             ~description:
                               "The kind of job that makes it so, of the same \
-                               variables. Absent where no job does: a rule \
-                               cannot ask for it."
+                               variables. Absent where no job does."
                             ~type_:[ Object ]
                             ~properties:
                               [
@@ -78,5 +80,5 @@ let v =
                ~description:"Who may be named by what they are to a resource."
                ~type_:[ Array ] ~items:(row person) ~min_items:1 () );
          ]
-       ~required:[ "$comment"; "predicates"; "people" ]
+       ~required:[ "$comment"; "facts"; "people" ]
        ~additional_properties:(Boolean_schema false) ())

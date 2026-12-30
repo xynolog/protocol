@@ -10,8 +10,8 @@ import Xynolog.Steward.Rules
 - What is worked out from the states is too: a conversation's title and what its agents are called,
   and the example's storage-uri entries.
 - Each DID of principals/kind-cases.json stands for an agent of the kind it says.
-- The Steward's rules are steward/rules.json's, and by them and the cases' own, what is lacking in
-  each record of steward/rule-cases.json is what it says. Where the text of each media type of
+- The Steward's rules, and the definitions of their words, are steward/rules.json's, and by them and
+  the cases' own, what is lacking in each record of steward/rule-cases.json is what it says. Where the text of each media type of
   media-types/cases.json comes from is what is said there. -/
 
 open Lean (Json ToJson FromJson toJson fromJson?)
@@ -24,19 +24,23 @@ def steward (specs : System.FilePath) : IO (List String × Nat) := do
   let cases ← read "steward/rule-cases.json"
   let registry ← read "media-types/registry.json"
   let types ← read "media-types/cases.json"
+  let words ← read "steward/words.json"
   IO.ofExcept do
     let here := Steward.rules.map (·.rule)
-    let own ← cases.getObjValAs? (List StewardRule) "rules"
+    let same := (← table.getObjValAs? (List StewardDefinition) "definitions") = Steward.definitions ∧
+      (← table.getObjValAs? (List StewardRule) "rules") = here ∧
+      (← table.getObjValAs? Nat "pauseAfterCount") = Steward.pauseAfterCount
+    let definitions := Steward.definitions ++
+      (← cases.getObjValAs? (List StewardDefinition) "definitions")
+    let rules := here ++ (← cases.getObjValAs? (List StewardRule) "rules")
     let sources ← Steward.sourcesOf registry
     let cases ← cases.getObjValAs? (List StewardRuleCase) "cases"
-    let same := (← table.getObjValAs? (List StewardRule) "rules") = here ∧
-      (← table.getObjValAs? Nat "pauseAfterCount") = Steward.pauseAfterCount
     return ((if same then [] else ["steward/rules.json is not what Lean writes: see lean/README.md"]) ++
-      ((here ++ own).filter (!Steward.isOfOne ·)).map
-        (s!"the rule {·.name} is about more than one resource and what it holds") ++
+      (Steward.beyond (← Steward.takesOf words) definitions rules).map
+        (s!"steward: {·} is not about one resource and what it holds") ++
       (← (← types.getObjValAs? (List Json) "textSource").mapM (Steward.sourceDiffers sources)).filterMap
         id ++
-      cases.filterMap (Steward.differs sources (here ++ own)), cases.length)
+      cases.filterMap (Steward.differs sources definitions rules), cases.length)
 
 def main (arguments : List String) : IO UInt32 := do
   let [specs] := arguments
