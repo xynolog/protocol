@@ -62,3 +62,74 @@ let table headings rows =
     (row headings
     :: ("|" ^ String.concat "|" (List.map (fun _ -> "---") headings) ^ "|")
     :: List.map row rows)
+
+let name = Re.(rep1 (alt [ alnum; char '_' ]))
+
+(* The line of a module after which [page] shows what it says, to the next such
+   line or to its end. *)
+let mark page =
+  Printf.sprintf "/-! %s shows what follows, as it is here. -/"
+    (Filename.basename page)
+
+(* Each block of a module that [page] shows, by the first thing it says what is,
+   and where. *)
+let blocks page (file, text) =
+  let first =
+    Re.(compile (seq [ str "def "; group (rep1 (alt [ name; char '.' ])) ]))
+  in
+  let of_mark text =
+    let shown =
+      List.hd (Re.split_delim (Re.compile (Re.str "\n\nend Xynolog.")) text)
+    in
+    let shown = String.trim shown in
+    Option.map
+      (fun found ->
+        (Re.Group.get found 1 ^ " of " ^ file, "```lean\n" ^ shown ^ "\n```"))
+      (Re.exec_opt first shown)
+  in
+  match Re.split_delim (Re.compile (Re.str (mark page))) text with
+  | _ :: (_ :: _ as marked)
+    when List.for_all (fun text -> of_mark text <> None) marked ->
+      Ok (List.filter_map of_mark marked)
+  | _ ->
+      Error [ refusal file (Printf.sprintf "has nothing after %S" (mark page)) ]
+
+(* What is promised, and the theorem that it is proved as. *)
+let promises (_, text) =
+  let theorem = Re.(compile (seq [ bos; str "theorem "; group name ])) in
+  List.filter_map
+    (fun (said, after) ->
+      match (Re.exec_opt theorem after, said) with
+      | Some found, first :: _ when String.starts_with ~prefix:"**" first ->
+          Some [ String.concat " " said; code (Re.Group.get found 1) ]
+      | _ -> None)
+    (comments text)
+
+(* What [page], under the repository's [root], does not show of [printed], each
+   by what it is, and any other block in Lean's notation. *)
+let unshown ~root page printed =
+  match read ~root page with
+  | Error refusals -> refusals
+  | Ok text ->
+      let missing, rest =
+        List.fold_left
+          (fun (missing, text) (name, part) ->
+            let shown = Re.compile (Re.str ("\n" ^ part ^ "\n")) in
+            if Re.execp shown text then
+              (missing, Re.replace_string ~all:false shown ~by:"\n" text)
+            else
+              ( refusal page
+                  (Printf.sprintf "does not show %s as printed:\n%s" name part)
+                :: missing,
+                text ))
+          ([], text) printed
+      in
+      List.rev missing
+      @
+      if Re.execp (Re.compile (Re.str "```lean")) rest then
+        [
+          refusal page
+            "shows something in Lean's notation that lean/ does not say, or \
+             shows it twice";
+        ]
+      else []

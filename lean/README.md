@@ -8,6 +8,9 @@ Lean:
 - which commands about a conversation the Archivist records, and why it refuses the others
   ([`ARCHIVIST.md`](../contract/ARCHIVIST.md#what-is-recorded-and-what-is-refused)). No other command is here,
   and no upload;
+- what becomes of a request to the launcher's control API, and of its operation
+  ([`LAUNCHER-CONTROL.md`](../contract/LAUNCHER-CONTROL.md#requests-and-turns)). What a method does, and what
+  is said when it fails, are not here;
 - what the Steward asks for ([`STEWARD.md`](../contract/STEWARD.md#the-rules)). When it looks, when a rule
   pauses, and what a job's id is are not here.
 
@@ -20,6 +23,7 @@ Lean:
 | `Xynolog/Transport.lean` | What is asked, and by whom, however it was carried | By hand |
 | `Xynolog/Lists.lean`, `Xynolog/Words.lean` | What each list operation and each word of the rules does | By hand |
 | `Xynolog/Steward/` | The Steward's words and its rules, how a rule and a definition are read as data, and what is lacking by them | By hand |
+| `Xynolog/Control/` | What is said of a request, what becomes of its operation, and `Cases.lean`, which puts the sequences to them | By hand |
 | `Xynolog/Json.lean` | What the types are made of, where Lean has no type of its own for it | By hand |
 | `Xynolog/Proofs/` | What is so of every log, and what is not. A theorem that is not only a step to another has a sentence that says it | By hand |
 | `Xynolog/Cases.lean` | The cases that `make generate` prints, and what the functions come to on each | By hand |
@@ -30,7 +34,7 @@ Lean:
 | `../definitions/tables/archivist/lean_ask_cases.ml` | Those of what is accepted | `lake exe asks` writes it |
 | `WriteRules.lean` | What writes the Steward's rules, and the definitions of their words, as data | By hand |
 | `../definitions/tables/steward/rules.ml` | Those rules and definitions | `lake exe rules` writes it |
-| `../specs/lean/Printed/` | The types of Protocol's schemas, of those that an event, what a stream adds up to, or a command here reaches, each under its own name; what the events of each kind of stream carry; the commands here, and why each may be refused; and what the Steward's rules and their cases are made of | `make generate` prints it, and git ignores it |
+| `../specs/lean/Printed/` | The types of Protocol's schemas, of those that an event, what a stream adds up to, or a command here reaches, each under its own name; what the events of each kind of stream carry; the commands here, and why each may be refused; the control API's methods, and what can happen in a sequence; and what the Steward's rules and their cases are made of | `make generate` prints it, and git ignores it |
 | `toolchain/` | Lean's image, which `make validate` runs in: the checksums of the release it installs, and the `NOTICE` it carries | |
 
 A list's key and its order are its type's. So `v.texts.keepLast added` goes by the content a text is
@@ -49,6 +53,11 @@ table has as data: a Steward has code for it.
 - The doc comment of each `structure` there and in `Transport.lean`, and the key of each `instance : Keyed`.
 - Each paragraph of a doc comment that says what is written, in backticks, then a colon and what that is.
 - The doc comment of each theorem of `Proofs/Accepts.lean` and `Proofs/Made.lean` that begins in bold.
+
+**`LAUNCHER-CONTROL.md` takes these from here:**
+
+- What `Control/Calls.lean` and `Control/Turns.lean` have after the line that says the page shows it, as it is.
+- The doc comment of each theorem of `Proofs/Control/Turns.lean` that begins in bold, with its name.
 
 **`STEWARD.md` takes from here** what each word says, which is such a paragraph too, and each rule and each
 definition, by way of `rules.ml`.
@@ -99,6 +108,7 @@ lake exe asks ../specs/src
 | Every command here has a case of each refusal it may have | `xynolog-protocol check` |
 | Wherever one place of `accept`, of a rule it goes by or of a word of those is otherwise, a case comes to something else, or `unseen` in `WriteAskCases.lean` says why none can | `lake exe asks` |
 | `archivist/lean-ask-cases` is what Lean writes | `lake exe asks` |
+| What is seen of each step is what `control/sequence-cases` says, whose cases are written by hand | `lake exe check` |
 | `STEWARD.md` says of each word what is said here, and `steward/words` of each fact | `xynolog-protocol check` |
 | `steward/rules` is what Lean writes, and each rule and each definition there says what is written here | `lake exe check`, `lake build` |
 | Each of those rules is about one resource and what it holds, and so is each definition | `lake exe check` |
@@ -168,6 +178,8 @@ and a rule that is wrong they don't. The cases by hand do.
 - That `5` and `5.0` are one number in a call's arguments: a table has each number written in one way. The
   conformance suite sends one written otherwise.
 - That a real Archivist looks at what a command needs in the order here, beyond what the cases show.
+- What a launcher does when two things happen at once: a sequence waits for all that comes of a step before
+  the next. The launcher has tests of its own for that.
 - That a state, an operation or a word, the Steward's too, is what the English beside it says, beyond what
   the cases and the proofs show. A proof is of the definitions here.
 - That a case would notice a rule that is wrong in two places at once, or in a way that is none of those

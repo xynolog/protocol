@@ -25,12 +25,13 @@ and application behavior fit together.
 | [`compiler/`](compiler/README.md) | The compiler, in OCaml: it holds `definitions/` to Protocol's rules, types each table by the model its schema gives, and prints `specs/` and the conformance corpus from it. Consumers read Protocol through it. |
 | [`specs/`](specs/README.md) | Where `make generate` prints `specs/src/`, a JSON file for each schema, OpenAPI file and table of `definitions/`, each OpenAPI document's bundle, `specs/openapi.json` and `specs/archivist.openapi.json`, and in `specs/lean/` the types that `lean/` reads. Protocol keeps only its README. |
 | [`conformance/`](conformance/README.md) | Black-box suites that hold an implementation to Protocol, run by one OCaml program, `xynolog-conformance`, and the case files of the SDK and worker suites, which the compiler prints. |
-| [`lean/`](lean/README.md) | Normative: what each event of the record changes, and which commands about a conversation the Archivist records, in Lean, with what is proved of them. `contract/ARCHIVIST.md` shows the rules as they are there, so no reader needs Lean. |
+| [`lean/`](lean/README.md) | Normative: what each event of the record changes, and which commands about a conversation the Archivist records, and what becomes of a request to the launcher's control API, in Lean, with what is proved of each. `contract/ARCHIVIST.md` and `contract/LAUNCHER-CONTROL.md` show them as they are there, so no reader needs Lean. |
 | `build-tools/` | A Git submodule, [xynolog/build-tools](https://github.com/xynolog/build-tools): the OCaml toolchain's image, the container runtime's detection, and the scripts CI shares with the other repositories. |
 | `scripts/` | `make-target.sh`, which runs each `make` target in the OCaml toolchain's container. |
 | [`NOTICE`](NOTICE), [`HISTORY-MAP.md`](HISTORY-MAP.md) | Provenance and authorship, and how the history was extracted from its source. |
 
-Only `contract/`, `definitions/` and the rules of `lean/` are normative. Every JSON file of
+Only `contract/`, `definitions/`, and the rules and the control API's steps of
+`lean/` are normative. Every JSON file of
 `specs/` and every case file of the conformance corpus (`conformance/sdk`,
 `conformance/worker`) is printed from `definitions/` by `make generate`.
 Protocol keeps none of them: git ignores them, and `make validate` refuses
@@ -58,7 +59,8 @@ that responds, or the one `CONTAINER_RUNTIME` names.
 | `make help` | Lists the targets and variables. |
 
 To change Protocol, edit `definitions/`, `contract/` for prose, or `lean/` for
-what an event of the record changes. `make validate` checks it.
+what an event of the record changes and what becomes of a request to the
+control API. `make validate` checks it.
 [`CONTRIBUTING.md`](CONTRIBUTING.md) says what a change carries.
 
 ## Use this repository

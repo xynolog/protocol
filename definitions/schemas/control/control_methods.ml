@@ -42,15 +42,22 @@ let v =
                         ( "exclusive",
                           Author.schema
                             ~description:
-                              "Whether a request waits for every other \
-                               exclusive request to end, and holds the others \
-                               off until it does."
+                              "Whether a request waits for its turn, and holds \
+                               every other exclusive request off while it has \
+                               it."
+                            ~type_:[ Boolean ] () );
+                        ( "givesUpTurn",
+                          Author.schema
+                            ~description:
+                              "Whether an exclusive request gives up its turn \
+                               before it is answered. One that doesn't holds \
+                               it until its operation ends."
                             ~type_:[ Boolean ] () );
                         ( "sends",
                           Author.schema
                             ~description:
-                              "The notifications a request may send besides \
-                               notifications/progress."
+                              "Every notification a request of the method may \
+                               send."
                             ~type_:[ Array ]
                             ~items:
                               (Author.schema
@@ -65,7 +72,13 @@ let v =
                       ]
                     ~required:
                       [
-                        "name"; "params"; "result"; "exclusive"; "sends"; "docs";
+                        "name";
+                        "params";
+                        "result";
+                        "exclusive";
+                        "givesUpTurn";
+                        "sends";
+                        "docs";
                       ]
                     ~additional_properties:(Boolean_schema false) ())
                ~min_items:1 () );

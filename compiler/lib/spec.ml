@@ -1076,7 +1076,7 @@ let held_refusals (spec : t) ~references ~checked ~schemas =
   let client_types_rules = Client_types_rules.refusals ~ids ~files ~read_json in
   let protocol_rules = Protocol_rules.refusals ~ids ~read_json in
   let control_rules =
-    Control_rules.refusals ~ids ~read_json
+    Control_rules.refusals ~ids ~codes ~schema_at ~read_json
       ~service_groups:tables.control_service_groups tables.control_methods
   in
   let retry_rules =

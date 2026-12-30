@@ -75,6 +75,13 @@ let v =
               Some (Error { id = None; error = { code = -32600; data = None } });
           };
           {
+            name = "a null id names no request";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":null,\"method\":\"launcher.about\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
+            answer =
+              Some (Error { id = None; error = { code = -32600; data = None } });
+          };
+          {
             name = "a method the API has none of is not found";
             line =
               "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"stack.restart\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
@@ -107,6 +114,7 @@ let v =
                                retryable = false;
                                fields = Some [ "" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -130,6 +138,7 @@ let v =
                                retryable = false;
                                fields = Some [ "" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -153,6 +162,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/apiVersion" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -179,6 +189,7 @@ let v =
                                fields = None;
                                supported =
                                  Some [ "control.xynolog.org/v1alpha1" ];
+                               may_still_run = None;
                              };
                        };
                    });
@@ -202,6 +213,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/path" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -226,6 +238,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/verbose" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -249,6 +262,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/runtime" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -278,6 +292,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/runtime" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -301,6 +316,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/runtime" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -324,6 +340,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/target" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -347,6 +364,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/target" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -383,6 +401,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/target/root" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -420,6 +439,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/name" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -445,6 +465,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/inference" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -468,6 +489,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/inference" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -505,6 +527,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/target/root" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -535,6 +558,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/target" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -572,6 +596,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/key" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -607,6 +632,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/worker" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -631,6 +657,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/workers" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -661,6 +688,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/target/root" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -684,6 +712,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/value" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -707,6 +736,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/document" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -730,6 +760,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/dryRun" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -753,6 +784,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/group" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -776,6 +808,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/service" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -800,6 +833,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/instance" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -832,6 +866,7 @@ let v =
                                      "/ports";
                                    ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -855,6 +890,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/target/root" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });
@@ -878,6 +914,7 @@ let v =
                                retryable = false;
                                fields = Some [ "/signal" ];
                                supported = None;
+                               may_still_run = None;
                              };
                        };
                    });

@@ -2,9 +2,9 @@
    Lean states (lean/), as contract/ARCHIVIST.md shows them. A module of Lean's
    is read here as text, so nothing here needs Lean.
 
-   - What a module has after each [mark], to the next or to its end, is a block
-     of the page. A kind of stream has a module of what its events change, and
-     one of what is accepted, where Lean says that of it.
+   - What a module has after each [Lean_text.mark], to the next or to its end,
+     is a block of the page. A kind of stream has a module of what its events
+     change, and one of what is accepted, where Lean says that of it.
    - Each structure of such a module is a row of the page's types: its name,
      and its doc comment.
    - Each instance of Keyed is a row of the page's keys.
@@ -47,32 +47,7 @@ let files registry =
   @ List.map module_ (Lean_types.kinds registry)
   @ List.map accepts Lean_types.asked_of
 
-let mark = "/-! ARCHIVIST.md shows what follows, as it is here. -/"
-
 (* ── What a module says ──────────────────────────────────────────────── *)
-
-let name = Re.(rep1 (alt [ alnum; char '_' ]))
-
-(* Each block of a module, by the first thing it says what is, and where. *)
-let blocks (file, text) =
-  let first =
-    Re.(compile (seq [ str "def "; group (rep1 (alt [ name; char '.' ])) ]))
-  in
-  let of_mark text =
-    let shown =
-      List.hd (Re.split_delim (Re.compile (Re.str "\n\nend Xynolog.")) text)
-    in
-    let shown = String.trim shown in
-    Option.map
-      (fun found ->
-        (Re.Group.get found 1 ^ " of " ^ file, "```lean\n" ^ shown ^ "\n```"))
-      (Re.exec_opt first shown)
-  in
-  match Re.split_delim (Re.compile (Re.str mark)) text with
-  | _ :: (_ :: _ as marked)
-    when List.for_all (fun text -> of_mark text <> None) marked ->
-      Ok (List.filter_map of_mark marked)
-  | _ -> Error [ refusal file (Printf.sprintf "has nothing after %S" mark) ]
 
 (* [rows], when there is one for each line of [text] that begins with [line]. *)
 let of_each line (file, text) rows =
@@ -123,17 +98,6 @@ let keys (file, text) =
                  ]))
            text))
 
-(* What is promised, and the theorem that it is proved as. *)
-let promises (_, text) =
-  let theorem = Re.(compile (seq [ bos; str "theorem "; group name ])) in
-  List.filter_map
-    (fun (said, after) ->
-      match (Re.exec_opt theorem after, said) with
-      | Some found, first :: _ when String.starts_with ~prefix:"**" first ->
-          Some [ String.concat " " said; code (Re.Group.get found 1) ]
-      | _ -> None)
-    (comments text)
-
 (* Each refusal of a command about a stream of [kind]: as a rule writes it, the
    code it is answered with, and its message. *)
 let refused ~schema_at registry messages kind =
@@ -170,7 +134,7 @@ let printed ~root ~schema_at (registry : R.t) messages =
   let* words = read words in
   let* transport = read transport in
   let* proofs = all proofs in
-  let* blocks = each blocks (streams @ accepts) in
+  let* blocks = each (blocks protocol) (streams @ accepts) in
   let* state_types = each types streams in
   let* asked_types = each types (transport :: accepts) in
   let* keys = each keys ((lists :: streams) @ accepts) in
@@ -205,31 +169,6 @@ let printed ~root ~schema_at (registry : R.t) messages =
 (* contract/ARCHIVIST.md, under the repository's [root], shows each part as it
    is printed, and no other block in Lean's notation. *)
 let contract ~root ~schema_at registry messages =
-  match
-    Result.bind (printed ~root ~schema_at registry messages) (fun printed ->
-        Result.map (fun page -> (printed, page)) (read ~root protocol))
-  with
+  match printed ~root ~schema_at registry messages with
   | Error refusals -> refusals
-  | Ok (printed, page) ->
-      let missing, rest =
-        List.fold_left
-          (fun (missing, page) (name, text) ->
-            let shown = Re.compile (Re.str ("\n" ^ text ^ "\n")) in
-            if Re.execp shown page then
-              (missing, Re.replace_string ~all:false shown ~by:"\n" page)
-            else
-              ( refusal protocol
-                  (Printf.sprintf "does not show %s as printed:\n%s" name text)
-                :: missing,
-                page ))
-          ([], page) printed
-      in
-      List.rev missing
-      @
-      if Re.execp (Re.compile (Re.str "```lean")) rest then
-        [
-          refusal protocol
-            "shows something in Lean's notation that lean/ does not say, or \
-             shows it twice";
-        ]
-      else []
+  | Ok printed -> unshown ~root protocol printed
