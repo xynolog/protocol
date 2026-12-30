@@ -32,7 +32,7 @@ def unseen : List (String × String) :=
 
 /-- Each way for the parts of `of_` to be wrong in one: without it, or with it denied where it is not,
 and not where it is. -/
-def wrongParts (of_ : String) (parts : List StewardPart) : List (String × List StewardPart) :=
+def wrongParts (of_ : String) (parts : List StewardRulePart) : List (String × List StewardRulePart) :=
   parts.zipIdx.flatMap fun (part, i) =>
     let written := " ".intercalate (part.word :: part.of)
     let turned := { part with not := if part.not = some true then none else some true }

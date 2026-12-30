@@ -10,7 +10,7 @@ namespace Xynolog.Steward
 /-- What a rule says, and what it is called. -/
 structure Implication where
   name : String
-  «where» : List StewardPart
+  «where» : List StewardRulePart
   holds : StewardRuleHolds
 
 /-- The rule that says so and, where that isn't so, asks for a job of what must hold, for the creator

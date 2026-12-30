@@ -8,21 +8,11 @@ let closed ?description properties required =
   Author.schema ?description ~type_:[ Object ] ~properties ~required
     ~additional_properties:(Boolean_schema false) ()
 
-let name description =
-  Author.schema ~description ~type_:[ String ] ~pattern:"^[a-z]+(-[a-z]+)*$" ()
-
-(* What a word is said of: a variable for each thing it takes. *)
-let of_variables =
-  ( "of",
-    Author.schema ~description:"Its variables, in order." ~type_:[ Array ]
-      ~items:(Author.schema ~type_:[ String ] ~pattern:"^[a-z]$" ())
+let where description =
+  ( "where",
+    Author.schema ~description ~type_:[ Array ]
+      ~items:(Author.schema ~ref_:(Author.ref Steward_rule_part.v) ())
       ~min_items:1 () )
-
-let word =
-  ( "word",
-    name
-      "A fact of definitions/tables/steward/words.ml, or a word that is \
-       defined." )
 
 let definition =
   closed
@@ -30,8 +20,10 @@ let definition =
       "One word that is no fact, and the ways for it to be so. It is made of \
        facts, and of the words that are defined before it."
     [
-      ("word", name "What it is called. No fact and no other word is called so.");
-      of_variables;
+      ( "word",
+        Steward_rule_part.name
+          "What it is called. No fact and no other word is called so." );
+      Steward_rule_part.of_variables;
       ( "ways",
         Author.schema
           ~description:
@@ -41,15 +33,10 @@ let definition =
           ~items:
             (closed
                [
-                 ("name", name "What this way is called.");
-                 ( "where",
-                   Author.schema
-                     ~description:
-                       "All of these are so. Each is of variables that the \
-                        word is of."
-                     ~ref_:
-                       (Author.local "/properties/rules/items/properties/where")
-                     () );
+                 ("name", Steward_rule_part.name "What this way is called.");
+                 where
+                   "All of these are so. Each is of variables that the word is \
+                    of.";
                ]
                [ "name"; "where" ])
           ~min_items:1 () );
@@ -83,32 +70,18 @@ let v =
                      not, the Steward asks for `make`."
                   [
                     ( "name",
-                      name
+                      Steward_rule_part.name
                         "The rule's name, which each job it asks for carries \
                          as its `rule`." );
-                    ( "where",
-                      Author.schema
-                        ~description:
-                          "Which cases it is about: all of these are so. Their \
-                           order says nothing."
-                        ~type_:[ Array ]
-                        ~items:
-                          (closed
-                             [
-                               ( "not",
-                                 Author.schema
-                                   ~description:
-                                     "Stated where the word must not be so."
-                                   ~type_:[ Boolean ]
-                                   ~enum:[ Bool_literal true ] () );
-                               word;
-                               of_variables;
-                             ]
-                             [ "word"; "of" ])
-                        ~min_items:1 () );
+                    where
+                      "Which cases it is about: all of these are so. Their \
+                       order says nothing.";
                     ( "holds",
                       closed ~description:"What must be so in each case."
-                        [ word; of_variables ] [ "word"; "of" ] );
+                        [
+                          Steward_rule_part.word; Steward_rule_part.of_variables;
+                        ]
+                        [ "word"; "of" ] );
                     ( "make",
                       closed
                         ~description:
@@ -118,12 +91,15 @@ let v =
                           ( "jobType",
                             Author.schema ~ref_:(Author.ref Job_type.v) () );
                           Job_yield.beside_job_type;
-                          of_variables;
+                          Steward_rule_part.of_variables;
                         ]
                         [ "jobType"; "of" ] );
                     ( "for",
                       closed ~description:"Whom the job is for."
-                        [ ("word", Steward_words.person); of_variables ]
+                        [
+                          ("word", Steward_words.person);
+                          Steward_rule_part.of_variables;
+                        ]
                         [ "word"; "of" ] );
                     ( "retry",
                       closed

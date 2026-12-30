@@ -3657,7 +3657,7 @@ let () =
         rule with
         where =
           List.filter
-            (fun (part : Tables.Steward_rules.where_item) ->
+            (fun (part : Tables.Steward_rules.steward_rule_part) ->
               part.word <> "content" && part.word <> "textual")
             rule.where;
       })

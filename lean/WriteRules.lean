@@ -17,7 +17,7 @@ def constructor [Words α] [DecidableEq α] (a : α) : String :=
 
 def variables (of_ : List String) : String := s!"of_ = {listed (of_.map quoted)}"
 
-def parts (parts : List StewardPart) : String :=
+def parts (parts : List StewardRulePart) : String :=
   listed (parts.map fun part =>
     s!"\{ not = {if part.not = some true then "Some ()" else "None"}; \
       word = {quoted part.word}; {variables part.of} }")

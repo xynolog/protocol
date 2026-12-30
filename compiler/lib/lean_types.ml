@@ -385,9 +385,6 @@ let steward_parts =
     ( "StewardFact",
       "steward/StewardWords.json",
       "/properties/facts/items/properties/word" );
-    ( "StewardPart",
-      "steward/StewardRules.json",
-      "/properties/rules/items/properties/where/items" );
     ( "StewardDefinition",
       "steward/StewardRules.json",
       "/properties/definitions/items" );

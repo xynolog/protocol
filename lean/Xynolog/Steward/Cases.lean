@@ -20,7 +20,7 @@ def takesOf (words : Json) : Except String Takes := do
     return (← row.getObjValAs? String "word", ← row.getObjValAs? (List String) "of")
 
 /-- Each variable of `parts`, with its sort. -/
-def variables (takes : Takes) (parts : List StewardPart) : List (String × String) :=
+def variables (takes : Takes) (parts : List StewardRulePart) : List (String × String) :=
   (parts.flatMap fun part => part.of.zip ((takes.lookup part.word).getD [])).eraseDups
 
 /-- Whether they are one resource and one content, or one of these. What is worked out here gives

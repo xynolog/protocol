@@ -55,9 +55,9 @@ let facts (words : Words.t) : vocabulary =
 
 (* The sort of each variable that [parts] are of, as the first that says it
    does. *)
-let sorts (vocabulary : vocabulary) (parts : Rules.where_item list) =
+let sorts (vocabulary : vocabulary) (parts : Rules.steward_rule_part list) =
   List.concat_map
-    (fun (part : Rules.where_item) ->
+    (fun (part : Rules.steward_rule_part) ->
       match List.assoc_opt part.word vocabulary with
       | Some (Some taken) when List.compare_lengths taken part.of_ = 0 ->
           List.combine part.of_ taken
@@ -90,12 +90,12 @@ let said word of_ = String.concat " " (in_lean word :: of_)
 
 (* That [holds] is so of [variables] wherever all of [where] is, in Lean's
    notation. *)
-let implication variables (where : Rules.where_item list) holds =
+let implication variables (where : Rules.steward_rule_part list) holds =
   Printf.sprintf "∀ %s, %s → %s"
     (String.concat " " variables)
     (String.concat " ∧ "
        (List.map
-          (fun (part : Rules.where_item) ->
+          (fun (part : Rules.steward_rule_part) ->
             (if part.not = None then "" else "¬ ") ^ said part.word part.of_)
           where))
     holds
@@ -131,7 +131,9 @@ let print (rule : Rules.rules_item) =
       (fun found variable ->
         if List.mem variable found then found else found @ [ variable ])
       []
-      (List.concat_map (fun (part : Rules.where_item) -> part.of_) rule.where)
+      (List.concat_map
+         (fun (part : Rules.steward_rule_part) -> part.of_)
+         rule.where)
   in
   let kind (make : Rules.make) =
     applied
@@ -166,13 +168,13 @@ let print (rule : Rules.rules_item) =
 (* The definitions and the rules of the cases' own, as those of
    steward/rules.json. The two tables have one schema for each and a type each,
    so a part that one gains is one that this doesn't compile without. *)
-let where_item ({ not; word; of_ } : Cases.steward_rules_where_item) :
-    Rules.where_item =
+let part ({ not; word; of_ } : Cases.steward_rule_part) :
+    Rules.steward_rule_part =
   { not; word; of_ }
 
 let own_definitions (cases : Cases.t) : Rules.definitions_item list =
   let way ({ name; where } : Cases.steward_rules_ways_item) : Rules.ways_item =
-    { name; where = List.map where_item where }
+    { name; where = List.map part where }
   in
   List.map
     (fun ({ word; of_; ways } : Cases.steward_rules_definitions_item) :
@@ -200,7 +202,7 @@ let own (cases : Cases.t) : Rules.rules_item list =
     (fun (rule : Cases.steward_rules_rules_item) : Rules.rules_item ->
       {
         name = rule.name;
-        where = List.map where_item rule.where;
+        where = List.map part rule.where;
         holds = holds rule.holds;
         make = make rule.make;
         for_ = for_ rule.for_;
@@ -220,7 +222,7 @@ type conclusion = {
 (* Whether [concluded] follows from [where] in a way that can be carried out:
    what is wrong with that goes to [refuse], by where it is. *)
 let carried_out ~refuse (vocabulary : vocabulary)
-    (where : Rules.where_item list) concluded =
+    (where : Rules.steward_rule_part list) concluded =
   let known = Hashtbl.create 4 in
   let said { at; name; taken; of_ } =
     match taken with
@@ -244,7 +246,7 @@ let carried_out ~refuse (vocabulary : vocabulary)
   in
   let part i = Printf.sprintf "/where/%d" i in
   List.iteri
-    (fun i (p : Rules.where_item) ->
+    (fun i (p : Rules.steward_rule_part) ->
       match List.assoc_opt p.word vocabulary with
       | Some taken -> said { at = part i; name = p.word; taken; of_ = p.of_ }
       | None ->
@@ -255,7 +257,7 @@ let carried_out ~refuse (vocabulary : vocabulary)
   List.iter said concluded;
   let bound =
     List.concat_map
-      (fun (p : Rules.where_item) -> if p.not = None then p.of_ else [])
+      (fun (p : Rules.steward_rule_part) -> if p.not = None then p.of_ else [])
       where
   in
   let found_first at =
@@ -266,7 +268,7 @@ let carried_out ~refuse (vocabulary : vocabulary)
             (variable ^ " is in no part of where that says what it is"))
   in
   List.iteri
-    (fun i (p : Rules.where_item) ->
+    (fun i (p : Rules.steward_rule_part) ->
       if p.not <> None then found_first (part i) p.of_)
     where;
   List.iter (fun { at; of_; _ } -> found_first at of_) concluded
@@ -296,7 +298,7 @@ let definition_refusals (vocabulary : vocabulary) file pointer
       carried_out ~refuse vocabulary way.where
         [ { at = ""; name = definition.word; taken; of_ = definition.of_ } ];
       List.iteri
-        (fun j (part : Rules.where_item) ->
+        (fun j (part : Rules.steward_rule_part) ->
           List.iteri
             (fun k variable ->
               if not (List.mem variable definition.of_) then
@@ -318,7 +320,7 @@ let rec taken_to_be_so (defined : Rules.definitions_item list) word of_ =
       List.concat_map
         (fun (way : Rules.ways_item) ->
           List.concat_map
-            (fun (part : Rules.where_item) ->
+            (fun (part : Rules.steward_rule_part) ->
               if part.not <> None then []
               else
                 taken_to_be_so before part.word

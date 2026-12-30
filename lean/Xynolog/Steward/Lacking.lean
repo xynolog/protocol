@@ -19,7 +19,7 @@ def factIsSo (r : String) (c : Content) : StewardFact → Prop
   | .anchored => anchored r c
 
 /-- Whether a part is so, where `isSo` says which words are. -/
-def partIsSo (isSo : String → Prop) (part : StewardPart) : Prop :=
+def partIsSo (isSo : String → Prop) (part : StewardRulePart) : Prop :=
   if part.not = some true then ¬ isSo part.word else isSo part.word
 
 /-- Whether a word is so of `r`, and of what it holds. `defined` has the definitions, the last first:
@@ -53,7 +53,7 @@ def lacks (definitions : List StewardDefinition) (rule : StewardRule) (r : Strin
   isAbout definitions rule r c ∧ ¬ holds definitions rule r c
 
 section
-variable {definitions : List StewardDefinition} {rule : StewardRule} {part : StewardPart}
+variable {definitions : List StewardDefinition} {rule : StewardRule} {part : StewardRulePart}
 
 instance {fact : StewardFact} : Decidable (factIsSo r c fact) := by
   unfold factIsSo; split <;> infer_instance
