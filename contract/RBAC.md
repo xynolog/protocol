@@ -1,6 +1,6 @@
 # Roles
 
-What a caller's role decides in Xynolog, which is very little. For how callers are authenticated, and how tokens are issued, verified and revoked, see the operator's [Authentication](https://github.com/xynolog/docs/blob/main/operator/administration/AUTHENTICATION.md).
+What a caller's role decides in Xynolog, which is very little. How the gateway authenticates a caller is in [TRANSPORT-HTTP.md § Authentication and authorization](./TRANSPORT-HTTP.md#authentication-and-authorization), and how a person or a program signs in is in docs' [Signing in](https://github.com/xynolog/docs/blob/main/builder/SIGN-IN.md).
 
 ## One decision: authenticated, or not
 

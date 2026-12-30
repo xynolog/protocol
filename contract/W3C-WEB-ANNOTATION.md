@@ -4,7 +4,8 @@ Xynolog implements the [W3C Web Annotation Data Model](https://www.w3.org/TR/ann
 
 **Related Documentation:**
 - [W3C Selectors](./W3C-SELECTORS.md) - Which selectors apply to text, PDFs, images, audio and video
-- [Knowledge System](https://github.com/xynolog/docs/blob/main/architecture/KNOWLEDGE-SYSTEM.md) - How annotations flow through the event store, materialized views, and graph
+- [The Archivist](./ARCHIVIST.md) - How annotations are recorded, and the views made of them
+- [The Weaver](./WEAVER.md) - How annotations reach the graph
 - [Xynolog Protocol](./README.md) - The eight verbs and the bus these annotations travel on
 - [OpenAPI Specification](../definitions/gateway/openapi.ml) - Machine-readable API contract
 
