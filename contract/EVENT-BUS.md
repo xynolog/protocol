@@ -149,7 +149,7 @@ The payload's schema refuses a setting that is no number, flag or short text, an
 
 ## Correlation: request/response over a fan-out bus
 
-> **Where the bus lives.** Inside the gateway the bus is a *driver seam*, below the wire this document describes: the in-process driver keeps the fan-out inside one gateway process, and a `nats` signal plane (the gateway's `signal.type`) swaps in a NATS driver that fans out over core subjects across replicas. Neither the wire nor anything below changes — the gateway injects identity, applies entitlement, and mints correlation the same way under both, so this protocol and every SDK client are unaffected by the choice. See [Job queue and signal plane](https://github.com/xynolog/docs/blob/main/operator/administration/CONFIGURATION.md#job-queue-and-signal-plane).
+> **Where the bus lives.** Inside the gateway the bus is a *driver seam*, below the wire this document describes: the in-process driver keeps the fan-out inside one gateway process, and a `nats` signal plane (the gateway's `signal.type`) swaps in a NATS driver that fans out over core subjects across replicas. Neither the wire nor anything below changes — the gateway injects identity, applies entitlement, and mints correlation the same way under both, so this protocol and every SDK client are unaffected by the choice. The choice is `signal` in [the gateway's configuration document](../definitions/schemas/gateway/gateway_config.ml).
 
 The bus is fan-out: every subscriber to a channel sees every event on it. Request/response semantics are layered on top via a `correlationId`:
 
@@ -199,7 +199,7 @@ The two directions carry it differently:
 
 The field is **internal plumbing**: subscribers see it stripped before delivery, and most consumer code never needs to touch it. A new wire transport mirrors the pattern — propagate on emit, extract before subscriber dispatch.
 
-For details on how a frame's trace correlates with the grep-friendly `busLog` timeline and the OpenTelemetry span tree, see **[docs' `operator/administration/OBSERVABILITY.md`](https://github.com/xynolog/docs/blob/main/operator/administration/OBSERVABILITY.md)**.
+A line of [the bus log](#wire-format-the-bus-log) names the trace its frame travels in, so a line leads to the trace's spans.
 
 ## Resource scoping
 
@@ -472,5 +472,4 @@ Skipping any step is caught at build time — `CHANNEL_SCHEMAS`'s `satisfies` cl
 - **[`sdk/typescript/core/src/event-bus.ts`](https://github.com/xynolog/sdk/tree/main/typescript/core/src/event-bus.ts)** — the in-process `EventBus` and `ScopedEventBus` implementation.
 - **[../../images/e2e/docs/bus-logging.md](https://github.com/xynolog/images/tree/main/e2e/docs/bus-logging.md)** — how to turn the bus log on, and how to read it.
 - **[docs' `builder/Usage.md`](https://github.com/xynolog/docs/blob/main/builder/Usage.md)** — the namespace tour with worked examples per verb.
-- **[docs' `operator/administration/OBSERVABILITY.md`](https://github.com/xynolog/docs/blob/main/operator/administration/OBSERVABILITY.md)** — how a frame's trace correlates with OpenTelemetry spans and the `busLog` grep timeline.
 - **[flows/README.md](flows/README.md)** — the eight verbs that organize the channel namespace.
