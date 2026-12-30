@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 503
+let classified_on_the_model = 516
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -3923,6 +3923,162 @@ let () =
              };
          }))
     "/cases/0/events: are of a stream that is another case's too";
+  (* What is asked, which what the Archivist accepts is held to. *)
+  let module Asks = Tables.Archivist_ask_cases in
+  let asks = spec.tables.archivist_ask_cases.cases in
+  let first_ask chosen =
+    match List.find_index chosen asks with
+    | Some i -> i
+    | None -> failwith "no case asks it"
+  in
+  let is_recorded (case : Asks.cases_item) =
+    match case.comes_to with
+    | Recorded { recorded } -> recorded <> []
+    | Refused _ -> false
+  in
+  let a_recorded = first_ask is_recorded
+  and an_end =
+    first_ask (fun case ->
+        is_recorded case && case.asked.operation = "conversation:end-run")
+  and a_refused =
+    first_ask (fun case ->
+        match case.comes_to with
+        | Refused { refusal; _ } -> refusal = "run-not-found"
+        | Recorded _ -> false)
+  in
+  let asking change =
+    tables (fun (t : Tables.t) ->
+        { t with archivist_ask_cases = change t.archivist_ask_cases })
+  in
+  let refused_asks ~why change expected =
+    refuses ~why "archivist/ask-cases.json" (asking change) expected
+  in
+  let refused_ask ~why index change expected =
+    refused_asks ~why
+      (fun table -> { table with cases = nth index change table.cases })
+      (Printf.sprintf "/cases/%d/%s" index expected)
+  in
+  let asked change (case : Asks.cases_item) =
+    { case with asked = change case.asked }
+  in
+  let recorded change (case : Asks.cases_item) : Asks.cases_item =
+    match case.comes_to with
+    | Recorded { recorded } ->
+        { case with comes_to = Recorded { recorded = nth 0 change recorded } }
+    | Refused _ -> failwith "nothing is recorded"
+  in
+  let refused change (case : Asks.cases_item) : Asks.cases_item =
+    match case.comes_to with
+    | Refused { refusal; filled } ->
+        { case with comes_to = change refusal filled }
+    | Recorded _ -> failwith "it is not refused"
+  in
+  refused_asks
+    ~why:"has a conversation's event among the resources that are there"
+    (fun table ->
+      { table with resources = table.resources @ (List.nth asks an_end).events })
+    "/resources: has an event of no resource";
+  refused_ask ~why:"asks about another conversation than its events are of"
+    an_end
+    (asked (fun its ->
+         {
+           its with
+           payload =
+             update [ "conversationId" ]
+               (fun _ -> `String "another")
+               its.payload;
+         }))
+    "events: are not of the conversation that is asked about";
+  refused_ask ~why:"asks about one conversation in two cases" (a_recorded + 1)
+    (fun _ -> List.nth asks a_recorded)
+    "asked/payload: is about a conversation that is another case's too";
+  refused_ask ~why:"asks what is no command about a conversation" a_recorded
+    (asked (fun its -> { its with operation = "mark:archive" }))
+    "asked/operation: is no command about a conversation";
+  refused_ask ~why:"asks what the command's schema refuses" an_end
+    (asked (fun its ->
+         {
+           its with
+           payload = update [ "outcome" ] (fun _ -> `String "gone") its.payload;
+         }))
+    "asked/payload/outcome: is not as ConversationEndRunCommand has it: is \
+     \"gone\", which is none of [\"failed\",\"stopped\"]";
+  refused_ask ~why:"asks with who sent it in the command" an_end
+    (asked (fun its ->
+         match its.payload with
+         | `Assoc members ->
+             {
+               its with
+               payload = `Assoc (("_userId", `String its.user_id) :: members);
+             }
+         | _ -> its))
+    "asked/payload: says who sent it, which the gateway does";
+  refused_ask ~why:"records an event of somebody who did not ask" a_recorded
+    (recorded (fun event ->
+         { event with user_id = "did:web:kestrel-harbour.example:users:cara" }))
+    "comesTo/recorded/0/userId: is not who asks";
+  refused_ask ~why:"records what it was not asked with" a_recorded
+    (recorded (fun event -> { event with instrument = None }))
+    "comesTo/recorded/0/instrument: is not what it is asked with";
+  refused_ask ~why:"records an event of another conversation" a_recorded
+    (recorded (fun event ->
+         {
+           event with
+           payload =
+             update [ "conversationId" ]
+               (fun _ -> `String "another")
+               event.payload;
+         }))
+    "comesTo/recorded/0: is not of the conversation that is asked about";
+  refused_ask ~why:"has a refusal that is another command's" a_refused
+    (refused (fun _ filled -> Refused { refusal = "content-fixed"; filled }))
+    ("comesTo/refusal: is no refusal of "
+   ^ (List.nth asks a_refused).asked.operation);
+  refused_ask ~why:"fills what a refusal has no place for" a_refused
+    (refused (fun refusal filled ->
+         Refused { refusal; filled = ("other", "x") :: filled }))
+    "comesTo/filled: is not of [runId]";
+  refused_asks ~why:"has no case of a refusal of a command"
+    (fun table ->
+      {
+        table with
+        cases =
+          List.filter
+            (fun (case : Asks.cases_item) ->
+              match case.comes_to with
+              | Refused { refusal; _ } -> refusal <> "call-not-found"
+              | Recorded _ -> true)
+            table.cases;
+      })
+    "/cases: none has conversation:return-tool refused as call-not-found";
+  refuses
+    ~why:"asks about a conversation of a case by hand in one that Lean writes"
+    "archivist/lean-ask-cases.json"
+    (tables (fun (t : Tables.t) ->
+         let lean = t.archivist_lean_ask_cases in
+         let its = (List.nth asks an_end).asked in
+         {
+           t with
+           archivist_lean_ask_cases =
+             {
+               lean with
+               cases =
+                 nth 0
+                   (fun (case : Tables.Archivist_lean_ask_cases.cases_item) ->
+                     {
+                       case with
+                       events = [];
+                       asked =
+                         {
+                           operation = its.operation;
+                           user_id = its.user_id;
+                           payload = its.payload;
+                         };
+                     })
+                   lean.cases;
+             };
+         }))
+    "/cases/0/asked/payload: is about a conversation that is another case's too";
   let looking change =
     tables (fun (t : Tables.t) ->
         {
@@ -6446,6 +6602,7 @@ let () =
      encoding or stream the rest of the layout disagrees with, an example of a \
      knowledge base that has a file of no kind or of two, lacks a kind or a \
      recorded event, or holds what a kind's schema refuses, a stream that what \
-     each event changes is held to and that is none the record can hold, or a \
-     protocol fact left to the code; and it reads each value as the type its \
-     schema states"
+     each event changes is held to and that is none the record can hold, a \
+     command that what is accepted is held to and that nobody can send, or \
+     that comes to what is never recorded or refused of it, or a protocol fact \
+     left to the code; and it reads each value as the type its schema states"

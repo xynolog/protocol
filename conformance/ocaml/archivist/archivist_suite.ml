@@ -12,6 +12,7 @@ let suite : Xynolog_conformance.Suite.t =
         List.concat_map
           (fun tests -> tests implementations)
           [
+            Accepts.tests;
             Anchored_text.tests;
             Annotations.tests;
             Boot.tests;

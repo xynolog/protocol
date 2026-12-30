@@ -78,7 +78,8 @@ let texts ~modules (spec : Spec.t) (cases : Corpus.case list) =
               census ~modules
                 (texts
                 @ Lean_types.texts ~ids:spec.ids
-                    ~schema_at:(Spec.schema_at spec) spec.tables.bus_registry)))
+                    ~schema_at:(Spec.schema_at spec) spec.tables.bus_registry
+                    spec.tables.archivist_messages)))
   | files ->
       Error
         (List.map

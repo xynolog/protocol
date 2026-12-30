@@ -39,6 +39,4 @@ let modules =
   @ List.map
       (fun (document, bundled) -> (bundled, beside document))
       Bundle.documents
-  @ List.map
-      (fun file -> (file, beside Registry_rules.file))
-      [ Lean_types.schemas; Lean_types.events; Lean_types.steward ]
+  @ List.map (fun file -> (file, beside Registry_rules.file)) Lean_types.files

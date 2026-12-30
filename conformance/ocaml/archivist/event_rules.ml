@@ -12,17 +12,17 @@ module Cases = Xynolog_protocol.Tables.Archivist_event_rule_cases
 
 let stream_of (given : Cases.cases_item) = A.stream_of (List.hd given.events)
 
-(* The stream of each of [cases], in the working tree. *)
-let written cases (dirs : A.dirs) =
+(* Each of [streams], the events of one, in the working tree. *)
+let written streams (dirs : A.dirs) =
   List.iter
-    (fun (given : Cases.cases_item) ->
+    (fun events ->
       A.write_file
-        (dirs.root // A.directory_of (stream_of given) // A.first_event_file ())
+        (dirs.root
+        // A.directory_of (A.stream_of (List.hd events))
+        // A.first_event_file ())
         (String.concat ""
-           (List.map
-              (fun event -> Yojson.Safe.to_string event ^ "\n")
-              given.events)))
-    cases
+           (List.map (fun event -> Yojson.Safe.to_string event ^ "\n") events)))
+    streams
 
 (* Somebody none of the cases names, since whoever asks comes to have a name. *)
 let asker w = A.person w "cara"
@@ -65,7 +65,10 @@ let tests implementations =
   in
   let on title cases =
     with_archivist implementations ~kb:Folder.kb ~git_sync:false
-      ~before:(written cases) title
+      ~before:
+        (written
+           (List.map (fun (given : Cases.cases_item) -> given.events) cases))
+      title
       (List.map
          (fun (given : Cases.cases_item) -> case given.why (comes_to given))
          cases)

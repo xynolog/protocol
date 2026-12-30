@@ -1,9 +1,10 @@
 (* Conversations (ARCHIVIST.md § Conversations, § The HTTP surface): what a
    turn, a run and its tool calls leave in the log and in the working tree,
-   what is refused with nothing recorded, what is sent again, and what the
-   Archivist answers of a conversation, before a restart and after it. That a
+   which uploads are refused with nothing recorded, what is sent again, and what
+   the Archivist answers of a conversation, before a restart and after it. That a
    conversation's stream is listed and read by position as any other is, is
-   here too. *)
+   here too. Which commands are recorded, and which are refused, is
+   accepts.ml's. *)
 
 open Xynolog_conformance
 open Support
@@ -58,14 +59,15 @@ let does client command payload =
   Check.equal (command ^ "'s answer") (`Assoc []) answer.payload;
   Check.that (command ^ " is recorded") answer.ok
 
-(* Every stream but the principals', each with where it stands, and every
-   file kept for conversations with its bytes. A principal's stream begins as
-   they are first seen, whatever they ask. *)
-let record w =
+(* Every stream but the principals' and [but], each with where it stands, and
+   every file kept for conversations with its bytes. A principal's stream begins
+   as they are first seen, whatever they ask. *)
+let record ?but w =
   let streams =
     List.filter_map
       (function
         | A.Principal _, _ -> None
+        | stream, _ when Some stream = but -> None
         | stream, last -> Some (A.stream_name stream, `Int last))
       (A.streams w)
   in
@@ -80,11 +82,11 @@ let record w =
                 (w.A.dirs.root // (A.layout ()).folder // "conversations"))) );
     ]
 
-(* What [f] leaves the record as it was. *)
-let unrecorded w what f =
-  let before = record w in
+(* What [f] leaves the record as it was, [but] for that stream. *)
+let unrecorded ?but w what f =
+  let before = record ?but w in
   let answer = f () in
-  Check.equal (what ^ ": the record") before (record w);
+  Check.equal (what ^ ": the record") before (record ?but w);
   answer
 
 (* [command] must be refused in the words of [name], and leave no trace. *)
@@ -349,17 +351,11 @@ let under_way w (client : A.client) =
 let turns_refused w =
   let client = A.person w "ada" in
   let c = under_way w client in
-  let resource =
-    A.created w client.did (fields "Said" "file://docs/said.md") "said\n"
-  in
-  let missing = List.hd unused_ids in
   List.iter
     (fun (what, name, fill, prior, run) ->
-      refuses w client add_turn name fill (what ^ ", on the bus")
-        (turn ?prior ?run c "new" resource);
       upload_refused w "message-misplaced"
         [ ("refusal", refusal ~channel:add_turn name fill) ]
-        (what ^ ", uploaded")
+        what
         (fun () ->
           A.say w ~principal:client.did c "new"
             (message ?prior ?run "New")
@@ -390,14 +386,7 @@ let turns_refused w =
         [ ("turnId", "q2"); ("runId", "open") ],
         None,
         Some "open" );
-    ];
-  let other = fresh () in
-  refuses w client add_turn "turn-not-found"
-    [ ("turnId", "q") ]
-    "a turn after one of another conversation, in one that has not begun"
-    (turn ~prior:"q" other "new" resource);
-  refuses w client add_turn "message-not-found" []
-    "a turn whose message is no resource" (turn c "new" missing)
+    ]
 
 (* An answer may come further on than next, as after a turn that was added
    while the model answered. *)
@@ -410,99 +399,6 @@ let answer_further_on w =
     (say "late" (message ~prior:"meanwhile" ~run:"open" "Late") "l\n" : string);
   Check.equal "the run" (str "answered")
     (Check.at (run_of w c "open") [ "run"; "state" ])
-
-let runs_refused w =
-  let client = A.person w "ada" in
-  let c = under_way w client in
-  let document =
-    A.created w client.did (fields "Not given" "file://docs/plain.md") "plain\n"
-  in
-  let missing = List.hd unused_ids in
-  ignore
-    (said w c "side" (message ~prior:"q" "Another branch") "side\n" : string);
-  List.iter
-    (fun (what, name, fill, payload) ->
-      refuses w client start_run name fill what payload)
-    [
-      ( "a run that answers no turn there is",
-        "turn-not-found",
-        [ ("turnId", "gone") ],
-        start ~answers:"gone" c "new" );
-      ( "a run shown a turn that is not there",
-        "turn-not-found",
-        [ ("turnId", "gone") ],
-        start ~from:"gone" c "new" );
-      ( "a run shown a turn of another branch",
-        "shown-elsewhere",
-        [ ("turnId", "side"); ("answersTurnId", "q2") ],
-        start ~answers:"q2" ~from:"side" c "new" );
-      ( "a run shown the calls of a turn after its own",
-        "shown-elsewhere",
-        [ ("turnId", "a"); ("answersTurnId", "q") ],
-        start ~calls_from:"a" c "new" );
-      ( "a run given a text the knowledge base lacks",
-        "not-a-given-text",
-        [ ("resourceId", missing) ],
-        start ~given:[ missing ] c "new" );
-      ( "a run given a document",
-        "not-a-given-text",
-        [ ("resourceId", document) ],
-        start ~given:[ document ] c "new" );
-    ];
-  List.iter
-    (fun (what, name, fill, command, payload) ->
-      refuses w client command name fill what payload)
-    [
-      ( "a call in a run that is over",
-        "run-over",
-        [ ("runId", "over") ],
-        call_tools,
-        calls c "over" [ call "k9" ] );
-      ( "a call in a run that is not there",
-        "run-not-found",
-        [ ("runId", "gone") ],
-        call_tools,
-        calls c "gone" [ call "k9" ] );
-      ( "two calls of one id at once",
-        "id-taken",
-        [ ("kind", "call"); ("id", "k9") ],
-        call_tools,
-        calls c "open" [ call "k9"; call "k9" ] );
-      ( "a result of a call that was not made",
-        "call-not-found",
-        [ ("runId", "open"); ("callId", "k9") ],
-        return_tool,
-        result c "open" "k9" );
-      ( "a result in a run that is over",
-        "run-over",
-        [ ("runId", "over") ],
-        return_tool,
-        result c "over" "k" );
-      ( "the end of a run that has its answer",
-        "run-over",
-        [ ("runId", "over") ],
-        end_run,
-        finish c "over" );
-      ( "the end of a run that is not there",
-        "run-not-found",
-        [ ("runId", "gone") ],
-        end_run,
-        finish c "gone" );
-    ]
-
-(* Only a turn begins a conversation. *)
-let not_begun w =
-  let client = A.person w "ada" and c = fresh () in
-  List.iter
-    (fun (command, payload) ->
-      refuses w client command "conversation-not-found" [] command payload)
-    [
-      (name_it, called c "Too soon");
-      (start_run, start c "r");
-      (call_tools, calls c "r" [ call "k" ]);
-      (return_tool, result c "r" "k");
-      (end_run, finish c "r");
-    ]
 
 (* A resource made for a conversation keeps its content, and is archived,
    annotated and copied as any other. *)
@@ -633,59 +529,15 @@ let uploads_refused w =
 
 (* ── What is sent again ─────────────────────────────────────────────── *)
 
-(* Each command again, as it was and said to be done otherwise, once more has
-   been recorded since; then under the same id by another, and with other
-   members. *)
-let commands_again w =
-  let client = A.person w "ada" and bea = A.person w "bea" in
-  let c = fresh () in
-  let document name =
-    A.created w client.did (fields name ("file://docs/" ^ name)) (name ^ "\n")
-  in
-  let asked = document "asked.md" and other = document "other.md" in
-  let text = given w "instructions" instructions in
-  let sent =
-    [
-      (add_turn, turn c "q" asked);
-      (start_run, start ~given:[ text ] c "r");
-      (call_tools, calls ~said:"Looking." c "r" [ call "k"; call "k2" ]);
-      (return_tool, result c "r" "k");
-      (end_run, finish ~reason:"The model stopped." c "r");
-    ]
-  in
-  List.iter (fun (command, payload) -> does client command payload) sent;
-  List.iter
-    (fun (command, payload) ->
-      unrecorded w (command ^ " again") (fun () ->
-          does client command payload;
-          does client command (said_with (made_with "A later app") payload)))
-    sent;
-  Check.equal "the conversation's events"
-    (`Int (List.length sent))
-    (`Int (List.length (events w c)));
-  let taken kind id = ("id-taken", [ ("kind", kind); ("id", id) ]) in
-  List.iter2
-    (fun (command, payload) (name, fill) ->
-      refuses w bea command name fill (command ^ " again, by another") payload)
-    sent
-    [
-      taken "turn" "q";
-      taken "run" "r";
-      taken "call" "k";
-      taken "call" "k";
-      ("run-over", [ ("runId", "r") ]);
-    ];
-  List.iter
-    (fun (command, (name, fill), payload) ->
-      refuses w client command name fill (command ^ ", changed") payload)
-    [
-      (add_turn, taken "turn" "q", turn c "q" other);
-      (start_run, taken "run" "r", start c "r");
-      (call_tools, taken "call" "k", calls c "r" [ call "k"; call "k2" ]);
-      (call_tools, taken "call" "k2", calls c "r" [ call "k3"; call "k2" ]);
-      (return_tool, taken "call" "k", result ~told:"Found two." c "r" "k");
-      (end_run, ("run-over", [ ("runId", "r") ]), finish c "r");
-    ]
+(* What no table shows, since each number in one is written in one way. *)
+let number_again w =
+  let client = A.person w "ada" and c = fresh () in
+  ignore (said w c "q" (message "Asked") "asked\n" : string);
+  does client start_run (start c "r");
+  let made limit = calls c "r" [ call ~arguments:[ ("limit", limit) ] "k" ] in
+  does client call_tools (made (`Int 5));
+  unrecorded w "the calls, their number written otherwise" (fun () ->
+      does client call_tools (made (`Float 5.)))
 
 let named w =
   let client = A.person w "ada" and c = fresh () in
@@ -694,13 +546,8 @@ let named w =
   lacks "a conversation given no name" (conversation w c) [ "name" ];
   Check.equal "its title" (str "The first message") (title ());
   does client name_it (called c "Letters");
-  unrecorded w "the name it has" (fun () ->
-      does (A.person w "bea") name_it (called c "Letters"));
   does client name_it (called c "Bea's letters");
-  Check.equal "its title, named" (str "Bea's letters") (title ());
-  Check.equal "the names recorded"
-    (`List [ called c "Letters"; called c "Bea's letters" ])
-    (payloads (List.filter (of_type "mark:conversation-named") (events w c)))
+  Check.equal "its title, named" (str "Bea's letters") (title ())
 
 let message_again w =
   let c = fresh () and bea = World.person_did w.A.world "bea" in
@@ -1121,15 +968,10 @@ let tests implementations =
         "one text given to a model in two conversations by two people is one \
          resource"
         given_once;
-      case "a turn that does not follow is refused, and nothing is recorded"
+      case "a message that does not follow is refused, and nothing is recorded"
         turns_refused;
       case "an answer may come further on than next after its question"
         answer_further_on;
-      case
-        "a run and its calls are held to the conversation, and a refused one \
-         records nothing"
-        runs_refused;
-      case "only a turn begins a conversation" not_begun;
       case
         "a message and a given text take no new content, and a message is \
          archived as any resource is"
@@ -1141,10 +983,9 @@ let tests implementations =
          stored"
         uploads_refused;
       case
-        "a command sent again is recorded once, and another under its id is \
-         refused"
-        commands_again;
-      case "a name is recorded when it is new, and is the title" named;
+        "a call sent again is recorded once, however a number in it is written"
+        number_again;
+      case "its title is its last name or, with none, its first message's" named;
       case
         "a message sent again is recorded once and its file put right, and \
          another under its ids is refused and leaves the file alone"

@@ -80,7 +80,8 @@ def way (here : Where) (says : String) : Breaking (TSyntax `term) := do
   modify (·.push { of_ := here.of_.toString, says := at_ ++ says })
   return quote (← get).size
 
-def comparisons : List Name := [`«term_=_», `«term_≠_», `«term_<_», `«term_≤_»]
+def comparisons : List Name :=
+  [`«term_=_», `«term_≠_», `«term_<_», `«term_≤_», `«term_∈_», `«term_∉_»]
 
 /-- Whether `stx` compares, so that it is broken there. -/
 def compares (stx : Syntax) : Bool := (stx.find? (comparisons.contains ·.getKind)).isSome
@@ -96,6 +97,65 @@ def ofThese (always never asked : TSyntax `term) : Breaking (TSyntax `term) := d
   let one ← `(broken $always ∨ $asked)
   `($one ∧ ¬ broken $never)
 
+/-- What a command needs, where nothing comes of it but whether it is so. -/
+def needs : List Name := [`need, `needBegun, `needTurn, `needOpen, `needShown]
+
+/-- The ways a call is broken: `stx` as it is written, and `inner` with a switch at each place in it. -/
+def breakCall (here : Where) (stx inner : Syntax) : Breaking Syntax := do
+  let name := stx[0].getId
+  let argument : TSyntax `term := ⟨inner[1][0]⟩
+  let whole : TSyntax `term := ⟨inner⟩
+  if name == `guard then
+    let n ← way here s!"without `{written stx}`"
+    return ← `(guard (broken $n ∨ $argument))
+  if needs.contains name then
+    let n ← way here s!"without `{written stx}`"
+    return ← `(orElse $n (.ok ()) $whole)
+  if [`orNone, `showText].contains name then
+    let n ← way here s!"with `{written stx[1]}` alone for `{written stx}`"
+    return ← `(orElse $n $argument $whole)
+  if let .str front last := name then
+    if let some others := instead.lookup last then
+      return ← others.foldlM (init := inner) fun all other => do
+        let n ← way here s!"with `{other}` for `{last}` in `{written stx}`"
+        let wrong : TSyntax `term := ⟨inner.setArg 0 (mkIdent (.str front other))⟩
+        let all : TSyntax `term := ⟨all⟩
+        `(orElse $n $wrong $all)
+  return inner
+
+/-- Whether the command can be refused at `item`, of a `do`. -/
+def refuses (item : Syntax) : Bool :=
+  (item.find? fun stx => stx.isIdent &&
+    match stx.getId with
+    | .str _ last => last.startsWith "need" || last = "throw"
+    | _ => false).isSome
+
+/-- What `item`, of a `do`, needs, where that is all it says. -/
+def needOf (item : Syntax) : Option (TSyntax `term) :=
+  if item[0].isOfKind ``Parser.Term.doExpr && item[0][0].isOfKind ``Parser.Term.app
+      && needs.contains item[0][0][0].getId then some ⟨item[0][0]⟩ else none
+
+/-- What `item`, of a `do`, gives a name to. -/
+def bound (item : Syntax) : Option Name :=
+  if item[0].isOfKind ``Parser.Term.doLetArrow then
+    (item.find? (·.isOfKind ``Parser.Term.doIdDecl)).map (·[0].getId) else none
+
+/-- The steps of a `do`: `items` as they are written, and `inner` with a switch at each place in them.
+Where one that can refuse comes before one that needs, there is a switch between which is first. -/
+def breakOrder (here : Where) (items inner : Array Syntax) : Breaking (Array Syntax) := do
+  let mut all := #[]
+  for i in [0:items.size] do
+    if let some needed := items[i + 1]? >>= needOf then
+      let one := items[i]!
+      let itsOwn := (bound one).any fun name => (needed.raw.find? (·.getId == name)).isSome
+      if refuses one && !itsOwn then
+        let n ← way here s!"with `{written needed}` looked at before `{written one}`"
+        let first ← `(orElse $n $needed (.ok ()))
+        all := all.push (.node .none ``Parser.Term.doSeqItem
+          #[.node .none ``Parser.Term.doExpr #[first], mkNullNode])
+    all := all.push inner[i]!
+  return all
+
 /-- `stx`, with a switch at each place. -/
 partial def breakIn (here : Where) (stx : Syntax) : Breaking Syntax := do
   let within (stx : Syntax) : Breaking Syntax := do
@@ -106,6 +166,12 @@ partial def breakIn (here : Where) (stx : Syntax) : Breaking Syntax := do
   if kind == ``Parser.Term.matchAlt then
     let here := { here with at_ := here.at_ <|> written stx[1] }
     return stx.setArg 3 (← breakIn here stx[3])
+  if kind == ``Parser.Term.doSeqIndent then
+    let items := stx[0].getArgs
+    return stx.setArg 0 (stx[0].setArgs (← breakOrder here items (← items.mapM (breakIn here))))
+  if kind == ``Parser.Term.namedArgument && stx[1].getId != `init then
+    let n ← way here s!"with another `{stx[1].getId}` than `{written stx[3]}`"
+    return stx.setArg 3 (← `(orOther $n $(⟨← breakIn here stx[3]⟩)))
   if kind == ``Parser.Term.structInst then
     let sources := stx[1][0].getSepArgs
     let fields ← stx[2][0].getArgs.mapM fun field => do
@@ -161,25 +227,7 @@ partial def breakIn (here : Where) (stx : Syntax) : Breaking Syntax := do
     let one : TSyntax `term := ⟨inner[0]⟩
     let other : TSyntax `term := ⟨inner[2]⟩
     return ← `(orElse $n ($other ++ $one) ($one ++ $other))
-  if kind == ``Parser.Term.app && stx[0].isIdent then
-    let inner ← within stx
-    let name := stx[0].getId
-    let argument : TSyntax `term := ⟨inner[1][0]⟩
-    let whole : TSyntax `term := ⟨inner⟩
-    if name == `guard then
-      let n ← way here s!"without `{written stx}`"
-      return ← `(guard (broken $n ∨ $argument))
-    if [`orNone, `showText].contains name then
-      let n ← way here s!"with `{written stx[1]}` alone for `{written stx}`"
-      return ← `(orElse $n $argument $whole)
-    if let .str front last := name then
-      if let some others := instead.lookup last then
-        return ← others.foldlM (init := inner) fun all other => do
-          let n ← way here s!"with `{other}` for `{last}` in `{written stx}`"
-          let wrong : TSyntax `term := ⟨inner.setArg 0 (mkIdent (.str front other))⟩
-          let all : TSyntax `term := ⟨all⟩
-          `(orElse $n $wrong $all)
-    return inner
+  if kind == ``Parser.Term.app && stx[0].isIdent then return ← breakCall here stx (← within stx)
   if stx.isIdent && [`true, `false].contains stx.getId then
     let n ← way here s!"with `{!(stx.getId == `true)}` for `{stx.getId}`"
     let value : TSyntax `term := ⟨stx⟩

@@ -72,10 +72,11 @@
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
  (libraries definitions xynolog_protocol re alcotest))
 
-; contract/ARCHIVIST.md shows what lean/ says of what each event changes.
+; contract/ARCHIVIST.md shows what lean/ says of what each event changes, and of
+; what the Archivist accepts.
 (test
- (name event_rules)
- (modules event_rules)
+ (name shown_rules)
+ (modules shown_rules)
  (flags
   (:standard -open Xynolog_protocol_schema -open Xynolog_protocol))
  (libraries definitions xynolog_protocol re)
@@ -83,6 +84,9 @@
   %{project_root}/contract/ARCHIVIST.md
   %{project_root}/lean/Xynolog/Lists.lean
   %{project_root}/lean/Xynolog/Words.lean
+  %{project_root}/lean/Xynolog/Transport.lean
+  (source_tree %{project_root}/lean/Xynolog/Accepts)
+  (source_tree %{project_root}/lean/Xynolog/Proofs)
   (source_tree %{project_root}/lean/Xynolog/EventRules))
  (action
   (run %{test} %{project_root})))
