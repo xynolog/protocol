@@ -29,10 +29,9 @@ open Xynolog
 namespace List
 variable [Keyed α κ] [DecidableEq κ]
 
-/-- `l.keepFirst a`: `l` with `a` at its end. `l` as it is, where a thing in it has `a`'s key, or
-where `a` has no key. -/
+/-- `l.keepFirst a`: `l` with `a` at its end. `l` as it is, where a thing in it has `a`'s key. -/
 def keepFirst (l : List α) (a : α) : List α :=
-  if key a = none ∨ l.any (key · = key a) then l else l ++ [a]
+  if l.any (key · = key a) then l else l ++ [a]
 
 /-- `l.keepLast a`: `l` with `a` in place of the thing that has `a`'s key, or at its end where none
 has. `l` as it is, where `a` has no key. -/

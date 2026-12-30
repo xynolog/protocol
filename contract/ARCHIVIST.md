@@ -552,7 +552,7 @@ def conversationState (id : String) (log : List Event) : Option ConversationSoFa
 
 | Written | Is |
 |---|---|
-| `l.keepFirst a` | `l` with `a` at its end. `l` as it is, where a thing in it has `a`'s key, or where `a` has no key. |
+| `l.keepFirst a` | `l` with `a` at its end. `l` as it is, where a thing in it has `a`'s key. |
 | `l.keepLast a` | `l` with `a` in place of the thing that has `a`'s key, or at its end where none has. `l` as it is, where `a` has no key. |
 | `l.remove k` | `l` without what has the key `k`. `l` as it is, where `k` is absent. |
 | `l.change k fun a => b` | `l` with `b` in place of `a`, the thing that has the key `k`. `l` as it is, where none has or `k` is absent. |

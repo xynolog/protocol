@@ -343,6 +343,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/plain");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -4565,6 +4566,7 @@ let v =
                                                [
                                                  ( "mediaType",
                                                    `String "text/markdown" );
+                                                 A_file.checksum 'd';
                                                  ("rel", `String "display");
                                                ];
                                            ] );
@@ -4629,6 +4631,7 @@ let v =
                                                [
                                                  ( "mediaType",
                                                    `String "application/pdf" );
+                                                 A_file.checksum 'd';
                                                  ("rel", `String "display");
                                                ];
                                            ] );
@@ -4693,6 +4696,7 @@ let v =
                                                [
                                                  ( "mediaType",
                                                    `String "text/markdown" );
+                                                 A_file.checksum 'd';
                                                  ("rel", `String "display");
                                                ];
                                            ] );
@@ -4756,6 +4760,7 @@ let v =
                                                [
                                                  ( "mediaType",
                                                    `String "text/markdown" );
+                                                 A_file.checksum 'd';
                                                  ("rel", `String "display");
                                                ];
                                            ] );

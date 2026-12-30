@@ -637,9 +637,8 @@ bound, and nothing else it does waits.
   once: the Smelter says so when the text is there, whoever added it
   ([SMELTER.md](./SMELTER.md#the-anchored-text)). A decision the Librarian
   already keeps ends the wait at once. Nothing waits for a resource that is
-  archived, or for one whose description states no checksum: the Smelter
-  decides nothing of them. A text that does not come in time is a text that is
-  not there.
+  archived: the Smelter decides nothing of it. A text that does not come in
+  time is a text that is not there.
   *Held by `librarian/answers/tests/answers/resource_text.rs`, and by `librarian/barriers`, for a PDF that was just added and for an archived one.*
 - **All that one request waits for the Smelter, for its texts and for the
   index together, is the settle bound at most.** So a gather of many resources

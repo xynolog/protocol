@@ -1339,6 +1339,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/plain");
+                                      Definitions_examples.A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );

@@ -15,14 +15,14 @@ theorem keepFirst_apart (l : List α) (a : α) (h : Apart l) : Apart (l.keepFirs
   split
   · exact h
   · rename_i hn
-    simp only [not_or, List.any_eq_true, decide_eq_true_eq, not_exists, not_and] at hn
+    simp only [List.any_eq_true, decide_eq_true_eq, not_exists, not_and] at hn
     rw [List.map_append, List.nodup_append]
     refine ⟨h, by simp, ?_⟩
     intro x hx y hy
     simp only [List.map_cons, List.map_nil, List.mem_singleton] at hy
     obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hx
     subst hy
-    exact hn.2 b hb
+    exact hn b hb
 
 theorem remove_apart (l : List α) (k : Option κ) (h : Apart l) : Apart (l.remove k) := by
   unfold List.remove Apart at *
@@ -58,20 +58,18 @@ theorem keepLast_apart (l : List α) (a : α) (h : Apart l) : Apart (l.keepLast 
 
 theorem keepFirst_held (l : List α) (a : α) (h : l.any (key · = key a) = true) :
     l.keepFirst a = l := by
-  unfold List.keepFirst; exact ite_eq_left (Or.inr h)
+  unfold List.keepFirst; exact ite_eq_left h
 
-theorem any_keepFirst (l : List α) (a : α) (hk : key a ≠ none) :
+theorem any_keepFirst (l : List α) (a : α) :
     (l.keepFirst a).any (key · = key a) = true := by
   unfold List.keepFirst
   split
-  · rename_i h; exact h.resolve_left hk
+  · assumption
   · simp
 
 /-- Added again, a thing changes nothing. -/
-theorem keepFirst_twice (l : List α) (a : α) : (l.keepFirst a).keepFirst a = l.keepFirst a := by
-  by_cases hk : key a = none
-  · simp [List.keepFirst, hk]
-  · exact keepFirst_held _ a (any_keepFirst l a hk)
+theorem keepFirst_twice (l : List α) (a : α) : (l.keepFirst a).keepFirst a = l.keepFirst a :=
+  keepFirst_held _ a (any_keepFirst l a)
 
 theorem keepLast_of_same (l : List α) (a : α) (hk : key a ≠ none)
     (h : l.any (key · = key a) = true) (same : ∀ b ∈ l, key b = key a → b = a) :

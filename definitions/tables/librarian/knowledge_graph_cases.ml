@@ -1,5 +1,6 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Librarian_knowledge_graph_cases
+open Definitions_examples
 module Graph = Definitions_schemas.Knowledge_graph
 
 (* The cases at the bounds. Each thing's id is its kind and its place, so a
@@ -406,6 +407,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -458,6 +460,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -513,6 +516,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -534,6 +538,7 @@ let v =
                                     `Assoc
                                       [
                                         ("mediaType", `String "text/markdown");
+                                        A_file.checksum 'd';
                                         ("rel", `String "display");
                                       ];
                                   ] );
@@ -604,6 +609,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -625,6 +631,7 @@ let v =
                                     `Assoc
                                       [
                                         ("mediaType", `String "text/markdown");
+                                        A_file.checksum 'd';
                                         ("rel", `String "display");
                                       ];
                                   ] );
@@ -698,6 +705,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -718,6 +726,7 @@ let v =
                                     `Assoc
                                       [
                                         ("mediaType", `String "text/markdown");
+                                        A_file.checksum 'd';
                                         ("rel", `String "display");
                                       ];
                                   ] );
@@ -791,6 +800,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -812,6 +822,7 @@ let v =
                                     `Assoc
                                       [
                                         ("mediaType", `String "text/markdown");
+                                        A_file.checksum 'd';
                                         ("rel", `String "display");
                                       ];
                                   ] );
@@ -832,6 +843,7 @@ let v =
                                     `Assoc
                                       [
                                         ("mediaType", `String "text/markdown");
+                                        A_file.checksum 'd';
                                         ("rel", `String "display");
                                       ];
                                   ] );
@@ -852,6 +864,7 @@ let v =
                                     `Assoc
                                       [
                                         ("mediaType", `String "text/markdown");
+                                        A_file.checksum 'd';
                                         ("rel", `String "display");
                                       ];
                                   ] );
@@ -945,6 +958,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -966,6 +980,7 @@ let v =
                                     `Assoc
                                       [
                                         ("mediaType", `String "text/markdown");
+                                        A_file.checksum 'd';
                                         ("rel", `String "display");
                                       ];
                                   ] );
@@ -1035,6 +1050,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -1090,6 +1106,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -1208,6 +1225,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -1332,6 +1350,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -1370,6 +1389,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -1471,6 +1491,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -1517,6 +1538,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -1623,6 +1645,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -1672,6 +1695,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -1809,6 +1833,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -1871,6 +1896,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -2050,6 +2076,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -2125,6 +2152,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -2256,6 +2284,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -2415,6 +2444,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -2537,6 +2567,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -2558,6 +2589,7 @@ let v =
                                     `Assoc
                                       [
                                         ("mediaType", `String "text/markdown");
+                                        A_file.checksum 'd';
                                         ("rel", `String "display");
                                       ];
                                   ] );
@@ -2599,6 +2631,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -2710,6 +2743,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -2993,6 +3027,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -3101,6 +3136,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -3122,6 +3158,7 @@ let v =
                                     `Assoc
                                       [
                                         ("mediaType", `String "text/markdown");
+                                        A_file.checksum 'd';
                                         ("rel", `String "display");
                                       ];
                                   ] );
@@ -3201,6 +3238,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -3443,6 +3481,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -3470,6 +3509,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -3528,6 +3568,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -3556,6 +3597,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -3616,6 +3658,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -3643,6 +3686,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -3706,6 +3750,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -3733,6 +3778,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -3799,6 +3845,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -3843,6 +3890,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -3870,6 +3918,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -3929,6 +3978,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -3956,6 +4006,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -4016,6 +4067,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -4043,6 +4095,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -4106,6 +4159,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -4127,6 +4181,7 @@ let v =
                                     `Assoc
                                       [
                                         ("mediaType", `String "text/markdown");
+                                        A_file.checksum 'd';
                                         ("rel", `String "display");
                                       ];
                                   ] );
@@ -4155,6 +4210,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -4238,6 +4294,7 @@ let v =
                                   `Assoc
                                     [
                                       ("mediaType", `String "text/markdown");
+                                      A_file.checksum 'd';
                                       ("rel", `String "display");
                                     ];
                                 ] );
@@ -4280,6 +4337,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -4434,6 +4492,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -4558,6 +4617,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -4707,6 +4767,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -4868,6 +4929,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -5024,6 +5086,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -5156,6 +5219,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -5312,6 +5376,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -5490,6 +5555,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -5658,6 +5724,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -5813,6 +5880,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -6061,6 +6129,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );
@@ -6208,6 +6277,7 @@ let v =
                                    `Assoc
                                      [
                                        ("mediaType", `String "text/markdown");
+                                       A_file.checksum 'd';
                                        ("rel", `String "display");
                                      ];
                                  ] );

@@ -16,7 +16,7 @@ def made (sum : String) (types : Option (List String) := none) : Payload := .yie
   name := "A drawing", format := "image/png", contentChecksum := sum, entityTypes := types
   storageUri := some "file://a.png", generator := ada, creator := ada, wasAttributedTo := .one ada }
 def beside (sum : String) : Payload := .yieldRepresentationAdded { representation := {
-  mediaType := "image/svg+xml", checksum := some sum, rel := some .source
+  mediaType := "image/svg+xml", checksum := sum, rel := some .source
   storageUri := some "file://a.svg" } }
 
 def twoOfOneSum : List Event :=

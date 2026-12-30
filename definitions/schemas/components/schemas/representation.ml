@@ -53,9 +53,10 @@ let v =
            ( "checksum",
              Author.schema
                ~description:
-                 "The SHA-256 of the bytes, as 64 lower-case hexadecimal \
-                  digits with nothing before them. Whatever compares the \
-                  checksums of two representations compares this text."
+                 "The SHA-256 of the bytes, as the Archivist computes it: 64 \
+                  lower-case hexadecimal digits with nothing before them. \
+                  Whatever compares the checksums of two representations \
+                  compares this text."
                ~type_:[ String ] () );
            ( "encoding",
              Author.schema
@@ -127,4 +128,5 @@ let v =
               with, or nothing where nothing was stated. A rendition read from \
               the graph, as a search's may be, does not carry it.";
          ]
-       ~required:[ "mediaType" ] ~additional_properties:(Boolean_schema true) ())
+       ~required:[ "mediaType"; "checksum" ]
+       ~additional_properties:(Boolean_schema true) ())
