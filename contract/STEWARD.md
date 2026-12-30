@@ -54,10 +54,10 @@ resource-text
   retry  3 per 1d
 ```
 
-The implication is as Lean has it, where each of its words is defined. Beside it, under the rule's name, is
-what is no logic. Lean writes both as [`definitions/tables/steward/rules.ml`](../definitions/tables/steward/rules.ml),
-which is what a Steward carries out. They are printed here from that table, and a page that shows a rule
-otherwise, or one there is not, is refused.
+The implication is as Lean has it. Beside it, under the rule's name, is what is no logic. Lean writes both as
+[`definitions/tables/steward/rules.ml`](../definitions/tables/steward/rules.ml), and with them what
+[the words that are defined](#the-words) say. That is what a Steward carries out. They are printed here from
+that table, and a page that shows one otherwise, or one there is not, is refused.
 
 | Part | What it says |
 |---|---|
@@ -71,33 +71,66 @@ otherwise, or one there is not, is refused.
 
 **A case is lacking where the left side is so and the right side isn't.** Every variable is in a part of the
 left side that isn't denied, so a rule is always about something the record has, and what it asks for is
-always known. The compiler refuses a rule of which that isn't so, one whose job doesn't make its conclusion
-so, and one that gives a word what it doesn't take. Lean works out what a record lacks by a rule, and has a
-proof that it lacks nothing exactly when the rule holds of it
-([`Proofs/Steward.lean`](../lean/Xynolog/Proofs/Steward.lean)).
+always known. The compiler refuses a rule of which that isn't so, one whose conclusion is made of no fact
+that its job brings about, and one that gives a word what it doesn't take. Lean refuses one that is not about
+what a resource holds. It works out what a record lacks by a rule, and has a proof that it lacks nothing
+exactly when the rule holds of it ([`Proofs/Steward.lean`](../lean/Xynolog/Proofs/Steward.lean)).
 
 **A rule is whole, and knows of no other.** The Steward carries out what a rule says and knows none by its
 name. Each has its own jobs, its own count of what failed, and its own [pause](#when-a-rule-pauses). Two
 that ask for one thing would each have a job for it, and the second would wait for the first's.
 
 [`definitions/tables/steward/rule_cases.ml`](../definitions/tables/steward/rule_cases.ml) has the jobs a
-record lacks, case by case, by the rule above and by a second one beside it, which is made of the same words
-and is nobody's.
+record lacks, case by case, by the rule above and by a second one beside it, which is nobody's. Two of that
+one's words are defined there and nowhere else. So a Steward that has the rule above in its code, or what
+`textual` and `text` say, and goes by no table, fails.
 
 ### The words
 
-**A rule is made of these words, and of no other.** What each says is stated once, in
-[`lean/Xynolog/Steward/Words.lean`](../lean/Xynolog/Steward/Words.lean), and
-[`definitions/tables/steward/words.ml`](../definitions/tables/steward/words.ml) has what it takes and what
-makes it so. A new rule of these words is no code. A new word is a change of this protocol, with its cases.
+**A word is a fact, or it is defined.** A fact is what a Steward reads, of the record or of the registry of
+media types, so each is code of its own. These are all there are:
 
-| Word | Is so when | Made so by |
+| Fact | Is so when | Made so by |
 |---|---|---|
 | `resource r` | the record has the resource `r` | |
 | `archived r` | `r` is archived | |
 | `content r c` | `c` is what `r`'s display holds now. A resource with no display has none | |
-| `textual c` | a file of `c`'s media type has a text: its `textSource` in `definitions/tables/media_types/registry.ml` is `decode` or `derived`. A `text/` type that has no row there is decoded, and any other that has none has no text | |
-| `text r c` | `r` has the text of `c`. Where the `textSource` of `c`'s media type is `decode`, `c` is its own text. Where it is `derived`, `r` has an anchored text whose `contentChecksum` is `c`'s, whoever added it and with whatever it was read. A decline is one: it says why there are no words | `yield(anchored-text, r, c)` |
+| `decoded c` | a file of `c`'s media type is its own text: its `textSource` in `definitions/tables/media_types/registry.ml` is `decode`, or it is a `text/` type that has no row there | |
+| `derived c` | the text of a file of `c`'s media type has to be read out of it: its `textSource` there is `derived` | |
+| `anchored r c` | `r` has an anchored text whose `contentChecksum` is `c`'s, whoever added it and with whatever it was read. A decline is one: it says why there are no words | `yield(anchored-text, r, c)` |
+
+What each says is stated once, in [`lean/Xynolog/Steward/Words.lean`](../lean/Xynolog/Steward/Words.lean), and
+[`definitions/tables/steward/words.ml`](../definitions/tables/steward/words.ml) has what it takes and what
+makes it so.
+
+**Any other word is defined, and is no code.** Its definition is each way for it to be so, and nothing else
+makes it so. A way is an implication, as a rule is. These are defined:
+
+```lean
+inductive textual : Content → Prop
+  | own : ∀ c, decoded c → textual c
+  | read : ∀ c, derived c → textual c
+```
+
+```lean
+inductive text : String → Content → Prop
+  | own : ∀ r c, content r c ∧ decoded c → text r c
+  | read : ∀ r c, derived c ∧ anchored r c → text r c
+```
+
+| Defined word | Is so when |
+|---|---|
+| `textual c` | a file of `c`'s media type has a text |
+| `text r c` | `r` has the text of `c`: `c` is what it holds and is its own text, or has been read |
+
+- A definition comes with the rules, in the same table, and a Steward carries it out as it does a rule. So a
+  new rule, and a new definition, is no code. A new fact is a change of this protocol, with its cases.
+- It is made of facts, and of words that are defined before it. So none is made of itself, and whether a word
+  is so is always found.
+- Each way is of the word's own variables and of no other, and each of these is in a part of it that isn't
+  denied. What a definition calls them is its own: where a rule says `text x b`, `x` is what is called `r` above.
+
+The compiler refuses a definition of which any of this isn't so.
 
 `creator(r)` is whoever is behind `r`: the `creator` of the first event of its log, its `yield:created` or
 its `yield:cloned`.

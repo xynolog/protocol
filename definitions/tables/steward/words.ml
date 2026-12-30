@@ -5,15 +5,17 @@ let v =
   Author.table "steward" "words" ~stamp
     {
       comment =
-        "The words a rule of the Steward's may use, and what each says \
-         (STEWARD.md § The words). The list is closed: a rule made of these \
-         words is no code, and a new word is a change of Protocol, with cases \
-         in definitions/tables/steward/rule_cases.ml. A resource is one the \
+        "The facts: what a Steward reads, and what each says (STEWARD.md § The \
+         words). Any other word of a rule's is defined, of these, in \
+         definitions/tables/steward/rules.ml. This list is closed: a new rule \
+         of these, and a new definition, is no code, and a new fact is a \
+         change of Protocol, with cases in \
+         definitions/tables/steward/rule_cases.ml. A resource is one the \
          record has. A content is what a file holds: its bytes, by their \
          checksum, and the media type they are read as, which is taken without \
          its parameters and in lower case, since the record has it as it was \
          given.";
-      predicates =
+      facts =
         [
           {
             word = Resource;
@@ -36,24 +38,29 @@ let v =
             made_by = None;
           };
           {
-            word = Textual;
+            word = Decoded;
             of_ = [ Content ];
             means =
-              "A file of c's media type has a text: its `textSource` in \
-               definitions/tables/media_types/registry.ml is `decode` or \
-               `derived`. A `text/` type that has no row there is decoded, and \
-               any other that has none has no text.";
+              "A file of c's media type is its own text: its `textSource` in \
+               definitions/tables/media_types/registry.ml is `decode`, or it \
+               is a `text/` type that has no row there.";
             made_by = None;
           };
           {
-            word = Text;
+            word = Derived;
+            of_ = [ Content ];
+            means =
+              "The text of a file of c's media type has to be read out of it: \
+               its `textSource` there is `derived`.";
+            made_by = None;
+          };
+          {
+            word = Anchored;
             of_ = [ Resource; Content ];
             means =
-              "r has the text of c. Where the `textSource` of c's media type \
-               is `decode`, c is its own text. Where it is `derived`, r has an \
-               anchored text whose `contentChecksum` is c's, whoever added it \
-               and with whatever it was read. A decline is one: it says why \
-               there are no words.";
+              "r has an anchored text whose `contentChecksum` is c's, whoever \
+               added it and with whatever it was read. A decline is one: it \
+               says why there are no words.";
             made_by = Some { job_type = Yield; yields = Some Anchored_text };
           };
         ];

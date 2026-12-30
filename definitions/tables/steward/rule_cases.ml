@@ -43,25 +43,65 @@ let v =
         "Which jobs a record lacks, by rules, as every Steward must answer it \
          (STEWARD.md § The rules). A Steward runs every case with all the \
          rules at once, those of definitions/tables/steward/rules.ml and those \
-         here, and fails on a difference. The rules here are of the same words \
-         and are nobody's: they hold a Steward to carrying out what a rule \
-         says, and not the one it was built with. The one here is about what \
-         that one leaves out, and has other numbers. Its parts are in another \
-         order, and its variables have other names, which both say nothing. \
-         Whether what is lacking is asked for, or waited for, is \
-         definitions/tables/steward/look_cases.ml's.";
+         here, and fails on a difference. The rules here are nobody's, and so \
+         are the words that are defined here: they hold a Steward to carrying \
+         out what a rule and its words say, and not the ones it was built \
+         with. The one rule here is about what that one leaves out, and has \
+         other numbers. Its parts are in another order, and its variables have \
+         other names, which both say nothing. What a definition calls its \
+         variables is its own: `read` is of `b` and `x`, and the rule says it \
+         of `x` and `b`. Whether what is lacking is asked for, or waited for, \
+         is definitions/tables/steward/look_cases.ml's.";
+      definitions =
+        [
+          {
+            word = "silent";
+            of_ = [ "c"; "r" ];
+            ways =
+              [
+                {
+                  name = "neither";
+                  where =
+                    [
+                      { not = Some (); word = "textual"; of_ = [ "c" ] };
+                      { not = None; word = "content"; of_ = [ "r"; "c" ] };
+                    ];
+                };
+              ];
+          };
+          {
+            word = "read";
+            of_ = [ "b"; "x" ];
+            ways =
+              [
+                {
+                  name = "as-it-is";
+                  where =
+                    [
+                      { not = None; word = "decoded"; of_ = [ "x" ] };
+                      { not = None; word = "content"; of_ = [ "b"; "x" ] };
+                    ];
+                };
+                {
+                  name = "by-somebody";
+                  where =
+                    [ { not = None; word = "anchored"; of_ = [ "b"; "x" ] } ];
+                };
+              ];
+          };
+        ];
       rules =
         [
           {
             name = "archived-text";
             where =
               [
-                { not = None; word = Textual; of_ = [ "b" ] };
-                { not = None; word = Content; of_ = [ "x"; "b" ] };
-                { not = None; word = Archived; of_ = [ "x" ] };
-                { not = None; word = Resource; of_ = [ "x" ] };
+                { not = Some (); word = "silent"; of_ = [ "b"; "x" ] };
+                { not = None; word = "content"; of_ = [ "x"; "b" ] };
+                { not = None; word = "archived"; of_ = [ "x" ] };
+                { not = None; word = "resource"; of_ = [ "x" ] };
               ];
-            holds = { word = Text; of_ = [ "x"; "b" ] };
+            holds = { word = "read"; of_ = [ "x"; "b" ] };
             make =
               {
                 job_type = Yield;
@@ -137,6 +177,16 @@ let v =
             record =
               [
                 resource "res-1" ~display:(file "image/png" first)
+                  ~archived:true;
+              ];
+            lacks = [];
+          };
+          {
+            why = "an archived file that is its own text";
+            record =
+              [
+                resource "res-1"
+                  ~display:(file "text/markdown" first)
                   ~archived:true;
               ];
             lacks = [];

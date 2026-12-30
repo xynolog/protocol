@@ -1,14 +1,19 @@
 (* The Steward's tables agree with each other, and with what they take from
    others:
 
-   - each word a rule may use has one row in steward/words.json;
+   - each fact has one row in steward/words.json;
+   - each definition, there or in steward/rule-cases.json, is of a word that is
+     no fact, and that nothing before it defines. It is made of facts, and of
+     words that are defined before it, so none is made of itself. Each way for
+     it to be so is of its own variables;
    - the rules (steward/rules.json) are the ones JobRule names, each once;
    - a rule, there or in steward/rule-cases.json, is an implication that can be
-     carried out. Each word takes the variables its row says. A variable stands
-     for one sort of thing throughout. Each that is in a [not], in [holds], in
-     [make] or in [for] is in some part of [where] that is not a [not], so its
-     value is always found first. And what is made is what the word of [holds]
-     is made by, of the same variables;
+     carried out, and so is each way of a definition. Each word is a fact or is
+     defined, and takes the variables its row says, or its definition. A
+     variable stands for one sort of thing throughout. Each that is in a [not],
+     in what follows, in [make] or in [for] is in some part of [where] that is
+     not a [not], so its value is always found first. And what is made is a fact
+     that the word of [holds] takes to be so, of the same variables;
    - each case of steward/rule-cases.json asks by a rule there is, and each of
      its own rules, and of steward/rules.json's, asks in one;
    - steward/look-cases.json has every textSource of
@@ -17,10 +22,11 @@
    - each case of steward/pause-cases.json says of each of those rules, once, how
      much it asks for, and the cases have each rule ask for each amount.
 
-   And contract/STEWARD.md, outside the model, shows each rule as [print] has
-   it, and nothing else that could be taken for one. It says of each word what
-   Lean does (lean/Xynolog/Steward/Words.lean), and so does steward/words.json,
-   without the backticks that are for a page. *)
+   And contract/STEWARD.md, outside the model, shows each definition as [define]
+   has it and each rule as [print] does, and nothing else that could be taken
+   for one. It says of each word what Lean does (lean/Xynolog/Steward/Words.lean),
+   and so does steward/words.json of each fact, without the backticks that are
+   for a page. *)
 
 module Rules = Tables.Steward_rules
 module Words = Tables.Steward_words
@@ -37,20 +43,89 @@ let protocol = "contract/STEWARD.md"
 let lean = "lean/Xynolog/Steward/Words.lean"
 let applied name of_ = Printf.sprintf "%s(%s)" name (String.concat ", " of_)
 
+(* What each word that may be used takes: the sort of each of its variables.
+   That is not known of a definition that is refused for it. *)
+type vocabulary = (string * string list option) list
+
+let facts (words : Words.t) : vocabulary =
+  List.map
+    (fun (row : Words.facts_item) ->
+      (Words.word_value row.word, Some (List.map Words.of_item_value row.of_)))
+    words.facts
+
+(* The sort of each variable that [parts] are of, as the first that says it
+   does. *)
+let sorts (vocabulary : vocabulary) (parts : Rules.where_item list) =
+  List.concat_map
+    (fun (part : Rules.where_item) ->
+      match List.assoc_opt part.word vocabulary with
+      | Some (Some taken) when List.compare_lengths taken part.of_ = 0 ->
+          List.combine part.of_ taken
+      | _ -> [])
+    parts
+
+(* [vocabulary], with what each of [definitions] takes. *)
+let with_defined vocabulary (definitions : Rules.definitions_item list) =
+  List.fold_left
+    (fun vocabulary (d : Rules.definitions_item) ->
+      let known =
+        sorts vocabulary
+          (List.concat_map (fun (way : Rules.ways_item) -> way.where) d.ways)
+      in
+      let taken = List.map (fun v -> List.assoc_opt v known) d.of_ in
+      ( d.word,
+        if List.mem None taken then None
+        else Some (List.filter_map Fun.id taken) )
+      :: vocabulary)
+    vocabulary definitions
+
+(* A name as Lean has one: it takes no hyphen. *)
+let in_lean name =
+  match String.split_on_char '-' name with
+  | first :: rest ->
+      String.concat "" (first :: List.map String.capitalize_ascii rest)
+  | [] -> name
+
+let said word of_ = String.concat " " (in_lean word :: of_)
+
+(* That [holds] is so of [variables] wherever all of [where] is, in Lean's
+   notation. *)
+let implication variables (where : Rules.where_item list) holds =
+  Printf.sprintf "∀ %s, %s → %s"
+    (String.concat " " variables)
+    (String.concat " ∧ "
+       (List.map
+          (fun (part : Rules.where_item) ->
+            (if part.not = None then "" else "¬ ") ^ said part.word part.of_)
+          where))
+    holds
+
+(* A definition as it is printed, in Lean's notation: each way for the word to be
+   so is an implication, and nothing else makes it so. [vocabulary] has what it
+   takes. Nobody writes this by hand. *)
+let define (vocabulary : vocabulary) (d : Rules.definitions_item) =
+  let type_ = function
+    | "resource" -> "String"
+    | sort -> String.capitalize_ascii sort
+  in
+  let taken = Option.value ~default:[] (List.assoc d.word vocabulary) in
+  String.concat "\n"
+    ([
+       "```lean";
+       Printf.sprintf "inductive %s : %s" (in_lean d.word)
+         (String.concat " → " (List.map type_ taken @ [ "Prop" ]));
+     ]
+    @ List.map
+        (fun (way : Rules.ways_item) ->
+          Printf.sprintf "  | %s : %s" (in_lean way.name)
+            (implication d.of_ way.where (said d.word d.of_)))
+        d.ways
+    @ [ "```" ])
+
 (* A rule as it is printed: the implication, in Lean's notation; and beside it,
    under the rule's name, what makes its conclusion so, which is no logic.
    Nobody writes this by hand. *)
 let print (rule : Rules.rules_item) =
-  (* A name as Lean has one: it takes no hyphen. *)
-  let in_lean name =
-    match String.split_on_char '-' name with
-    | first :: rest ->
-        String.concat "" (first :: List.map String.capitalize_ascii rest)
-    | [] -> name
-  in
-  let said word of_ =
-    String.concat " " (in_lean (Rules.word_value word) :: of_)
-  in
   let variables =
     List.fold_left
       (fun found variable ->
@@ -75,14 +150,8 @@ let print (rule : Rules.rules_item) =
     [
       "```lean";
       Printf.sprintf "def %s : Prop :=" (in_lean rule.name);
-      Printf.sprintf "  ∀ %s, %s → %s"
-        (String.concat " " variables)
-        (String.concat " ∧ "
-           (List.map
-              (fun (part : Rules.where_item) ->
-                (if part.not = None then "" else "¬ ") ^ said part.word part.of_)
-              rule.where))
-        (said rule.holds.word rule.holds.of_);
+      "  "
+      ^ implication variables rule.where (said rule.holds.word rule.holds.of_);
       "```";
       "";
       "```";
@@ -94,28 +163,32 @@ let print (rule : Rules.rules_item) =
       "```";
     ]
 
-(* The rules of the cases' own, as rules. The two tables have one schema for a
-   rule and a type each, so a part or a word that a rule gains is one that this
-   doesn't compile without. *)
+(* The definitions and the rules of the cases' own, as those of
+   steward/rules.json. The two tables have one schema for each and a type each,
+   so a part that one gains is one that this doesn't compile without. *)
+let where_item ({ not; word; of_ } : Cases.steward_rules_where_item) :
+    Rules.where_item =
+  { not; word; of_ }
+
+let own_definitions (cases : Cases.t) : Rules.definitions_item list =
+  let way ({ name; where } : Cases.steward_rules_ways_item) : Rules.ways_item =
+    { name; where = List.map where_item where }
+  in
+  List.map
+    (fun ({ word; of_; ways } : Cases.steward_rules_definitions_item) :
+         Rules.definitions_item -> { word; of_; ways = List.map way ways })
+    cases.definitions
+
 let own (cases : Cases.t) : Rules.rules_item list =
-  let word : Cases.steward_rules_word -> Rules.word = function
-    | Resource -> Resource
-    | Archived -> Archived
-    | Content -> Content
-    | Textual -> Textual
-    | Text -> Text
-  and job_type : Cases.job_type -> Rules.job_type = function
+  let job_type : Cases.job_type -> Rules.job_type = function
     | Mark -> Mark
     | Yield -> Yield
   and job_yield : Cases.job_yield -> Rules.job_yield = function
     | Resource -> Resource
     | Anchored_text -> Anchored_text
   in
-  let where_item ({ not; word = w; of_ } : Cases.steward_rules_where_item) :
-      Rules.where_item =
-    { not; word = word w; of_ }
-  and holds ({ word = w; of_ } : Cases.steward_rules_holds) : Rules.holds =
-    { word = word w; of_ }
+  let holds ({ word; of_ } : Cases.steward_rules_holds) : Rules.holds =
+    { word; of_ }
   and make ({ job_type = j; yields; of_ } : Cases.steward_rules_make) :
       Rules.make =
     { job_type = job_type j; yields = Option.map job_yield yields; of_ }
@@ -135,99 +208,191 @@ let own (cases : Cases.t) : Rules.rules_item list =
       })
     cases.rules
 
-(* What is wrong with [rule], at [pointer] of [file]. *)
-let rule_refusals (words : Words.t) file pointer (rule : Rules.rules_item) =
-  let found = ref [] in
-  let refuse at fmt =
-    Printf.ksprintf
-      (fun message ->
-        found := { Decode.file; pointer = pointer ^ at; message } :: !found)
-      fmt
-  in
-  let predicate word =
-    List.find_opt
-      (fun (row : Words.predicates_item) ->
-        Words.word_value row.word = Rules.word_value word)
-      words.predicates
-  in
-  let sorts of_ = List.map Words.of_item_value of_ in
+(* A word that follows from others: where it is stated, what it is called, what
+   it takes, where that is known, and what it is said of. *)
+type conclusion = {
+  at : string;
+  name : string;
+  taken : string list option;
+  of_ : string list;
+}
+
+(* Whether [concluded] follows from [where] in a way that can be carried out:
+   what is wrong with that goes to [refuse], by where it is. *)
+let carried_out ~refuse (vocabulary : vocabulary)
+    (where : Rules.where_item list) concluded =
   let known = Hashtbl.create 4 in
-  (* [name], at [at], is said of [of_], which it takes as [taken]. *)
-  let said at name taken of_ =
-    if List.compare_lengths taken of_ <> 0 then
-      refuse (at ^ "/of") "%s is of %d, and takes %d" name (List.length of_)
-        (List.length taken)
-    else
-      List.iteri
-        (fun i (variable, sort) ->
-          match Hashtbl.find_opt known variable with
-          | Some other when other <> sort ->
-              refuse
-                (Printf.sprintf "%s/of/%d" at i)
-                "%s is a %s here, and a %s elsewhere" variable sort other
-          | Some _ -> ()
-          | None -> Hashtbl.replace known variable sort)
-        (List.combine of_ taken)
-  in
-  let of_a_word at word of_ =
-    Option.iter
-      (fun (row : Words.predicates_item) ->
-        said at (Rules.word_value word) (sorts row.of_) of_)
-      (predicate word)
+  let said { at; name; taken; of_ } =
+    match taken with
+    | None -> ()
+    | Some taken when List.compare_lengths taken of_ <> 0 ->
+        refuse (at ^ "/of")
+          (Printf.sprintf "%s is of %d, and takes %d" name (List.length of_)
+             (List.length taken))
+    | Some taken ->
+        List.iteri
+          (fun i (variable, sort) ->
+            match Hashtbl.find_opt known variable with
+            | Some other when other <> sort ->
+                refuse
+                  (Printf.sprintf "%s/of/%d" at i)
+                  (Printf.sprintf "%s is a %s here, and a %s elsewhere" variable
+                     sort other)
+            | Some _ -> ()
+            | None -> Hashtbl.replace known variable sort)
+          (List.combine of_ taken)
   in
   let part i = Printf.sprintf "/where/%d" i in
   List.iteri
-    (fun i (p : Rules.where_item) -> of_a_word (part i) p.word p.of_)
-    rule.where;
-  of_a_word "/holds" rule.holds.word rule.holds.of_;
-  List.iter
-    (fun (row : Words.people_item) ->
-      said "/for" "creator" (sorts row.of_) rule.for_.of_)
-    words.people;
+    (fun i (p : Rules.where_item) ->
+      match List.assoc_opt p.word vocabulary with
+      | Some taken -> said { at = part i; name = p.word; taken; of_ = p.of_ }
+      | None ->
+          refuse
+            (part i ^ "/word")
+            (p.word ^ " is no fact, and nothing before this defines it"))
+    where;
+  List.iter said concluded;
   let bound =
     List.concat_map
       (fun (p : Rules.where_item) -> if p.not = None then p.of_ else [])
-      rule.where
+      where
   in
-  let found_first at of_ =
-    List.iteri
-      (fun i variable ->
+  let found_first at =
+    List.iteri (fun i variable ->
         if not (List.mem variable bound) then
           refuse
             (Printf.sprintf "%s/of/%d" at i)
-            "%s is in no part of where that says what it is" variable)
-      of_
+            (variable ^ " is in no part of where that says what it is"))
   in
   List.iteri
     (fun i (p : Rules.where_item) ->
       if p.not <> None then found_first (part i) p.of_)
-    rule.where;
-  found_first "/holds" rule.holds.of_;
-  found_first "/make" rule.make.of_;
-  found_first "/for" rule.for_.of_;
-  (match Option.bind (predicate rule.holds.word) (fun row -> row.made_by) with
-  | None ->
-      refuse "/holds/word" "no job makes %s so"
-        (Rules.word_value rule.holds.word)
-  | Some made_by ->
-      let kind job_type yields =
-        String.concat "/" (job_type :: Option.to_list yields)
-      in
-      let made =
-        kind
-          (Words.job_type_value made_by.job_type)
-          (Option.map Words.job_yield_value made_by.yields)
-      and asked =
-        kind
-          (Rules.job_type_value rule.make.job_type)
-          (Option.map Rules.job_yield_value rule.make.yields)
-      in
-      if made <> asked then
-        refuse "/make" "%s is made so by a %s job, and not by a %s"
-          (Rules.word_value rule.holds.word)
-          made asked;
-      if rule.make.of_ <> rule.holds.of_ then
-        refuse "/make/of" "is of other variables than holds is");
+    where;
+  List.iter (fun { at; of_; _ } -> found_first at of_) concluded
+
+(* What is wrong with [definition], at [pointer] of [file], which may use the
+   words of [vocabulary]. *)
+let definition_refusals (vocabulary : vocabulary) file pointer
+    (definition : Rules.definitions_item) =
+  let found = ref [] in
+  let refuse at message =
+    found := { Decode.file; pointer = pointer ^ at; message } :: !found
+  in
+  if List.mem_assoc definition.word vocabulary then
+    refuse "/word" (definition.word ^ " is a fact, or is defined before this");
+  let twice names =
+    List.length (List.sort_uniq compare names) <> List.length names
+  in
+  if twice definition.of_ then refuse "/of" "has a variable twice";
+  if twice (List.map (fun (w : Rules.ways_item) -> w.name) definition.ways) then
+    refuse "/ways" "has two ways of one name";
+  let taken =
+    List.assoc definition.word (with_defined vocabulary [ definition ])
+  in
+  List.iteri
+    (fun i (way : Rules.ways_item) ->
+      let refuse at = refuse (Printf.sprintf "/ways/%d%s" i at) in
+      carried_out ~refuse vocabulary way.where
+        [ { at = ""; name = definition.word; taken; of_ = definition.of_ } ];
+      List.iteri
+        (fun j (part : Rules.where_item) ->
+          List.iteri
+            (fun k variable ->
+              if not (List.mem variable definition.of_) then
+                refuse
+                  (Printf.sprintf "/where/%d/of/%d" j k)
+                  (Printf.sprintf "%s is of no %s" definition.word variable))
+            part.of_)
+        way.where)
+    definition.ways;
+  List.rev !found
+
+(* The facts that [word], said of [of_], takes to be so, in any way for it to be:
+   itself, where it is one. [defined] has the definitions, the last first. *)
+let rec taken_to_be_so (defined : Rules.definitions_item list) word of_ =
+  match defined with
+  | [] -> [ (word, of_) ]
+  | d :: before when d.word = word ->
+      let given = List.combine d.of_ of_ in
+      List.concat_map
+        (fun (way : Rules.ways_item) ->
+          List.concat_map
+            (fun (part : Rules.where_item) ->
+              if part.not <> None then []
+              else
+                taken_to_be_so before part.word
+                  (List.map (fun v -> List.assoc v given) part.of_))
+            way.where)
+        d.ways
+  | _ :: before -> taken_to_be_so before word of_
+
+(* What is wrong with [rule], at [pointer] of [file], whose words are facts or are
+   what [definitions] define, and these are right. *)
+let rule_refusals (words : Words.t) (definitions : Rules.definitions_item list)
+    file pointer (rule : Rules.rules_item) =
+  let found = ref [] in
+  let refuse at message =
+    found := { Decode.file; pointer = pointer ^ at; message } :: !found
+  in
+  let vocabulary = with_defined (facts words) definitions in
+  let holds = rule.holds.word in
+  let taken = List.assoc_opt holds vocabulary in
+  if taken = None then
+    refuse "/holds/word" (holds ^ " is no fact, and nothing defines it");
+  carried_out ~refuse vocabulary rule.where
+    ({
+       at = "/holds";
+       name = holds;
+       taken = Option.join taken;
+       of_ = rule.holds.of_;
+     }
+    :: { at = "/make"; name = "make"; taken = None; of_ = rule.make.of_ }
+    :: List.map
+         (fun (row : Words.people_item) ->
+           {
+             at = "/for";
+             name = "creator";
+             taken = Some (List.map Words.of_item_value row.of_);
+             of_ = rule.for_.of_;
+           })
+         words.people);
+  (* Of a rule that is wrong already, what its job makes so says nothing. *)
+  (if !found = [] then
+     let kind job_type yields =
+       String.concat "/" (job_type :: Option.to_list yields)
+     in
+     let made =
+       List.filter_map
+         (fun (fact, of_) ->
+           Option.bind
+             (List.find_opt
+                (fun (row : Words.facts_item) ->
+                  Words.word_value row.word = fact)
+                words.facts)
+             (fun row ->
+               Option.map
+                 (fun (by : Words.made_by) ->
+                   ( kind
+                       (Words.job_type_value by.job_type)
+                       (Option.map Words.job_yield_value by.yields),
+                     of_ ))
+                 row.made_by))
+         (taken_to_be_so (List.rev definitions) holds rule.holds.of_)
+     and asked =
+       kind
+         (Rules.job_type_value rule.make.job_type)
+         (Option.map Rules.job_yield_value rule.make.yields)
+     in
+     if made = [] then
+       refuse "/holds/word" (Printf.sprintf "no job makes %s so" holds)
+     else if not (List.mem_assoc asked made) then
+       refuse "/make"
+         (Printf.sprintf "%s is made so by a %s job, and not by a %s" holds
+            (String.concat " or " (List.sort_uniq compare (List.map fst made)))
+            asked)
+     else if not (List.mem (asked, rule.make.of_) made) then
+       refuse "/make/of" "is of other variables than holds is");
   List.rev !found
 
 let refusals ~(read_json : string -> Yojson.Safe.t option) (words : Words.t)
@@ -248,16 +413,11 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) (words : Words.t)
       (fun message -> found := { Decode.file; pointer; message } :: !found)
       fmt
   in
-  let once what pointer rows all =
-    if not (same rows all) then
-      refuse words_file pointer "the %s are %s, and the words are %s" what
-        (shown rows) (shown all)
-  in
-  once "predicates" "/predicates"
-    (List.map
-       (fun (row : Words.predicates_item) -> Words.word_value row.word)
-       words.predicates)
-    (List.map Words.word_value Words.word_all);
+  let rows = List.map fst (facts words)
+  and all = List.map Words.word_value Words.word_all in
+  if not (same rows all) then
+    refuse words_file "/facts" "the rows are of %s, and the facts are %s"
+      (shown rows) (shown all);
   if List.compare_length_with words.people 1 <> 0 then
     refuse words_file "/people" "creator does not have one row";
   let names = List.map (fun (r : Rules.rules_item) -> r.name) rules.rules in
@@ -265,15 +425,34 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) (words : Words.t)
   if not (same names named) then
     refuse rules_file "/rules" "the rules are %s, and JobRule names %s"
       (shown names) (shown named);
-  let own = own cases in
-  let each file rules =
+  let own = own cases and own_definitions = own_definitions cases in
+  let each file refusals member items =
     List.concat
       (List.mapi
-         (fun i rule ->
-           rule_refusals words file (Printf.sprintf "/rules/%d" i) rule)
-         rules)
+         (fun i -> refusals i file (Printf.sprintf "/%s/%d" member i))
+         items)
   in
-  let of_rules = each rules_file rules.rules @ each cases_file own in
+  let defined before file definitions =
+    each file
+      (fun i ->
+        definition_refusals
+          (with_defined (facts words)
+             (before @ List.filteri (fun j _ -> j < i) definitions)))
+      "definitions" definitions
+  and ruled definitions file =
+    each file (fun _ -> rule_refusals words definitions) "rules"
+  in
+  let of_definitions =
+    defined [] rules_file rules.definitions
+    @ defined rules.definitions cases_file own_definitions
+  in
+  (* A rule goes by the definitions, so it is asked once these are right. *)
+  let of_rules =
+    if of_definitions <> [] then of_definitions
+    else
+      ruled rules.definitions rules_file rules.rules
+      @ ruled (rules.definitions @ own_definitions) cases_file own
+  in
   let all = names @ List.map (fun (r : Rules.rules_item) -> r.name) own in
   let asking =
     List.concat_map
@@ -363,17 +542,22 @@ let refusals ~(read_json : string -> Yojson.Safe.t option) (words : Words.t)
     all;
   List.rev !found @ of_rules
 
-(* What [page] shows of the rules is each of [rules] as it is printed, and
-   nothing else that could be taken for one: no other fenced block, in whatever
-   notation, and no implication in its text. *)
-let shows_rules (rules : Rules.t) page =
+(* What [page] shows of the rules, and of the words that are defined, is each of
+   them as it is printed, and nothing else that could be taken for one: no other
+   fenced block, in whatever notation, and no implication in its text. *)
+let shows_rules (words : Words.t) (rules : Rules.t) page =
   let refuse = Lean_text.refusal protocol in
   let printed =
+    let vocabulary = with_defined (facts words) rules.definitions in
     List.map
-      (fun (rule : Rules.rules_item) ->
-        let text = print rule in
-        (rule.name, text, Re.compile (Re.str ("\n" ^ text ^ "\n"))))
-      rules.rules
+      (fun (name, text) ->
+        (name, text, Re.compile (Re.str ("\n" ^ text ^ "\n"))))
+      (List.map
+         (fun (d : Rules.definitions_item) -> (d.word, define vocabulary d))
+         rules.definitions
+      @ List.map
+          (fun (rule : Rules.rules_item) -> (rule.name, print rule))
+          rules.rules)
   in
   let rest =
     List.fold_left
@@ -404,9 +588,10 @@ let shows_rules (rules : Rules.t) page =
       (fun line -> refuse (Printf.sprintf "shows what no rule says: %s" line))
       others
 
-(* The words, as [page] and steward/words.json say them, are as Lean says them in
-   [text]. *)
-let shows_words (words : Words.t) text page =
+(* The words, as [page] says them, and the facts, as steward/words.json does, are
+   as Lean says them in [text]. *)
+let shows_words (words : Words.t) (rules : Rules.t) text page =
+  let said_of = said in
   let said =
     List.map
       (fun (written, is) -> (String.split_on_char ' ' written, is))
@@ -419,16 +604,15 @@ let shows_words (words : Words.t) text page =
          String.sub text 0 (String.length text - 1)
        else text)
   in
-  let word name of_ means =
-    match List.find_opt (fun (written, _) -> List.hd written = name) said with
+  (* [name], which is of as many as [of_], as Lean writes it, and what it says. *)
+  let word name of_ =
+    match
+      List.find_opt (fun (written, _) -> List.hd written = in_lean name) said
+    with
     | None ->
         Error (Lean_text.refusal lean (Printf.sprintf "does not say %s" name))
     | Some (_ :: variables, is) when List.compare_lengths variables of_ = 0 ->
-        if bare is = bare means then Ok (variables, is)
-        else
-          Error
-            (Lean_text.refusal words_file
-               (Printf.sprintf "says of %s %S, and Lean says %S" name means is))
+        Ok (variables, is)
     | Some (written, _) ->
         Error
           (Lean_text.refusal lean
@@ -436,7 +620,16 @@ let shows_words (words : Words.t) text page =
                 (List.length written - 1)
                 (List.length of_)))
   in
-  let row (row : Words.predicates_item) =
+  (* The same, where steward/words.json [means] that too. *)
+  let row_of name of_ means =
+    Result.bind (word name of_) (fun (variables, is) ->
+        if bare is = bare means then Ok (variables, is)
+        else
+          Error
+            (Lean_text.refusal words_file
+               (Printf.sprintf "says of %s %S, and Lean says %S" name means is)))
+  in
+  let fact (row : Words.facts_item) =
     let name = Words.word_value row.word in
     Result.map
       (fun (variables, is) ->
@@ -448,27 +641,32 @@ let shows_words (words : Words.t) text page =
                @ variables))
         in
         [
-          Lean_text.code (String.concat " " (name :: variables));
+          Lean_text.code (said_of name variables);
           is;
           Option.fold ~none:"" ~some:made_by row.made_by;
         ])
-      (word name row.of_ row.means)
+      (row_of name row.of_ row.means)
+  and defined (d : Rules.definitions_item) =
+    Result.map
+      (fun (variables, is) -> [ Lean_text.code (said_of d.word variables); is ])
+      (word d.word d.of_)
   and person (row : Words.people_item) =
     Result.map
       (fun (variables, is) ->
         Printf.sprintf "%s is %s."
           (Lean_text.code (applied "creator" variables))
           is)
-      (word "creator" row.of_ row.means)
+      (row_of "creator" row.of_ row.means)
   in
   let refused results =
     List.filter_map
       (function Ok _ -> None | Error refusal -> Some refusal)
       results
   in
-  let rows = List.map row words.predicates
+  let facts = List.map fact words.facts
+  and defined = List.map defined rules.definitions
   and people = List.map person words.people in
-  match refused rows @ refused people with
+  match refused facts @ refused defined @ refused people with
   | _ :: _ as refusals -> refusals
   | [] ->
       let on_one_line = Re.replace_string (Re.compile (Re.char '\n')) ~by:" " in
@@ -480,21 +678,24 @@ let shows_words (words : Words.t) text page =
               (Printf.sprintf "does not show %s as printed:\n%s" what text);
           ]
       in
-      shown "the words"
-        (Lean_text.table
-           [ "Word"; "Is so when"; "Made so by" ]
-           (List.map Result.get_ok rows))
-        page
+      let table what headings rows =
+        shown what (Lean_text.table headings (List.map Result.get_ok rows)) page
+      in
+      table "the facts" [ "Fact"; "Is so when"; "Made so by" ] facts
+      @ table "the words that are defined"
+          [ "Defined word"; "Is so when" ]
+          defined
       @ List.concat_map
           (fun person ->
             shown "a person" (Result.get_ok person) (on_one_line page))
           people
 
 (* contract/STEWARD.md, under the repository's [root], shows each of the rules
-   and what each of the words is. *)
+   and of the definitions, and what each of the words is. *)
 let contract ~root (words : Words.t) (rules : Rules.t) =
   match (Lean_text.read ~root protocol, Lean_text.read ~root lean) with
-  | Ok page, Ok text -> shows_rules rules page @ shows_words words text page
+  | Ok page, Ok text ->
+      shows_rules words rules page @ shows_words words rules text page
   | page, text ->
       let refusals = function Ok _ -> [] | Error refusals -> refusals in
       refusals page @ refusals text

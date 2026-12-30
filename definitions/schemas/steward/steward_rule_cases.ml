@@ -47,6 +47,20 @@ let v =
        ~properties:
          [
            ("$comment", Boolean_schema true);
+           ( "definitions",
+             Author.schema
+               ~description:
+                 "Words beside those that definitions/tables/steward/rules.ml \
+                  defines, and of which these may be made. They are of these \
+                  cases alone."
+               ~type_:[ Array ]
+               ~items:
+                 (Author.schema
+                    ~ref_:
+                      (Author.ref_at Steward_rules.v
+                         "/properties/definitions/items")
+                    ())
+               ~min_items:1 () );
            ( "rules",
              Author.schema
                ~description:
@@ -112,7 +126,7 @@ let v =
                     [ "why"; "record"; "lacks" ])
                () );
          ]
-       ~required:[ "rules"; "cases" ]
+       ~required:[ "definitions"; "rules"; "cases" ]
        ~additional_properties:(Boolean_schema false)
        ~all_of:[ Author.schema ~ref_:(Author.ref Case_table.v) () ]
        ())

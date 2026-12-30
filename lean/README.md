@@ -14,7 +14,7 @@ Lean:
 | --- | --- | --- |
 | `Xynolog/EventRules/` | A module for each kind of stream: its state, the keys of what the state lists, and the function | By hand |
 | `Xynolog/Lists.lean`, `Xynolog/Words.lean` | What each list operation and each word of the rules does | By hand |
-| `Xynolog/Steward/` | The Steward's words and its rules, how a rule is read as data, and what is lacking by one | By hand |
+| `Xynolog/Steward/` | The Steward's words and its rules, how a rule and a definition are read as data, and what is lacking by them | By hand |
 | `Xynolog/Json.lean` | What the types are made of, where Lean has no type of its own for it | By hand |
 | `Xynolog/Proofs/` | What is so of every log, and what is not. A theorem that is not only a step to another has a sentence that says it | By hand |
 | `Xynolog/Cases.lean` | The cases that `make generate` prints, and what the functions come to on each | By hand |
@@ -22,8 +22,8 @@ Lean:
 | `Breaks/` | The rules once more, with a switch at each place that could be otherwise | By hand; it reads the text of `Xynolog/`, so a rule that changes is broken as it is now |
 | `WriteCases.lean` | What finds the ways to be wrong that no case notices, and writes a case for each | By hand |
 | `../definitions/tables/archivist/lean_event_rule_cases.ml` | Those cases | `lake exe cases` writes it |
-| `WriteRules.lean` | What writes the Steward's rules as data | By hand |
-| `../definitions/tables/steward/rules.ml` | Those rules | `lake exe rules` writes it |
+| `WriteRules.lean` | What writes the Steward's rules, and the definitions of their words, as data | By hand |
+| `../definitions/tables/steward/rules.ml` | Those rules and definitions | `lake exe rules` writes it |
 | `../specs/lean/Printed/` | The types of Protocol's schemas, of those that an event, or what a stream adds up to, reaches, each under its own name; what the events of each kind of stream carry; and what the Steward's rules and their cases are made of | `make generate` prints it, and git ignores it |
 | `toolchain/` | Lean's image, which `make validate` runs in: the checksums of the release it installs, and the `NOTICE` it carries | |
 
@@ -33,14 +33,18 @@ of, and `k.entityTypes.keepFirst p.entityType` keeps dictionary order.
 **A rule of the Steward's is written once,** as an implication. `implication%` reads its parts off it, and
 each rule in `rules` carries a proof that what was read says what is written.
 
+**So is a word that is defined,** as an `inductive` whose constructors are the ways for it to be so.
+`definition%` reads those off it, and `definitions_read` proves the same of each. A fact is a `def`, which no
+table has as data: a Steward has code for it.
+
 **`ARCHIVIST.md` takes these from here:**
 
 - What a module of `EventRules/` has after the line that says the page shows it, as it is.
 - The doc comment of each state, and the key of each `instance : Keyed`.
 - Each paragraph of a doc comment that says what is written, in backticks, then a colon and what that is.
 
-**`STEWARD.md` takes from here** what each word says, which is such a paragraph too, and each rule, by way of
-`rules.ml`.
+**`STEWARD.md` takes from here** what each word says, which is such a paragraph too, and each rule and each
+definition, by way of `rules.ml`.
 
 [`lean_types.ml`](../compiler/lib/lean_types.ml) says which type a schema has. A value that it has none
 for is `Raw`, its JSON: an annotation's `target`, for one, and what a call's `arguments` are. A
@@ -83,18 +87,20 @@ lake exe cases ../specs/src
 | `agent` says what `principals/kind-cases` say | `lake exe check` |
 | Wherever one place of a rule, an operation or a word is otherwise, a case comes to something else, or `unseen` in `WriteCases.lean` says why no log can | `lake exe cases` |
 | `archivist/lean-event-rule-cases` is what Lean writes | `lake exe cases` |
-| `STEWARD.md` and `steward/words` say of each word what is said here | `xynolog-protocol check` |
-| `steward/rules` is what Lean writes, and each rule there says what is written here | `lake exe check`, `lake build` |
+| `STEWARD.md` says of each word what is said here, and `steward/words` of each fact | `xynolog-protocol check` |
+| `steward/rules` is what Lean writes, and each rule and each definition there says what is written here | `lake exe check`, `lake build` |
+| Each of those rules is about one resource and what it holds, and so is each definition | `lake exe check` |
 | By those rules, what is lacking is what `steward/rule-cases` says, and where a type's text comes from is what `media-types/cases` says | `lake exe check` |
-| Wherever one place of a word, or one part of a rule, is otherwise, one of those cases comes to something else, or `unseen` in `Breaks/Steward.lean` says why no record can | `lake exe cases` |
+| Wherever one place of a fact, or one part of a rule or of a definition, is otherwise, one of those cases comes to something else, or `unseen` in `Breaks/Steward.lean` says why no record can | `lake exe cases` |
 | The proofs | `lake build --wfail` |
 
 To move to another Lean, change `lean-toolchain`, and give `toolchain/lean.sha256` that release's
 checksums. The image's build refuses a release it has no checksum of. Then see that
 `toolchain/NOTICE` still lists what the release bundles and its own `LICENSES` does not name.
 
-**A change to what the Steward asks for** is made in `Xynolog/Steward/Rules.lean`. Then write its table again,
-from `lean/`, and give the page what the compiler prints:
+**A change to what the Steward asks for** is made in `Xynolog/Steward/Rules.lean`, or in `Words.lean` where a
+word is to say something else. Then write its table again, from `lean/`, and give the page what the compiler
+prints:
 
 ```sh
 lake exe rules > rules.ml
@@ -132,6 +138,8 @@ and a rule that is wrong they don't. The cases by hand do.
   one that is changed, none left for one removed.
 - The order of two things that are joined.
 - `orNone` and `showText`: gone.
+- A part of a rule of the Steward's, or of a definition: gone, or denied where it isn't, and not where it is.
+  A way for a word to be so: gone.
 
 **Nothing holds these:**
 
