@@ -65,9 +65,10 @@ compiler() {
 # Lean, in an image of its own (ci-images.json), on a copy of lean/ and what the
 # printer wrote, the tar stream "$1": every module builds, so every proof holds
 # with no gap in it, Check.lean holds the types, the functions, the Steward's
-# rules and the control API's steps to what is printed of them, and
-# WriteCases.lean holds the cases that Lean writes to what it writes now. The
-# two lie as in a checkout, for Lean reads its types from specs/lean.
+# rules and the control API's steps to what is printed of them, and each of
+# WriteCases.lean, WriteAskCases.lean and WriteSequenceCases.lean holds the
+# cases that Lean writes to what it writes now. The two lie as in a checkout,
+# for Lean reads its types from specs/lean.
 lean() {
   local image
   image="$(python3 "$ROOT/build-tools/ci-images.py" --root "$ROOT" built lean)"
@@ -86,7 +87,8 @@ lean() {
       lake exe check ../specs/src
       printf "==> Holding the cases to the ways the rules could be wrong\n"
       lake exe cases ../specs/src
-      lake exe asks ../specs/src' < "$1"
+      lake exe asks ../specs/src
+      lake exe sequences ../specs/src' < "$1"
 }
 
 # The directories the printer writes into. "generate" removes what git ignores

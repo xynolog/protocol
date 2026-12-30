@@ -1,6 +1,6 @@
 # Lean
 
-Three sets of rules, in [Lean](https://lean-lang.org), and what is proved of them. This is where they are
+Four sets of rules, in [Lean](https://lean-lang.org), and what is proved of them. This is where they are
 written, and a page shows each as it is here, so whoever reads Protocol, prints it or follows it needs no
 Lean:
 
@@ -32,6 +32,8 @@ Lean:
 | `WriteCases.lean`, `WriteAskCases.lean` | What finds the ways to be wrong that no case notices, and writes a case for each: of the event rules, and of what is accepted | By hand |
 | `../definitions/tables/archivist/lean_event_rule_cases.ml` | Those cases of the event rules | `lake exe cases` writes it |
 | `../definitions/tables/archivist/lean_ask_cases.ml` | Those of what is accepted | `lake exe asks` writes it |
+| `WriteSequenceCases.lean` | The same of the control API's steps, and of its sequences | By hand |
+| `../definitions/tables/control/lean_sequence_cases.ml` | Those sequences | `lake exe sequences` writes it |
 | `WriteRules.lean` | What writes the Steward's rules, and the definitions of their words, as data | By hand |
 | `../definitions/tables/steward/rules.ml` | Those rules and definitions | `lake exe rules` writes it |
 | `../specs/lean/Printed/` | The types of Protocol's schemas, of those that an event, what a stream adds up to, or a command here reaches, each under its own name; what the events of each kind of stream carry; the commands here, and why each may be refused; the control API's methods, and what can happen in a sequence; and what the Steward's rules and their cases are made of | `make generate` prints it, and git ignores it |
@@ -85,6 +87,7 @@ lake build --wfail
 lake exe check ../specs/src
 lake exe cases ../specs/src
 lake exe asks ../specs/src
+lake exe sequences ../specs/src
 ```
 
 `lake build` checks every proof, and `--wfail` refuses one with a gap in it.
@@ -109,6 +112,8 @@ lake exe asks ../specs/src
 | Wherever one place of `accept`, of a rule it goes by or of a word of those is otherwise, a case comes to something else, or `unseen` in `WriteAskCases.lean` says why none can | `lake exe asks` |
 | `archivist/lean-ask-cases` is what Lean writes | `lake exe asks` |
 | What is seen of each step is what `control/sequence-cases` says, whose cases are written by hand | `lake exe check` |
+| Wherever one place of a step is otherwise, a sequence comes to something else or can't happen, or `unseen` in `WriteSequenceCases.lean` says why none can | `lake exe sequences` |
+| `control/lean-sequence-cases` is what Lean writes | `lake exe sequences` |
 | `STEWARD.md` says of each word what is said here, and `steward/words` of each fact | `xynolog-protocol check` |
 | `steward/rules` is what Lean writes, and each rule and each definition there says what is written here | `lake exe check`, `lake build` |
 | Each of those rules is about one resource and what it holds, and so is each definition | `lake exe check` |
@@ -148,6 +153,10 @@ table one case that the compiler takes.
 **A change to what is accepted** is made in `Xynolog/Accepts/`. It goes the same way, with
 [`ask_cases.ml`](../definitions/tables/archivist/ask_cases.ml) for the cases by hand, and `asks` and
 `lean_ask_cases.ml` for `cases` and `lean_event_rule_cases.ml`.
+
+**A change to what becomes of a request** is made in `Xynolog/Control/`. It goes the same way, with
+[`sequence_cases.ml`](../definitions/tables/control/sequence_cases.ml) for the cases by hand, and `sequences`
+and `lean_sequence_cases.ml` for `cases` and `lean_event_rule_cases.ml`.
 
 Lean finds a case near those that are written, with an event more, less or otherwise. Where it finds none
 it says which way to be wrong is left, and that needs a case by hand.
