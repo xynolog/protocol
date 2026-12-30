@@ -82,15 +82,14 @@ let v =
                           ( "representation",
                             `Assoc
                               [
-                                ( "contentChecksum",
+                                ( "checksum",
                                   `String
-                                    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                                    "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
                                 );
                                 ( "mediaType",
                                   `String
                                     "application/vnd.xynolog.anchored-text+json"
                                 );
-                                ("rel", `String "anchored-text");
                               ] );
                         ] );
                     ("resourceId", `String "by-lean-1");
@@ -150,9 +149,9 @@ let v =
                                       ];
                                     `Assoc
                                       [
-                                        ( "contentChecksum",
+                                        ( "checksum",
                                           `String
-                                            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                                            "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
                                         );
                                         ( "created",
                                           `String "2026-03-03T09:02:00.000Z" );
@@ -169,7 +168,6 @@ let v =
                                           `String
                                             "application/vnd.xynolog.anchored-text+json"
                                         );
-                                        ("rel", `String "anchored-text");
                                       ];
                                   ] );
                               ( "wasAttributedTo",
@@ -622,144 +620,6 @@ let v =
           };
           {
             why =
-              "something else comes of List.keepFirst with `key a = none` \
-               never so";
-            axioms = [ "List.keepFirst" ];
-            events =
-              [
-                `Assoc
-                  [
-                    ("id", `String "00000000-0000-4000-9000-000000004001");
-                    ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
-                    ( "payload",
-                      `Assoc
-                        [
-                          ( "contentChecksum",
-                            `String
-                              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-                          );
-                          ( "creator",
-                            `Assoc
-                              [
-                                ( "@id",
-                                  `String
-                                    "did:web:kestrel-harbour.example:users:ada"
-                                );
-                                ("@type", `String "Person");
-                              ] );
-                          ("format", `String "text/markdown");
-                          ( "generator",
-                            `Assoc
-                              [
-                                ( "@id",
-                                  `String
-                                    "did:web:kestrel-harbour.example:users:ada"
-                                );
-                                ("@type", `String "Person");
-                              ] );
-                          ("name", `String "Tides");
-                          ( "wasAttributedTo",
-                            `List
-                              [
-                                `Assoc
-                                  [
-                                    ( "@id",
-                                      `String
-                                        "did:web:kestrel-harbour.example:users:ada"
-                                    );
-                                    ("@type", `String "Person");
-                                  ];
-                              ] );
-                        ] );
-                    ("resourceId", `String "by-lean-4");
-                    ("timestamp", `String "2026-03-03T09:01:00.000Z");
-                    ("type", `String "yield:created");
-                    ( "userId",
-                      `String "did:web:kestrel-harbour.example:users:ada" );
-                    ("version", `Int 1);
-                  ];
-                `Assoc
-                  [
-                    ("id", `String "00000000-0000-4000-9000-000000004002");
-                    ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
-                    ( "payload",
-                      `Assoc
-                        [
-                          ( "representation",
-                            `Assoc [ ("mediaType", `String "text/plain") ] );
-                        ] );
-                    ("resourceId", `String "by-lean-4");
-                    ("timestamp", `String "2026-03-03T09:02:00.000Z");
-                    ("type", `String "yield:representation-added");
-                    ( "userId",
-                      `String "did:web:kestrel-harbour.example:users:bea" );
-                    ("version", `Int 1);
-                  ];
-              ];
-            comes_to =
-              View
-                {
-                  view =
-                    `Assoc
-                      [
-                        ( "annotations",
-                          `Assoc
-                            [
-                              ("annotations", `List []);
-                              ("resourceId", `String "by-lean-4");
-                              ("updatedAt", `String "2026-03-03T09:02:00.000Z");
-                              ("version", `Int 2);
-                            ] );
-                        ("lastSequence", `Int 2);
-                        ( "resource",
-                          `Assoc
-                            [
-                              ("@context", `String "https://schema.org/");
-                              ("@id", `String "by-lean-4");
-                              ("archived", `Bool false);
-                              ("dateCreated", `String "2026-03-03T09:01:00.000Z");
-                              ("entityTypes", `List []);
-                              ( "generator",
-                                `Assoc
-                                  [
-                                    ( "@id",
-                                      `String
-                                        "did:web:kestrel-harbour.example:users:ada"
-                                    );
-                                    ("@type", `String "Person");
-                                  ] );
-                              ("name", `String "Tides");
-                              ( "representations",
-                                `List
-                                  [
-                                    `Assoc
-                                      [
-                                        ( "checksum",
-                                          `String
-                                            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-                                        );
-                                        ("mediaType", `String "text/markdown");
-                                        ("rel", `String "display");
-                                      ];
-                                  ] );
-                              ( "wasAttributedTo",
-                                `List
-                                  [
-                                    `Assoc
-                                      [
-                                        ( "@id",
-                                          `String
-                                            "did:web:kestrel-harbour.example:users:ada"
-                                        );
-                                        ("@type", `String "Person");
-                                      ];
-                                  ] );
-                            ] );
-                      ];
-                };
-          };
-          {
-            why =
               "something else comes of place without `guard (uri.startsWith \
                \"file://\")`";
             axioms = [ "Xynolog.place" ];
@@ -767,7 +627,7 @@ let v =
               [
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000005001");
+                    ("id", `String "00000000-0000-4000-9000-000000004001");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
                     ( "payload",
                       `Assoc
@@ -810,7 +670,7 @@ let v =
                                   ];
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-5");
+                    ("resourceId", `String "by-lean-4");
                     ("timestamp", `String "2026-03-03T09:01:00.000Z");
                     ("type", `String "yield:created");
                     ( "userId",
@@ -819,7 +679,7 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000005002");
+                    ("id", `String "00000000-0000-4000-9000-000000004002");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
                     ( "payload",
                       `Assoc
@@ -827,7 +687,7 @@ let v =
                           ("fromUri", `String "file:///winds//./winds.md");
                           ("toUri", `String "file://winds/winds-moved.md");
                         ] );
-                    ("resourceId", `String "by-lean-5");
+                    ("resourceId", `String "by-lean-4");
                     ("timestamp", `String "2026-03-03T09:02:00.000Z");
                     ("type", `String "yield:moved");
                     ( "userId",
@@ -845,7 +705,7 @@ let v =
                           `Assoc
                             [
                               ("annotations", `List []);
-                              ("resourceId", `String "by-lean-5");
+                              ("resourceId", `String "by-lean-4");
                               ("updatedAt", `String "2026-03-03T09:02:00.000Z");
                               ("version", `Int 2);
                             ] );
@@ -854,7 +714,7 @@ let v =
                           `Assoc
                             [
                               ("@context", `String "https://schema.org/");
-                              ("@id", `String "by-lean-5");
+                              ("@id", `String "by-lean-4");
                               ("archived", `Bool false);
                               ("dateCreated", `String "2026-03-03T09:01:00.000Z");
                               ( "dateModified",
@@ -911,7 +771,7 @@ let v =
               [
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000006001");
+                    ("id", `String "00000000-0000-4000-9000-000000005001");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
                     ( "payload",
                       `Assoc
@@ -953,7 +813,7 @@ let v =
                                   ];
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-6");
+                    ("resourceId", `String "by-lean-5");
                     ("timestamp", `String "2026-03-03T09:01:00.000Z");
                     ("type", `String "yield:created");
                     ( "userId",
@@ -962,7 +822,7 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000006002");
+                    ("id", `String "00000000-0000-4000-9000-000000005002");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
                     ( "payload",
                       `Assoc
@@ -970,6 +830,10 @@ let v =
                           ( "representation",
                             `Assoc
                               [
+                                ( "checksum",
+                                  `String
+                                    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                                );
                                 ( "contentChecksum",
                                   `String
                                     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -981,7 +845,7 @@ let v =
                                 ("rel", `String "anchored-text");
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-6");
+                    ("resourceId", `String "by-lean-5");
                     ("timestamp", `String "2026-03-03T09:02:00.000Z");
                     ("type", `String "yield:representation-added");
                     ( "userId",
@@ -990,7 +854,7 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000006003");
+                    ("id", `String "00000000-0000-4000-9000-000000005003");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 3) ]);
                     ( "payload",
                       `Assoc
@@ -1000,7 +864,7 @@ let v =
                               "5e9dba65d47354b79db0d467684a37e5961ee41dad374a4a94dd5ac574e7f6a3"
                           );
                         ] );
-                    ("resourceId", `String "by-lean-6");
+                    ("resourceId", `String "by-lean-5");
                     ("timestamp", `String "2026-03-03T09:03:00.000Z");
                     ("type", `String "yield:representation-removed");
                     ( "userId",
@@ -1018,7 +882,7 @@ let v =
                           `Assoc
                             [
                               ("annotations", `List []);
-                              ("resourceId", `String "by-lean-6");
+                              ("resourceId", `String "by-lean-5");
                               ("updatedAt", `String "2026-03-03T09:03:00.000Z");
                               ("version", `Int 3);
                             ] );
@@ -1027,7 +891,7 @@ let v =
                           `Assoc
                             [
                               ("@context", `String "https://schema.org/");
-                              ("@id", `String "by-lean-6");
+                              ("@id", `String "by-lean-5");
                               ("archived", `Bool false);
                               ("dateCreated", `String "2026-03-03T09:01:00.000Z");
                               ("entityTypes", `List []);
@@ -1055,6 +919,10 @@ let v =
                                       ];
                                     `Assoc
                                       [
+                                        ( "checksum",
+                                          `String
+                                            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                                        );
                                         ( "contentChecksum",
                                           `String
                                             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -1102,7 +970,7 @@ let v =
               [
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000007001");
+                    ("id", `String "00000000-0000-4000-9000-000000006001");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
                     ( "payload",
                       `Assoc
@@ -1144,7 +1012,7 @@ let v =
                                   ];
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-7");
+                    ("resourceId", `String "by-lean-6");
                     ("timestamp", `String "2026-03-03T09:01:00.000Z");
                     ("type", `String "yield:created");
                     ( "userId",
@@ -1153,7 +1021,7 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000007002");
+                    ("id", `String "00000000-0000-4000-9000-000000006002");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
                     ( "payload",
                       `Assoc
@@ -1179,7 +1047,7 @@ let v =
                                 ("type", `String "Annotation");
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-7");
+                    ("resourceId", `String "by-lean-6");
                     ("timestamp", `String "2026-03-03T09:02:00.000Z");
                     ("type", `String "mark:added");
                     ( "userId",
@@ -1188,7 +1056,7 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000007003");
+                    ("id", `String "00000000-0000-4000-9000-000000006003");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 3) ]);
                     ( "payload",
                       `Assoc
@@ -1209,7 +1077,7 @@ let v =
                                   ];
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-7");
+                    ("resourceId", `String "by-lean-6");
                     ("timestamp", `String "2026-03-03T09:03:00.000Z");
                     ("type", `String "mark:body-updated");
                     ( "userId",
@@ -1261,7 +1129,7 @@ let v =
                                         ("type", `String "Annotation");
                                       ];
                                   ] );
-                              ("resourceId", `String "by-lean-7");
+                              ("resourceId", `String "by-lean-6");
                               ("updatedAt", `String "2026-03-03T09:03:00.000Z");
                               ("version", `Int 3);
                             ] );
@@ -1270,7 +1138,7 @@ let v =
                           `Assoc
                             [
                               ("@context", `String "https://schema.org/");
-                              ("@id", `String "by-lean-7");
+                              ("@id", `String "by-lean-6");
                               ("archived", `Bool false);
                               ("dateCreated", `String "2026-03-03T09:01:00.000Z");
                               ("entityTypes", `List []);
@@ -1323,12 +1191,12 @@ let v =
               [
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000008001");
+                    ("id", `String "00000000-0000-4000-9000-000000007001");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
                     ( "payload",
                       `Assoc
                         [
-                          ("conversationId", `String "by-lean-8");
+                          ("conversationId", `String "by-lean-7");
                           ( "message",
                             `Assoc
                               [
@@ -1348,13 +1216,13 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000008002");
+                    ("id", `String "00000000-0000-4000-9000-000000007002");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
                     ( "payload",
                       `Assoc
                         [
                           ("answersTurnId", `String "q");
-                          ("conversationId", `String "by-lean-8");
+                          ("conversationId", `String "by-lean-7");
                           ("given", `List []);
                           ("runId", `String "r");
                           ("shownFromTurnId", `String "q");
@@ -1367,7 +1235,7 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000008003");
+                    ("id", `String "00000000-0000-4000-9000-000000007003");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 3) ]);
                     ( "payload",
                       `Assoc
@@ -1382,7 +1250,7 @@ let v =
                                     ("tool", `String "browse_resource");
                                   ];
                               ] );
-                          ("conversationId", `String "by-lean-8");
+                          ("conversationId", `String "by-lean-7");
                           ("runId", `String "r");
                         ] );
                     ("timestamp", `String "2026-03-03T09:03:00.000Z");
@@ -1393,7 +1261,7 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000008004");
+                    ("id", `String "00000000-0000-4000-9000-000000007004");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 4) ]);
                     ( "payload",
                       `Assoc
@@ -1408,7 +1276,7 @@ let v =
                                     ("tool", `String "browse_resource");
                                   ];
                               ] );
-                          ("conversationId", `String "by-lean-8");
+                          ("conversationId", `String "by-lean-7");
                           ("runId", `String "r");
                         ] );
                     ("timestamp", `String "2026-03-03T09:04:00.000Z");
@@ -1424,7 +1292,7 @@ let v =
                   conversation =
                     `Assoc
                       [
-                        ("conversationId", `String "by-lean-8");
+                        ("conversationId", `String "by-lean-7");
                         ( "runs",
                           `List
                             [
@@ -1480,7 +1348,7 @@ let v =
                     [
                       `Assoc
                         [
-                          ("conversationId", `String "by-lean-8");
+                          ("conversationId", `String "by-lean-7");
                           ( "run",
                             `Assoc
                               [
@@ -1566,7 +1434,7 @@ let v =
               [
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000009001");
+                    ("id", `String "00000000-0000-4000-9000-000000008001");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
                     ( "payload",
                       `Assoc
@@ -1608,7 +1476,7 @@ let v =
                                   ];
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-9");
+                    ("resourceId", `String "by-lean-8");
                     ("timestamp", `String "2026-03-03T09:01:00.000Z");
                     ("type", `String "yield:created");
                     ( "userId",
@@ -1617,7 +1485,7 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000009002");
+                    ("id", `String "00000000-0000-4000-9000-000000008002");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
                     ( "payload",
                       `Assoc
@@ -1634,7 +1502,7 @@ let v =
                                 ("type", `String "Annotation");
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-9");
+                    ("resourceId", `String "by-lean-8");
                     ("timestamp", `String "2026-03-03T09:02:00.000Z");
                     ("type", `String "mark:added");
                     ( "userId",
@@ -1643,7 +1511,7 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000009003");
+                    ("id", `String "00000000-0000-4000-9000-000000008003");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 3) ]);
                     ( "payload",
                       `Assoc
@@ -1675,7 +1543,7 @@ let v =
                                   ];
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-9");
+                    ("resourceId", `String "by-lean-8");
                     ("timestamp", `String "2026-03-03T09:03:00.000Z");
                     ("type", `String "mark:body-updated");
                     ( "userId",
@@ -1711,7 +1579,7 @@ let v =
                                         ("type", `String "Annotation");
                                       ];
                                   ] );
-                              ("resourceId", `String "by-lean-9");
+                              ("resourceId", `String "by-lean-8");
                               ("updatedAt", `String "2026-03-03T09:03:00.000Z");
                               ("version", `Int 3);
                             ] );
@@ -1720,7 +1588,7 @@ let v =
                           `Assoc
                             [
                               ("@context", `String "https://schema.org/");
-                              ("@id", `String "by-lean-9");
+                              ("@id", `String "by-lean-8");
                               ("archived", `Bool false);
                               ("dateCreated", `String "2026-03-03T09:01:00.000Z");
                               ("entityTypes", `List []);
@@ -1772,7 +1640,7 @@ let v =
               [
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000010001");
+                    ("id", `String "00000000-0000-4000-9000-000000009001");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 1) ]);
                     ( "payload",
                       `Assoc
@@ -1787,7 +1655,7 @@ let v =
                                 ("mediaType", `String "text/plain");
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-10");
+                    ("resourceId", `String "by-lean-9");
                     ("timestamp", `String "2026-03-03T09:01:00.000Z");
                     ("type", `String "yield:representation-added");
                     ( "userId",
@@ -1796,7 +1664,7 @@ let v =
                   ];
                 `Assoc
                   [
-                    ("id", `String "00000000-0000-4000-9000-000000010002");
+                    ("id", `String "00000000-0000-4000-9000-000000009002");
                     ("metadata", `Assoc [ ("sequenceNumber", `Int 2) ]);
                     ( "payload",
                       `Assoc
@@ -1804,6 +1672,10 @@ let v =
                           ( "representation",
                             `Assoc
                               [
+                                ( "checksum",
+                                  `String
+                                    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+                                );
                                 ( "contentChecksum",
                                   `String
                                     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -1815,7 +1687,7 @@ let v =
                                 ("rel", `String "anchored-text");
                               ] );
                         ] );
-                    ("resourceId", `String "by-lean-10");
+                    ("resourceId", `String "by-lean-9");
                     ("timestamp", `String "2026-03-03T09:02:00.000Z");
                     ("type", `String "yield:representation-added");
                     ( "userId",
@@ -1833,7 +1705,7 @@ let v =
                           `Assoc
                             [
                               ("annotations", `List []);
-                              ("resourceId", `String "by-lean-10");
+                              ("resourceId", `String "by-lean-9");
                               ("updatedAt", `String "2026-03-03T09:02:00.000Z");
                               ("version", `Int 2);
                             ] );
@@ -1842,7 +1714,7 @@ let v =
                           `Assoc
                             [
                               ("@context", `String "https://schema.org/");
-                              ("@id", `String "by-lean-10");
+                              ("@id", `String "by-lean-9");
                               ("archived", `Bool false);
                               ("entityTypes", `List []);
                               ("name", `String "");

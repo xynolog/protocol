@@ -182,8 +182,8 @@ let v =
                                  ~description:
                                    "A resource of the knowledge base that is \
                                     not archived. Its media type and checksum \
-                                    are its display's, and absent where the \
-                                    catalog states none."
+                                    are its display's, and absent where it has \
+                                    none."
                                  ~type_:[ Object ]
                                  ~properties:
                                    [

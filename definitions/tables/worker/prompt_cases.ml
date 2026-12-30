@@ -1,5 +1,6 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Worker_prompt_cases
+open Definitions_examples
 
 (* The prompt of a commenting job that asks for nothing beyond its motivation,
    which [stated] adds nothing to. *)
@@ -3636,6 +3637,7 @@ let v =
                                               [
                                                 ( "mediaType",
                                                   `String "text/markdown" );
+                                                A_file.checksum 'd';
                                                 ( "storageUri",
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
@@ -3789,6 +3791,7 @@ let v =
                                               [
                                                 ( "mediaType",
                                                   `String "text/markdown" );
+                                                A_file.checksum 'd';
                                                 ( "storageUri",
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
@@ -3923,6 +3926,7 @@ let v =
                                               [
                                                 ( "mediaType",
                                                   `String "text/markdown" );
+                                                A_file.checksum 'd';
                                                 ( "storageUri",
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
@@ -4101,6 +4105,7 @@ let v =
                                               [
                                                 ( "mediaType",
                                                   `String "text/markdown" );
+                                                A_file.checksum 'd';
                                                 ( "storageUri",
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
@@ -4207,6 +4212,7 @@ let v =
                                               [
                                                 ( "mediaType",
                                                   `String "text/markdown" );
+                                                A_file.checksum 'd';
                                                 ( "storageUri",
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
@@ -4349,6 +4355,7 @@ let v =
                                               [
                                                 ( "mediaType",
                                                   `String "text/markdown" );
+                                                A_file.checksum 'd';
                                                 ( "storageUri",
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
@@ -4506,6 +4513,7 @@ let v =
                                               [
                                                 ( "mediaType",
                                                   `String "text/markdown" );
+                                                A_file.checksum 'd';
                                                 ( "storageUri",
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
@@ -4594,6 +4602,7 @@ let v =
                                               [
                                                 ( "mediaType",
                                                   `String "text/markdown" );
+                                                A_file.checksum 'd';
                                                 ( "storageUri",
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"
@@ -4684,6 +4693,7 @@ let v =
                                               [
                                                 ( "mediaType",
                                                   `String "text/markdown" );
+                                                A_file.checksum 'd';
                                                 ( "storageUri",
                                                   `String
                                                     "file://worker-service/res-ws-yield-source"

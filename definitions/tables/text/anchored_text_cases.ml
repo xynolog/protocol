@@ -35,9 +35,6 @@ let resource representations =
 
 let pdf = "application/pdf"
 
-(* A PDF that is the display, and whose checksum is not stated. *)
-let unsaid = `Assoc [ ("mediaType", `String pdf); ("rel", `String "display") ]
-
 let v =
   Author.table "text" "anchored-text-cases" ~stamp
     {
@@ -61,12 +58,12 @@ let v =
          (contract/W3C-SELECTORS.md A2), and this `not-yet`, since a text can \
          be added once it has some. The anchored text is `taken`, by its own \
          `checksum`, where its `contentChecksum` is the display's `checksum`. \
-         Where either is not stated, they are not the same. One that was read \
-         from other bytes is passed over, and the answer is `not-yet`, as \
-         where there is none. The Archivist shows no such text (ARCHIVIST.md § \
-         What each event changes), and the two are compared all the same: that \
-         text's words would be put where they are not. Where a representation \
-         is in the list says nothing. What the bytes are is \
+         One that was read from other bytes, or does not say from which, is \
+         passed over, and the answer is `not-yet`, as where there is none. The \
+         Archivist shows no such text (ARCHIVIST.md § What each event \
+         changes), and the two are compared all the same: that text's words \
+         would be put where they are not. Where a representation is in the \
+         list says nothing. What the bytes are is \
          definitions/tables/text/unpack_cases.ml's to say.";
       cases =
         [
@@ -116,18 +113,6 @@ let v =
             {
               why = "nor one that does not say what it was read from";
               resource = resource [ display pdf; anchored_text [] ];
-              absent = Not_yet;
-            };
-          Absent
-            {
-              why = "of a display with no checksum, no text is known to be its";
-              resource = resource [ unsaid; read_from content ];
-              absent = Not_yet;
-            };
-          Absent
-            {
-              why = "though neither of the two states one";
-              resource = resource [ unsaid; anchored_text [] ];
               absent = Not_yet;
             };
           Absent

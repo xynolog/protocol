@@ -566,9 +566,7 @@ in prose.
   points, is indexed,** unless the index remembers skipping it, by the
   checksum and the media type the catalog states of it, and by the anchored
   text it has where its text is derived: its bytes gave no text, and they are
-  the bytes it has. A catalog that states no checksum does not say so, and such
-  a resource is indexed where its text is decoded. Where it is derived, nothing
-  says which text is of the bytes it has, and it has none.
+  the bytes it has.
   *Held by `smelter/follow/tests/reconcile_cases.rs`, `smelter/follow/tests/smelter.rs` and `smelter/reconcile`.*
 - **One whose points carry another checksum than the catalog states is
   indexed again.**

@@ -1,5 +1,6 @@
 open Xynolog_protocol_schema
 open Xynolog_protocol.Tables.Resources_reader_cases
+open Definitions_examples
 
 let v =
   Author.table "resources" "reader-cases" ~stamp
@@ -86,6 +87,7 @@ let v =
                           `Assoc
                             [
                               ("mediaType", `String "application/pdf");
+                              A_file.checksum 'a';
                               ( "storageUri",
                                 `String "file://notes/a-list-of-two.pdf" );
                               ("rel", `String "source");
@@ -126,6 +128,7 @@ let v =
                           `Assoc
                             [
                               ("mediaType", `String "image/png");
+                              A_file.checksum 'b';
                               ("width", `Int 160);
                               ("height", `Int 120);
                               ("rel", `String "thumbnail");
@@ -133,6 +136,7 @@ let v =
                           `Assoc
                             [
                               ("mediaType", `String "application/pdf");
+                              A_file.checksum 'd';
                               ("rel", `String "display");
                             ];
                         ] );
@@ -142,6 +146,7 @@ let v =
                   (`Assoc
                      [
                        ("mediaType", `String "application/pdf");
+                       A_file.checksum 'd';
                        ("rel", `String "display");
                      ]);
               primary_media_type = Some "application/pdf";
@@ -166,9 +171,14 @@ let v =
                             [
                               ( "mediaType",
                                 `String "application/vnd.apple.drawing" );
+                              A_file.checksum 'a';
                               ("rel", `String "source");
                             ];
-                          `Assoc [ ("mediaType", `String "image/png") ];
+                          `Assoc
+                            [
+                              ("mediaType", `String "image/png");
+                              A_file.checksum 'c';
+                            ];
                         ] );
                   ];
               primary_representation = None;
@@ -190,6 +200,7 @@ let v =
                       `Assoc
                         [
                           ("mediaType", `String "image/png");
+                          A_file.checksum 'b';
                           ("rel", `String "preview");
                         ] );
                   ];
@@ -214,16 +225,19 @@ let v =
                           `Assoc
                             [
                               ("mediaType", `String "image/svg+xml");
+                              A_file.checksum 'a';
                               ("rel", `String "source");
                             ];
                           `Assoc
                             [
                               ("mediaType", `String "image/png");
+                              A_file.checksum 'd';
                               ("rel", `String "display");
                             ];
                           `Assoc
                             [
                               ("mediaType", `String "image/jpeg");
+                              A_file.checksum 'e';
                               ("rel", `String "display");
                             ];
                         ] );
@@ -233,6 +247,7 @@ let v =
                   (`Assoc
                      [
                        ("mediaType", `String "image/png");
+                       A_file.checksum 'd';
                        ("rel", `String "display");
                      ]);
               primary_media_type = Some "image/png";
@@ -253,6 +268,7 @@ let v =
                       `Assoc
                         [
                           ("mediaType", `String "image/png");
+                          A_file.checksum 'd';
                           ("storageUri", `String "file://figures/one.png");
                           ("byteSize", `Int 2048);
                           ("rel", `String "display");
@@ -263,6 +279,7 @@ let v =
                   (`Assoc
                      [
                        ("mediaType", `String "image/png");
+                       A_file.checksum 'd';
                        ("storageUri", `String "file://figures/one.png");
                        ("byteSize", `Int 2048);
                        ("rel", `String "display");
@@ -274,7 +291,8 @@ let v =
             {
               why =
                 "representations given as a list of one, which states its \
-                 media type and that it is the display, and nothing more";
+                 media type, its checksum and that it is the display, and \
+                 nothing more";
               resource =
                 `Assoc
                   [
@@ -287,6 +305,7 @@ let v =
                           `Assoc
                             [
                               ("mediaType", `String "text/plain");
+                              A_file.checksum 'd';
                               ("rel", `String "display");
                             ];
                         ] );
@@ -296,6 +315,7 @@ let v =
                   (`Assoc
                      [
                        ("mediaType", `String "text/plain");
+                       A_file.checksum 'd';
                        ("rel", `String "display");
                      ]);
               primary_media_type = Some "text/plain";
@@ -319,6 +339,7 @@ let v =
                             [
                               ( "mediaType",
                                 `String "Text/Plain; charset=ISO-8859-1" );
+                              A_file.checksum 'd';
                               ("storageUri", `String "file://letters/1998.txt");
                               ("rel", `String "display");
                             ];
@@ -329,6 +350,7 @@ let v =
                   (`Assoc
                      [
                        ("mediaType", `String "Text/Plain; charset=ISO-8859-1");
+                       A_file.checksum 'd';
                        ("storageUri", `String "file://letters/1998.txt");
                        ("rel", `String "display");
                      ]);
@@ -371,6 +393,7 @@ let v =
                           `Assoc
                             [
                               ("mediaType", `String "text/markdown");
+                              A_file.checksum 'd';
                               ("rel", `String "display");
                             ];
                         ] );
@@ -387,6 +410,7 @@ let v =
                   (`Assoc
                      [
                        ("mediaType", `String "text/markdown");
+                       A_file.checksum 'd';
                        ("rel", `String "display");
                      ]);
               primary_media_type = Some "text/markdown";
@@ -407,6 +431,7 @@ let v =
                       `Assoc
                         [
                           ("mediaType", `String "text/plain");
+                          A_file.checksum 'd';
                           ("rel", `String "display");
                         ] );
                     ( "entityTypes",
@@ -419,6 +444,7 @@ let v =
                   (`Assoc
                      [
                        ("mediaType", `String "text/plain");
+                       A_file.checksum 'd';
                        ("rel", `String "display");
                      ]);
               primary_media_type = Some "text/plain";
@@ -439,6 +465,7 @@ let v =
                           `Assoc
                             [
                               ("mediaType", `String "application/pdf");
+                              A_file.checksum 'd';
                               ("rel", `String "display");
                             ];
                         ] );
@@ -449,6 +476,7 @@ let v =
                   (`Assoc
                      [
                        ("mediaType", `String "application/pdf");
+                       A_file.checksum 'd';
                        ("rel", `String "display");
                      ]);
               primary_media_type = Some "application/pdf";
@@ -499,8 +527,14 @@ let v =
                     ("@context", `String "https://schema.org/");
                     ("@id", `String "res-refused");
                     ( "representations",
-                      `List [ `Assoc [ ("mediaType", `String "text/plain") ] ]
-                    );
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ("mediaType", `String "text/plain");
+                              A_file.checksum 'c';
+                            ];
+                        ] );
                   ];
               member = "name";
               reason = Lacks;
@@ -535,9 +569,14 @@ let v =
                     ( "representations",
                       `List
                         [
-                          `Assoc [ ("mediaType", `String "text/plain") ];
                           `Assoc
                             [
+                              ("mediaType", `String "text/plain");
+                              A_file.checksum 'c';
+                            ];
+                          `Assoc
+                            [
+                              A_file.checksum 'a';
                               ( "storageUri",
                                 `String "file://notes/no-media-type.txt" );
                             ];
@@ -558,8 +597,14 @@ let v =
                     ("@context", `Int 1998);
                     ("@id", `String "res-refused");
                     ( "representations",
-                      `List [ `Assoc [ ("mediaType", `String "text/plain") ] ]
-                    );
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ("mediaType", `String "text/plain");
+                              A_file.checksum 'c';
+                            ];
+                        ] );
                   ];
               member = "name";
               reason = Lacks;
@@ -576,8 +621,14 @@ let v =
                     ("@id", `String "res refused");
                     ("name", `String "A resource that is no ResourceDescriptor");
                     ( "representations",
-                      `List [ `Assoc [ ("mediaType", `String "text/plain") ] ]
-                    );
+                      `List
+                        [
+                          `Assoc
+                            [
+                              ("mediaType", `String "text/plain");
+                              A_file.checksum 'c';
+                            ];
+                        ] );
                   ];
               member = "@id";
               reason = Malformed;
@@ -599,6 +650,7 @@ let v =
                           `Assoc
                             [
                               ("mediaType", `String "text/plain");
+                              A_file.checksum 'd';
                               ("rel", `String "sideways");
                             ];
                         ] );
@@ -621,6 +673,7 @@ let v =
                       `Assoc
                         [
                           ("mediaType", `String "text/plain");
+                          A_file.checksum 'c';
                           ("byteSize", `Int (-1));
                         ] );
                   ];

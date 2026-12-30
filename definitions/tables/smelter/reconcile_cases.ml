@@ -91,26 +91,26 @@ let v =
          its `entityTypes`, and its `annotations`, each with its id, its \
          `quote` and the `entityTypes` its body states. The `quote` is the \
          text its target quotes, which is the empty string when it quotes \
-         none. The `checksum` is absent when the catalog states none, and both \
-         it and the `mediaType` are absent for a resource that has no display. \
-         A list of entity types states each type once. An archived resource is \
-         not in the catalog at all, and neither are its annotations: a Smelter \
-         asks the catalog for the resources that are not archived, so to the \
-         plan a resource that was archived and one that is gone are the same. \
-         `work` is what is planned: each item has a `kind` and says what it is \
-         about. WHAT A MEDIA TYPE MEANS is not this table's to say. Whether a \
-         type has text a Smelter reads, and whether that text is derived, is \
-         read from definitions/tables/media_types/registry.ml: a type whose \
-         `textSource` is `none` has no text, and the text of one whose \
-         `textSource` is `derived` is its anchored text. A type the registry \
-         does not list is decoded when it is a `text/` type, and has no text \
-         otherwise. A type is looked up without its parameters. A resource \
-         that has no display has no media type, and so no text. A case here \
-         states a media type and the work that follows from it. THE TEXT A \
-         RESOURCE HAS, where its text is derived, is its `anchoredText` where \
-         that was read from the bytes the resource has: its `contentChecksum` \
-         is the `checksum` the catalog states of the display. An anchored text \
-         read from other bytes is none, as no reader takes it \
+         none. Both the `mediaType` and the `checksum` are absent for a \
+         resource that has no display. A list of entity types states each type \
+         once. An archived resource is not in the catalog at all, and neither \
+         are its annotations: a Smelter asks the catalog for the resources \
+         that are not archived, so to the plan a resource that was archived \
+         and one that is gone are the same. `work` is what is planned: each \
+         item has a `kind` and says what it is about. WHAT A MEDIA TYPE MEANS \
+         is not this table's to say. Whether a type has text a Smelter reads, \
+         and whether that text is derived, is read from \
+         definitions/tables/media_types/registry.ml: a type whose `textSource` \
+         is `none` has no text, and the text of one whose `textSource` is \
+         `derived` is its anchored text. A type the registry does not list is \
+         decoded when it is a `text/` type, and has no text otherwise. A type \
+         is looked up without its parameters. A resource that has no display \
+         has no media type, and so no text. A case here states a media type \
+         and the work that follows from it. THE TEXT A RESOURCE HAS, where its \
+         text is derived, is its `anchoredText` where that was read from the \
+         bytes the resource has: its `contentChecksum` is the `checksum` the \
+         catalog states of the display. An anchored text read from other bytes \
+         is none, as no reader takes it \
          (definitions/tables/text/anchored_text_cases.ml). THE RULE, OF \
          RESOURCES. `purge` a `resource`, which takes out its points and what \
          is remembered of its decline: the index holds either of it, and it is \
@@ -123,32 +123,25 @@ let v =
          `embed` any other, which indexes its text in place of whatever points \
          it has: it has no points, and the index remembers no decline of the \
          checksum and the media type the catalog states of it and, where its \
-         text is derived, of the text it has; or the catalog states its \
-         checksum and its points do not carry that checksum, carrying another \
-         or none; or its points carry another media type than the catalog \
-         states, or none; or its text is derived, and the points were not cut \
-         from the text it has. A media type is compared as it is written, with \
-         whatever parameters it states: the same bytes read as another type \
-         are another text. A catalog that states no checksum does not say \
-         which bytes a resource has, so a remembered decline keeps no such \
-         resource from being embedded where its text is decoded, and where it \
-         is derived it has none. Otherwise `restamp` it, which rewrites the \
-         entity types its points carry and embeds nothing: its points carry \
-         other entity types than the catalog's, compared in no order, and it \
-         may be one whose text is derived and that has none. A catalog that \
-         states no checksum for a resource does not say whether its bytes \
-         changed, nor whether an anchored text was read from them: such a \
-         resource is embedded only when its text is decoded and it has no \
-         points. THE RULE, OF ANNOTATIONS. An annotation quotes text when its \
-         quote has a character that is not white space. White space is the \
-         characters Unicode gives the White_Space property, as \
-         definitions/tables/text/chunk_cases.ml counts it, and no language's \
-         own trimming: the next line (U+0085) is white space, and the byte \
-         order mark (U+FEFF) and the four separators U+001C to U+001F are not. \
-         `embed-annotation` an `annotation`, naming the `resource` it is on: \
-         it is on a resource of the catalog, whatever that resource's media \
-         type; it quotes text; and it has no point. `restamp-annotation` an \
-         `annotation`, naming the `resource` it is on, which rewrites the \
+         text is derived, of the text it has; or its points carry another \
+         checksum than the catalog states, or none; or its points carry \
+         another media type than the catalog states, or none; or its text is \
+         derived, and the points were not cut from the text it has. A media \
+         type is compared as it is written, with whatever parameters it \
+         states: the same bytes read as another type are another text. \
+         Otherwise `restamp` it, which rewrites the entity types its points \
+         carry and embeds nothing: its points carry other entity types than \
+         the catalog's, compared in no order, and it may be one whose text is \
+         derived and that has none. THE RULE, OF ANNOTATIONS. An annotation \
+         quotes text when its quote has a character that is not white space. \
+         White space is the characters Unicode gives the White_Space property, \
+         as definitions/tables/text/chunk_cases.ml counts it, and no \
+         language's own trimming: the next line (U+0085) is white space, and \
+         the byte order mark (U+FEFF) and the four separators U+001C to U+001F \
+         are not. `embed-annotation` an `annotation`, naming the `resource` it \
+         is on: it is on a resource of the catalog, whatever that resource's \
+         media type; it quotes text; and it has no point. `restamp-annotation` \
+         an `annotation`, naming the `resource` it is on, which rewrites the \
          entity types its point carries and embeds nothing: it is such an \
          annotation, it has a point, and its point carries other entity types \
          than its body states, compared in no order. `purge-annotation` an \
@@ -297,9 +290,8 @@ let v =
           };
           {
             why =
-              "points that carry no checksum, where the catalog states one, \
-               are not known to be of the bytes the resource has now: it is \
-               indexed again";
+              "points that carry no checksum are not known to be of the bytes \
+               the resource has now: it is indexed again";
             index =
               {
                 resources =
@@ -360,104 +352,6 @@ let v =
                 };
               ];
             work = [ Embed { resource = "res-1" } ];
-          };
-          {
-            why =
-              "a resource for which the catalog states no checksum, and which \
-               has no points, is indexed";
-            index = { resources = []; declined = []; annotations = [] };
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "text/markdown";
-                  checksum = None;
-                  anchored_text = None;
-                  entity_types = [];
-                  annotations = [];
-                };
-              ];
-            work = [ Embed { resource = "res-1" } ];
-          };
-          {
-            why =
-              "a catalog that states no checksum for a resource does not say \
-               whether its bytes changed: a resource that has points is not \
-               indexed again, whether those points carry a checksum or none";
-            index =
-              {
-                resources =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = Some "sha256:res-1";
-                      media_type = Some "text/markdown";
-                      anchored_text_checksum = None;
-                      entity_types = [];
-                    };
-                    {
-                      id = "res-2";
-                      checksum = None;
-                      media_type = Some "text/plain";
-                      anchored_text_checksum = None;
-                      entity_types = [];
-                    };
-                  ];
-                declined = [];
-                annotations = [];
-              };
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "text/markdown";
-                  checksum = None;
-                  anchored_text = None;
-                  entity_types = [];
-                  annotations = [];
-                };
-                {
-                  id = "res-2";
-                  media_type = Some "text/plain";
-                  checksum = None;
-                  anchored_text = None;
-                  entity_types = [];
-                  annotations = [];
-                };
-              ];
-            work = [];
-          };
-          {
-            why =
-              "entity types are compared where the catalog states no checksum \
-               too: points that carry other entity types have them rewritten";
-            index =
-              {
-                resources =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = Some "sha256:res-1";
-                      media_type = Some "text/markdown";
-                      anchored_text_checksum = None;
-                      entity_types = [ "Place" ];
-                    };
-                  ];
-                declined = [];
-                annotations = [];
-              };
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "text/markdown";
-                  checksum = None;
-                  anchored_text = None;
-                  entity_types = [ "Person" ];
-                  annotations = [];
-                };
-              ];
-            work = [ Restamp { resource = "res-1" } ];
           };
           {
             why =
@@ -671,73 +565,6 @@ let v =
             [];
           pdf "so is one whose remembered decline names none"
             ~declined:(bytes, None) [];
-          {
-            why =
-              "a PDF for which the catalog states no checksum is not indexed \
-               for its anchored text, whatever that was read from, and whether \
-               or not it has points: the catalog does not say which bytes it \
-               has now";
-            index =
-              {
-                resources =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = Some "sha256:res-1";
-                      media_type = Some "application/pdf";
-                      anchored_text_checksum = Some "sha256:text-0";
-                      entity_types = [];
-                    };
-                    {
-                      id = "res-2";
-                      checksum = Some "sha256:res-2";
-                      media_type = Some "application/pdf";
-                      anchored_text_checksum = Some "sha256:text-2";
-                      entity_types = [];
-                    };
-                  ];
-                declined = [];
-                annotations = [];
-              };
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "application/pdf";
-                  checksum = None;
-                  anchored_text =
-                    Some
-                      {
-                        checksum = "sha256:text-1";
-                        content_checksum = "sha256:res-1";
-                      };
-                  entity_types = [];
-                  annotations = [];
-                };
-                {
-                  id = "res-2";
-                  media_type = Some "application/pdf";
-                  checksum = None;
-                  anchored_text = None;
-                  entity_types = [];
-                  annotations = [];
-                };
-                {
-                  id = "res-3";
-                  media_type = Some "application/pdf";
-                  checksum = None;
-                  anchored_text =
-                    Some
-                      {
-                        checksum = "sha256:text-3";
-                        content_checksum = "sha256:res-3";
-                      };
-                  entity_types = [];
-                  annotations = [];
-                };
-              ];
-            work = [];
-          };
           {
             why =
               "a resource whose text is decoded has no anchored text, and is \
@@ -1752,38 +1579,6 @@ let v =
                   id = "res-1";
                   media_type = Some "text/markdown";
                   checksum = Some "sha256:res-1";
-                  anchored_text = None;
-                  entity_types = [];
-                  annotations = [];
-                };
-              ];
-            work = [ Embed { resource = "res-1" } ];
-          };
-          {
-            why =
-              "a catalog that states no checksum for a resource does not say \
-               that its bytes are the ones that were declined: the resource is \
-               indexed, whatever the index remembers";
-            index =
-              {
-                resources = [];
-                declined =
-                  [
-                    {
-                      id = "res-1";
-                      checksum = "sha256:res-1";
-                      media_type = "text/markdown";
-                      anchored_text_checksum = None;
-                    };
-                  ];
-                annotations = [];
-              };
-            catalog =
-              [
-                {
-                  id = "res-1";
-                  media_type = Some "text/markdown";
-                  checksum = None;
                   anchored_text = None;
                   entity_types = [];
                   annotations = [];

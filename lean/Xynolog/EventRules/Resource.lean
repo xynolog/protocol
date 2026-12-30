@@ -5,7 +5,7 @@ import Xynolog.Words
 
 namespace Xynolog.Resource
 
-instance : Keyed Representation String := ⟨(·.checksum)⟩
+instance : Keyed Representation String := ⟨(some ·.checksum)⟩
 instance : Keyed Annotation String := ⟨(some ·.id)⟩
 
 /-- `ResourceView`, with `texts`, a list of `Representation`. The key of each there is its
