@@ -1,5 +1,5 @@
 name = "xynolog"
-defaultTargets = ["Xynolog", "check", "cases", "rules"]
+defaultTargets = ["Xynolog", "check", "cases", "asks", "rules"]
 
 # Only a single letter may stand for something unsaid, so a mistyped name is refused.
 [leanOptions]
@@ -38,3 +38,7 @@ text = true
 [[lean_exe]]
 name = "cases"
 root = "WriteCases"
+
+[[lean_exe]]
+name = "asks"
+root = "WriteAskCases"

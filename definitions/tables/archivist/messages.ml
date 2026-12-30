@@ -578,7 +578,9 @@ let v =
             name = "message-not-found";
             operations = [ "yield:add-turn" ];
             code = Some Not_found;
-            situation = "A turn whose message is a resource with no view.";
+            situation =
+              "A turn whose message is a resource with no view, or with no \
+               display.";
             message = "Resource not found";
           };
           {

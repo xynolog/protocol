@@ -25,12 +25,12 @@ and application behavior fit together.
 | [`compiler/`](compiler/README.md) | The compiler, in OCaml: it holds `definitions/` to Protocol's rules, types each table by the model its schema gives, and prints `specs/` and the conformance corpus from it. Consumers read Protocol through it. |
 | [`specs/`](specs/README.md) | Where `make generate` prints `specs/src/`, a JSON file for each schema, OpenAPI file and table of `definitions/`, each OpenAPI document's bundle, `specs/openapi.json` and `specs/archivist.openapi.json`, and in `specs/lean/` the types that `lean/` reads. Protocol keeps only its README. |
 | [`conformance/`](conformance/README.md) | Black-box suites that hold an implementation to Protocol, run by one OCaml program, `xynolog-conformance`, and the case files of the SDK and worker suites, which the compiler prints. |
-| [`lean/`](lean/README.md) | Normative: what each event of the record changes, in Lean, with what is proved of it. `contract/ARCHIVIST.md` shows the rules as they are there, so no reader needs Lean. |
+| [`lean/`](lean/README.md) | Normative: what each event of the record changes, and which commands about a conversation the Archivist records, in Lean, with what is proved of them. `contract/ARCHIVIST.md` shows the rules as they are there, so no reader needs Lean. |
 | `build-tools/` | A Git submodule, [xynolog/build-tools](https://github.com/xynolog/build-tools): the OCaml toolchain's image, the container runtime's detection, and the scripts CI shares with the other repositories. |
 | `scripts/` | `make-target.sh`, which runs each `make` target in the OCaml toolchain's container. |
 | [`NOTICE`](NOTICE), [`HISTORY-MAP.md`](HISTORY-MAP.md) | Provenance and authorship, and how the history was extracted from its source. |
 
-Only `contract/`, `definitions/` and the event rules of `lean/` are normative. Every JSON file of
+Only `contract/`, `definitions/` and the rules of `lean/` are normative. Every JSON file of
 `specs/` and every case file of the conformance corpus (`conformance/sdk`,
 `conformance/worker`) is printed from `definitions/` by `make generate`.
 Protocol keeps none of them: git ignores them, and `make validate` refuses

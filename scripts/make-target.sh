@@ -84,7 +84,8 @@ lean() {
       printf "==> Holding Lean to what the printer wrote\n"
       lake exe check ../specs/src
       printf "==> Holding the cases to the ways the rules could be wrong\n"
-      lake exe cases ../specs/src' < "$1"
+      lake exe cases ../specs/src
+      lake exe asks ../specs/src' < "$1"
 }
 
 # The directories the printer writes into. "generate" removes what git ignores

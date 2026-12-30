@@ -51,42 +51,58 @@ let of_lean (table : Lean.t) : Cases.cases_item list =
       })
     table.cases
 
+(* How [value], at [pointer] of [file], is not as the component [name] has it. *)
+let unlike ~ids ~codes ~schema_at name file pointer value =
+  let refusal pointer message = { Decode.file; pointer; message } in
+  match
+    schema_at
+      { Validate.file = Places.components ^ name ^ ".json"; pointer = "" }
+  with
+  | None -> [ refusal pointer (name ^ " is no component") ]
+  | Some schema ->
+      List.map
+        (fun (pointer, why) ->
+          refusal pointer (Printf.sprintf "is not as %s has it: %s" name why))
+        (Validate.errors ids ~codes schema_at schema value pointer)
+
+(* How [events], at [pointer] of [file], are not a stream's from its first: each
+   a recorded event, with the payload its channel's has, numbered by its place
+   among them, under an id that none of [taken] is. They are added to those. *)
+let unstreamed ~ids ~codes ~schema_at registry ~taken file pointer events =
+  List.concat
+    (List.mapi
+       (fun i event ->
+         let pointer = pointer / string_of_int i in
+         let refused_if so pointer message =
+           if so then [ { Decode.file; pointer; message } ] else []
+         in
+         let id = Decode.at_pointer "/id" event in
+         let is_taken = List.mem id !taken in
+         taken := id :: !taken;
+         unlike ~ids ~codes ~schema_at "StoredEventResponse" file pointer event
+         @ Followed_rules.unrecorded ~ids ~codes ~schema_at registry file
+             pointer event
+         @ refused_if
+             (Decode.at_pointer "/metadata/sequenceNumber" event
+             <> Some (`Int (i + 1)))
+             pointer
+             (Printf.sprintf "is not numbered %d" (i + 1))
+         @ refused_if is_taken (pointer / "id") "is another event's too")
+       events)
+
 let refusals ~ids ~codes ~schema_at (registry : R.t) (by_hand : Cases.t)
     (lean : Lean.t) =
   let found = ref [] in
-  let streams = ref [] and event_ids = ref [] in
+  let streams = ref [] and taken = ref [] in
   let table file (cases : Cases.cases_item list) =
+    let add refusals = found := List.rev_append refusals !found in
     let refuse pointer fmt =
       Printf.ksprintf
-        (fun message -> found := { Decode.file; pointer; message } :: !found)
+        (fun message -> add [ { Decode.file; pointer; message } ])
         fmt
     in
     let holds pointer name value =
-      let file = Places.components ^ name ^ ".json" in
-      match schema_at { Validate.file; pointer = "" } with
-      | None -> refuse pointer "%s is no component" name
-      | Some schema ->
-          List.iter
-            (fun (pointer, why) ->
-              refuse pointer "is not as %s has it: %s" name why)
-            (Validate.errors ids ~codes schema_at schema value pointer)
-    in
-    let recorded pointer i event =
-      let pointer = pointer / string_of_int i in
-      holds pointer "StoredEventResponse" event;
-      found :=
-        List.rev_append
-          (Followed_rules.unrecorded ~ids ~codes ~schema_at registry file
-             pointer event)
-          !found;
-      if
-        Decode.at_pointer "/metadata/sequenceNumber" event
-        <> Some (`Int (i + 1))
-      then refuse pointer "is not numbered %d" (i + 1);
-      let id = Decode.at_pointer "/id" event in
-      if List.mem id !event_ids then
-        refuse (pointer / "id") "is another event's too";
-      event_ids := id :: !event_ids
+      add (unlike ~ids ~codes ~schema_at name file pointer value)
     in
     let comes_to pointer (kind : R.kind) (state : Cases.comes_to) =
       match (kind, state) with
@@ -110,7 +126,9 @@ let refusals ~ids ~codes ~schema_at (registry : R.t) (by_hand : Cases.t)
       (fun i (case : Cases.cases_item) ->
         let pointer = "" / "cases" / string_of_int i in
         let events = pointer / "events" in
-        List.iteri (recorded events) case.events;
+        add
+          (unstreamed ~ids ~codes ~schema_at registry ~taken file events
+             case.events);
         match
           List.sort_uniq compare
             (List.filter_map (stream_of registry) case.events)

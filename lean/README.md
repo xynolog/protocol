@@ -1,10 +1,13 @@
 # Lean
 
-Two sets of rules, in [Lean](https://lean-lang.org), and what is proved of them. This is where they are
+Three sets of rules, in [Lean](https://lean-lang.org), and what is proved of them. This is where they are
 written, and a page shows each as it is here, so whoever reads Protocol, prints it or follows it needs no
 Lean:
 
 - what each event of the record changes ([`ARCHIVIST.md`](../contract/ARCHIVIST.md#what-each-event-changes));
+- which commands about a conversation the Archivist records, and why it refuses the others
+  ([`ARCHIVIST.md`](../contract/ARCHIVIST.md#what-is-recorded-and-what-is-refused)). No other command is here,
+  and no upload;
 - what the Steward asks for ([`STEWARD.md`](../contract/STEWARD.md#the-rules)). When it looks, when a rule
   pauses, and what a job's id is are not here.
 
@@ -13,6 +16,8 @@ Lean:
 | Path | What it holds | Where it comes from |
 | --- | --- | --- |
 | `Xynolog/EventRules/` | A module for each kind of stream: its state, the keys of what the state lists, and the function | By hand |
+| `Xynolog/Accepts/` | A module for each kind of stream whose commands are here: what each command needs and what is recorded of it, and `Cases.lean`, which puts the cases to them | By hand |
+| `Xynolog/Transport.lean` | What is asked, and by whom, however it was carried | By hand |
 | `Xynolog/Lists.lean`, `Xynolog/Words.lean` | What each list operation and each word of the rules does | By hand |
 | `Xynolog/Steward/` | The Steward's words and its rules, how a rule and a definition are read as data, and what is lacking by them | By hand |
 | `Xynolog/Json.lean` | What the types are made of, where Lean has no type of its own for it | By hand |
@@ -20,11 +25,12 @@ Lean:
 | `Xynolog/Cases.lean` | The cases that `make generate` prints, and what the functions come to on each | By hand |
 | `Check.lean` | What holds the types and the functions to those cases | By hand |
 | `Breaks/` | The rules once more, with a switch at each place that could be otherwise | By hand; it reads the text of `Xynolog/`, so a rule that changes is broken as it is now |
-| `WriteCases.lean` | What finds the ways to be wrong that no case notices, and writes a case for each | By hand |
-| `../definitions/tables/archivist/lean_event_rule_cases.ml` | Those cases | `lake exe cases` writes it |
+| `WriteCases.lean`, `WriteAskCases.lean` | What finds the ways to be wrong that no case notices, and writes a case for each: of the event rules, and of what is accepted | By hand |
+| `../definitions/tables/archivist/lean_event_rule_cases.ml` | Those cases of the event rules | `lake exe cases` writes it |
+| `../definitions/tables/archivist/lean_ask_cases.ml` | Those of what is accepted | `lake exe asks` writes it |
 | `WriteRules.lean` | What writes the Steward's rules, and the definitions of their words, as data | By hand |
 | `../definitions/tables/steward/rules.ml` | Those rules and definitions | `lake exe rules` writes it |
-| `../specs/lean/Printed/` | The types of Protocol's schemas, of those that an event, or what a stream adds up to, reaches, each under its own name; what the events of each kind of stream carry; and what the Steward's rules and their cases are made of | `make generate` prints it, and git ignores it |
+| `../specs/lean/Printed/` | The types of Protocol's schemas, of those that an event, what a stream adds up to, or a command here reaches, each under its own name; what the events of each kind of stream carry; the commands here, and why each may be refused; and what the Steward's rules and their cases are made of | `make generate` prints it, and git ignores it |
 | `toolchain/` | Lean's image, which `make validate` runs in: the checksums of the release it installs, and the `NOTICE` it carries | |
 
 A list's key and its order are its type's. So `v.texts.keepLast added` goes by the content a text is
@@ -39,9 +45,10 @@ table has as data: a Steward has code for it.
 
 **`ARCHIVIST.md` takes these from here:**
 
-- What a module of `EventRules/` has after the line that says the page shows it, as it is.
-- The doc comment of each state, and the key of each `instance : Keyed`.
+- What a module of `EventRules/` or `Accepts/` has after each line that says the page shows it, as it is.
+- The doc comment of each `structure` there and in `Transport.lean`, and the key of each `instance : Keyed`.
 - Each paragraph of a doc comment that says what is written, in backticks, then a colon and what that is.
+- The doc comment of each theorem of `Proofs/Accepts.lean` and `Proofs/Made.lean` that begins in bold.
 
 **`STEWARD.md` takes from here** what each word says, which is such a paragraph too, and each rule and each
 definition, by way of `rules.ml`.
@@ -68,6 +75,7 @@ cd lean
 lake build --wfail
 lake exe check ../specs/src
 lake exe cases ../specs/src
+lake exe asks ../specs/src
 ```
 
 `lake build` checks every proof, and `--wfail` refuses one with a gap in it.
@@ -87,6 +95,10 @@ lake exe cases ../specs/src
 | `agent` says what `principals/kind-cases` say | `lake exe check` |
 | Wherever one place of a rule, an operation or a word is otherwise, a case comes to something else, or `unseen` in `WriteCases.lean` says why no log can | `lake exe cases` |
 | `archivist/lean-event-rule-cases` is what Lean writes | `lake exe cases` |
+| `accept` comes to what `archivist/ask-cases` says, whose cases are written by hand | `lake exe check` |
+| Every command here has a case of each refusal it may have | `xynolog-protocol check` |
+| Wherever one place of `accept`, of a rule it goes by or of a word of those is otherwise, a case comes to something else, or `unseen` in `WriteAskCases.lean` says why none can | `lake exe asks` |
+| `archivist/lean-ask-cases` is what Lean writes | `lake exe asks` |
 | `STEWARD.md` says of each word what is said here, and `steward/words` of each fact | `xynolog-protocol check` |
 | `steward/rules` is what Lean writes, and each rule and each definition there says what is written here | `lake exe check`, `lake build` |
 | Each of those rules is about one resource and what it holds, and so is each definition | `lake exe check` |
@@ -123,6 +135,10 @@ mv cases.ml ../definitions/tables/archivist/lean_event_rule_cases.ml
 Where a schema has changed, so that the compiler refuses the old table and prints nothing, first leave the
 table one case that the compiler takes.
 
+**A change to what is accepted** is made in `Xynolog/Accepts/`. It goes the same way, with
+[`ask_cases.ml`](../definitions/tables/archivist/ask_cases.ml) for the cases by hand, and `asks` and
+`lean_ask_cases.ml` for `cases` and `lean_event_rule_cases.ml`.
+
 Lean finds a case near those that are written, with an event more, less or otherwise. Where it finds none
 it says which way to be wrong is left, and that needs a case by hand.
 
@@ -133,7 +149,9 @@ and a rule that is wrong they don't. The cases by hand do.
 
 - A member that a rule sets: it is left as it was, or in what is put together it is another, or absent.
 - A comparison, a condition, and each side of an "and" or an "or": always so, and never so.
-- A `guard`: gone.
+- A `guard`, and what a command needs: gone.
+- Two things that a command needs, one after the other: the second looked at first.
+- What fills a refusal: another.
 - What a list is done with: `keepLast` for `keepFirst`, the end of the list for either, every one for the
   one that is changed, none left for one removed.
 - The order of two things that are joined.
@@ -147,6 +165,9 @@ and a rule that is wrong they don't. The cases by hand do.
 - What bounds a value: a pattern, a length, a format. Its type is its shape alone. So Lean may write a case
   of an event that no one can record, and then the compiler refuses the table. And a member that its schema
   lets it have, and does not name, is dropped.
+- That `5` and `5.0` are one number in a call's arguments: a table has each number written in one way. The
+  conformance suite sends one written otherwise.
+- That a real Archivist looks at what a command needs in the order here, beyond what the cases show.
 - That a state, an operation or a word, the Steward's too, is what the English beside it says, beyond what
   the cases and the proofs show. A proof is of the definitions here.
 - That a case would notice a rule that is wrong in two places at once, or in a way that is none of those

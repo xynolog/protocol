@@ -10,18 +10,14 @@ open Lean (Json ToJson FromJson toJson fromJson?)
 
 namespace Xynolog
 
+/-- What a printed table has as its `member`, which is a list. -/
+def listed (specs : System.FilePath) (file member : String) : IO (List Json) := do
+  IO.ofExcept ((← IO.ofExcept (Json.parse (← IO.FS.readFile (specs / file)))).getObjValAs? _ member)
+
 /-- The cases of a printed table. -/
-def cases (specs : System.FilePath) (file : String) : IO (List Json) := do
-  IO.ofExcept ((← IO.ofExcept (Json.parse (← IO.FS.readFile (specs / file)))).getObjValAs? _ "cases")
+def cases (specs : System.FilePath) (file : String) : IO (List Json) := listed specs file "cases"
 
 /-! ### What is compared -/
-
-/-- `j` without a member that is `null`, which is how Lean writes one that is absent. -/
-partial def whole : Json → Json
-  | .arr items => .arr (items.map whole)
-  | .obj members => Json.mkObj ((members.toList.filter fun (_, value) => !value.isNull).map
-      fun (member, value) => (member, whole value))
-  | j => j
 
 /-- `j` with each agent called what `profiles` has it called. -/
 partial def named (profiles : Principal.Profiles) (j : Json) : Json :=
@@ -34,11 +30,6 @@ partial def named (profiles : Principal.Profiles) (j : Json) : Json :=
   | none, .obj members =>
     Json.mkObj (members.toList.map fun (member, value) => (member, named profiles value))
   | none, j => j
-
-def at_ (member : String) (f : Json → Json) (j : Json) : Json :=
-  match j.getObjVal? member with
-  | .ok value => j.setObjVal! member (f value)
-  | .error _ => j
 
 def inAnyOrder : Json → Json
   | .arr items => .arr (items.qsort fun a b => a.compress < b.compress)

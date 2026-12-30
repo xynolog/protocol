@@ -999,53 +999,247 @@ is the table both are held to. Such a resource is otherwise like any other: it h
 can be annotated, archived, copied and given further files. Archiving a message marks its resource, and its
 turn and its file stay.
 
+#### What is recorded, and what is refused
+
+**`accept` says it, of each command about a conversation:** which events are recorded, or which refusal
+there is. [`lean/`](../lean/README.md) states it and each rule below, and proves what is promised at the
+end. A command is recorded or refused, and one that is refused records nothing.
+[`definitions/tables/archivist/ask_cases.ml`](../definitions/tables/archivist/ask_cases.ml) gives
+conversations, what is asked of each, and what comes of that; Lean holds the rules to it, and the
+[conformance suite](../conformance/ocaml/archivist/README.md) an Archivist.
+[`definitions/tables/archivist/lean_ask_cases.ml`](../definitions/tables/archivist/lean_ask_cases.ml) has
+more, which Lean writes: one for each way that a rule could be wrong in one place and that no case there
+would show.
+
+**The notation is that [above](#what-each-event-changes).** In a rule `r` is the record and `q` the command,
+and `yield:add-turn` is written `.yieldAddTurn`. What a command needs is looked at in the order that is
+written here, so one that could be refused for two things is refused for the first.
+
+```lean
+def accept (r : Record) (asked : Asked Command) : Or (List Recorded) := do
+  if r.log.any fun e => e.userId = asked.sender ∧ asked.ask.says e.payload then return []
+  let payloads ← match asked.ask with
+    | .yieldAddTurn q => addTurn r q
+    | .markNameConversation q => nameConversation r q
+    | .conversationStartRun q => startRun r q
+    | .conversationCallTools q => callTools r q
+    | .conversationReturnTool q => returnTool r q
+    | .conversationEndRun q => endRun r q
+  return payloads.map fun payload => {
+    userId := asked.sender
+    instrument := asked.ask.instrument
+    payload }
+```
+
 **What is sent again is recorded once.** The sender chooses the ids, a turn's and a run's within the
-conversation, and a call's within its run. A command whose id the conversation has, sent by the same
-principal and with the same payload, records nothing and is answered as the first was, whatever has been
-recorded since. Its `instrument` is not compared: the first recorded stands. Anything else under that id
-is refused: `Another <kind> is recorded under this id: <id>`, where the kind is `turn`, `run` or `call`.
-This is looked at before anything else is.
+conversation, and a call's within its run. A command that its sender has sent before is answered as the first
+was, and `q.says p` is whether the event of payload `p` is the one that `q` had recorded. What it was done
+with is not compared: the first recorded stands. A number within a call's arguments is its value: `5` and
+`5.0` are one. A conversation's name has no id: it is recorded whenever it is not the one the conversation
+has, so also when it had that one before.
 
-Every refusal below records nothing. A command about a conversation that has no turn, `yield:add-turn`
-aside, fails with `code` `not-found` and message `Conversation not found`; and one that names a run the
-conversation does not have, with `code` `not-found` and message `Run <runId> is not in the conversation`.
+```lean
+def Command.says (q : Command) (p : Payload) : Bool :=
+  match q, p with
+  | .yieldAddTurn q, .yieldTurnAdded p =>
+    q.turnId = p.turnId ∧ q.priorTurnId = p.priorTurnId ∧
+    q.resourceId = p.message.resourceId ∧ q.runId = p.runId
+  | .conversationStartRun q, .conversationRunStarted p =>
+    q.runId = p.runId ∧ q.answersTurnId = p.answersTurnId ∧
+    q.givenResourceIds = p.given.map (·.resourceId) ∧
+    q.shownFromTurnId = p.shownFromTurnId ∧ q.callsShownFromTurnId = p.callsShownFromTurnId
+  | .conversationCallTools q, .conversationToolsCalled p =>
+    q.runId = p.runId ∧ q.said = p.said ∧ q.calls.byValue = p.calls.byValue
+  | .conversationReturnTool q, .conversationToolReturned p =>
+    q.runId = p.runId ∧ q.callId = p.callId ∧ q.outcome = p.outcome ∧ q.told = p.told
+  | .conversationEndRun q, .conversationRunEnded p =>
+    q.runId = p.runId ∧ q.outcome = p.outcome ∧ q.reason = p.reason
+  | _, _ => false
+```
 
-**`yield:add-turn`** adds a turn whose message is a resource already there, whatever it was made as. The
-event is `yield:turn-added` `{conversationId, turnId, priorTurnId?, message, runId?}`, where `message` is
-the resource and its display's checksum. A turn whose message is not there yet is uploaded with it.
-- The resource must be there: `code` `not-found` and message `Resource not found`.
-- The turn it comes after must be in the conversation: `code` `not-found` and message `Turn <turnId> is not
-  in the conversation`.
-- A turn with a `runId` is that run's answer. The run must be open: `Run <runId> is over`. The turn must come
-  after the one the run answers, next or further on: `The turn does not come after turn <turnId>, which run
-  <runId> answers`.
+**`yield:add-turn`** adds a turn whose message is a resource already there, whatever it was made as. A turn
+whose message is not there yet is [uploaded with it](#the-http-surface).
 
-**`mark:name-conversation`** records what the conversation is called, unless that is the name last recorded.
-The conversation's **title** is that name or, where it was given none, the name of its first turn's message.
+```lean
+def addTurn (r : Record) (q : YieldAddTurnCommand) : Or (List Payload) := do
+  let c := r.conversation
+  need (c.turns.hasNone q.turnId) (.idTaken (kind := "turn") (id := q.turnId))
+  let message ← r.needContent q.resourceId .messageNotFound
+  needTurn c q.priorTurnId
+  if let some id := q.runId then
+    let run ← needRun c id
+    needOpen run
+    need (run.answersTurnId ∈ wayBack c q.priorTurnId)
+      (.answerElsewhere (turnId := run.answersTurnId) (runId := id))
+  return [.yieldTurnAdded {
+    conversationId := q.conversationId
+    turnId := q.turnId
+    priorTurnId := q.priorTurnId
+    message := message
+    runId := q.runId }]
+```
 
-**`conversation:start-run`** records a run before the model is asked. The event is
-`conversation:run-started` `{conversationId, runId, answersTurnId, given, shownFromTurnId,
-callsShownFromTurnId?}`, where `given` is each text the command names, in its order, by resource and checksum.
-- The turn it answers must be in the conversation, and so must the two it is shown from, refused as a prior
-  turn is. Each of those two is the turn it answers or one on the way back from it: `Turn <turnId> is not on
-  the way back from turn <answersTurnId>`.
-- Each text must be one given to a model: `Resource <resourceId> holds no text given to a model`.
+**`mark:name-conversation`** records what the conversation is called. The conversation's **title** is that
+name or, where it was given none, the name of its first turn's message.
 
-**`conversation:call-tools`** records the calls a model made at once, before any of them is run. The event is
-`conversation:tools-called` `{conversationId, runId, said?, calls}`, as sent. The run must be open. No two
-calls of a run have one id.
+```lean
+def nameConversation (r : Record) (q : MarkNameConversationCommand) : Or (List Payload) := do
+  let c := r.conversation
+  needBegun c
+  if c.name = some q.name then return []
+  return [.markConversationNamed {
+    conversationId := q.conversationId
+    name := q.name }]
+```
+
+**`conversation:start-run`** records a run before the model is asked.
+
+```lean
+def startRun (r : Record) (q : ConversationStartRunCommand) : Or (List Payload) := do
+  let c := r.conversation
+  needBegun c
+  need (c.runs.hasNone q.runId) (.idTaken (kind := "run") (id := q.runId))
+  needTurn c q.answersTurnId
+  needTurn c q.shownFromTurnId
+  needTurn c q.callsShownFromTurnId
+  needShown c q.shownFromTurnId q.answersTurnId
+  needShown c q.callsShownFromTurnId q.answersTurnId
+  let texts ← q.givenResourceIds.mapM fun id => do
+    need (r.madeAs id = some .instructions ∨ r.madeAs id = some .toolDefinitions) (.notAGivenText id)
+    r.needContent id (.notAGivenText id)
+  return [.conversationRunStarted {
+    conversationId := q.conversationId
+    runId := q.runId
+    answersTurnId := q.answersTurnId
+    given := texts
+    shownFromTurnId := q.shownFromTurnId
+    callsShownFromTurnId := q.callsShownFromTurnId }]
+```
+
+**`conversation:call-tools`** records the calls a model made at once, before any of them is run.
+
+```lean
+def callTools (r : Record) (q : ConversationCallToolsCommand) : Or (List Payload) := do
+  let c := r.conversation
+  needBegun c
+  let run ← needRun c q.runId
+  let made := run.steps.flatMap (·.calls)
+  if let some id := (made.map (·.callId) ++ q.calls.map (·.callId)).again then
+    throw (.idTaken (kind := "call") (id := id))
+  needOpen run
+  return [.conversationToolsCalled {
+    conversationId := q.conversationId
+    runId := q.runId
+    said := q.said
+    calls := q.calls }]
+```
 
 A call's arguments are in no model API's shape. One with a member, at any depth, under a name a credential
 goes by, as an [`Instrument`](../definitions/schemas/components/schemas/instrument.ml)'s settings refuse, is
 refused by the command's schema at the gateway, and never reaches the Archivist.
 
-**`conversation:return-tool`** records what became of a call, and what the model was told of it. The event is
-`conversation:tool-returned` `{conversationId, runId, callId, outcome, told}`, as sent. The run must be open,
-and must have made the call: `code` `not-found` and message `Run <runId> made no call <callId>`. A call that
-has a result takes no other.
+**`conversation:return-tool`** records what became of a call, and what the model was told of it.
 
-**`conversation:end-run`** records that a run ended without an answer. The event is
-`conversation:run-ended` `{conversationId, runId, outcome, reason?}`, as sent. The run must be open.
+```lean
+def returnTool (r : Record) (q : ConversationReturnToolCommand) : Or (List Payload) := do
+  let c := r.conversation
+  needBegun c
+  let run ← needRun c q.runId
+  let made := run.steps.flatMap (·.calls)
+  need (made.hasNone q.callId ∨ made.has q.callId fun call => call.result = none)
+    (.idTaken (kind := "call") (id := q.callId))
+  needOpen run
+  need (made.has q.callId) (.callNotFound (callId := q.callId) (runId := q.runId))
+  return [.conversationToolReturned {
+    conversationId := q.conversationId
+    runId := q.runId
+    callId := q.callId
+    outcome := q.outcome
+    told := q.told }]
+```
+
+**`conversation:end-run`** records that a run ended without an answer.
+
+```lean
+def endRun (r : Record) (q : ConversationEndRunCommand) : Or (List Payload) := do
+  let c := r.conversation
+  needBegun c
+  let run ← needRun c q.runId
+  needOpen run
+  return [.conversationRunEnded {
+    conversationId := q.conversationId
+    runId := q.runId
+    outcome := q.outcome
+    reason := q.reason }]
+```
+
+**What is asked, and of what, has these types:**
+
+| Type | Is |
+|---|---|
+| `Asked` | What somebody asks. `sender` is who, as the transport verified it, and never as the sender wrote it. |
+| `Record` | What the record has: `log`, the events of the conversation; `conversation`, what those come to; and `resource`, the state of each resource by its id. |
+| `Recorded` | An event to record: whose it is, what it was done with and what it says. Its id, its time and its number are the record's to give. |
+
+**What a rule says in a word:**
+
+| Word | Is |
+|---|---|
+| `Or a` | `a`, or the refusal of what is asked. |
+| `need b why` | Where `b` is not so, the command is refused, and `why` is the refusal. Nothing after it is looked at. |
+| `needBegun c` | The conversation needs to have a turn: `.conversationNotFound`. |
+| `needTurn c t` | The conversation needs to have the turn `t`: `.turnNotFound t`. Nothing is needed where `t` is absent. |
+| `needRun c r` | The run `r` of the conversation, which needs to have it: `.runNotFound r`. |
+| `needOpen run` | The run needs to be open: `.runOver run.runId`. |
+| `wayBack c t` | The ids of the turns on the way back from the turn `t`: its own, that of the turn it comes after, and so on to where the conversation began. None, where `t` is absent. |
+| `needShown c t a` | The turn `t` needs to be on the way back from the turn `a`: `.shownElsewhere t a`. Nothing is needed where `t` is absent. |
+| `r.needContent id why` | The resource `id`, at the checksum of its display. Where it is not there, or has none, the command is refused, and `why` is the refusal. |
+| `r.madeAs id` | What the resource `id` was made as. Absent where it is not there, or was made as nothing. |
+| `l.again` | The first text in `l` that is there once already, before it. Absent where each is there once. |
+| `calls.byValue` | The calls, with each number in their arguments written in one way, so that `5` and `5.0` are the same. |
+
+**And these are Lean's own,** beside those [above](#what-each-event-changes):
+
+| Written | Is |
+|---|---|
+| `let x ← a` | `x` is what `a` comes to. Where that is a refusal, so is what the rule comes to. |
+| `if let some x := a then b` | `b`, where `a` is there, as `x`. |
+| `l.mapM fun a => b` | What `b` comes to for each `a` of `l`, in order, or the first refusal of those. |
+| `x ∈ l` | `x` is in the list `l`. |
+| `return l` | The rule comes to `l`, and nothing after it is looked at. |
+| `throw why` | The command is refused, and `why` is the refusal. |
+
+**A refusal is one of these,** with the `code` it is answered with, where it has one:
+
+| Refusal | `code` | Message |
+|---|---|---|
+| `.conversationNotFound` | `not-found` | `Conversation not found` |
+| `.runNotFound runId` | `not-found` | `Run <runId> is not in the conversation` |
+| `.turnNotFound turnId` | `not-found` | `Turn <turnId> is not in the conversation` |
+| `.messageNotFound` | `not-found` | `Resource not found` |
+| `.idTaken kind id` | | `Another <kind> is recorded under this id: <id>` |
+| `.runOver runId` | | `Run <runId> is over` |
+| `.answerElsewhere turnId runId` | | `The turn does not come after turn <turnId>, which run <runId> answers` |
+| `.shownElsewhere turnId answersTurnId` | | `Turn <turnId> is not on the way back from turn <answersTurnId>` |
+| `.notAGivenText resourceId` | | `Resource <resourceId> holds no text given to a model` |
+| `.callNotFound runId callId` | `not-found` | `Run <runId> made no call <callId>` |
+
+**This is so of what is recorded,** and of every conversation that these six commands made in one copy of the
+knowledge base, whoever sent them and wherever a crash came between them. It is not said here of a turn that
+is uploaded with its message, or of two copies that were merged:
+
+| What is so | Proved as |
+|---|---|
+| **What is sent again under its id is recorded once,** whatever has been recorded since. A name has no id, and no event says that one was asked for. | `sent_again` |
+| **Every event is recorded of whoever asked, with what they said they did it with.** | `recorded_of_who_asks` |
+| **A command has one event recorded at most, and that one fits,** so the conversation can still be read. | `recorded_fits` |
+| **What is recorded is what was asked,** so a command is known when it is sent again: any but a name. | `recorded_is_asked` |
+| **No command is taken for another that was recorded.** Two about one conversation that one event says are the same, but for what each was done with and how a number in it is written. | `one_event_one_command` |
+| **A run is given only texts that were made to be given:** instructions, or tool definitions. | `given_were_made_to_be` |
+| **Every conversation that commands made can be read:** each of its events fits. | `made_is_read` |
+| **A conversation that commands made begins with a turn.** | `begins_with_a_turn` |
+| **In a conversation that commands made, an answer comes after its question:** the turn that a run answers is on the way back from the one that is its answer. | `answers_come_after` |
+| **In a conversation that commands made, a run is shown only what is on the way back** from the turn it answers. | `shown_from_the_way_back` |
 
 ### Vocabulary and profiles
 

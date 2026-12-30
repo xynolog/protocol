@@ -39,7 +39,8 @@ let () =
               spec.tables.bus_registry
             @ Steward_rules.contract ~root spec.tables.steward_words
                 spec.tables.steward_rules
-            @ Event_rules.contract ~root spec.tables.bus_registry
+            @ Shown_rules.contract ~root ~schema_at:(Spec.schema_at spec)
+                spec.tables.bus_registry spec.tables.archivist_messages
             @ Corpus.refusals spec cases
             @ Links.refusals ~root Definitions.modules
             @ Folder_rules.refusals ~root ~modules:Definitions.modules

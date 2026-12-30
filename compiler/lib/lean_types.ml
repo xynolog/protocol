@@ -1,11 +1,15 @@
-(* Protocol's schemas and its recorded events, printed as types for Lean
-   (lean/), which says what each event changes.
+(* Protocol's schemas, its recorded events and its commands, printed as types for
+   Lean (lean/), which says what each event changes, and which commands the
+   Archivist records.
 
-   - [schemas]: each schema that an event, or what a stream adds up to, reaches,
-     under its own name. An object, or an enum, that is written within a schema
-     is called by that one's name and its member's.
+   - [schemas]: each schema that an event, what a stream adds up to, or a command
+     that Lean says is recorded or not, reaches, under its own name. An object, or
+     an enum, that is written within a schema is called by that one's name and its
+     member's.
    - [events]: an event as it is stored, and for each kind of stream what its
      events carry.
+   - [commands]: for each kind of stream whose commands Lean says are recorded or
+     not ([asked_of]), those, and why one may be refused.
    - [steward]: what the Steward's rules and the cases of them are made of.
 
    A type is a value's shape:
@@ -28,7 +32,14 @@ module R = Tables.Bus_registry
 let directory = "specs/lean/Printed/"
 let schemas = directory ^ "Schemas.lean"
 let events = directory ^ "Events.lean"
+let commands = directory ^ "Commands.lean"
 let steward = directory ^ "Steward.lean"
+
+(* Every file that is printed here. *)
+let files = [ schemas; events; commands; steward ]
+
+(* The kinds of stream whose commands Lean says are recorded or not. *)
+let asked_of : R.kind list = [ Conversation ]
 
 (* The members that are lists, and always there, though their schema lets each
    be absent, or be one thing: a resource's state begins with them as lists. *)
@@ -377,6 +388,89 @@ let stream w (registry : R.t) kind =
         Printf.sprintf "    | .%s p => (%S, toJson p)" constructor event)
     @ [ ""; "abbrev Event := Stored Payload"; ""; "end " ^ name ])
 
+(* ── What is asked about a stream ────────────────────────────────────── *)
+
+(* The type of a command's payload, without who sent it, which the gateway
+   writes there and nobody asks. *)
+let command w (registry : R.t) name =
+  let without = List.filter (fun member -> member <> registry.stamps.emitter) in
+  match snd (followed w ~called:name (component name)) with
+  | Schema ({ properties = Some properties; _ } as layer) ->
+      type_of w ~called:name
+        (Schema
+           {
+             layer with
+             properties =
+               Some
+                 (List.filter
+                    (fun (member, _) -> member <> registry.stamps.emitter)
+                    properties);
+             required = Option.map without layer.required;
+           })
+  | _ -> bug "%s is no object" name
+
+(* The namespace of a kind of stream: its commands, and why one is refused. *)
+let asked w (registry : R.t) messages kind =
+  let about = Commands.about ~schema_at:w.schema_at registry kind in
+  let commands =
+    List.map
+      (fun (channel, payload) ->
+        (channel, Lean_notation.camel channel, command w registry payload))
+      about
+  in
+  let refusals =
+    List.map
+      (fun (refusal : Commands.M.refusals_item) ->
+        (refusal.name, Lean_notation.camel refusal.name, Commands.filled refusal))
+      (Commands.refusals messages about)
+  in
+  let each f = List.map f commands and each_refusal f = List.map f refusals in
+  let name = namespace kind in
+  let field = Lean_notation.identifier registry.instrument.field in
+  String.concat "\n"
+    ([ "namespace " ^ name; ""; "inductive Command where" ]
+    @ each (fun (_, constructor, type_) ->
+        Printf.sprintf "  | %s (q : %s)" constructor type_)
+    @ [
+        "  deriving DecidableEq"; "instance : Payloads Command where"; "  read";
+      ]
+    @ each (fun (channel, constructor, _) ->
+        Printf.sprintf "    | %S, j => .%s <$> fromJson? j" channel constructor)
+    @ [
+        Printf.sprintf
+          "    | channel, _ => throw s!\"no command about a %s is {channel}\""
+          (R.kind_value kind);
+        "  write";
+      ]
+    @ each (fun (channel, constructor, _) ->
+        Printf.sprintf "    | .%s q => (%S, toJson q)" constructor channel)
+    @ [
+        Printf.sprintf "def Command.%s : Command → Option (List Instrument)"
+          field;
+      ]
+    @ each (fun (_, constructor, _) ->
+        Printf.sprintf "  | .%s q => q.%s" constructor field)
+    @ [ ""; "inductive Refusal where" ]
+    @ each_refusal (fun (_, constructor, filled) ->
+        Printf.sprintf "  | %s%s" constructor
+          (match filled with
+          | [] -> ""
+          | names ->
+              Printf.sprintf " (%s : String)"
+                (String.concat " " (List.map Lean_notation.identifier names))))
+    @ [
+        "  deriving DecidableEq";
+        "def Refusal.write : Refusal → String × List (String × String)";
+      ]
+    @ each_refusal (fun (refusal, constructor, filled) ->
+        let names = List.map Lean_notation.identifier filled in
+        Printf.sprintf "  | .%s => (%S, [%s])"
+          (String.concat " " (constructor :: names))
+          refusal
+          (String.concat ", "
+             (List.map2 (Printf.sprintf "(%S, %s)") filled names)))
+    @ [ ""; "end " ^ name ])
+
 (* ── The Steward's rules ─────────────────────────────────────────────── *)
 
 (* What a part of a table of the Steward's is called, and where it is. *)
@@ -417,10 +511,11 @@ let file ~imports ~says declarations =
   ^ "\n\nend Xynolog\n"
 
 (* Each file, as a path from the repository's root, and its text. *)
-let texts ~ids ~schema_at (registry : R.t) =
+let texts ~ids ~schema_at (registry : R.t) messages =
   let w = writer ~ids ~schema_at in
   let streams = List.map (stream w registry) (kinds registry) in
   let stored = stored w in
+  let asked = List.map (asked w registry messages) asked_of in
   let of_events = w.text in
   w.text <- [];
   write_steward w;
@@ -428,15 +523,21 @@ let texts ~ids ~schema_at (registry : R.t) =
     ( schemas,
       file ~imports:[ "Xynolog.Json" ]
         ~says:
-          "Protocol's schemas, of those that an event, or what a stream adds \
-           up to, reaches, as `make generate` prints them. What each is, \
-           compiler/lib/lean_types.ml says."
+          "Protocol's schemas, of those that an event, what a stream adds up \
+           to, or a command reaches, as `make generate` prints them. What each \
+           is, compiler/lib/lean_types.ml says."
         (List.rev of_events) );
     ( events,
       file ~imports:[ "Printed.Schemas" ]
         ~says:
           "The events of each kind of stream, as `make generate` prints them."
         (stored :: streams) );
+    ( commands,
+      file ~imports:[ "Printed.Schemas" ]
+        ~says:
+          "What is asked about each kind of stream, and why it may be refused, \
+           as `make generate` prints it."
+        asked );
     ( steward,
       file ~imports:[ "Printed.Schemas" ]
         ~says:

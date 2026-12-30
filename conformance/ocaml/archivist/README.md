@@ -203,20 +203,27 @@ and the vocabulary a knowledge base is seeded with, in its order, from
   [`definitions/tables/archivist/conversation_file_cases.ml`](../../../definitions/tables/archivist/conversation_file_cases.ml)
   gives it; two turns after one, and two that come after none; a turn that is
   a resource already there; one text given to a model in two conversations,
-  which is one resource; every turn, run and call that does not follow from
-  what the conversation holds, refused with nothing recorded; a message whose
-  media type no `Content-Type` carries, refused the same; a message and a
-  given text stored over whatever is at their places, an empty file and one cut
-  short among them; a conversation's id refused for a capital, or as a name
-  Windows keeps for itself; a message sent again, twice at once, with its file
-  changed by hand and after a crash between its resource and its turn,
-  recorded once, and another under its ids refused; a command sent again
-  likewise; new content refused to a message and to a given text; what a
-  resource was made as, which no upload, command or copy says; a conversation,
-  a run and the list as their streams add up to them, before a restart and
-  after one; the resources listed without those made for conversations, and
-  those alone; and a conversation's stream followed by position, published
-  once for each event, and staged with its messages.
+  which is one resource; every message that does not follow from what the
+  conversation holds, refused with nothing recorded; a message whose media
+  type no `Content-Type` carries, refused the same; a message and a given text
+  stored over whatever is at their places, an empty file and one cut short
+  among them; a conversation's id refused for a capital, or as a name Windows
+  keeps for itself; a message sent again, twice at once, with its file changed
+  by hand and after a crash between its resource and its turn, recorded once,
+  and another under its ids refused; a call sent again with a number in it
+  written otherwise; new content refused to a message and to a given text;
+  what a resource was made as, which no upload, command or copy says; a
+  conversation, a run and the list as their streams add up to them, before a
+  restart and after one; the resources listed without those made for
+  conversations, and those alone; and a conversation's stream followed by
+  position, published once for each event, and staged with its messages.
+- **What is accepted** ([`accepts.ml`](accepts.ml)): one started on the
+  conversations and the resources of
+  [`definitions/tables/archivist/ask_cases.ml`](../../../definitions/tables/archivist/ask_cases.ml)
+  and on the conversations of
+  [`definitions/tables/archivist/lean_ask_cases.ml`](../../../definitions/tables/archivist/lean_ask_cases.ml)
+  is asked what each case asks, and records the events its case says and no
+  other, or refuses it as its case says and records nothing.
 - **The record read by position** ([`events.ml`](events.ml)): a stream's
   events from a sequence number on, a page at a time, across the files it is
   kept in, each answer with the sequence number of the stream's last event;
