@@ -7,6 +7,8 @@ has not been submitted.
 
 ## Purpose
 
+The name *xyno* comes from the Greek ξυνός, “common” (Heraclitus B2).
+
 A Xynolog URI names a knowledge base, or something in one: a resource,
 an annotation on a resource, a conversation, the vocabulary, or a person or
 an agent as the knowledge base records them. A link names what it links to,
