@@ -10,6 +10,19 @@ variable {α κ : Type} [Keyed α κ] [DecidableEq κ]
 def Apart (l : List α) : Prop := (l.map key).Nodup
 instance (l : List α) : Decidable (Apart l) := inferInstanceAs (Decidable (List.Nodup _))
 
+/-- Nothing else in such a list has the key of a thing in it. -/
+theorem apart_unique (l : List α) (h : Apart l) (a b : α) (ha : a ∈ l) (hb : b ∈ l)
+    (hk : key a = key b) : a = b := by
+  induction l with
+  | nil => simp at ha
+  | cons x l ih =>
+    simp only [Apart, List.map_cons, List.nodup_cons] at h
+    rcases List.mem_cons.mp ha with ea | ha' <;> rcases List.mem_cons.mp hb with eb | hb'
+    · rw [ea, eb]
+    · exact absurd (List.mem_map.mpr ⟨b, hb', by rw [← hk, ea]⟩) h.1
+    · exact absurd (List.mem_map.mpr ⟨a, ha', by rw [hk, eb]⟩) h.1
+    · exact ih h.2 ha' hb'
+
 theorem keepFirst_apart (l : List α) (a : α) (h : Apart l) : Apart (l.keepFirst a) := by
   unfold List.keepFirst Apart at *
   split
@@ -38,12 +51,28 @@ theorem map_apart (l : List α) (f : α → α) (hf : ∀ a, key (f a) = key a) 
   have : (key ∘ f : α → Option κ) = key := funext hf
   rwa [this]
 
-theorem change_apart (l : List α) (k : Option κ) (f : α → α) (hf : ∀ a, key (f a) = key a)
-    (h : Apart l) : Apart (l.change k f) := by
+/-- What a change leaves of each thing, it leaves of the list. -/
+theorem change_map {β : Type} (l : List α) (k : Option κ) (f : α → α) (g : α → β)
+    (hf : ∀ a, g (f a) = g a) : (l.change k f).map g = l.map g := by
   unfold List.change
   split
-  · exact h
-  · exact map_apart l _ (fun a => by split <;> simp [hf]) h
+  · rfl
+  · rw [List.map_map]
+    apply List.map_congr_left
+    intro a _
+    simp only [Function.comp]
+    split
+    · exact hf a
+    · rfl
+
+theorem change_apart (l : List α) (k : Option κ) (f : α → α) (hf : ∀ a, key (f a) = key a)
+    (h : Apart l) : Apart (l.change k f) := by
+  unfold Apart at *
+  rwa [change_map l k f key hf]
+
+theorem changeWhere_apart (l : List α) (p : α → Bool) (f : α → α) (hf : ∀ a, key (f a) = key a)
+    (h : Apart l) : Apart (l.changeWhere p f) :=
+  map_apart l _ (fun a => by split <;> simp [hf]) h
 
 theorem keepLast_apart (l : List α) (a : α) (h : Apart l) : Apart (l.keepLast a) := by
   unfold List.keepLast
@@ -55,6 +84,21 @@ theorem keepLast_apart (l : List α) (a : α) (h : Apart l) : Apart (l.keepLast 
       have := keepFirst_apart l a h
       unfold List.keepFirst at this
       rwa [ite_eq_right (by simp_all)] at this
+
+theorem keepFirst_keeps (l : List α) (a b : α) (h : b ∈ l) : b ∈ l.keepFirst a := by
+  unfold List.keepFirst
+  split
+  · exact h
+  · exact List.mem_append_left _ h
+
+/-- What has the key of a thing in `l` may be another thing. -/
+theorem keepLast_keeps (l : List α) (a b : α) (h : b ∈ l) : ∃ c ∈ l.keepLast a, key c = key b := by
+  unfold List.keepLast
+  split
+  · exact ⟨b, h, rfl⟩
+  · split
+    · exact ⟨_, List.mem_map_of_mem h, by split <;> simp_all⟩
+    · exact ⟨b, List.mem_append_left _ h, rfl⟩
 
 theorem keepFirst_held (l : List α) (a : α) (h : l.any (key · = key a) = true) :
     l.keepFirst a = l := by

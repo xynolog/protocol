@@ -586,6 +586,26 @@ def conversationState (id : String) (log : List Event) : Option ConversationSoFa
 | `guard b` | Where `b` is not so, the event does not fit what came before it. There is no state after it, and none after any that comes later. |
 | `some s` | `s`, the state after an event that fits. |
 
+**This is so of every log, but where a row says of which.** It is said of what the functions above come to
+and, in the first row, of the numbers of a log's events. Of a conversation, it is so where that can be read:
+
+| What is so | Proved as |
+|---|---|
+| **In a log that one copy of the knowledge base wrote, each event has a higher number than those before it,** whichever of a command's events a crash left, and whichever lines can't be read. | `numbers_rise` |
+| **The `version` of a resource's annotations is how many events its log has.** | `version_is_count` |
+| **No two annotations of a resource have one id.** | `annotations_apart` |
+| **No event changes what an annotation points at,** or anything else of it but its body and when it was `modified`. One that is added under the id of one that was removed is another annotation. | `target_stays` |
+| **A resource has one display at most, if only its first event makes one.** | `one_display` |
+| **Each content of a resource has one anchored text at most.** | `one_text` |
+| **The anchored text that a resource shows is of the content its display has.** | `shows_its_own` |
+| **No two turns of a conversation have one id, and no two of its runs.** | `keys_apart` |
+| **A run that is over stays exactly as it was,** whatever comes after it, as long as the conversation can be read. | `over_run_stays` |
+| **A turn comes after one that was there before it,** or begins the conversation. | `after_one_there` |
+| **A run that was answered has one turn as its answer, and any other run has none.** | `answered_once` |
+| **The vocabulary has each entity type once, and each tag schema's id once.** | `vocabulary_apart` |
+| **The vocabulary only grows:** whatever comes after, each entity type stays, and each tag schema's id. | `only_grows` |
+| **Each DID has one profile, and they are in the order of the DIDs.** | `profiles_in_order` |
+
 **Three things are worked out from the state,** and are no event's:
 
 - **The storage-uri entries.** A resource has one for the place of each of its representations, and of each
