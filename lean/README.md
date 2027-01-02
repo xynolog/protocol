@@ -14,6 +14,11 @@ Lean:
 - what the Steward asks for ([`STEWARD.md`](../contract/STEWARD.md#the-rules)). When it looks, when a rule
   pauses, and what a job's id is are not here.
 
+**`Xynolog/Merged/` is apart from these, and not normative.** It gives one order for a log that more than
+one copy of a knowledge base wrote to, once they are merged with every line of each kept. `ARCHIVIST.md` takes
+a stream's events by their sequence numbers, and does not say what order such a log has. No page shows this
+one, and no Archivist goes by it.
+
 ## What is where
 
 | Path | What it holds | Where it comes from |
@@ -27,6 +32,7 @@ Lean:
 | `Xynolog/Json.lean` | What the types are made of, where Lean has no type of its own for it | By hand |
 | `Xynolog/Proofs/` | What is so of every log, and what is not; of the Steward's rules; and of a launcher after any steps. A theorem that is not only a step to another has a sentence that says it | By hand |
 | `Xynolog/Cases.lean` | The cases that `make generate` prints, and what the functions come to on each | By hand |
+| `Xynolog/Merged/` | The one order of a log that more than one copy wrote to. What is so of it is in `Proofs/Merged/` | By hand |
 | `Check.lean` | What holds the types and the functions to those cases | By hand |
 | `Breaks/` | The rules once more, with a switch at each place that could be otherwise | By hand; it reads the text of `Xynolog/`, so a rule that changes is broken as it is now |
 | `WriteCases.lean`, `WriteAskCases.lean` | What finds the ways to be wrong that no case notices, and writes a case for each: of the event rules, and of what is accepted | By hand |
@@ -196,3 +202,4 @@ and a rule that is wrong they don't. The cases by hand do.
   suite looks: after a stop, after a crash, and after a line that can't be read.
 - That a case would notice a rule that is wrong in two places at once, or in a way that is none of those
   above.
+- That anything puts a log in the order that `Xynolog/Merged/` says: no case asks for it.
