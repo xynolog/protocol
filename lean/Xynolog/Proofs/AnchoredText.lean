@@ -15,12 +15,9 @@ theorem texts_apart_after (v : View) (e : Event) (h : Apart v.texts) :
     | exact h.sublist (List.Sublist.map _ List.filter_sublist)
 
 /-- **Each content of a resource has one anchored text at most.** -/
-theorem one_text (id : String) (log : List Event) : Apart (resourceState id log).texts := by
-  suffices h : ∀ v : View, Apart v.texts → Apart (log.foldl changeResource v).texts from
-    h _ (by simp [Apart])
-  induction log with
-  | nil => intro v h; exact h
-  | cons e log ih => intro v h; exact ih _ (texts_apart_after v e h)
+theorem one_text (id : String) (log : List Event) : Apart (resourceState id log).texts :=
+  log.foldlRecOn (motive := fun v => Apart v.texts) changeResource (by simp [Apart])
+    fun v h e _ => texts_apart_after v e h
 
 theorem showText_shows (v : View) (text : Representation)
     (h : text ∈ (showText v).resource.representations) (ht : text.rel = some .anchoredText) :

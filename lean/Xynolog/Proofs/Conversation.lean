@@ -79,29 +79,10 @@ theorem over_after (c c' : ConversationSoFar) (e : Event) (h : KeysApart c)
   · obtain ⟨h1, _, rfl⟩ := he; exact over_untouched _ hl _ _ h1 r hr hs
   · obtain ⟨h1, rfl⟩ := he; exact over_untouched _ hl _ _ h1 r hr hs
 
-theorem keys_apart_after_all (log : List Event) (c c' : ConversationSoFar) (h : KeysApart c)
-    (he : log.foldlM changeConversation c = some c') : KeysApart c' := by
-  induction log generalizing c with
-  | nil => simp at he; exact he ▸ h
-  | cons e log ih =>
-    simp only [List.foldlM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at he
-    obtain ⟨d, hd, he⟩ := he
-    exact ih d (keys_apart_after c d e h hd) he
-
-theorem over_after_all (log : List Event) (c c' : ConversationSoFar) (h : KeysApart c)
-    (he : log.foldlM changeConversation c = some c') (r : Run) (hr : r ∈ c.runs)
-    (hs : r.state ≠ .«open») : r ∈ c'.runs := by
-  induction log generalizing c with
-  | nil => simp at he; exact he ▸ hr
-  | cons e log ih =>
-    simp only [List.foldlM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at he
-    obtain ⟨d, hd, he⟩ := he
-    exact ih d (keys_apart_after c d e h hd) he (over_after c d e h hd r hr hs)
-
 /-- **No two turns of a conversation have one id, and no two of its runs.** -/
 theorem keys_apart (id : String) (log : List Event) (c : ConversationSoFar)
     (h : conversationState id log = some c) : KeysApart c :=
-  keys_apart_after_all log _ c (by simp [KeysApart, Apart]) h
+  foldlM_keeps h (by simp [KeysApart, Apart]) fun c h e c' he => keys_apart_after c c' e h he
 
 /-- **A run that is over stays exactly as it was,** whatever comes after it, as long as the
 conversation can be read. -/
@@ -111,7 +92,8 @@ theorem over_run_stays (id : String) (log more : List Event) (c c' : Conversatio
   unfold conversationState at h h'
   rw [List.foldlM_append] at h'
   simp only [Option.bind_eq_bind, h, Option.bind_some] at h'
-  exact over_after_all more c c' (keys_apart id log c h) h' r hr hs
+  exact (foldlM_keeps (good := fun c => KeysApart c ∧ r ∈ c.runs) h' ⟨keys_apart id log c h, hr⟩
+    fun c h e c' he => ⟨keys_apart_after c c' e h.1 he, over_after c c' e h.1 he r h.2 hs⟩).2
 
 theorem prior_after (c c' : ConversationSoFar) (e : Event) (he : changeConversation c e = some c')
     (h : ∀ before turn after, c.turns = before ++ turn :: after → ∀ prior,
@@ -141,20 +123,10 @@ theorem prior_after (c c' : ConversationSoFar) (e : Event) (he : changeConversat
 theorem after_one_there (id : String) (log : List Event) (c : ConversationSoFar)
     (h : conversationState id log = some c) (before after : List ConversationTurn)
     (turn : ConversationTurn) (ht : c.turns = before ++ turn :: after) (prior : String)
-    (hp : turn.priorTurnId = some prior) : ∃ t ∈ before, t.turnId = prior := by
-  suffices g : ∀ d : ConversationSoFar,
-      (∀ before turn after, d.turns = before ++ turn :: after → ∀ prior,
-        turn.priorTurnId = some prior → ∃ t ∈ before, t.turnId = prior) →
-      log.foldlM changeConversation d = some c → ∃ t ∈ before, t.turnId = prior from
-    g _ (by simp) h
-  clear h
-  induction log with
-  | nil => intro d hd he; simp at he; exact hd before turn after (he ▸ ht) prior hp
-  | cons e log ih =>
-    intro d hd he
-    simp only [List.foldlM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at he
-    obtain ⟨d', hd', he⟩ := he
-    exact ih d' (prior_after d d' e hd' hd) he
+    (hp : turn.priorTurnId = some prior) : ∃ t ∈ before, t.turnId = prior :=
+  foldlM_keeps (good := fun c => ∀ before turn after, c.turns = before ++ turn :: after → ∀ prior,
+      turn.priorTurnId = some prior → ∃ t ∈ before, t.turnId = prior) h (by simp)
+    (fun c h e c' he => prior_after c c' e he h) before turn after ht prior hp
 
 /-- How many turns are the answer of each run, and that each answer is of a run that is there. -/
 def AnsweredOnce (c : ConversationSoFar) : Prop :=
@@ -247,17 +219,9 @@ theorem answered_after (c c' : ConversationSoFar) (e : Event) (hk : KeysApart c)
 /-- **A run that was answered has one turn as its answer, and any other run has none.** -/
 theorem answered_once (id : String) (log : List Event) (c : ConversationSoFar)
     (h : conversationState id log = some c) (run : Run) (hr : run ∈ c.runs) :
-    c.turns.countP (·.runId = some run.runId) = if run.state = .answered then 1 else 0 := by
-  suffices g : ∀ d : ConversationSoFar, KeysApart d → AnsweredOnce d →
-      log.foldlM changeConversation d = some c → AnsweredOnce c from
-    (g _ (by simp [KeysApart, Apart]) (by simp [AnsweredOnce]) h).1 run hr
-  clear h
-  induction log with
-  | nil => intro d _ hd he; simp at he; exact he ▸ hd
-  | cons e log ih =>
-    intro d hk hd he
-    simp only [List.foldlM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at he
-    obtain ⟨d', hd', he⟩ := he
-    exact ih d' (keys_apart_after d d' e hk hd') (answered_after d d' e hk hd hd') he
+    c.turns.countP (·.runId = some run.runId) = if run.state = .answered then 1 else 0 :=
+  (foldlM_keeps (good := fun c => KeysApart c ∧ AnsweredOnce c) h
+    (by simp [KeysApart, Apart, AnsweredOnce]) fun c h e c' he =>
+      ⟨keys_apart_after c c' e h.1 he, answered_after c c' e h.1 h.2 he⟩).2.1 run hr
 
 end Xynolog.Conversation

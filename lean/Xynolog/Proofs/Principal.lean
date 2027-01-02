@@ -17,13 +17,9 @@ theorem insert_in_order {α : Type} (l : ByKey α) (k : String) (a : α)
 /-- **Each DID has one profile, and they are in the order of the DIDs.** -/
 theorem profiles_in_order (log : List Event) :
     (profilesState log).profiles.entries.Pairwise (·.1 < ·.1) := by
-  suffices h : ∀ k : Profiles, k.profiles.entries.Pairwise (·.1 < ·.1) →
-      (log.foldl changeProfiles k).profiles.entries.Pairwise (·.1 < ·.1) from
-    h _ (by simp)
-  induction log with
-  | nil => intro k h; exact h
-  | cons e log ih =>
-    intro k h; apply ih; unfold changeProfiles; split
+  refine log.foldlRecOn (motive := fun k => k.profiles.entries.Pairwise (·.1 < ·.1)) changeProfiles ?_ ?_
+  · simp
+  · intro k h e _; unfold changeProfiles; split
     exact insert_in_order _ _ _ h
 
 end Xynolog.Principal
