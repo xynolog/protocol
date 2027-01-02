@@ -22,6 +22,7 @@ let contract ~root = Rules.contract ~root ~schema_at registry messages
 let resource = Rules.module_ Resource
 let accepts = Rules.accepts Conversation
 let made = List.nth Rules.proofs 1
+let numbers = List.hd Rules.of_every_log
 
 let text file =
   In_channel.with_open_bin (Filename.concat root file) In_channel.input_all
@@ -109,6 +110,13 @@ let () =
   refused ~why:"no longer proves what is promised" made
     (with_ "theorem begins_with_a_turn" "theorem begins")
     (otherwise "what is promised");
+  refused ~why:"promises of every log what is not proved" Rules.protocol
+    (with_ "points at,** or anything else of it but"
+       "points at,** or anything else of it, not even")
+    (otherwise "what is so of every log");
+  refused ~why:"no longer proves what is so of every log" numbers
+    (with_ "theorem numbers_rise" "theorem rise")
+    (otherwise "what is so of every log");
   refused ~why:"says another thing of an operation" Rules.lists at_its_end
     (otherwise "the operations");
   refused ~why:"says another thing of an operation" Rules.protocol at_its_end

@@ -12,8 +12,8 @@
      colon, and what that is, is a row of the page's: of what is done with a
      list, where it is written of `l`, and of the words, where not. What is
      accepted has a table of its own.
-   - A theorem of what is accepted whose doc comment begins in bold is a row of
-     what is promised.
+   - A theorem whose doc comment begins in bold is a row of what is promised: of
+     every log, or of what is accepted.
    - Each refusal of such a command, as definitions/ has it, is a row too.
 
    The page has each block and each table as it is printed here, and no other
@@ -41,9 +41,24 @@ let transport = "lean/Xynolog/Transport.lean"
 let proofs =
   [ "lean/Xynolog/Proofs/Accepts.lean"; "lean/Xynolog/Proofs/Made.lean" ]
 
+(* What is proved of every log. *)
+let of_every_log =
+  List.map
+    (Printf.sprintf "lean/Xynolog/Proofs/%s.lean")
+    [
+      "Numbers";
+      "Resource";
+      "Display";
+      "AnchoredText";
+      "Conversation";
+      "Vocabulary";
+      "Principal";
+    ]
+
 (* Every file of Lean's that is read here. *)
 let files registry =
   (lists :: words :: transport :: proofs)
+  @ of_every_log
   @ List.map module_ (Lean_types.kinds registry)
   @ List.map accepts Lean_types.asked_of
 
@@ -133,6 +148,7 @@ let printed ~root ~schema_at (registry : R.t) messages =
   let* lists = read lists in
   let* words = read words in
   let* transport = read transport in
+  let* of_every_log = all of_every_log in
   let* proofs = all proofs in
   let* blocks = each (blocks protocol) (streams @ accepts) in
   let* state_types = each types streams in
@@ -145,6 +161,9 @@ let printed ~root ~schema_at (registry : R.t) messages =
       (said (lists :: words :: streams))
   in
   let rows = List.map (fun (written, is) -> [ code written; is ]) in
+  let promised files =
+    table [ "What is so"; "Proved as" ] (List.concat_map promises files)
+  in
   Ok
     (blocks
     @ [
@@ -152,6 +171,7 @@ let printed ~root ~schema_at (registry : R.t) messages =
         ("the keys", table [ "Of a list of"; "The key is" ] keys);
         ("the operations", table [ "Written"; "Is" ] (rows operations));
         ("the words", table [ "Word"; "Is" ] (rows words));
+        ("what is so of every log", promised of_every_log);
         ("the types of what is asked", table [ "Type"; "Is" ] asked_types);
         ( "the words of what is accepted",
           table [ "Word"; "Is" ] (rows (said accepts)) );
@@ -161,9 +181,7 @@ let printed ~root ~schema_at (registry : R.t) messages =
             (List.concat_map
                (refused ~schema_at registry messages)
                Lean_types.asked_of) );
-        ( "what is promised",
-          table [ "What is so"; "Proved as" ] (List.concat_map promises proofs)
-        );
+        ("what is promised", promised proofs);
       ])
 
 (* contract/ARCHIVIST.md, under the repository's [root], shows each part as it

@@ -14,7 +14,7 @@ theorem insert_in_order {α : Type} (l : ByKey α) (k : String) (a : α)
   · exact hx
   · exact Std.lt_trans hx hy
 
-/-- Whatever the log, the profiles are in the order of the DIDs, and each DID has one. -/
+/-- **Each DID has one profile, and they are in the order of the DIDs.** -/
 theorem profiles_in_order (log : List Event) :
     (profilesState log).profiles.entries.Pairwise (·.1 < ·.1) := by
   suffices h : ∀ k : Profiles, k.profiles.entries.Pairwise (·.1 < ·.1) →

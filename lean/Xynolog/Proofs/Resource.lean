@@ -55,7 +55,7 @@ theorem version_after (v : View) (e : Event) :
   simp only [showText_annotations]
   split <;> (try split) <;> rfl
 
-/-- The version is how many events there are. -/
+/-- **The `version` of a resource's annotations is how many events its log has.** -/
 theorem version_is_count (id : String) (log : List Event) :
     (resourceState id log).annotations.version = log.length := by
   suffices h : ∀ v : View, (log.foldl changeResource v).annotations.version =
@@ -75,7 +75,7 @@ theorem annotations_apart_after (v : View) (e : Event) (h : Apart v.annotations.
     | exact remove_apart _ _ h
     | (refine change_apart _ _ _ ?_ h; intro _; rfl)
 
-/-- **No two annotations of a resource have one id, whatever its log.** -/
+/-- **No two annotations of a resource have one id.** -/
 theorem annotations_apart (id : String) (log : List Event) :
     Apart (resourceState id log).annotations.annotations := by
   suffices h : ∀ v : View, Apart v.annotations.annotations →
@@ -84,5 +84,44 @@ theorem annotations_apart (id : String) (log : List Event) :
   induction log with
   | nil => intro v h; exact h
   | cons e log ih => intro v h; exact ih _ (annotations_apart_after v e h)
+
+theorem state_next (id : String) (log : List Event) (e : Event) :
+    resourceState id (log ++ [e]) = changeResource (resourceState id log) e := by
+  simp [resourceState]
+
+/-- **No event changes what an annotation points at,** or anything else of it but its body and when it
+was `modified`. One that is added under the id of one that was removed is another annotation. -/
+theorem target_stays (id : String) (log : List Event) (e : Event) (a b : Annotation)
+    (ha : a ∈ (resourceState id log).annotations.annotations)
+    (hb : b ∈ (resourceState id (log ++ [e])).annotations.annotations) (h : b.id = a.id) :
+    b = { a with body := b.body, modified := b.modified } := by
+  have same : ∀ c ∈ (resourceState id log).annotations.annotations, c.id = a.id → c = a :=
+    fun c hc hk => apart_unique _ (annotations_apart id log) c a hc ha (congrArg some hk)
+  rw [state_next] at hb
+  generalize resourceState id log = v at ha hb same
+  unfold changeResource at hb
+  simp only [showText_annotations] at hb
+  split at hb <;> (try split at hb) <;> (try dsimp only at hb)
+  case h_7 =>
+    unfold List.keepFirst at hb
+    split at hb
+    · rw [← same b hb h]
+    · rename_i hn
+      rcases List.mem_append.mp hb with hb | hb
+      · rw [← same b hb h]
+      · rw [List.mem_singleton] at hb
+        exact absurd (List.any_eq_true.mpr ⟨a, ha, by simp [key, hb ▸ h.symm]⟩) hn
+  case h_8 =>
+    unfold List.remove at hb
+    split at hb
+    · rw [← same b hb h]
+    · rw [← same b (List.mem_filter.mp hb).1 h]
+  case h_9 =>
+    unfold List.change at hb
+    split at hb
+    · rw [← same b hb h]
+    · obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hb
+      split at h <;> rename_i hk <;> simp only [hk, ite_true, ite_false] <;> rw [← same c hc h]
+  all_goals rw [← same b hb h]
 
 end Xynolog.Resource

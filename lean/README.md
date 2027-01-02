@@ -54,7 +54,8 @@ table has as data: a Steward has code for it.
 - What a module of `EventRules/` or `Accepts/` has after each line that says the page shows it, as it is.
 - The doc comment of each `structure` there and in `Transport.lean`, and the key of each `instance : Keyed`.
 - Each paragraph of a doc comment that says what is written, in backticks, then a colon and what that is.
-- The doc comment of each theorem of `Proofs/Accepts.lean` and `Proofs/Made.lean` that begins in bold.
+- The doc comment of each theorem that begins in bold, in the modules of `Proofs/` that
+  [`shown_rules.ml`](../compiler/lib/shown_rules.ml) names: for what is so of every log, and for what is accepted.
 
 **`LAUNCHER-CONTROL.md` takes these from here:**
 
@@ -191,5 +192,7 @@ and a rule that is wrong they don't. The cases by hand do.
   the next. The launcher has tests of its own for that.
 - That a state, an operation or a word, the Steward's too, is what the English beside it says, beyond what
   the cases and the proofs show. A proof is of the definitions here.
+- That a log's events are numbered as `Numbered` in `Proofs/Numbers.lean` says, beyond where the conformance
+  suite looks: after a stop, after a crash, and after a line that can't be read.
 - That a case would notice a rule that is wrong in two places at once, or in a way that is none of those
   above.

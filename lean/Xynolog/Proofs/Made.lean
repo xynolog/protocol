@@ -114,19 +114,6 @@ def ShownFromTheWayBack (c : ConversationSoFar) : Prop :=
 def Run.fixed (run : Run) : String × String × String × Option String :=
   (run.runId, run.answersTurnId, run.shownFromTurnId, run.callsShownFromTurnId)
 
-theorem change_fixed (runs : List Run) (k : Option String) (f : Run → Run)
-    (hf : ∀ run, (f run).fixed = run.fixed) : (runs.change k f).map Run.fixed = runs.map Run.fixed := by
-  unfold List.change
-  split
-  · rfl
-  · rw [List.map_map]
-    apply List.map_congr_left
-    intro run _
-    simp only [Function.comp]
-    split
-    · exact hf run
-    · rfl
-
 theorem of_fixed (runs runs' : List Run) (h : runs'.map Run.fixed = runs.map Run.fixed) (run : Run)
     (hr : run ∈ runs') : ∃ its ∈ runs, its.fixed = run.fixed := by
   have : run.fixed ∈ runs.map Run.fixed := h ▸ List.mem_map_of_mem hr
@@ -172,8 +159,8 @@ theorem made_goes_back (id : String) (log : List Event) (h : Made id log) (c : C
       obtain ⟨_, _, _, rfl⟩ := hc
       have hnew : ∀ turn ∈ r.conversation.turns, turn.turnId ≠ q.turnId := by
         simpa [List.hasNone, key] using hnew
-      have hfixed := change_fixed r.conversation.runs q.runId
-        (fun run => { run with state := .answered, ended := e.timestamp }) (fun _ => rfl)
+      have hfixed := change_map r.conversation.runs q.runId
+        (fun run => { run with state := .answered, ended := e.timestamp }) Run.fixed (fun _ => rfl)
       constructor
       · intro turn hturn id hid
         have : ∃ run ∈ r.conversation.runs, run.runId = id ∧
@@ -222,19 +209,19 @@ theorem made_goes_back (id : String) (log : List Event) (h : Made id log) (c : C
       rw [List.mem_singleton.mp hm] at hp
       simp only [changeConversation, hp, guard_then, Option.some.injEq] at hc
       obtain ⟨_, _, rfl⟩ := hc
-      exact kept r.conversation _ rfl (by dsimp only; apply change_fixed; intro _; rfl) ih
+      exact kept r.conversation _ rfl (by dsimp only; apply change_map; intro _; rfl) ih
     case conversationReturnTool q =>
       obtain ⟨rfl, _⟩ := returnTool_ok r q l hrule
       rw [List.mem_singleton.mp hm] at hp
       simp only [changeConversation, hp, guard_then, Option.some.injEq] at hc
       obtain ⟨_, _, rfl⟩ := hc
-      exact kept r.conversation _ rfl (by dsimp only; apply change_fixed; intro _; rfl) ih
+      exact kept r.conversation _ rfl (by dsimp only; apply change_map; intro _; rfl) ih
     case conversationEndRun q =>
       obtain ⟨rfl, _⟩ := endRun_ok r q l hrule
       rw [List.mem_singleton.mp hm] at hp
       simp only [changeConversation, hp, guard_then, Option.some.injEq] at hc
       obtain ⟨_, rfl⟩ := hc
-      exact kept r.conversation _ rfl (by dsimp only; apply change_fixed; intro _; rfl) ih
+      exact kept r.conversation _ rfl (by dsimp only; apply change_map; intro _; rfl) ih
 
 /-- **In a conversation that commands made, an answer comes after its question:** the turn that a run
 answers is on the way back from the one that is its answer. -/
