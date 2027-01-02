@@ -36,7 +36,7 @@ it, and what holds that.
   arrive on stdin; answers and the launcher's notifications leave on stdout.
   Each message is one line of UTF-8 JSON. Nothing else is written to stdout:
   what an operation prints there or to stderr is its request's progress.
-  *Held by `cli/cmd/xynolog/control_wire_test.go`.*
+  *Held by `cli/cmd/xynoros/control_wire_test.go`.*
 - **F2.** A line that is not JSON, or holds more than one JSON value, is
   answered with -32700 under a null id. A batch is answered with -32600 under
   a null id, since each request goes on a line of its own. So is a message that
@@ -44,8 +44,10 @@ it, and what holds that.
   does not define.
   *Held by `definitions/tables/control/request_cases.ml`.*
 - **F3.** A request's id is a string or an integer, and the string `"1"` and
-  the integer `1` are two ids. A null id or a fraction names no request, so it
-  is answered with -32600 under a null id. So is an id that is
+  the integer `1` are two ids. A null id, a number written with a fraction or an
+  exponent, or an integer past the bounds of
+  [`request_id.ml`](../definitions/schemas/control/request_id.ml) names no
+  request, so it is answered with -32600 under a null id. So is an id that is
   [in flight](#requests-and-turns), and that is looked at before the request's
   method and its params are.
   *Held by `definitions/tables/control/request_cases.ml`,
@@ -66,7 +68,7 @@ it, and what holds that.
   launcher's version, whether it is a development build, and the API versions
   it speaks. `launcher.about` is not exclusive and reads nothing of the
   machine.
-  *Held by `cli/cmd/xynolog/control_wire_test.go`.*
+  *Held by `cli/cmd/xynoros/control_wire_test.go`.*
 
 ## Params
 
@@ -202,7 +204,8 @@ it, and what holds that.
   loudly: it does not use the message, and it does not fill in what is
   missing. An answer under a null id is about no request. A client takes it as
   its own mistake, and fails as loudly.
-  *Held by `desktop/electron/control-client.test.ts`.*
+  *Held by `desktop/electron/control-client.test.ts`; for an answer under a null
+  id, by no case.*
 
 ## Progress
 
@@ -226,8 +229,10 @@ it, and what holds that.
 ## Requests and turns
 
 A request that the launcher takes runs an operation, which is what its method
-does. An exclusive method's operation waits for its turn first. What becomes of
-each request, and of its operation, is written in Lean, in
+does. An exclusive method's operation waits for its turn first. A request that is
+refused for its method, its version or its params (F4, V1, P1) is not taken: that
+refusal, under its own id, is its one answer, and nothing here is about it. What
+becomes of each request that is taken, and of its operation, is written in Lean, in
 [`lean/`](../lean/README.md), and shown here as it is there: a page that shows it
 otherwise is refused. To follow it takes no Lean:
 
@@ -247,7 +252,7 @@ inductive Answer where
   deriving DecidableEq
 
 /-- A line about the request `n`, of those the launcher took, counted from 0. The line itself has only
-the `id`. A request that is refused is not taken, and its refusal is under no `id`. -/
+the `id`. A request under an `id` that is in flight is not taken, and is `refused` under no `id`. -/
 inductive Line where
   | asked (n : Nat) (id : String)
   | told (n : Nat) (id : String)
@@ -293,8 +298,8 @@ def Calls.answer (c : Calls) (n : Nat) (answer : Answer) : Calls :=
 ```
 
 An `asked` line is the client's request. A `told` line is any notification from
-the launcher about one, and an `answered` line is its answer. A refusal has the
-code -32600, and a null id.
+the launcher about one, and an `answered` line is its answer. A `refused` line
+has the code -32600, and a null id (F3).
 
 **What becomes of its operation.**
 
@@ -393,13 +398,13 @@ can:
 |---|---|
 | **A request has one answer once it is answered, and none before.** | `answered_once` |
 | **Once a request is answered, nothing more is said of it,** whatever its operation says. | `nothing_after_the_answer` |
-| **A client can go by the `id` alone.** What the launcher says under an `id` is about the last request it took under that `id`. | `id_is_enough` |
+| **What the launcher says of a request it took is about the last one it took under that `id`.** So a client that uses an `id` again only once it has read the answer can go by the `id` alone. | `id_is_enough` |
 | **One operation holds the turn at a time.** | `one_turn` |
 | **Turns are given in the order the requests came.** | `in_order` |
 | **A request with no answer yet waits for its turn, or its operation runs.** | `open_goes_on` |
 | **Nobody waits for nothing.** Where an operation waits and none holds the turn, one of those that wait is next. | `somebody_is_next` |
 | **A request that is cancelled as it waits never runs,** whatever comes after. | `cancelled_as_it_waits` |
-| **An operation that runs goes on when its request is cancelled, and holds its turn as before.** | `cancelled_as_it_runs` |
+| **An operation that runs goes on until it ends, and holds its turn until then or until it gives it up.** Cancelling its request doesn't stop it, nor does closing the launcher's stdin. | `runs_to_its_end` |
 | **A cancelled answer says `mayStillRun: false` where the operation never runs, and `true` where it had begun.** | `says_if_it_ran` |
 | **Once the launcher reads no more, every request it took has its answer, and none waits.** | `closing_answers_all` |
 | **From then on nothing begins, and the launcher exits when what runs has ended.** No step leaves more running than before, and an operation that ends leaves one fewer. | `closing_ends` |
@@ -407,10 +412,10 @@ can:
 [`sequence_cases.ml`](../definitions/tables/control/sequence_cases.ml) gives
 requests and what operations do, a step at a time, each with what comes of it.
 [`lean_sequence_cases.ml`](../definitions/tables/control/lean_sequence_cases.ml)
-has more, which Lean writes: one for each way that a step could be wrong in one
-place and that no case there would show.
+has more, which Lean writes for the ways that a step could be wrong in one place
+and that no case there would show, where a sequence can show them.
 *Held by both, `cli/internal/launcher/control_sequences_test.go` and
-`cli/cmd/xynolog/control_wire_test.go`.*
+`cli/cmd/xynoros/control_wire_test.go`.*
 
 - **C3.** Each turn ends with the server back in the directory it was started
   in, so one request's start in a root does not move where the next request
@@ -437,7 +442,8 @@ place and that no case there would show.
 
 - **S1.** SIGINT and SIGTERM do what the end of stdin does. The launcher exits
   with status 0, or with status 1 if reading stdin failed.
-  *Held by `cli/cmd/xynolog/control_wire_test.go`.*
+  *Held by `cli/internal/launcher/control_sequences_test.go`; that the launcher
+  takes the signals themselves, by no case.*
 - **S2.** A client that quits cancels its requests, closes the launcher's
   stdin, and waits a bounded time for it to exit before it kills it.
   *Held by `desktop/electron/control-client.test.ts`.*

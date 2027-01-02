@@ -6,7 +6,7 @@ let failures = ref 0
 
 (* The census's cases, each a change to the model; the census asserts each
    one. *)
-let classified_on_the_model = 521
+let classified_on_the_model = 528
 let asserted_on_the_model = ref 0
 
 (* The model, changed, must be refused with this refusal among those it
@@ -306,6 +306,10 @@ let sequence_step case step change =
                 t.control_sequence_cases.cases;
           };
       })
+
+(* The same, where the client sends [line]. *)
+let sequence_line case step line =
+  sequence_step case step (fun step -> { step with does = Line { line } })
 
 let rpc_code index change =
   tables (fun (t : Tables.t) ->
@@ -1659,9 +1663,9 @@ let () =
      control/rpc-codes.json";
   refuses ~why:"has a control API answer under no JSON-RPC code"
     "control/request-cases.json"
-    (request_answer 9 (fun e ->
+    (request_answer 11 (fun e ->
          { e with error = { e.error with code = -32099 } }))
-    "/cases/9/answer/error/code: is -32099, which is no code of \
+    "/cases/11/answer/error/code: is -32099, which is no code of \
      control/rpc-codes.json";
   refuses ~why:"has a control request case name a method the API lacks"
     "control/request-cases.json"
@@ -1671,13 +1675,13 @@ let () =
      no method or notification of";
   refuses ~why:"has a method the API has be answered as not found"
     "control/request-cases.json"
-    (request_line 9
+    (request_line 11
        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"launcher.about\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}")
-    "/cases/9/line: names launcher.about, which control/methods.json states, \
+    "/cases/11/line: names launcher.about, which control/methods.json states, \
      and is answered as no method (-32601)";
   refuses ~why:"has a refusal of params be retryable"
     "control/request-cases.json"
-    (request_answer 10 (fun e ->
+    (request_answer 12 (fun e ->
          {
            e with
            error =
@@ -1690,11 +1694,11 @@ let () =
                    e.error.data;
              };
          }))
-    "/cases/10/answer/error/data/retryable: is true, where errors/codes.json \
+    "/cases/12/answer/error/data/retryable: is true, where errors/codes.json \
      states control.invalid-params is false (/control/codes/0/retryable)";
   refuses ~why:"has an operation's failure answered as invalid params"
     "control/request-cases.json"
-    (request_answer 10 (fun e ->
+    (request_answer 12 (fun e ->
          {
            e with
            error =
@@ -1707,11 +1711,11 @@ let () =
                    e.error.data;
              };
          }))
-    "/cases/10/answer/error/data/code: is control.invalid-value, which \
+    "/cases/12/answer/error/data/code: is control.invalid-value, which \
      errors/codes.json answers under -32000, not -32602 (/control/codes/4/rpc)";
   refuses ~why:"has a method not found carry a control code"
     "control/request-cases.json"
-    (request_answer 9 (fun e ->
+    (request_answer 11 (fun e ->
          {
            e with
            error =
@@ -1728,7 +1732,7 @@ let () =
                    };
              };
          }))
-    "/cases/9/answer/error/data: is stated, and no control code of \
+    "/cases/11/answer/error/data: is stated, and no control code of \
      errors/codes.json is answered under -32601";
   refuses ~why:"has a cancelled answer not say whether it may still run"
     "control/sequence-cases.json"
@@ -1763,7 +1767,7 @@ let () =
      which every control.cancelled says";
   refuses ~why:"has a refusal of params say whether it may still run"
     "control/request-cases.json"
-    (request_answer 10 (fun e ->
+    (request_answer 12 (fun e ->
          {
            e with
            error =
@@ -1776,38 +1780,91 @@ let () =
                    e.error.data;
              };
          }))
-    "/cases/10/answer/error/data/mayStillRun: is stated, and only \
+    "/cases/12/answer/error/data/mayStillRun: is stated, and only \
      control.cancelled says it";
   refuses ~why:"has a sequence ask for a method the API lacks"
     "control/sequence-cases.json"
-    (sequence_step 0 0 (fun step ->
-         {
-           step with
-           does =
-             Line
-               {
-                 line =
-                   "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"workers.lists\",\"params\":{}}";
-               };
-         }))
+    (sequence_line 0 0
+       "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"workers.lists\",\"params\":{}}")
     "/cases/0/steps/0/does/line: names workers.lists, which \
+     control/methods.json states no method of, nor a notification from the \
+     client";
+  refuses ~why:"has a sequence send what only the launcher does"
+    "control/sequence-cases.json"
+    (sequence_line 0 0
+       "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"requestId\":1,\"kind\":\"log\",\"text\":\"hello\"}}")
+    "/cases/0/steps/0/does/line: names notifications/progress, which \
      control/methods.json states no method of, nor a notification from the \
      client";
   refuses ~why:"has a sequence send params its method doesn't take"
     "control/sequence-cases.json"
-    (sequence_step 0 0 (fun step ->
-         {
-           step with
-           does =
-             Line
-               {
-                 line =
-                   "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"workers.list\",\"params\":{}}";
-               };
-         }))
+    (sequence_line 0 0
+       "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"workers.list\",\"params\":{}}")
     "/cases/0/steps/0/does/line: has params that are not \
      https://xynolog.org/protocol/WorkersListParams.json's, at \"\": lacks \
      apiVersion";
+  refuses ~why:"has a sequence send what is not JSON"
+    "control/sequence-cases.json"
+    (sequence_line 0 0 "workers.list")
+    "/cases/0/steps/0/does/line: is not JSON";
+  refuses ~why:"has a sequence send what is no JSON-RPC 2.0"
+    "control/sequence-cases.json"
+    (sequence_line 0 0
+       "{\"id\":1,\"method\":\"workers.list\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}")
+    "/cases/0/steps/0/does/line: is no JSON-RPC 2.0 message: \
+     control/request-cases.json has what is answered to such a line";
+  refuses ~why:"has a sequence ask under an id that is none"
+    "control/sequence-cases.json"
+    (sequence_line 0 0
+       "{\"jsonrpc\":\"2.0\",\"id\":1.5,\"method\":\"workers.list\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}")
+    "/cases/0/steps/0/does/line: has an id that is not \
+     https://xynolog.org/protocol/RequestId.json's, at \"\": is 1.5, which is \
+     no string or integer";
+  refuses ~why:"has a sequence ask under no id" "control/sequence-cases.json"
+    (sequence_line 0 0
+       "{\"jsonrpc\":\"2.0\",\"method\":\"workers.list\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}")
+    "/cases/0/steps/0/does/line: asks for workers.list under no id";
+  refuses ~why:"has a sequence give a cancellation an id"
+    "control/sequence-cases.json"
+    (sequence_line 0 0
+       "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":1}}")
+    "/cases/0/steps/0/does/line: gives notifications/cancelled an id";
+  refuses ~why:"has a sequence of Lean's ask for a method the API lacks"
+    "control/lean-sequence-cases.json"
+    (tables (fun (t : Tables.t) ->
+         let lean = t.control_lean_sequence_cases in
+         {
+           t with
+           control_lean_sequence_cases =
+             {
+               lean with
+               cases =
+                 nth 0
+                   (fun (c : Tables.Control_lean_sequence_cases.cases_item) ->
+                     {
+                       c with
+                       steps =
+                         nth 0
+                           (fun (step :
+                                  Tables.Control_lean_sequence_cases
+                                  .control_sequence_cases_steps_item) ->
+                             {
+                               step with
+                               does =
+                                 Line
+                                   {
+                                     line =
+                                       "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"workers.lists\",\"params\":{}}";
+                                   };
+                             })
+                           c.steps;
+                     })
+                   lean.cases;
+             };
+         }))
+    "/cases/0/steps/0/does/line: names workers.lists, which \
+     control/methods.json states no method of, nor a notification from the \
+     client";
   refuses ~why:"has a method that isn't exclusive give up its turn"
     "control/methods.json"
     (control_methods (fun t ->

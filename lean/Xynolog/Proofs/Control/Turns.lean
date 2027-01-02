@@ -475,8 +475,8 @@ theorem nothing_after_the_answer (n : Nat) (h : s.calls.isAnswered n = true) (hx
     have then_ := ih now.1 hx
     exact ⟨then_.1, then_.2.trans now.2⟩
 
-/-- **A client can go by the `id` alone.** What the launcher says under an `id` is about the last request
-it took under that `id`. -/
+/-- **What the launcher says of a request it took is about the last one it took under that `id`.** So a
+client that uses an `id` again only once it has read the answer can go by the `id` alone. -/
 theorem id_is_enough (h : ({} : Server).after steps = some s) (before rest : List Line) (line : Line)
     (hl : s.calls.lines = before ++ [line] ++ rest) (n : Nat) (id : String) (hs : line.says n id) :
     lastAsked id before = some n := (kept h).sound.read_right before line rest hl n id hs
@@ -516,14 +516,22 @@ theorem somebody_is_next (hw : .waits ∈ s.work) (hn : .runs (holdsTurn := true
 
 /-! ### What is cancelled -/
 
-/-- An operation that never runs is left so by any step. -/
-theorem never_cancel (m n : Nat) (h : s.work[n]? = some .never) : (s.cancel m).work[n]? = some .never := by
+/-- What an operation does is left so by a cancellation, but where it waits. -/
+theorem work_cancel (m n : Nat) (w : Work) (hw : w ≠ .waits) (h : s.work[n]? = some w) :
+    (s.cancel m).work[n]? = some w := by
   unfold Server.cancel; split
-  · rename_i hw
-    have : m ≠ n := by rintro rfl; simp [h] at hw
+  · rename_i hm
+    have : m ≠ n := by rintro rfl; rw [h] at hm; exact hw (Option.some.inj hm)
     simpa [List.getElem?_set_ne this] using h
   · exact h
 
+theorem work_cancels (l : List Nat) (n : Nat) (w : Work) (hw : w ≠ .waits) (h : s.work[n]? = some w) :
+    (l.foldl Server.cancel s).work[n]? = some w := by
+  induction l generalizing s with
+  | nil => exact h
+  | cons m l ih => exact ih (work_cancel m n w hw h)
+
+/-- An operation that never runs is left so by any step. -/
 theorem never_step (step : Step) (n : Nat) (h : s.work[n]? = some .never) (hx : s.step step = some t) :
     t.work[n]? = some .never := by
   have hlt := (List.getElem?_eq_some_iff.mp h).1
@@ -540,17 +548,12 @@ theorem never_step (step : Step) (n : Nat) (h : s.work[n]? = some .never) (hx : 
   case cancel =>
     obtain ⟨_, hx⟩ := hx
     split at hx <;> simp at hx <;> subst hx
-    · exact never_cancel _ _ h
+    · exact work_cancel _ _ _ (by simp) h
     · exact h
   case close =>
     obtain ⟨hc, hx⟩ := hx
     simp at hx; subst hx
-    show ((List.range s.work.length).foldl Server.cancel s).work[n]? = some .never
-    generalize List.range s.work.length = l
-    clear hlt other hc
-    induction l generalizing s with
-    | nil => exact h
-    | cons m l ih => exact ih (never_cancel m n h)
+    exact work_cancels _ _ _ (by simp) h
   case begin m =>
     obtain ⟨hn, hx⟩ := hx
     simp only [Server.isNext, decide_eq_true_eq] at hn
@@ -580,13 +583,47 @@ theorem cancelled_as_it_waits (id : String) (n : Nat) (hf : s.calls.inFlight id 
     obtain ⟨v, hv, hm⟩ := hm
     exact ih hm (never_step step n now hv)
 
-/-- **An operation that runs goes on when its request is cancelled, and holds its turn as before.** -/
-theorem cancelled_as_it_runs (id : String) (n : Nat) (hf : s.calls.inFlight id = some n)
-    (hr : s.runs n = true) (hx : s.step (.cancel id) = some t) : t.work = s.work := by
-  obtain ⟨_, hr⟩ := runs_iff.mp hr
-  simp only [Server.step, guard_then, hf, Option.some.injEq] at hx
-  obtain ⟨_, rfl⟩ := hx
-  simp [Server.cancel, hr]
+/-- **An operation that runs goes on until it ends, and holds its turn until then or until it gives it
+up.** Cancelling its request doesn't stop it, nor does closing the launcher's stdin. -/
+theorem runs_to_its_end (step : Step) (n : Nat) (holdsTurn : Bool)
+    (hr : s.work[n]? = some (.runs holdsTurn)) (hx : s.step step = some t) (he : step ≠ .finish n) :
+    t.runs n = true ∧ (step ≠ .giveUpTurn n → t.work[n]? = some (.runs holdsTurn)) := by
+  have still : t.work[n]? = some (.runs holdsTurn) →
+      t.runs n = true ∧ (step ≠ .giveUpTurn n → t.work[n]? = some (.runs holdsTurn)) :=
+    fun h => ⟨runs_iff.mpr ⟨_, h⟩, fun _ => h⟩
+  have hlt := (List.getElem?_eq_some_iff.mp hr).1
+  cases step <;> simp only [Server.step, guard_then] at hx
+  case ask =>
+    obtain ⟨_, hx⟩ := hx
+    split at hx <;> simp at hx <;> subst hx
+    · exact still hr
+    · exact still (by simpa [List.getElem?_append_left hlt] using hr)
+  case cancel =>
+    obtain ⟨_, hx⟩ := hx
+    split at hx <;> simp at hx <;> subst hx
+    · exact still (work_cancel _ _ _ (by simp) hr)
+    · exact still hr
+  case close =>
+    obtain ⟨_, hx⟩ := hx
+    simp at hx; subst hx
+    exact still (work_cancels _ _ _ (by simp) hr)
+  case begin m =>
+    obtain ⟨hn, hx⟩ := hx
+    simp only [Server.isNext, decide_eq_true_eq] at hn
+    simp at hx; subst hx
+    have : m ≠ n := by rintro rfl; simp [hr] at hn
+    exact still (by simpa [List.getElem?_set_ne this] using hr)
+  case tell => obtain ⟨_, hx⟩ := hx; simp at hx; subst hx; exact still hr
+  case giveUpTurn m =>
+    obtain ⟨_, hx⟩ := hx; simp at hx; subst hx
+    by_cases hm : m = n
+    · subst hm
+      exact ⟨runs_iff.mpr ⟨false, List.getElem?_set_self hlt⟩, fun h => absurd rfl h⟩
+    · exact still (by simpa [List.getElem?_set_ne hm] using hr)
+  case finish m =>
+    obtain ⟨_, hx⟩ := hx; simp at hx; subst hx
+    have : m ≠ n := by rintro rfl; exact he rfl
+    exact still (by simpa [List.getElem?_set_ne this] using hr)
 
 /-- **A cancelled answer says `mayStillRun: false` where the operation never runs, and `true` where it had
 begun.** -/

@@ -13,7 +13,7 @@ inductive Answer where
   deriving DecidableEq
 
 /-- A line about the request `n`, of those the launcher took, counted from 0. The line itself has only
-the `id`. A request that is refused is not taken, and its refusal is under no `id`. -/
+the `id`. A request under an `id` that is in flight is not taken, and is `refused` under no `id`. -/
 inductive Line where
   | asked (n : Nat) (id : String)
   | told (n : Nat) (id : String)

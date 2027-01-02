@@ -57,5 +57,5 @@ each file it must write and the module it is written of. sdk's generator
 has the submodule at `protocol/`, a link to it in `codegen/`, and
 `(vendored_dirs protocol)` in `codegen/dune`. The checks of the checkout
 itself, the directory of the fixtures, `contract/ARCHIVIST.md`,
-`contract/STEWARD.md`, the Markdown's links and the name of a knowledge
-base's folder, are `check`'s alone.
+`contract/LAUNCHER-CONTROL.md`, `contract/STEWARD.md`, the Markdown's links and
+the name of a knowledge base's folder, are `check`'s alone.

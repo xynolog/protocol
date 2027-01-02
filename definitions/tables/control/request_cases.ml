@@ -75,6 +75,24 @@ let v =
               Some (Error { id = None; error = { code = -32600; data = None } });
           };
           {
+            name =
+              "an integer written with a fraction names no request, though the \
+               fraction is none";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":1.0,\"method\":\"launcher.about\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
+            answer =
+              Some (Error { id = None; error = { code = -32600; data = None } });
+          };
+          {
+            name =
+              "an integer past what RequestId.json has names no request: a \
+               double can't tell it from the next";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":9007199254740992,\"method\":\"launcher.about\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
+            answer =
+              Some (Error { id = None; error = { code = -32600; data = None } });
+          };
+          {
             name = "a null id names no request";
             line =
               "{\"jsonrpc\":\"2.0\",\"id\":null,\"method\":\"launcher.about\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
@@ -932,6 +950,13 @@ let v =
             line =
               "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"requestId\":1,\"kind\":\"log\",\"text\":\"hello\"}}";
             answer = None;
+          };
+          {
+            name = "an integer written with an exponent names no request";
+            line =
+              "{\"jsonrpc\":\"2.0\",\"id\":1e2,\"method\":\"launcher.about\",\"params\":{\"apiVersion\":\"control.xynolog.org/v1alpha1\"}}";
+            answer =
+              Some (Error { id = None; error = { code = -32600; data = None } });
           };
         ];
     }

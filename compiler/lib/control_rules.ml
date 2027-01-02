@@ -38,9 +38,10 @@
    methods table states, or a notification it states: only a case answered
    with -32601 (F4) names neither.
 
-   A line of a sequence is a request of a method the table states, or a
-   notification from the client, and its params are what that one's schema
-   has. A request that is answered under no id is refused for its id alone, so
+   A line of a sequence is a JSON-RPC 2.0 message: a request of a method the
+   table states, under an id that RequestId.json has, or a notification from
+   the client, under none. Its params are what that one's schema has. A
+   request that is answered under no id is refused for its id alone, so
    nothing is asked of its method, nor of its params. Whether each step can
    happen, and what comes of it, is Lean's to say (lean/). *)
 
@@ -469,62 +470,92 @@ let case_methods ~(read_json : string -> Yojson.Safe.t option)
          | _ -> [])
        cases)
 
-let sequence_lines ~ids ~codes ~schema_at ~read_json
-    (methods : Tables.Control_methods.t) =
-  let params_of name =
-    match
-      List.find_opt
-        (fun (m : Tables.Control_methods.methods_item) -> m.name = name)
-        methods.methods
-    with
-    | Some method_ -> Some method_.params
-    | None ->
-        Option.map
-          (fun (n : Tables.Control_methods.notifications_item) -> n.params)
-          (List.find_opt
-             (fun (n : Tables.Control_methods.notifications_item) ->
-               n.name = name && n.from = Client)
-             methods.notifications)
+(* The schema of a request's id. *)
+let request_id = Decode.base ^ "RequestId.json"
+
+(* Whether [json] is a JSON-RPC 2.0 message, whatever it asks for. *)
+let is_message = function
+  | `Assoc members ->
+      List.assoc_opt "jsonrpc" members = Some (`String "2.0")
+      && List.for_all
+           (fun (member, _) ->
+             List.mem member [ "jsonrpc"; "id"; "method"; "params" ])
+           members
+  | _ -> false
+
+(* What a client's message is of, by its [method]: a method, or a notification
+   from the client, with the schema of its params. *)
+type sent = Method of string | Notification of string
+
+let sent_as (methods : Tables.Control_methods.t) name =
+  let method_ =
+    List.find_opt
+      (fun (m : Tables.Control_methods.methods_item) -> m.name = name)
+      methods.methods
+  and notification =
+    List.find_opt
+      (fun (n : Tables.Control_methods.notifications_item) ->
+        n.name = name && n.from = Client)
+      methods.notifications
   in
+  match (method_, notification) with
+  | Some method_, _ -> Some (Method method_.params)
+  | None, Some notification -> Some (Notification notification.params)
+  | None, None -> None
+
+let sequence_lines ~ids ~codes ~schema_at ~read_json methods =
   let held file (pointer, step) =
     let pointer = pointer / "does" / "line" in
     let refuse message = [ { Decode.file; pointer; message } ] in
+    let not_ target what json =
+      List.concat_map
+        (fun (at_, why) ->
+          refuse
+            (Printf.sprintf "has %s not %s's, at %S: %s" what target at_ why))
+        (Validate.errors ids ~codes schema_at
+           (Schema
+              { Schema.empty with ref_ = Some { Decode.target; file; pointer } })
+           json "")
+    in
     let is_refused =
       List.exists
         (fun seen -> at "/answer/id" seen = Some `Null)
         (items (at "/seen" step))
     in
     match at "/does/line" step with
-    | Some (`String line) when not is_refused -> (
+    | Some (`String line) -> (
         match Yojson.Safe.from_string line with
         | exception Yojson.Json_error _ -> refuse "is not JSON"
         | message -> (
+            let id = at "/id" message in
             let named =
               match at "/method" message with
-              | Some (`String name) -> Some name
-              | _ -> None
+              | Some (`String name) -> name
+              | _ -> "nothing"
             in
-            match Option.bind named params_of with
-            | None ->
-                refuse
-                  (Printf.sprintf
-                     "names %s, which control/methods.json states no method \
-                      of, nor a notification from the client"
-                     (Option.value ~default:"nothing" named))
-            | Some target ->
-                List.concat_map
-                  (fun (at_, why) ->
-                    refuse
-                      (Printf.sprintf "has params that are not %s's, at %S: %s"
-                         target at_ why))
-                  (Validate.errors ids ~codes schema_at
-                     (Schema
-                        {
-                          Schema.empty with
-                          ref_ = Some { Decode.target; file; pointer };
-                        })
-                     (Option.value ~default:`Null (at "/params" message))
-                     "")))
+            if not (is_message message) then
+              refuse
+                "is no JSON-RPC 2.0 message: control/request-cases.json has \
+                 what is answered to such a line"
+            else
+              match (sent_as methods named, id) with
+              | _, Some id when is_refused -> not_ request_id "an id that is" id
+              | None, _ ->
+                  refuse
+                    (Printf.sprintf
+                       "names %s, which control/methods.json states no method \
+                        of, nor a notification from the client"
+                       named)
+              | Some (Notification _), Some _ ->
+                  refuse (Printf.sprintf "gives %s an id" named)
+              | Some (Method _), None ->
+                  refuse (Printf.sprintf "asks for %s under no id" named)
+              | Some (Method target | Notification target), _ ->
+                  Option.fold ~none:[]
+                    ~some:(not_ request_id "an id that is")
+                    id
+                  @ not_ target "params that are"
+                      (Option.value ~default:`Null (at "/params" message))))
     | _ -> []
   in
   List.concat_map

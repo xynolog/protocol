@@ -6,13 +6,13 @@ let v =
     {
       comment =
         "The JSON-RPC error codes the launcher's control API answers with \
-         (contract/LAUNCHER-CONTROL.md). A \
-         definitions/tables/control/request_cases.ml answer's code is one of \
-         these. An answer under a code that a control code of \
-         definitions/tables/errors/codes.ml names as its `rpc` carries that \
-         code in its data, retryable as that code is; an answer under a code \
-         with `data` carries that data; an answer under any other code carries \
-         none.";
+         (contract/LAUNCHER-CONTROL.md). The code of an answer in \
+         control/request-cases.json, control/sequence-cases.json or \
+         control/lean-sequence-cases.json is one of these. An answer under a \
+         code that a control code of definitions/tables/errors/codes.ml names \
+         as its `rpc` carries that code in its data, retryable as that code \
+         is; an answer under a code with `data` carries that data; an answer \
+         under any other code carries none.";
       codes =
         [
           {

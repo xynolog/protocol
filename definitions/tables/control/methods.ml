@@ -134,8 +134,8 @@ let v =
             docs =
               "Sign in at the issuer a stack's knowledge base trusts, by the \
                device grant, and keep the session in the launcher's store: \
-               xynolog login. Exclusive while it finds the stack; the wait for \
-               the person is not.";
+               xynolog login. Exclusive until it has sent the device code; the \
+               wait for the person is not.";
           };
           {
             name = "auth.logout";

@@ -25,7 +25,7 @@ Lean:
 | `Xynolog/Steward/` | The Steward's words and its rules, how a rule and a definition are read as data, and what is lacking by them | By hand |
 | `Xynolog/Control/` | What is said of a request, what becomes of its operation, and `Cases.lean`, which puts the sequences to them | By hand |
 | `Xynolog/Json.lean` | What the types are made of, where Lean has no type of its own for it | By hand |
-| `Xynolog/Proofs/` | What is so of every log, and what is not. A theorem that is not only a step to another has a sentence that says it | By hand |
+| `Xynolog/Proofs/` | What is so of every log, and what is not; of the Steward's rules; and of a launcher after any steps. A theorem that is not only a step to another has a sentence that says it | By hand |
 | `Xynolog/Cases.lean` | The cases that `make generate` prints, and what the functions come to on each | By hand |
 | `Check.lean` | What holds the types and the functions to those cases | By hand |
 | `Breaks/` | The rules once more, with a switch at each place that could be otherwise | By hand; it reads the text of `Xynolog/`, so a rule that changes is broken as it is now |
