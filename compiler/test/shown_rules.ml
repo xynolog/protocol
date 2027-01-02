@@ -5,6 +5,7 @@
 
 module Rules = Xynolog_protocol.Shown_rules
 
+let mark = Xynolog_protocol.Lean_text.mark Rules.protocol
 let root = Sys.argv.(1)
 
 let spec =
@@ -134,11 +135,11 @@ let () =
     (fun _ -> None)
     (resource ^ ": /: is missing");
   refused ~why:"does not say where what the page shows begins" resource
-    (with_ Rules.mark "")
-    (Printf.sprintf "%s: /: has nothing after %S" resource Rules.mark);
+    (with_ mark "")
+    (Printf.sprintf "%s: /: has nothing after %S" resource mark);
   refused ~why:"says twice that what the page shows begins" accepts
-    (with_ Rules.mark (Rules.mark ^ "\n\n" ^ Rules.mark))
-    (Printf.sprintf "%s: /: has nothing after %S" accepts Rules.mark);
+    (with_ mark (mark ^ "\n\n" ^ mark))
+    (Printf.sprintf "%s: /: has nothing after %S" accepts mark);
   refused ~why:"has a state it says nothing of" resource
     (with_ "-/\nstructure View" "-/\n\nstructure View")
     (resource ^ ": /: has 1 lines that begin \"structure \", and 0 are a row's");

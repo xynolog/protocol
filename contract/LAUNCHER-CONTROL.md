@@ -9,8 +9,9 @@ report is the request's result.
 This document states the rules every launcher and every client keep. The
 shapes are not stated here.
 [`definitions/tables/control/methods.ml`](../definitions/tables/control/methods.ml)
-names each method, whether it is exclusive, the notifications it may send,
-and the schema of its params and of its result, each schema by its `$id`
+names each method, whether it is exclusive and gives up its turn, the
+notifications it may send, and the schema of its params and of its result,
+each schema by its `$id`
 (`https://xynolog.org/protocol/AboutParams.json`), never by its path; the
 schemas beside it are the shapes, and each it names is one of them; the
 `control` group of
@@ -25,7 +26,9 @@ and the schemas both sides validate against.
 **How this document is held.** Each rule ends with *Held by* and what fails
 when a launcher or a client breaks it: a case table, a census or a test, by
 its path. A rule marked "Held by no case" is one nothing checks. Nothing
-checks that a path named here exists.
+checks that a path named here exists. What becomes of a request, whatever it
+asks for, is no numbered rule: [Requests and turns](#requests-and-turns) says
+it, and what holds that.
 
 ## Framing
 
@@ -33,18 +36,22 @@ checks that a path named here exists.
   arrive on stdin; answers and the launcher's notifications leave on stdout.
   Each message is one line of UTF-8 JSON. Nothing else is written to stdout:
   what an operation prints there or to stderr is its request's progress.
-  *Held by `cli/control_wire_test.go`.*
+  *Held by `cli/cmd/xynoros/control_wire_test.go`.*
 - **F2.** A line that is not JSON, or holds more than one JSON value, is
   answered with -32700 under a null id. A batch is answered with -32600 under
   a null id, since each request goes on a line of its own. So is a message that
   does not state `"jsonrpc": "2.0"` and a method, or that has a member JSON-RPC
   does not define.
   *Held by `definitions/tables/control/request_cases.ml`.*
-- **F3.** A request's id is a string or an integer. A null id or a fraction is
-  answered with -32600, because an id names one request. A request whose id is
-  one in flight is answered with -32600. An id can be used again once its
-  request is answered.
-  *Held by `definitions/tables/control/request_cases.ml`.*
+- **F3.** A request's id is a string or an integer, and the string `"1"` and
+  the integer `1` are two ids. A null id, a number written with a fraction or an
+  exponent, or an integer past the bounds of
+  [`request_id.ml`](../definitions/schemas/control/request_id.ml) names no
+  request, so it is answered with -32600 under a null id. So is an id that is
+  [in flight](#requests-and-turns), and that is looked at before the request's
+  method and its params are.
+  *Held by `definitions/tables/control/request_cases.ml`,
+  `definitions/tables/control/sequence_cases.ml`.*
 - **F4.** A method the API has none of is answered with -32601.
   *Held by `definitions/tables/control/request_cases.ml`.*
 
@@ -61,7 +68,7 @@ checks that a path named here exists.
   launcher's version, whether it is a development build, and the API versions
   it speaks. `launcher.about` is not exclusive and reads nothing of the
   machine.
-  *Held by `cli/control_wire_test.go`.*
+  *Held by `cli/cmd/xynoros/control_wire_test.go`.*
 
 ## Params
 
@@ -159,9 +166,6 @@ checks that a path named here exists.
 
 ## Answers and errors
 
-- **E1.** Every request gets exactly one answer: a result that holds to its
-  method's result schema, or an error.
-  *Held by `cli/control_wire_test.go`.*
 - **E2.** If an operation fails, the answer is -32000, with data that holds to
   [`definitions/schemas/control/error_data.ml`](../definitions/schemas/control/error_data.ml). The data has a code
   from the `control` group of `definitions/tables/errors/codes.ml`, says whether the request is
@@ -169,7 +173,8 @@ checks that a path named here exists.
   - `fields`, for the params at fault;
   - `choices`, every target that `control.target-ambiguous` could mean;
   - `supported`, the versions the launcher speaks;
-  - `mayStillRun`, for a start that was cancelled.
+  - `mayStillRun`, for every request that was cancelled: whether its operation
+    had begun.
 
   The message is the command line's own refusal, as it would print it. Each
   control code is answered under the code its `rpc` names: -32602 for
@@ -197,8 +202,10 @@ checks that a path named here exists.
 - **E5.** A client holds every result, every error's data and every
   notification it receives to the same schemas. On a mismatch it fails
   loudly: it does not use the message, and it does not fill in what is
-  missing.
-  *Held by `desktop/electron/control-client.test.ts`.*
+  missing. An answer under a null id is about no request. A client takes it as
+  its own mistake, and fails as loudly.
+  *Held by `desktop/electron/control-client.test.ts`; for an answer under a null
+  id, by no case.*
 
 ## Progress
 
@@ -214,29 +221,202 @@ checks that a path named here exists.
   request's progress, with the kind `output`. A line printed between requests
   is a diagnostic on the launcher's stderr.
   *Held by no case.*
-- **O3.** All of a request's progress is sent before its answer, and none is
-  sent after it.
-  *Held by `cli/control_wire_test.go`.*
 - **O4.** Progress is the person's view of a request, and a client may show
   it or not. A client never reads a fact out of a progress line: what a client
   acts on is in a result.
   *Held by no case.*
 
-## Concurrency
+## Requests and turns
 
-- **C1.** Exclusive methods (`exclusive` in `definitions/tables/control/methods.ml`) run one at a time,
-  in the order their requests arrived. A request that is not exclusive runs
-  at once. A request waiting for its turn that is cancelled is answered with
-  `control.cancelled`, and never runs.
-  *Held by `cli/internal/launcher/control_units_test.go`.*
-- **C2.** Three methods give up their turn before they are answered:
-  - `auth.login`, once it has sent the device code, because it then waits for
-    a person and holds no other request off;
-  - `logs.follow`, once it has found the sources it follows, because it
-    streams until it is cancelled;
-  - `service.run`, once its instance's container runs, because it is
-    answered only when the instance exits (R6).
-  *Held by no case.*
+A request that the launcher takes runs an operation, which is what its method
+does. An exclusive method's operation waits for its turn first. A request that is
+refused for its method, its version or its params (F4, V1, P1) is not taken: that
+refusal, under its own id, is its one answer, and nothing here is about it. What
+becomes of each request that is taken, and of its operation, is written in Lean, in
+[`lean/`](../lean/README.md), and shown here as it is there: a page that shows it
+otherwise is refused. To follow it takes no Lean:
+
+- `l[n]?` is what the list `l` has at `n`, counted from 0, if it has anything
+  there. `l.set n a` is `l` with `a` there. `++` joins two lists.
+- `{ s with work := w }` is `s` with `w` for its `work`, and all else as it was.
+- A step whose `guard` isn't so can't happen.
+
+**What is said of a request.**
+
+```lean
+/-- What an answer says: that the operation ended, or that the request was cancelled, and whether its
+operation may still run. -/
+inductive Answer where
+  | ended
+  | cancelled (mayStillRun : Bool)
+  deriving DecidableEq
+
+/-- A line about the request `n`, of those the launcher took, counted from 0. The line itself has only
+the `id`. A request under an `id` that is in flight is not taken, and is `refused` under no `id`. -/
+inductive Line where
+  | asked (n : Nat) (id : String)
+  | told (n : Nat) (id : String)
+  | answered (n : Nat) (id : String) (answer : Answer)
+  | refused
+  deriving DecidableEq
+
+structure Call where
+  id : String
+  answered : Bool
+  deriving DecidableEq
+
+/-- Each request the launcher took, and each line, in the order they came. -/
+structure Calls where
+  calls : List Call := []
+  lines : List Line := []
+  deriving DecidableEq
+
+/-- The request in flight under `id`: the launcher took it, and has not answered it. -/
+def Calls.inFlight (c : Calls) (id : String) : Option Nat :=
+  c.calls.findIdx? fun call => call.id = id ∧ call.answered = false
+
+/-- A request comes. It is refused where one is in flight under its `id`. -/
+def Calls.ask (c : Calls) (id : String) : Calls :=
+  if (c.inFlight id).isSome then { c with lines := c.lines ++ [.refused] }
+  else {
+    calls := c.calls ++ [{ id := id, answered := false }]
+    lines := c.lines ++ [.asked c.calls.length id] }
+
+/-- The launcher says something of the request `n`: nothing, once it is answered. -/
+def Calls.tell (c : Calls) (n : Nat) : Calls :=
+  match c.calls[n]? with
+  | some { id, answered := false } => { c with lines := c.lines ++ [.told n id] }
+  | _ => c
+
+/-- The launcher answers the request `n`, unless it has. -/
+def Calls.answer (c : Calls) (n : Nat) (answer : Answer) : Calls :=
+  match c.calls[n]? with
+  | some { id, answered := false } => {
+    calls := c.calls.set n { id := id, answered := true }
+    lines := c.lines ++ [.answered n id answer] }
+  | _ => c
+```
+
+An `asked` line is the client's request. A `told` line is any notification from
+the launcher about one, and an `answered` line is its answer. A `refused` line
+has the code -32600, and a null id (F3).
+
+**What becomes of its operation.**
+
+```lean
+/-- What a request's operation does. It waits for its turn. It runs, and holds the turn or doesn't. It
+has ended. Or it never runs, since its request was cancelled as it waited. -/
+inductive Work where
+  | waits
+  | runs (holdsTurn : Bool)
+  | ended
+  | never
+  deriving DecidableEq
+
+def Work.isRunning : Work → Bool
+  | .runs _ => true
+  | _ => false
+
+/-- The requests, what the operation of each does, and whether the launcher reads no more. -/
+structure Server where
+  calls : Calls := {}
+  work : List Work := []
+  closed : Bool := false
+  deriving DecidableEq
+
+/-- What can happen. The client asks, cancels a request, or closes the launcher's stdin, which SIGINT and
+SIGTERM do too. An operation begins, says something of itself, gives up its turn, or ends. -/
+inductive Step where
+  | ask (id : String) (exclusive : Bool)
+  | cancel (id : String)
+  | close
+  | begin (n : Nat)
+  | tell (n : Nat)
+  | giveUpTurn (n : Nat)
+  | finish (n : Nat)
+
+/-- Whether the operation `n` is next: it waits, none holds the turn, and none that came before it
+waits. -/
+def Server.isNext (s : Server) (n : Nat) : Bool :=
+  s.work[n]? = some .waits ∧ .runs (holdsTurn := true) ∉ s.work ∧ .waits ∉ s.work.take n
+
+/-- Whether the operation `n` runs. -/
+def Server.runs (s : Server) (n : Nat) : Bool := s.work[n]?.any Work.isRunning
+
+/-- The request `n` is cancelled, and so answered at once. Its operation never runs where it waits, and
+goes on where it runs. -/
+def Server.cancel (s : Server) (n : Nat) : Server :=
+  if s.work[n]? = some .waits then { s with
+    calls := s.calls.answer n (.cancelled (mayStillRun := false))
+    work := s.work.set n .never }
+  else { s with calls := s.calls.answer n (.cancelled (mayStillRun := true)) }
+
+/-- The server after a step, or none where that can't happen. -/
+def Server.step (s : Server) : Step → Option Server
+  | .ask id exclusive => do
+    guard (s.closed = false)
+    if (s.calls.inFlight id).isSome then some { s with calls := s.calls.ask id }
+    else some { s with
+      calls := s.calls.ask id
+      work := s.work ++ [if exclusive then .waits else .runs (holdsTurn := false)] }
+  | .cancel id => do
+    guard (s.closed = false)
+    match s.calls.inFlight id with
+    | some n => some (s.cancel n)
+    | none => some s
+  | .close => do
+    guard (s.closed = false)
+    some { (List.range s.work.length).foldl Server.cancel s with closed := true }
+  | .begin n => do
+    guard (s.isNext n)
+    some { s with work := s.work.set n (.runs (holdsTurn := true)) }
+  | .tell n => do
+    guard (s.runs n)
+    some { s with calls := s.calls.tell n }
+  | .giveUpTurn n => do
+    guard (s.work[n]? = some (.runs (holdsTurn := true)))
+    some { s with work := s.work.set n (.runs (holdsTurn := false)) }
+  | .finish n => do
+    guard (s.runs n)
+    some { s with
+      calls := s.calls.answer n .ended
+      work := s.work.set n .ended }
+
+/-- Whether the launcher exits: it reads no more, and no operation runs. -/
+def Server.exits (s : Server) : Bool := s.closed ∧ ¬ s.work.any Work.isRunning
+```
+
+An operation that `isNext` begins at once, and nothing else has to happen first.
+Whether a request is `exclusive`, and whether its operation gives up its turn
+before it ends, its method's row says in
+[`methods.ml`](../definitions/tables/control/methods.ml), and its `docs` when.
+
+**What follows from these steps,** whichever happen, and in whatever order they
+can:
+
+| What is so | Proved as |
+|---|---|
+| **A request has one answer once it is answered, and none before.** | `answered_once` |
+| **Once a request is answered, nothing more is said of it,** whatever its operation says. | `nothing_after_the_answer` |
+| **What the launcher says of a request it took is about the last one it took under that `id`.** So a client that uses an `id` again only once it has read the answer can go by the `id` alone. | `id_is_enough` |
+| **One operation holds the turn at a time.** | `one_turn` |
+| **Turns are given in the order the requests came.** | `in_order` |
+| **A request with no answer yet waits for its turn, or its operation runs.** | `open_goes_on` |
+| **Nobody waits for nothing.** Where an operation waits and none holds the turn, one of those that wait is next. | `somebody_is_next` |
+| **A request that is cancelled as it waits never runs,** whatever comes after. | `cancelled_as_it_waits` |
+| **An operation that runs goes on until it ends, and holds its turn until then or until it gives it up.** Cancelling its request doesn't stop it, nor does closing the launcher's stdin. | `runs_to_its_end` |
+| **A cancelled answer says `mayStillRun: false` where the operation never runs, and `true` where it had begun.** | `says_if_it_ran` |
+| **Once the launcher reads no more, every request it took has its answer, and none waits.** | `closing_answers_all` |
+| **From then on nothing begins, and the launcher exits when what runs has ended.** No step leaves more running than before, and an operation that ends leaves one fewer. | `closing_ends` |
+
+[`sequence_cases.ml`](../definitions/tables/control/sequence_cases.ml) gives
+requests and what operations do, a step at a time, each with what comes of it.
+[`lean_sequence_cases.ml`](../definitions/tables/control/lean_sequence_cases.ml)
+has more, which Lean writes for the ways that a step could be wrong in one place
+and that no case there would show, where a sequence can show them.
+*Held by both, `cli/internal/launcher/control_sequences_test.go` and
+`cli/cmd/xynoros/control_wire_test.go`.*
+
 - **C3.** Each turn ends with the server back in the directory it was started
   in, so one request's start in a root does not move where the next request
   resolves.
@@ -244,16 +424,13 @@ checks that a path named here exists.
 
 ## Cancellation
 
-- **K1.** A client gives up on a request by sending `notifications/cancelled`
-  with its id. The launcher answers that request with `control.cancelled`,
-  unless it has already answered it. A cancellation of a request the launcher
-  does not know is ignored. A notification is never answered, and neither is
-  a notification the API does not define.
+- **K1.** A client cancels a request by sending `notifications/cancelled` with
+  its id. A cancelled answer is `control.cancelled`. A notification is never
+  answered, and neither is a notification the API does not define.
   *Held by `definitions/tables/control/request_cases.ml`.*
-- **K2.** A start cannot be stopped partway. Cancelled, `stack.start` is
-  answered with `control.cancelled` and `mayStillRun: true`, and the start goes
-  on to its end, holding its turn. Nothing it started is stopped. A client that
-  wants the stack gone sends `stack.stop` next, which waits for that turn.
+- **K2.** A start cannot be stopped partway. Cancelled once it has begun, it
+  goes on to its end, and nothing it started is stopped. A client that wants the
+  stack gone sends `stack.stop` next, which waits for the start's turn to end.
   *Held by no case.*
 - **K3.** `logs.follow` sends `notifications/log` for each line a service
   writes. A follow that the client cancels is answered with
@@ -263,10 +440,10 @@ checks that a path named here exists.
 
 ## Shutdown
 
-- **S1.** When stdin ends, or the launcher gets SIGINT or SIGTERM, it reads no
-  more requests. It cancels each request in flight, waits for each to end, and
-  exits with status 0. It exits with status 1 if reading stdin failed.
-  *Held by `cli/control_wire_test.go`.*
+- **S1.** SIGINT and SIGTERM do what the end of stdin does. The launcher exits
+  with status 0, or with status 1 if reading stdin failed.
+  *Held by `cli/internal/launcher/control_sequences_test.go`; that the launcher
+  takes the signals themselves, by no case.*
 - **S2.** A client that quits cancels its requests, closes the launcher's
   stdin, and waits a bounded time for it to exit before it kills it.
   *Held by `desktop/electron/control-client.test.ts`.*
@@ -315,10 +492,10 @@ address an instance and this machine meet at.
   of the caller's is the caller's to read.
   *Held by no case.*
 - **R6.** `service.run` is exclusive until its instance's container runs,
-  then gives up its turn (C2). It sends `notifications/serviceStarted` once,
+  then gives up its turn. It sends `notifications/serviceStarted` once,
   then `notifications/serviceOutput` for every line the instance writes,
   each with the stream it was on, and is answered when the instance exits,
-  after the last of them (O3). An instance's name is unique among the
+  after the last of them. An instance's name is unique among the
   target's instances that run on this machine: a run of a name in use is
   refused with `control.instance-in-use`, whichever control server or
   command runs it. `service.signal` of an instance that has exited, whose

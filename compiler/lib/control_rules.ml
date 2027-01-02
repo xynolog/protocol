@@ -10,6 +10,8 @@
    table's schema, which no control schema refers to, so it is stated twice
    and held so.
 
+   A method gives up its turn only where it has one: where it is exclusive.
+
    control/service-groups.json states each service role's group. Its groups,
    in order, are control/ServiceGroup.json's, and its roles, read in order,
    are control/ServiceRole.json's: each role in exactly one group, the enum
@@ -21,17 +23,27 @@
 
    control/rpc-codes.json states each JSON-RPC code the API answers with,
    each once. Each control code of errors/codes.json is answered under one
-   of them, its [rpc]. A request-cases.json answer's code is one of them,
-   and its data is what the code's row says:
+   of them, its [rpc]. The code of an answer that a table of cases states
+   (request-cases.json, sequence-cases.json, lean-sequence-cases.json) is one
+   of them, and its data is what the code's row says:
    - under a code with [data] (-32603, E4), that data, of a control code;
    - under a code some control code is answered under (-32602, -32000: V1,
      P1, E2), a control code answered under it, retryable as that code is
      (E3);
    - under any other, none.
+   An answer's data has [mayStillRun] where its code is control.cancelled,
+   and nowhere else.
 
    A request case whose line is a JSON object naming a method names one the
    methods table states, or a notification it states: only a case answered
-   with -32601 (F4) names neither. *)
+   with -32601 (F4) names neither.
+
+   A line of a sequence is a JSON-RPC 2.0 message: a request of a method the
+   table states, under an id that RequestId.json has, or a notification from
+   the client, under none. Its params are what that one's schema has. A
+   request that is answered under no id is refused for its id alone, so
+   nothing is asked of its method, nor of its params. Whether each step can
+   happen, and what comes of it, is Lean's to say (lean/). *)
 
 let file = "control/methods.json"
 let area = "control/"
@@ -136,6 +148,23 @@ let local_providers ~(read_json : string -> Yojson.Safe.t option) =
         };
       ]
 
+let turns (table : Tables.Control_methods.t) =
+  List.concat
+    (List.mapi
+       (fun m (method_ : Tables.Control_methods.methods_item) ->
+         if method_.gives_up_turn && not method_.exclusive then
+           [
+             {
+               Decode.file;
+               pointer = "" / "methods" / string_of_int m / "givesUpTurn";
+               message =
+                 method_.name
+                 ^ " is not exclusive, so it has no turn to give up";
+             };
+           ]
+         else [])
+       table.methods)
+
 let named_refusals ~ids (table : Tables.Control_methods.t) =
   let named pointer target =
     if not (String.starts_with ~prefix:Decode.base target) then []
@@ -198,9 +227,41 @@ let rpc_table = "control/rpc-codes.json"
 let codes_table = "errors/codes.json"
 let request_cases = "control/request-cases.json"
 
+(* The tables of sequences: that by hand, and that which Lean writes. *)
+let sequence_cases =
+  [ "control/sequence-cases.json"; "control/lean-sequence-cases.json" ]
+
+let at = Decode.at_pointer
+let items = function Some (`List items) -> items | _ -> []
+
+(* What [f] makes of each thing of the list [member] of [json], at [pointer]. *)
+let each member f (pointer, json) =
+  List.concat
+    (List.mapi
+       (fun i item -> f (pointer / member / string_of_int i, item))
+       (items (at ("/" ^ member) json)))
+
+let table ~read_json file = ("", Option.value ~default:`Null (read_json file))
+
+(* Each answer that a table of cases states: its table, where it is there, and
+   what it is. *)
+let answers ~(read_json : string -> Yojson.Safe.t option) =
+  let answer file (pointer, json) =
+    match at "/answer" json with
+    | Some answer -> [ (file, pointer / "answer", answer) ]
+    | None -> []
+  in
+  each "cases" (answer request_cases) (table ~read_json request_cases)
+  @ List.concat_map
+      (fun file ->
+        each "cases"
+          (each "steps" (each "seen" (answer file)))
+          (table ~read_json file))
+      sequence_cases
+
+let cancelled = `String "control.cancelled"
+
 let rpc_codes ~(read_json : string -> Yojson.Safe.t option) =
-  let at = Decode.at_pointer in
-  let items = function Some (`List items) -> items | _ -> [] in
   let found = ref [] in
   let refuse file pointer fmt =
     Printf.ksprintf
@@ -264,15 +325,22 @@ let rpc_codes ~(read_json : string -> Yojson.Safe.t option) =
                 (Yojson.Safe.to_string stated)
                 codes_table)
         rows;
-      let cases = Option.value ~default:`Null (read_json request_cases) in
-      List.iteri
-        (fun c case ->
-          let error = "" / "cases" / string_of_int c / "answer" / "error" in
-          match at "/answer/error/code" case with
+      List.iter
+        (fun (file, pointer, answer) ->
+          let error = pointer / "error" in
+          match at "/error/code" answer with
           | None -> ()
           | Some stated -> (
-              let data = at "/answer/error/data" case in
+              let data = at "/error/data" answer in
               let data_at = error / "data" in
+              let is_cancelled = at "/error/data/code" answer = Some cancelled
+              and says = at "/error/data/mayStillRun" answer <> None in
+              if is_cancelled && not says then
+                refuse file data_at
+                  "does not say mayStillRun, which every control.cancelled says";
+              if says && not is_cancelled then
+                refuse file (data_at / "mayStillRun")
+                  "is stated, and only control.cancelled says it";
               let shown = Yojson.Safe.to_string stated in
               match
                 Option.bind
@@ -280,8 +348,8 @@ let rpc_codes ~(read_json : string -> Yojson.Safe.t option) =
                   row_of
               with
               | None ->
-                  refuse request_cases (error / "code")
-                    "is %s, which is no code of %s" shown rpc_table
+                  refuse file (error / "code") "is %s, which is no code of %s"
+                    shown rpc_table
               | Some (r, row) -> (
                   let answered =
                     List.filter
@@ -293,7 +361,7 @@ let rpc_codes ~(read_json : string -> Yojson.Safe.t option) =
                       List.iter
                         (fun key ->
                           if at ("/" ^ key) data <> at ("/" ^ key) fixed then
-                            refuse request_cases (data_at / key)
+                            refuse file (data_at / key)
                               "is %s, where %s states every answer under %s \
                                carries %s (/codes/%d/data)"
                               (Option.fold ~none:"nothing"
@@ -306,12 +374,12 @@ let rpc_codes ~(read_json : string -> Yojson.Safe.t option) =
                               r)
                         [ "code"; "retryable" ]
                   | Some _, _, None | None, _ :: _, None ->
-                      refuse request_cases error
+                      refuse file error
                         "carries no data, and every answer under %s carries a \
                          control code"
                         shown
                   | None, [], Some _ ->
-                      refuse request_cases data_at
+                      refuse file data_at
                         "is stated, and no control code of %s is answered \
                          under %s"
                         codes_table shown
@@ -320,12 +388,12 @@ let rpc_codes ~(read_json : string -> Yojson.Safe.t option) =
                       | Some (`String name) -> (
                           match control_code name with
                           | None ->
-                              refuse request_cases (data_at / "code")
+                              refuse file (data_at / "code")
                                 "is %s, which is no control code of %s" name
                                 codes_table
                           | Some (k, code) ->
                               if at "/rpc" code <> Some stated then
-                                refuse request_cases (data_at / "code")
+                                refuse file (data_at / "code")
                                   "is %s, which %s answers under %s, not %s \
                                    (/control/codes/%d/rpc)"
                                   name codes_table
@@ -336,7 +404,7 @@ let rpc_codes ~(read_json : string -> Yojson.Safe.t option) =
                               else if
                                 at "/retryable" data <> at "/retryable" code
                               then
-                                refuse request_cases (data_at / "retryable")
+                                refuse file (data_at / "retryable")
                                   "is %s, where %s states %s is %s \
                                    (/control/codes/%d/retryable)"
                                   (Option.fold ~none:"nothing"
@@ -349,17 +417,12 @@ let rpc_codes ~(read_json : string -> Yojson.Safe.t option) =
                                   k)
                       | _ -> ())
                   | None, [], None -> ())))
-        (items (at "/cases" cases)));
+        (answers ~read_json));
   List.rev !found
 
 let case_methods ~(read_json : string -> Yojson.Safe.t option)
     (table : Tables.Control_methods.t) =
-  let at = Decode.at_pointer in
-  let cases =
-    match Option.bind (read_json request_cases) (at "/cases") with
-    | Some (`List cases) -> cases
-    | _ -> []
-  in
+  let cases = items (Option.bind (read_json request_cases) (at "/cases")) in
   let stated name =
     List.exists
       (fun (m : Tables.Control_methods.methods_item) -> m.name = name)
@@ -407,9 +470,103 @@ let case_methods ~(read_json : string -> Yojson.Safe.t option)
          | _ -> [])
        cases)
 
-let refusals ~ids ~read_json ~service_groups table =
+(* The schema of a request's id. *)
+let request_id = Decode.base ^ "RequestId.json"
+
+(* Whether [json] is a JSON-RPC 2.0 message, whatever it asks for. *)
+let is_message = function
+  | `Assoc members ->
+      List.assoc_opt "jsonrpc" members = Some (`String "2.0")
+      && List.for_all
+           (fun (member, _) ->
+             List.mem member [ "jsonrpc"; "id"; "method"; "params" ])
+           members
+  | _ -> false
+
+(* What a client's message is of, by its [method]: a method, or a notification
+   from the client, with the schema of its params. *)
+type sent = Method of string | Notification of string
+
+let sent_as (methods : Tables.Control_methods.t) name =
+  let method_ =
+    List.find_opt
+      (fun (m : Tables.Control_methods.methods_item) -> m.name = name)
+      methods.methods
+  and notification =
+    List.find_opt
+      (fun (n : Tables.Control_methods.notifications_item) ->
+        n.name = name && n.from = Client)
+      methods.notifications
+  in
+  match (method_, notification) with
+  | Some method_, _ -> Some (Method method_.params)
+  | None, Some notification -> Some (Notification notification.params)
+  | None, None -> None
+
+let sequence_lines ~ids ~codes ~schema_at ~read_json methods =
+  let held file (pointer, step) =
+    let pointer = pointer / "does" / "line" in
+    let refuse message = [ { Decode.file; pointer; message } ] in
+    let not_ target what json =
+      List.concat_map
+        (fun (at_, why) ->
+          refuse
+            (Printf.sprintf "has %s not %s's, at %S: %s" what target at_ why))
+        (Validate.errors ids ~codes schema_at
+           (Schema
+              { Schema.empty with ref_ = Some { Decode.target; file; pointer } })
+           json "")
+    in
+    let is_refused =
+      List.exists
+        (fun seen -> at "/answer/id" seen = Some `Null)
+        (items (at "/seen" step))
+    in
+    match at "/does/line" step with
+    | Some (`String line) -> (
+        match Yojson.Safe.from_string line with
+        | exception Yojson.Json_error _ -> refuse "is not JSON"
+        | message -> (
+            let id = at "/id" message in
+            let named =
+              match at "/method" message with
+              | Some (`String name) -> name
+              | _ -> "nothing"
+            in
+            if not (is_message message) then
+              refuse
+                "is no JSON-RPC 2.0 message: control/request-cases.json has \
+                 what is answered to such a line"
+            else
+              match (sent_as methods named, id) with
+              | _, Some id when is_refused -> not_ request_id "an id that is" id
+              | None, _ ->
+                  refuse
+                    (Printf.sprintf
+                       "names %s, which control/methods.json states no method \
+                        of, nor a notification from the client"
+                       named)
+              | Some (Notification _), Some _ ->
+                  refuse (Printf.sprintf "gives %s an id" named)
+              | Some (Method _), None ->
+                  refuse (Printf.sprintf "asks for %s under no id" named)
+              | Some (Method target | Notification target), _ ->
+                  Option.fold ~none:[]
+                    ~some:(not_ request_id "an id that is")
+                    id
+                  @ not_ target "params that are"
+                      (Option.value ~default:`Null (at "/params" message))))
+    | _ -> []
+  in
+  List.concat_map
+    (fun file ->
+      each "cases" (each "steps" (held file)) (table ~read_json file))
+    sequence_cases
+
+let refusals ~ids ~codes ~schema_at ~read_json ~service_groups table =
   run_services ~read_json
   @ grouped_roles ~read_json service_groups
   @ local_providers ~read_json @ rpc_codes ~read_json
   @ case_methods ~read_json table
-  @ named_refusals ~ids table
+  @ sequence_lines ~ids ~codes ~schema_at ~read_json table
+  @ turns table @ named_refusals ~ids table

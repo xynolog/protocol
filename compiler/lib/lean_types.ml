@@ -11,6 +11,7 @@
    - [commands]: for each kind of stream whose commands Lean says are recorded or
      not ([asked_of]), those, and why one may be refused.
    - [steward]: what the Steward's rules and the cases of them are made of.
+   - [control]: the control API's methods, and what its cases are made of.
 
    A type is a value's shape:
    - an object is a structure of its properties, those it does not require
@@ -34,9 +35,10 @@ let schemas = directory ^ "Schemas.lean"
 let events = directory ^ "Events.lean"
 let commands = directory ^ "Commands.lean"
 let steward = directory ^ "Steward.lean"
+let control = directory ^ "Control.lean"
 
 (* Every file that is printed here. *)
-let files = [ schemas; events; commands; steward ]
+let files = [ schemas; events; commands; steward; control ]
 
 (* The kinds of stream whose commands Lean says are recorded or not. *)
 let asked_of : R.kind list = [ Conversation ]
@@ -471,7 +473,7 @@ let asked w (registry : R.t) messages kind =
              (List.map2 (Printf.sprintf "(%S, %s)") filled names)))
     @ [ ""; "end " ^ name ])
 
-(* ── The Steward's rules ─────────────────────────────────────────────── *)
+(* ── Parts of tables ─────────────────────────────────────────────────── *)
 
 (* What a part of a table of the Steward's is called, and where it is. *)
 let steward_parts =
@@ -488,14 +490,36 @@ let steward_parts =
       "/properties/cases/items" );
   ]
 
-let write_steward w =
+(* The same of the control API's: a method, a cancellation, and what can happen
+   in a sequence. *)
+let control_parts =
+  let does = "/properties/cases/items/properties/steps/items/properties/does" in
+  [
+    ("ControlMethod", "control/ControlMethods.json", "/properties/methods/items");
+    ("Cancelled", "control/Cancelled.json", "");
+  ]
+  @ List.mapi
+      (fun i name ->
+        ( name,
+          "control/ControlSequenceCases.json",
+          Printf.sprintf "%s/oneOf/%d" does i ))
+      [
+        "ControlLine";
+        "ControlClose";
+        "ControlTell";
+        "ControlGiveUpTurn";
+        "ControlFinish";
+      ]
+  @ [ ("ControlDoes", "control/ControlSequenceCases.json", does) ]
+
+let write_parts w parts =
   let parts =
     List.map
       (fun (name, file, pointer) ->
         match w.schema_at { file; pointer } with
         | Some schema -> (name, schema)
         | None -> bug "%s#%s, which no schema is at" file pointer)
-      steward_parts
+      parts
   in
   w.named <- parts;
   List.iter (fun (name, schema) -> ignore (type_of w ~called:name schema)) parts
@@ -517,8 +541,13 @@ let texts ~ids ~schema_at (registry : R.t) messages =
   let stored = stored w in
   let asked = List.map (asked w registry messages) asked_of in
   let of_events = w.text in
-  w.text <- [];
-  write_steward w;
+  let parts_of parts =
+    w.text <- [];
+    write_parts w parts;
+    List.rev w.text
+  in
+  let of_steward = parts_of steward_parts in
+  let of_control = parts_of control_parts in
   [
     ( schemas,
       file ~imports:[ "Xynolog.Json" ]
@@ -543,5 +572,11 @@ let texts ~ids ~schema_at (registry : R.t) messages =
         ~says:
           "What the Steward's rules and the cases of them are made of, as \
            `make generate` prints it."
-        (List.rev w.text) );
+        of_steward );
+    ( control,
+      file ~imports:[ "Printed.Schemas" ]
+        ~says:
+          "The control API's methods, and what can happen in a sequence of its \
+           cases, as `make generate` prints it."
+        of_control );
   ]

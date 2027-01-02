@@ -41,6 +41,7 @@ let () =
                 spec.tables.steward_rules
             @ Shown_rules.contract ~root ~schema_at:(Spec.schema_at spec)
                 spec.tables.bus_registry spec.tables.archivist_messages
+            @ Control_page.contract ~root
             @ Corpus.refusals spec cases
             @ Links.refusals ~root Definitions.modules
             @ Folder_rules.refusals ~root ~modules:Definitions.modules

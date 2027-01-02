@@ -124,6 +124,13 @@ let v =
                                                                Error_data.v
                                                                "/properties/supported")
                                                           () );
+                                                      ( "mayStillRun",
+                                                        Author.schema
+                                                          ~ref_:
+                                                            (Author.ref_at
+                                                               Error_data.v
+                                                               "/properties/mayStillRun")
+                                                          () );
                                                     ]
                                                   ~required:
                                                     [ "code"; "retryable" ]

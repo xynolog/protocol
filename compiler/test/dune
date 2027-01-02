@@ -91,6 +91,21 @@
  (action
   (run %{test} %{project_root})))
 
+; contract/LAUNCHER-CONTROL.md shows what lean/ says of what becomes of a
+; request to the control API.
+(test
+ (name control_page)
+ (modules control_page)
+ (flags
+  (:standard -open Xynolog_protocol_schema))
+ (libraries xynolog_protocol xynolog_protocol_schema re)
+ (deps
+  %{project_root}/contract/LAUNCHER-CONTROL.md
+  (source_tree %{project_root}/lean/Xynolog/Control)
+  (source_tree %{project_root}/lean/Xynolog/Proofs/Control))
+ (action
+  (run %{test} %{project_root})))
+
 ; contract/STEWARD.md shows the Steward's rules as they are printed.
 (test
  (name steward_contract)

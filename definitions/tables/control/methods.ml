@@ -14,9 +14,10 @@ let v =
          and the schemas it names, and the schemas themselves for both sides \
          to validate against. contract/LAUNCHER-CONTROL.md is the contract's \
          prose. `errorData`: the schema of a failed request's error data. \
-         `exclusive`: the request waits for every other exclusive request to \
-         end, and holds the others off until it does. `sends`: every \
-         notification a request of the method may send.";
+         `exclusive`: the request waits for its turn, and holds every other \
+         exclusive request off while it has it. `givesUpTurn`: it gives up its \
+         turn before it is answered, and goes on beside the next. `sends`: \
+         every notification a request of the method may send.";
       api_version = "https://xynolog.org/protocol/ApiVersion.json";
       error_data = "https://xynolog.org/protocol/ErrorData.json";
       methods =
@@ -26,6 +27,7 @@ let v =
             params = "https://xynolog.org/protocol/AboutParams.json";
             result = "https://xynolog.org/protocol/AboutResult.json";
             exclusive = false;
+            gives_up_turn = false;
             sends = [];
             docs =
               "What the launcher is: its version and the API versions it \
@@ -36,6 +38,7 @@ let v =
             params = "https://xynolog.org/protocol/RuntimesStatusParams.json";
             result = "https://xynolog.org/protocol/RuntimesStatusResult.json";
             exclusive = false;
+            gives_up_turn = false;
             sends = [];
             docs =
               "Each container runtime the launcher drives: whether this \
@@ -48,6 +51,7 @@ let v =
             params = "https://xynolog.org/protocol/RuntimeStartParams.json";
             result = "https://xynolog.org/protocol/RuntimeStartResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Start a container runtime this machine has, and answer once it \
@@ -61,6 +65,7 @@ let v =
             params = "https://xynolog.org/protocol/RootsListParams.json";
             result = "https://xynolog.org/protocol/RootsListResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs = "Every knowledge base this machine knows: xynolog roots.";
           };
@@ -69,6 +74,7 @@ let v =
             params = "https://xynolog.org/protocol/RootsInitParams.json";
             result = "https://xynolog.org/protocol/RootsInitResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Create and register a new local knowledge base: xynolog init.";
@@ -78,6 +84,7 @@ let v =
             params = "https://xynolog.org/protocol/RootsForgetParams.json";
             result = "https://xynolog.org/protocol/RootsForgetResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs = "Remove one registry row, and no file: xynolog forget.";
           };
@@ -86,6 +93,7 @@ let v =
             params = "https://xynolog.org/protocol/StatusSnapshotParams.json";
             result = "https://xynolog.org/protocol/StatusSnapshotResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Each knowledge base's stack, and the services they share: \
@@ -97,6 +105,7 @@ let v =
             params = "https://xynolog.org/protocol/StackStartParams.json";
             result = "https://xynolog.org/protocol/StackStartResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Start a stack, or some of its services: xynolog start. Before \
@@ -111,6 +120,7 @@ let v =
             params = "https://xynolog.org/protocol/StackStopParams.json";
             result = "https://xynolog.org/protocol/StackStopResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs = "Stop a stack, or some of its services: xynolog stop.";
           };
@@ -119,18 +129,20 @@ let v =
             params = "https://xynolog.org/protocol/AuthLoginParams.json";
             result = "https://xynolog.org/protocol/AuthLoginResult.json";
             exclusive = true;
+            gives_up_turn = true;
             sends = [ "notifications/progress"; "notifications/userAction" ];
             docs =
               "Sign in at the issuer a stack's knowledge base trusts, by the \
                device grant, and keep the session in the launcher's store: \
-               xynolog login. Exclusive while it finds the stack; the wait for \
-               the person is not.";
+               xynolog login. Exclusive until it has sent the device code; the \
+               wait for the person is not.";
           };
           {
             name = "auth.logout";
             params = "https://xynolog.org/protocol/AuthLogoutParams.json";
             result = "https://xynolog.org/protocol/AuthLogoutResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs = "End the launcher's session for a stack: xynolog logout.";
           };
@@ -139,6 +151,7 @@ let v =
             params = "https://xynolog.org/protocol/IdentityUseraddParams.json";
             result = "https://xynolog.org/protocol/IdentityUseraddResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Create an account in a local knowledge base's launcher-managed \
@@ -151,6 +164,7 @@ let v =
             params = "https://xynolog.org/protocol/IdentityUsersListParams.json";
             result = "https://xynolog.org/protocol/IdentityUsersListResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "List accounts in one local knowledge base's launcher-managed \
@@ -163,6 +177,7 @@ let v =
             result =
               "https://xynolog.org/protocol/IdentityWorkersListResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "List the workers other people run that one local knowledge \
@@ -177,6 +192,7 @@ let v =
             result =
               "https://xynolog.org/protocol/IdentityWorkersGrantResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Let in a worker somebody else runs, by the public half of its \
@@ -190,6 +206,7 @@ let v =
             result =
               "https://xynolog.org/protocol/IdentityWorkersListResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Take a worker somebody else runs out of the realm, account and \
@@ -200,6 +217,7 @@ let v =
             params = "https://xynolog.org/protocol/WorkersListParams.json";
             result = "https://xynolog.org/protocol/WorkersListResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "The workers this machine can run, whoever defines each, with \
@@ -211,6 +229,7 @@ let v =
             params = "https://xynolog.org/protocol/WorkersAddParams.json";
             result = "https://xynolog.org/protocol/MachineWorker.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Add a worker this machine provides, with a key of its own and \
@@ -223,6 +242,7 @@ let v =
             params = "https://xynolog.org/protocol/WorkersRemoveParams.json";
             result = "https://xynolog.org/protocol/WorkersListResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Remove a worker this machine provides, and answer those that \
@@ -236,6 +256,7 @@ let v =
             params = "https://xynolog.org/protocol/WorkersGiveParams.json";
             result = "https://xynolog.org/protocol/MachineWorker.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Switch a worker on for one local knowledge base: xynolog worker \
@@ -248,6 +269,7 @@ let v =
             params = "https://xynolog.org/protocol/WorkersWithdrawParams.json";
             result = "https://xynolog.org/protocol/MachineWorker.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Switch a worker off for one local knowledge base: xynolog \
@@ -263,6 +285,7 @@ let v =
             params = "https://xynolog.org/protocol/LogsFollowParams.json";
             result = "https://xynolog.org/protocol/LogsFollowResult.json";
             exclusive = true;
+            gives_up_turn = true;
             sends = [ "notifications/progress"; "notifications/log" ];
             docs =
               "Follow a stack's service logs until the client cancels or every \
@@ -274,6 +297,7 @@ let v =
             params = "https://xynolog.org/protocol/SettingsListParams.json";
             result = "https://xynolog.org/protocol/SettingsListResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs = "Every setting the launcher keeps: xynolog settings.";
           };
@@ -282,6 +306,7 @@ let v =
             params = "https://xynolog.org/protocol/SettingsGetParams.json";
             result = "https://xynolog.org/protocol/Setting.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs = "One setting: xynolog settings <name>.";
           };
@@ -290,6 +315,7 @@ let v =
             params = "https://xynolog.org/protocol/SettingsSetParams.json";
             result = "https://xynolog.org/protocol/Setting.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Set a setting, checked as a start would check it: xynolog \
@@ -300,6 +326,7 @@ let v =
             params = "https://xynolog.org/protocol/SettingsUnsetParams.json";
             result = "https://xynolog.org/protocol/Setting.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Return a setting to its default: xynolog settings <name> \
@@ -310,6 +337,7 @@ let v =
             params = "https://xynolog.org/protocol/SettingsPathParams.json";
             result = "https://xynolog.org/protocol/SettingsPathResult.json";
             exclusive = true;
+            gives_up_turn = false;
             sends = [];
             docs =
               "Where a machine document is: xynolog settings <document> --path.";
@@ -319,6 +347,7 @@ let v =
             params = "https://xynolog.org/protocol/ServiceHostParams.json";
             result = "https://xynolog.org/protocol/ServiceHostResult.json";
             exclusive = false;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Where this machine and a run's instance meet under a runtime: \
@@ -331,6 +360,7 @@ let v =
             params = "https://xynolog.org/protocol/ServiceRunParams.json";
             result = "https://xynolog.org/protocol/ServiceRunResult.json";
             exclusive = true;
+            gives_up_turn = true;
             sends =
               [
                 "notifications/progress";
@@ -349,6 +379,7 @@ let v =
             params = "https://xynolog.org/protocol/ServiceSignalParams.json";
             result = "https://xynolog.org/protocol/ServiceSignalResult.json";
             exclusive = false;
+            gives_up_turn = false;
             sends = [ "notifications/progress" ];
             docs =
               "Send a run's instance SIGTERM, then SIGKILL if it outlives 30 \
