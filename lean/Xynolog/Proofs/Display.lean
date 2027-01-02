@@ -126,21 +126,14 @@ theorem one_display_at_first (v : View) (e : Event) (hr : v.resource.representat
     | (simp only [List.nil_append, List.countP_cons, List.countP_nil]; split <;> simp)
     | simp [List.changeWhere, List.remove]
 
-theorem displays_after_all (rest : List Event) (v : View) (hr : ∀ e ∈ rest, MakesNoDisplay e)
-    (hv : TextsAreTexts v) : displays (rest.foldl changeResource v) ≤ displays v := by
-  induction rest generalizing v with
-  | nil => exact Nat.le_refl _
-  | cons e rest ih =>
-    exact Nat.le_trans (ih _ (fun x hx => hr x (List.mem_cons_of_mem _ hx)) (texts_after v e hv))
-      (displays_after v e hv (hr e List.mem_cons_self))
-
 /-- **A resource has one display at most, if only its first event makes one.** -/
 theorem one_display (id : String) (first : Event) (rest : List Event)
     (h : ∀ e ∈ rest, MakesNoDisplay e) : displays (resourceState id (first :: rest)) ≤ 1 := by
   unfold resourceState
   rw [List.foldl_cons]
-  refine Nat.le_trans (displays_after_all rest _ h (texts_after _ first ?_))
-    (one_display_at_first _ first rfl ?_)
+  refine (rest.foldlRecOn (motive := fun v => TextsAreTexts v ∧ displays v ≤ 1) changeResource
+    ⟨texts_after _ first ?_, one_display_at_first _ first rfl ?_⟩ fun v hv e he =>
+      ⟨texts_after v e hv.1, Nat.le_trans (displays_after v e hv.1 (h e he)) hv.2⟩).2
   all_goals intro t ht; simp at ht
 
 end Xynolog.Resource

@@ -156,4 +156,16 @@ theorem sorted_apart [Keyed α String] (l : List α) (h : Apart l) :
     Apart (α := α) (InOrder.sorted l) :=
   (((List.mergeSort_perm l _).map key).nodup_iff).mpr h
 
+/-- What is so at the start, and stays so with each thing that fits, is so at the end. Where everything
+fits, `List.foldlRecOn` says it. -/
+theorem foldlM_keeps {σ ε : Type} {step : σ → ε → Option σ} {good : σ → Prop} {l : List ε} {s t : σ}
+    (hl : l.foldlM step s = some t) (hs : good s)
+    (h : ∀ s, good s → ∀ e t, step s e = some t → good t) : good t := by
+  induction l generalizing s with
+  | nil => simp at hl; exact hl ▸ hs
+  | cons e l ih =>
+    simp only [List.foldlM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff] at hl
+    obtain ⟨d, hd, hl⟩ := hl
+    exact ih hl (h s hs e d hd)
+
 end Xynolog

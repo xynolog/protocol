@@ -77,13 +77,9 @@ theorem annotations_apart_after (v : View) (e : Event) (h : Apart v.annotations.
 
 /-- **No two annotations of a resource have one id.** -/
 theorem annotations_apart (id : String) (log : List Event) :
-    Apart (resourceState id log).annotations.annotations := by
-  suffices h : ∀ v : View, Apart v.annotations.annotations →
-      Apart (log.foldl changeResource v).annotations.annotations from
-    h _ (by simp [Apart])
-  induction log with
-  | nil => intro v h; exact h
-  | cons e log ih => intro v h; exact ih _ (annotations_apart_after v e h)
+    Apart (resourceState id log).annotations.annotations :=
+  log.foldlRecOn (motive := fun v => Apart v.annotations.annotations) changeResource (by simp [Apart])
+    fun v h e _ => annotations_apart_after v e h
 
 theorem state_next (id : String) (log : List Event) (e : Event) :
     resourceState id (log ++ [e]) = changeResource (resourceState id log) e := by
